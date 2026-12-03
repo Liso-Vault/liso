@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "liso-core-vault",
+  "version": "2.0.0",
+  "description": "Liso's built-in item templates: every Liso v1 category, field for field, plus modern login, card, identity, passkey, SSH key, API credential and more.",
+  "author": {
+    "name": "Stackwares",
+    "url": "https://lisovault.com"
+  },
+  "homepage": "https://lisovault.com",
+  "repository": "https://github.com/Liso-Vault/liso",
+  "license": "Apache-2.0",
+  "keywords": ["liso", "liso-pack", "templates"],
+  "extensions": {
+    "dev.liso": {
+      "pack": "dev.liso/pack.json",
+      "minAppVersion": "2.0.0"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "com.example.redos",
+  "version": 1,
+  "title": "Redos",
+  "fields": [
+    {
+      "key": "a",
+      "type": "textField",
+      "validation": {
+        "pattern": "^(a+)+$"
+      }
+    },
+    {
+      "key": "b",
+      "type": "textField",
+      "validation": {
+        "pattern": "([a-z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "liso.passkey",
+  "version": 1,
+  "title": "Passkey",
+  "description": "A WebAuthn passkey. Schema only in 2.0: passkeys are created and used by native autofill in 2.1.",
+  "icon": "fingerprint",
+  "category": "login",
+  "primaryField": "username",
+  "fields": [
+    {
+      "key": "rp_id",
+      "type": "textField",
+      "label": "Relying party (site)",
+      "copyable": true,
+      "hint": "example.com"
+    },
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true,
+      "autofill": "username"
+    },
+    {
+      "key": "user_handle",
+      "type": "textField",
+      "label": "User handle",
+      "copyable": true
+    },
+    {
+      "key": "credential_id",
+      "type": "textField",
+      "label": "Credential ID",
+      "copyable": true
+    },
+    {
+      "key": "passkey",
+      "type": "passkey",
+      "label": "Passkey",
+      "sensitive": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ],
+  "schemaOnly": true
+}

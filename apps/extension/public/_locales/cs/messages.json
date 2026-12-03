@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Přidat passkey"
+  },
+  "actionBack": {
+    "message": "Zpět"
+  },
+  "actionCancel": {
+    "message": "Zrušit"
+  },
+  "actionClearList": {
+    "message": "Vymazat seznam"
+  },
+  "actionConfirmCode": {
+    "message": "Potvrdit kód"
+  },
+  "actionContinue": {
+    "message": "Pokračovat"
+  },
+  "actionCopy": {
+    "message": "Kopírovat"
+  },
+  "actionCopyPassword": {
+    "message": "Heslo",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Kód",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Uživatel",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Vyplnit"
+  },
+  "actionFillAnyway": {
+    "message": "Přesto vyplnit"
+  },
+  "actionHide": {
+    "message": "Skrýt"
+  },
+  "actionLock": {
+    "message": "Zamknout"
+  },
+  "actionNeverForSite": {
+    "message": "Nikdy pro tento web"
+  },
+  "actionNotNow": {
+    "message": "Teď ne"
+  },
+  "actionOpenDetails": {
+    "message": "Otevřít podrobnosti"
+  },
+  "actionPair": {
+    "message": "Spárovat se zařízením"
+  },
+  "actionRecover": {
+    "message": "Použít obnovovací frázi"
+  },
+  "actionRegenerate": {
+    "message": "Vygenerovat znovu"
+  },
+  "actionRemove": {
+    "message": "Odebrat"
+  },
+  "actionReveal": {
+    "message": "Zobrazit"
+  },
+  "actionSave": {
+    "message": "Uložit"
+  },
+  "actionSettings": {
+    "message": "Nastavení"
+  },
+  "actionSignIn": {
+    "message": "Přihlásit se"
+  },
+  "actionSignOut": {
+    "message": "Odhlásit se z tohoto prohlížeče"
+  },
+  "actionUnlock": {
+    "message": "Odemknout"
+  },
+  "actionUnlockPasskey": {
+    "message": "Odemknout pomocí passkey"
+  },
+  "actionUpdate": {
+    "message": "Aktualizovat"
+  },
+  "actionUseOnSite": {
+    "message": "Použít zde",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Použít hlavní heslo"
+  },
+  "autoLockBrowserClose": {
+    "message": "Při zavření prohlížeče"
+  },
+  "clipboardNever": {
+    "message": "Nikdy"
+  },
+  "commandFillLogin": {
+    "message": "Vyplnit přihlášení pro tento web",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "Tato adresa používá podobně vypadající znaky a může jít o phishingový web. Přesto vyplnit?"
+  },
+  "confirmInsecureFill": {
+    "message": "Tato stránka není zabezpečená (http). Kdokoli v síti může přečíst, co se odesílá. Přesto vyplnit?"
+  },
+  "confirmRemovePasskey": {
+    "message": "Odebrat tento passkey? Liso budete moci dál odemknout hlavním heslem."
+  },
+  "confirmSignOut": {
+    "message": "Odhlásit se a smazat kopii trezoru v tomto prohlížeči? Váš účet a ostatní zařízení to neovlivní."
+  },
+  "confirmSuggestion": {
+    "message": "Použít „$1“ na webu $2? Liso přidá tento web k položce a odteď ji zde bude vyplňovat.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Něco se pokazilo. Zkuste to znovu."
+  },
+  "error_already_enrolled": {
+    "message": "Tento prohlížeč je již přihlášen."
+  },
+  "error_auth_failed": {
+    "message": "Obnovovací fráze není pro tento server platná."
+  },
+  "error_bad_code": {
+    "message": "Zadejte 6místný kód zobrazený na druhém zařízení."
+  },
+  "error_bad_phrase": {
+    "message": "Zadejte 12 nebo 24 obnovovacích slov."
+  },
+  "error_bad_server_url": {
+    "message": "Zadejte platnou adresu serveru (https, nebo http na localhostu)."
+  },
+  "error_device_revoked": {
+    "message": "Tento prohlížeč byl odebrán z vašeho účtu."
+  },
+  "error_empty": {
+    "message": "Není co kopírovat."
+  },
+  "error_invalid_mnemonic": {
+    "message": "Obnovovací fráze není platná."
+  },
+  "error_locked": {
+    "message": "Liso je zamčené."
+  },
+  "error_network": {
+    "message": "Server není dostupný. Zkontrolujte připojení."
+  },
+  "error_no_pairing": {
+    "message": "Neprobíhá žádné párování."
+  },
+  "error_no_tab": {
+    "message": "Není žádná stránka k vyplnění."
+  },
+  "error_no_totp": {
+    "message": "Tato položka nemá jednorázový kód."
+  },
+  "error_not_a_suggestion": {
+    "message": "Tato položka se pro tento web nenavrhuje."
+  },
+  "error_not_enrolled": {
+    "message": "Nejprve tento prohlížeč nastavte."
+  },
+  "error_not_found": {
+    "message": "Nenalezeno."
+  },
+  "error_pairing_failed": {
+    "message": "Párování nebylo dokončeno. Začněte znovu."
+  },
+  "error_passkey_cancelled": {
+    "message": "Požadavek na passkey byl zrušen nebo vypršel časový limit."
+  },
+  "error_passkey_exists": {
+    "message": "Tento passkey je pro Liso na tomto zařízení už nastaven."
+  },
+  "error_passkey_expired": {
+    "message": "Zadejte hlavní heslo. Odemykání pomocí passkey se pozastaví, pokud se na tomto zařízení 14 dní nepoužilo hlavní heslo."
+  },
+  "error_passkey_failed": {
+    "message": "Tento passkey Liso neodemkl. Zkuste to znovu nebo použijte hlavní heslo."
+  },
+  "error_passkey_no_prf": {
+    "message": "Tímto passkey nelze odemknout Liso. Zkuste jiný passkey nebo bezpečnostní klíč."
+  },
+  "error_passkey_none": {
+    "message": "Pro Liso na tomto zařízení není nastaven žádný passkey."
+  },
+  "error_passkey_ticket": {
+    "message": "Platnost požadavku vypršela. Zkuste to znovu."
+  },
+  "error_passkey_unsupported": {
+    "message": "Tento prohlížeč nemůže používat passkey s tímto serverem Liso."
+  },
+  "error_password_mismatch": {
+    "message": "Hesla se neshodují."
+  },
+  "error_permission_denied": {
+    "message": "Liso potřebuje oprávnění k přístupu k tomuto serveru."
+  },
+  "error_premium_required": {
+    "message": "Kódy 2FA jsou součástí Liso Cloud Premium. Upgradujte v aplikaci Liso a uvidíte je tady."
+  },
+  "error_rate_limited": {
+    "message": "Příliš mnoho pokusů. Chvíli počkejte a zkuste to znovu."
+  },
+  "error_wrong_password": {
+    "message": "Nesprávné hlavní heslo."
+  },
+  "extDescription": {
+    "message": "Open-source správce hesel s end-to-end šifrováním: automatické vyplňování, generátor a synchronizace v reálném čase.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Používá nastavení generátoru z Liso."
+  },
+  "inlineLocked": {
+    "message": "Liso je zamčené."
+  },
+  "inlineNoCards": {
+    "message": "Žádné uložené karty."
+  },
+  "inlineNoIdentities": {
+    "message": "Žádné uložené identity."
+  },
+  "inlineNoMatches": {
+    "message": "Žádná přihlášení pro tento web."
+  },
+  "inlineSectionCards": {
+    "message": "Karty"
+  },
+  "inlineSectionIdentities": {
+    "message": "Identity"
+  },
+  "inlineSectionLogins": {
+    "message": "Přihlášení"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Návrhy"
+  },
+  "inlineSuggestionHint": {
+    "message": "Pro použití zde potvrďte v Liso"
+  },
+  "labelAutoLock": {
+    "message": "Zamknout po nečinnosti"
+  },
+  "labelClipboardClear": {
+    "message": "Vymazat zkopírovaná tajemství po"
+  },
+  "labelConfirmPassword": {
+    "message": "Potvrďte nové hlavní heslo"
+  },
+  "labelInlineMenu": {
+    "message": "Zobrazovat návrhy v polích přihlášení"
+  },
+  "labelLisoId": {
+    "message": "Liso ID: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Hlavní heslo"
+  },
+  "labelNeverSave": {
+    "message": "Nikdy nenabízet uložení na"
+  },
+  "labelNewMasterPassword": {
+    "message": "Nové hlavní heslo (volitelné)"
+  },
+  "labelNotes": {
+    "message": "Poznámky"
+  },
+  "labelOfferSave": {
+    "message": "Nabízet uložení a aktualizaci přihlášení"
+  },
+  "labelPairCode": {
+    "message": "6místný kód"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Obnovovací fráze"
+  },
+  "labelServer": {
+    "message": "Server"
+  },
+  "labelServerMode": {
+    "message": "Synchronizační server"
+  },
+  "labelServerUrl": {
+    "message": "Adresa serveru"
+  },
+  "labelTheme": {
+    "message": "Motiv"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Po vyplnění přihlášení zkopírovat jednorázový kód"
+  },
+  "listEmpty": {
+    "message": "Žádné položky."
+  },
+  "menuFillLogin": {
+    "message": "Vyplnit přihlášení pomocí Liso",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Vygenerovat heslo a vyplnit",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Zamknout Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 min",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Žádné weby."
+  },
+  "pairCodeRejected": {
+    "message": "Špatný kód. Zbývající pokusy: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "Kód vyprší za $1 s",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "Párovací QR kód"
+  },
+  "pairStepChecking": {
+    "message": "Kontrola kódu…"
+  },
+  "pairStepCode": {
+    "message": "Zadejte 6místný kód zobrazený na druhém zařízení."
+  },
+  "pairStepScan": {
+    "message": "V přihlášeném zařízení s Liso otevřete Zařízení, zvolte Přidat zařízení a naskenujte tento kód. Pokračujte, jen pokud jste to sami zahájili."
+  },
+  "passkeyAdded": {
+    "message": "přidáno $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Passkey přidán."
+  },
+  "passkeyGeneric": {
+    "message": "Passkey"
+  },
+  "passkeyIntro": {
+    "message": "Odemkněte Liso pomocí passkey (otisk prstu, obličej, PIN zařízení nebo bezpečnostní klíč) místo zadávání hlavního hesla. Passkey se ukládají jen na tomto zařízení. Hlavní heslo funguje vždy a Liso si ho vyžádá znovu po 14 dnech bez jeho použití."
+  },
+  "passkeyLockedHint": {
+    "message": "Odemkněte Liso, abyste mohli přidávat nebo odebírat passkey."
+  },
+  "passkeyNeedsDomain": {
+    "message": "Passkey vyžadují server Liso s doménovým jménem, ne s adresou IP."
+  },
+  "passkeyNone": {
+    "message": "Na tomto zařízení zatím nejsou žádné passkey."
+  },
+  "passkeyPageIntro": {
+    "message": "Potvrďte pomocí passkey a odemkněte Liso."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Zadejte hlavní heslo a přidejte passkey."
+  },
+  "passkeyPlatform": {
+    "message": "Passkey na tomto zařízení"
+  },
+  "passkeyRoaming": {
+    "message": "Bezpečnostní klíč nebo telefon"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso je odemčeno. Tuto kartu můžete zavřít."
+  },
+  "passkeyWaiting": {
+    "message": "Čekáme na váš passkey…"
+  },
+  "recoverPasswordHint": {
+    "message": "Pokud nové heslo nevyplníte, zachová se stávající hlavní heslo."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso nevyplňuje formuláře vložené z jiného webu."
+  },
+  "refusal_homograph": {
+    "message": "Tato adresa používá podobně vypadající znaky."
+  },
+  "refusal_insecure_http": {
+    "message": "Tato stránka není zabezpečená."
+  },
+  "refusal_invisible_field": {
+    "message": "Tento formulář má skrytá pole. Liso ho nevyplnilo."
+  },
+  "refusal_locked": {
+    "message": "Nejprve odemkněte Liso."
+  },
+  "refusal_not_http": {
+    "message": "Liso vyplňuje jen na webových stránkách."
+  },
+  "refusal_site_mismatch": {
+    "message": "Tato položka není pro tento web."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Nejprve potvrďte tuto položku pro tento web v Liso."
+  },
+  "saveBarSave": {
+    "message": "Uložit toto přihlášení pro $1?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "Aktualizovat heslo pro „$1“?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Hledat v trezoru"
+  },
+  "secondsN": {
+    "message": "$1 s",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Účet"
+  },
+  "sectionAppearance": {
+    "message": "Vzhled"
+  },
+  "sectionAutofill": {
+    "message": "Automatické vyplňování"
+  },
+  "sectionPasskey": {
+    "message": "Odemknutí pomocí passkey"
+  },
+  "sectionResults": {
+    "message": "Výsledky"
+  },
+  "sectionSecurity": {
+    "message": "Zabezpečení"
+  },
+  "sectionSuggestions": {
+    "message": "Návrhy"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Chcete-li použít jiný server, nejprve se z tohoto prohlížeče odhlaste."
+  },
+  "serverSelf": {
+    "message": "Vlastní server"
+  },
+  "setupIntro": {
+    "message": "Přihlaste se obnovovací frází nebo se spárujte se zařízením, které je již přihlášené."
+  },
+  "setupNoAccount": {
+    "message": "Ještě nemáte účet? Nejprve ho vytvořte v aplikaci Liso."
+  },
+  "shortcutHint": {
+    "message": "Stisknutím Ctrl+Shift+L (Cmd+Shift+L na Macu) vyplníte přihlášení pro aktuální web."
+  },
+  "signOutHint": {
+    "message": "Odebere šifrovanou kopii trezoru a klíč zařízení tohoto prohlížeče."
+  },
+  "siteNoMatches": {
+    "message": "Pro tento web nejsou uložena žádná přihlášení."
+  },
+  "siteNone": {
+    "message": "Otevřete web a zobrazí se jeho přihlášení."
+  },
+  "statusCopied": {
+    "message": "Zkopírováno"
+  },
+  "statusSaved": {
+    "message": "Uloženo"
+  },
+  "statusUnlocking": {
+    "message": "Odemykání…"
+  },
+  "statusWorking": {
+    "message": "Pracuji…"
+  },
+  "suggestionExplain": {
+    "message": "Tyto položky patří souvisejícímu webu. Liso je vyplní až po vašem potvrzení."
+  },
+  "syncLive": {
+    "message": "Živá synchronizace zapnuta"
+  },
+  "syncPeriodic": {
+    "message": "Synchronizace každou minutu"
+  },
+  "tabAll": {
+    "message": "Všechny položky"
+  },
+  "tabGenerator": {
+    "message": "Generátor"
+  },
+  "tabSite": {
+    "message": "Tento web"
+  },
+  "themeDark": {
+    "message": "Tmavý"
+  },
+  "themeLight": {
+    "message": "Světlý"
+  },
+  "themeSystem": {
+    "message": "Systém"
+  },
+  "titlePair": {
+    "message": "Spárovat se zařízením"
+  },
+  "titleRecover": {
+    "message": "Obnovovací fráze"
+  },
+  "totpLocked": {
+    "message": "Premium: upgradujte v aplikaci Liso a uvidíte kódy"
+  },
+  "unlockIntro": {
+    "message": "Pro odemknutí zadejte hlavní heslo."
+  },
+  "warnHomograph": {
+    "message": "Pozor: „$1“ používá podobně vypadající znaky. Liso zde automaticky nevyplní.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Tato adresa se zobrazuje jako $1 (kódováno $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Tato stránka není zabezpečená (http). Liso se před vyplněním hesel zeptá."
+  },
+  "warnLookalike": {
+    "message": "Pozor: „$1“ vypadá jako $2, ale je to jiný web. Může jít o phishing.",
+    "description": "$1 host, $2 known site"
+  }
+}

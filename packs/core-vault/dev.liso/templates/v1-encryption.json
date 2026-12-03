@@ -1,0 +1,44 @@
+{
+  "id": "liso.v1.encryption",
+  "version": 1,
+  "title": "Encryption",
+  "description": "The Liso v1 \"Encryption\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "key-round",
+  "category": "legacy",
+  "primaryField": "note",
+  "fields": [
+    {
+      "key": "key",
+      "type": "password",
+      "label": "Cipher Key",
+      "sensitive": true,
+      "copyable": true,
+      "legacy": {
+        "identifier": "key",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "encryption",
+    "reserved": true
+  }
+}

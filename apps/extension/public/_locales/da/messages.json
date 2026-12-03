@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Tilføj passkey"
+  },
+  "actionBack": {
+    "message": "Tilbage"
+  },
+  "actionCancel": {
+    "message": "Annuller"
+  },
+  "actionClearList": {
+    "message": "Ryd liste"
+  },
+  "actionConfirmCode": {
+    "message": "Bekræft kode"
+  },
+  "actionContinue": {
+    "message": "Fortsæt"
+  },
+  "actionCopy": {
+    "message": "Kopiér"
+  },
+  "actionCopyPassword": {
+    "message": "Adgangskode",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Kode",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Bruger",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Udfyld"
+  },
+  "actionFillAnyway": {
+    "message": "Udfyld alligevel"
+  },
+  "actionHide": {
+    "message": "Skjul"
+  },
+  "actionLock": {
+    "message": "Lås"
+  },
+  "actionNeverForSite": {
+    "message": "Aldrig for dette websted"
+  },
+  "actionNotNow": {
+    "message": "Ikke nu"
+  },
+  "actionOpenDetails": {
+    "message": "Åbn detaljer"
+  },
+  "actionPair": {
+    "message": "Par med en enhed"
+  },
+  "actionRecover": {
+    "message": "Brug gendannelsessætning"
+  },
+  "actionRegenerate": {
+    "message": "Generér igen"
+  },
+  "actionRemove": {
+    "message": "Fjern"
+  },
+  "actionReveal": {
+    "message": "Vis"
+  },
+  "actionSave": {
+    "message": "Gem"
+  },
+  "actionSettings": {
+    "message": "Indstillinger"
+  },
+  "actionSignIn": {
+    "message": "Log ind"
+  },
+  "actionSignOut": {
+    "message": "Log ud af denne browser"
+  },
+  "actionUnlock": {
+    "message": "Lås op"
+  },
+  "actionUnlockPasskey": {
+    "message": "Lås op med passkey"
+  },
+  "actionUpdate": {
+    "message": "Opdater"
+  },
+  "actionUseOnSite": {
+    "message": "Brug her",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Brug hovedadgangskode"
+  },
+  "autoLockBrowserClose": {
+    "message": "Når browseren lukkes"
+  },
+  "clipboardNever": {
+    "message": "Aldrig"
+  },
+  "commandFillLogin": {
+    "message": "Udfyld login til dette websted",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "Denne adresse bruger tegn, der ligner andre, og kan være et phishing-websted. Udfyld alligevel?"
+  },
+  "confirmInsecureFill": {
+    "message": "Denne side er ikke sikker (http). Alle på netværket kan læse det, der sendes. Udfyld alligevel?"
+  },
+  "confirmRemovePasskey": {
+    "message": "Fjern denne passkey? Du kan stadig låse Liso op med din hovedadgangskode."
+  },
+  "confirmSignOut": {
+    "message": "Log ud og slet denne browsers kopi af boksen? Din konto og dine andre enheder påvirkes ikke."
+  },
+  "confirmSuggestion": {
+    "message": "Brug \"$1\" på $2? Liso føjer dette websted til elementet og udfylder det her fremover.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Noget gik galt. Prøv igen."
+  },
+  "error_already_enrolled": {
+    "message": "Denne browser er allerede logget ind."
+  },
+  "error_auth_failed": {
+    "message": "Gendannelsessætningen er ikke gyldig for denne server."
+  },
+  "error_bad_code": {
+    "message": "Indtast den 6-cifrede kode, der vises på din anden enhed."
+  },
+  "error_bad_phrase": {
+    "message": "Indtast dine 12 eller 24 gendannelsesord."
+  },
+  "error_bad_server_url": {
+    "message": "Indtast en gyldig serveradresse (https, eller http på localhost)."
+  },
+  "error_device_revoked": {
+    "message": "Denne browser blev fjernet fra din konto."
+  },
+  "error_empty": {
+    "message": "Intet at kopiere."
+  },
+  "error_invalid_mnemonic": {
+    "message": "Gendannelsessætningen er ikke gyldig."
+  },
+  "error_locked": {
+    "message": "Liso er låst."
+  },
+  "error_network": {
+    "message": "Kan ikke nå serveren. Tjek din forbindelse."
+  },
+  "error_no_pairing": {
+    "message": "Ingen parring i gang."
+  },
+  "error_no_tab": {
+    "message": "Ingen side at udfylde."
+  },
+  "error_no_totp": {
+    "message": "Dette element har ingen engangskode."
+  },
+  "error_not_a_suggestion": {
+    "message": "Dette element foreslås ikke til dette websted."
+  },
+  "error_not_enrolled": {
+    "message": "Konfigurer først denne browser."
+  },
+  "error_not_found": {
+    "message": "Ikke fundet."
+  },
+  "error_pairing_failed": {
+    "message": "Parringen blev ikke gennemført. Start forfra."
+  },
+  "error_passkey_cancelled": {
+    "message": "Passkey-anmodningen blev annulleret eller udløb."
+  },
+  "error_passkey_exists": {
+    "message": "Denne passkey er allerede sat op til Liso på denne enhed."
+  },
+  "error_passkey_expired": {
+    "message": "Indtast din hovedadgangskode. Oplåsning med passkey sættes på pause, når hovedadgangskoden ikke er brugt på denne enhed i 14 dage."
+  },
+  "error_passkey_failed": {
+    "message": "Den passkey låste ikke Liso op. Prøv igen, eller brug din hovedadgangskode."
+  },
+  "error_passkey_no_prf": {
+    "message": "Denne passkey kan ikke låse Liso op. Prøv en anden passkey eller sikkerhedsnøgle."
+  },
+  "error_passkey_none": {
+    "message": "Der er ingen passkey sat op til Liso på denne enhed."
+  },
+  "error_passkey_ticket": {
+    "message": "Anmodningen er udløbet. Prøv igen."
+  },
+  "error_passkey_unsupported": {
+    "message": "Denne browser kan ikke bruge passkeys med denne Liso-server."
+  },
+  "error_password_mismatch": {
+    "message": "Adgangskoderne er ikke ens."
+  },
+  "error_permission_denied": {
+    "message": "Liso har brug for tilladelse til at kontakte denne server."
+  },
+  "error_premium_required": {
+    "message": "2FA-koder er en del af Liso Cloud Premium. Opgrader i Liso-appen for at se dem her."
+  },
+  "error_rate_limited": {
+    "message": "For mange forsøg. Vent lidt, og prøv igen."
+  },
+  "error_wrong_password": {
+    "message": "Forkert hovedadgangskode."
+  },
+  "extDescription": {
+    "message": "Open source-adgangskodeadministrator med end-to-end-kryptering: autoudfyldning, generator og realtidssynkronisering.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Bruger dine generatorindstillinger fra Liso."
+  },
+  "inlineLocked": {
+    "message": "Liso er låst."
+  },
+  "inlineNoCards": {
+    "message": "Ingen kort gemt."
+  },
+  "inlineNoIdentities": {
+    "message": "Ingen identiteter gemt."
+  },
+  "inlineNoMatches": {
+    "message": "Ingen logins til dette websted."
+  },
+  "inlineSectionCards": {
+    "message": "Kort"
+  },
+  "inlineSectionIdentities": {
+    "message": "Identiteter"
+  },
+  "inlineSectionLogins": {
+    "message": "Logins"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Forslag"
+  },
+  "inlineSuggestionHint": {
+    "message": "Bekræft i Liso for at bruge her"
+  },
+  "labelAutoLock": {
+    "message": "Lås efter inaktivitet"
+  },
+  "labelClipboardClear": {
+    "message": "Ryd kopierede hemmeligheder efter"
+  },
+  "labelConfirmPassword": {
+    "message": "Bekræft ny hovedadgangskode"
+  },
+  "labelInlineMenu": {
+    "message": "Vis forslag i loginfelter"
+  },
+  "labelLisoId": {
+    "message": "Liso ID: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Hovedadgangskode"
+  },
+  "labelNeverSave": {
+    "message": "Tilbyd aldrig at gemme på"
+  },
+  "labelNewMasterPassword": {
+    "message": "Ny hovedadgangskode (valgfri)"
+  },
+  "labelNotes": {
+    "message": "Noter"
+  },
+  "labelOfferSave": {
+    "message": "Tilbyd at gemme og opdatere logins"
+  },
+  "labelPairCode": {
+    "message": "6-cifret kode"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Gendannelsessætning"
+  },
+  "labelServer": {
+    "message": "Server"
+  },
+  "labelServerMode": {
+    "message": "Synkroniseringsserver"
+  },
+  "labelServerUrl": {
+    "message": "Serveradresse"
+  },
+  "labelTheme": {
+    "message": "Tema"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Kopiér engangskoden efter udfyldning af et login"
+  },
+  "listEmpty": {
+    "message": "Ingen elementer."
+  },
+  "menuFillLogin": {
+    "message": "Udfyld login med Liso",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Generér adgangskode og udfyld",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Lås Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 minutter",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Ingen websteder."
+  },
+  "pairCodeRejected": {
+    "message": "Forkert kode. Forsøg tilbage: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "Koden udløber om $1 sek.",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "QR-kode til parring"
+  },
+  "pairStepChecking": {
+    "message": "Kontrollerer koden…"
+  },
+  "pairStepCode": {
+    "message": "Indtast den 6-cifrede kode, der vises på din anden enhed."
+  },
+  "pairStepScan": {
+    "message": "Åbn Enheder på en loggede Liso-enhed, vælg Tilføj enhed, og scan denne kode. Fortsæt kun, hvis du selv har startet dette."
+  },
+  "passkeyAdded": {
+    "message": "tilføjet $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Passkey tilføjet."
+  },
+  "passkeyGeneric": {
+    "message": "Passkey"
+  },
+  "passkeyIntro": {
+    "message": "Lås Liso op med en passkey (fingeraftryk, ansigt, enheds-PIN eller sikkerhedsnøgle) i stedet for at skrive din hovedadgangskode. Passkeys gemmes kun på denne enhed. Din hovedadgangskode virker altid, og Liso beder om den igen efter 14 dage uden."
+  },
+  "passkeyLockedHint": {
+    "message": "Lås Liso op for at tilføje eller fjerne passkeys."
+  },
+  "passkeyNeedsDomain": {
+    "message": "Passkeys kræver en Liso-server med et domænenavn, ikke en IP-adresse."
+  },
+  "passkeyNone": {
+    "message": "Ingen passkeys på denne enhed endnu."
+  },
+  "passkeyPageIntro": {
+    "message": "Bekræft med din passkey for at låse Liso op."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Indtast din hovedadgangskode for at tilføje en passkey."
+  },
+  "passkeyPlatform": {
+    "message": "Passkey på denne enhed"
+  },
+  "passkeyRoaming": {
+    "message": "Sikkerhedsnøgle eller telefon"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso er låst op. Du kan lukke denne fane."
+  },
+  "passkeyWaiting": {
+    "message": "Venter på din passkey…"
+  },
+  "recoverPasswordHint": {
+    "message": "Lad den nye adgangskode stå tom for at beholde din nuværende hovedadgangskode."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso udfylder ikke formularer indlejret fra et andet websted."
+  },
+  "refusal_homograph": {
+    "message": "Denne adresse bruger tegn, der ligner andre."
+  },
+  "refusal_insecure_http": {
+    "message": "Denne side er ikke sikker."
+  },
+  "refusal_invisible_field": {
+    "message": "Denne formular har skjulte felter. Liso udfyldte den ikke."
+  },
+  "refusal_locked": {
+    "message": "Lås først Liso op."
+  },
+  "refusal_not_http": {
+    "message": "Liso udfylder kun på websider."
+  },
+  "refusal_site_mismatch": {
+    "message": "Dette element er ikke til dette websted."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Bekræft først dette element til dette websted i Liso."
+  },
+  "saveBarSave": {
+    "message": "Gem dette login til $1?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "Opdater adgangskoden til \"$1\"?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Søg i boksen"
+  },
+  "secondsN": {
+    "message": "$1 sekunder",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Konto"
+  },
+  "sectionAppearance": {
+    "message": "Udseende"
+  },
+  "sectionAutofill": {
+    "message": "Autoudfyldning"
+  },
+  "sectionPasskey": {
+    "message": "Lås op med passkey"
+  },
+  "sectionResults": {
+    "message": "Resultater"
+  },
+  "sectionSecurity": {
+    "message": "Sikkerhed"
+  },
+  "sectionSuggestions": {
+    "message": "Forslag"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Log først ud af denne browser for at bruge en anden server."
+  },
+  "serverSelf": {
+    "message": "Selvhostet"
+  },
+  "setupIntro": {
+    "message": "Log ind med din gendannelsessætning, eller par med en enhed, der allerede er logget ind."
+  },
+  "setupNoAccount": {
+    "message": "Ingen konto endnu? Opret en i Liso-appen først."
+  },
+  "shortcutHint": {
+    "message": "Tryk på Ctrl+Shift+L (Cmd+Shift+L på Mac) for at udfylde login til det aktuelle websted."
+  },
+  "signOutHint": {
+    "message": "Fjerner den krypterede boks-kopi og denne browsers enhedsnøgle."
+  },
+  "siteNoMatches": {
+    "message": "Ingen gemte logins til dette websted."
+  },
+  "siteNone": {
+    "message": "Åbn et websted for at se dets logins."
+  },
+  "statusCopied": {
+    "message": "Kopieret"
+  },
+  "statusSaved": {
+    "message": "Gemt"
+  },
+  "statusUnlocking": {
+    "message": "Låser op…"
+  },
+  "statusWorking": {
+    "message": "Arbejder…"
+  },
+  "suggestionExplain": {
+    "message": "Disse elementer hører til et relateret websted. Liso udfylder dem først, når du bekræfter."
+  },
+  "syncLive": {
+    "message": "Livesynkronisering til"
+  },
+  "syncPeriodic": {
+    "message": "Synkroniserer hvert minut"
+  },
+  "tabAll": {
+    "message": "Alle elementer"
+  },
+  "tabGenerator": {
+    "message": "Generator"
+  },
+  "tabSite": {
+    "message": "Dette websted"
+  },
+  "themeDark": {
+    "message": "Mørk"
+  },
+  "themeLight": {
+    "message": "Lys"
+  },
+  "themeSystem": {
+    "message": "System"
+  },
+  "titlePair": {
+    "message": "Par med en enhed"
+  },
+  "titleRecover": {
+    "message": "Gendannelsessætning"
+  },
+  "totpLocked": {
+    "message": "Premium: opgrader i Liso-appen for at se koder"
+  },
+  "unlockIntro": {
+    "message": "Indtast din hovedadgangskode for at låse op."
+  },
+  "warnHomograph": {
+    "message": "Pas på: \"$1\" bruger tegn, der ligner andre. Liso udfylder ikke automatisk her.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Denne adresse vises som $1 (kodet $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Denne side er ikke sikker (http). Liso spørger, før adgangskoder udfyldes."
+  },
+  "warnLookalike": {
+    "message": "Pas på: \"$1\" ligner $2, men er et andet websted. Det kan være phishing.",
+    "description": "$1 host, $2 known site"
+  }
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "purpose": "device_enroll",
+    "statement": {
+      "account_id": "0193a5b2-7c1e-7d3f-8a4b-1c2d3e4f5a6b",
+      "device_id": "5f0c6a1e-2b3d-4c5e-9f60-718293a4b5c6",
+      "device_pubkey": "AiFAX36dvNv6GThXdpW00_IRME9ujazL6gkoR2aFpMM",
+      "platform": "macos",
+      "created_at": 1764662400000,
+      "name": "Work Mac"
+    },
+    "expected": "liso/v2/sig/device_enroll\n{\"account_id\":\"0193a5b2-7c1e-7d3f-8a4b-1c2d3e4f5a6b\",\"created_at\":1764662400000,\"device_id\":\"5f0c6a1e-2b3d-4c5e-9f60-718293a4b5c6\",\"device_pubkey\":\"AiFAX36dvNv6GThXdpW00_IRME9ujazL6gkoR2aFpMM\",\"name\":\"Work Mac\",\"platform\":\"macos\"}"
+  },
+  {
+    "purpose": "auth",
+    "statement": {
+      "device_id": "5f0c6a1e-2b3d-4c5e-9f60-718293a4b5c6",
+      "challenge": "abc",
+      "account_id": "0193a5b2-7c1e-7d3f-8a4b-1c2d3e4f5a6b"
+    },
+    "expected": "liso/v2/sig/auth\n{\"account_id\":\"0193a5b2-7c1e-7d3f-8a4b-1c2d3e4f5a6b\",\"challenge\":\"abc\",\"device_id\":\"5f0c6a1e-2b3d-4c5e-9f60-718293a4b5c6\"}"
+  },
+  {
+    "purpose": "vault_invite",
+    "statement": {
+      "vault_id": "0193a5b3-0000-7abc-8def-0123456789ab",
+      "inviter_account_id": "0193a5b2-7c1e-7d3f-8a4b-1c2d3e4f5a6b",
+      "invitee_account_id": "0193a5b2-9999-7d3f-8a4b-1c2d3e4f5a6c",
+      "role": "editor",
+      "sealed_vault_keys": {
+        "1": "a",
+        "2": "b",
+        "10": "c"
+      },
+      "created_at": 1764662400000
+    },
+    "expected": "liso/v2/sig/vault_invite\n{\"created_at\":1764662400000,\"invitee_account_id\":\"0193a5b2-9999-7d3f-8a4b-1c2d3e4f5a6c\",\"inviter_account_id\":\"0193a5b2-7c1e-7d3f-8a4b-1c2d3e4f5a6b\",\"role\":\"editor\",\"sealed_vault_keys\":{\"1\":\"a\",\"10\":\"c\",\"2\":\"b\"},\"vault_id\":\"0193a5b3-0000-7abc-8def-0123456789ab\"}"
+  },
+  {
+    "purpose": "pairing_code",
+    "statement": {
+      "z": [
+        1,
+        true,
+        null,
+        "é\n\"\\\u0001"
+      ],
+      "a": {
+        "y": 0,
+        "b": -5
+      },
+      "B": "upper"
+    },
+    "expected": "liso/v2/sig/pairing_code\n{\"B\":\"upper\",\"a\":{\"b\":-5,\"y\":0},\"z\":[1,true,null,\"é\\n\\\"\\\\\\u0001\"]}"
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "id": "liso.cli.npm",
+  "version": 1,
+  "title": "npm",
+  "description": "Sets NPM_TOKEN for an .npmrc that reads ${NPM_TOKEN}.",
+  "command": "npm",
+  "template": "liso.dev.npm-token",
+  "env": [
+    {
+      "name": "NPM_TOKEN",
+      "field": "token"
+    }
+  ]
+}

@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Adaugă passkey"
+  },
+  "actionBack": {
+    "message": "Înapoi"
+  },
+  "actionCancel": {
+    "message": "Anulează"
+  },
+  "actionClearList": {
+    "message": "Golește lista"
+  },
+  "actionConfirmCode": {
+    "message": "Confirmă codul"
+  },
+  "actionContinue": {
+    "message": "Continuă"
+  },
+  "actionCopy": {
+    "message": "Copiază"
+  },
+  "actionCopyPassword": {
+    "message": "Parolă",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Cod",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Utilizator",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Completează"
+  },
+  "actionFillAnyway": {
+    "message": "Completează oricum"
+  },
+  "actionHide": {
+    "message": "Ascunde"
+  },
+  "actionLock": {
+    "message": "Blochează"
+  },
+  "actionNeverForSite": {
+    "message": "Niciodată pentru acest site"
+  },
+  "actionNotNow": {
+    "message": "Nu acum"
+  },
+  "actionOpenDetails": {
+    "message": "Deschide detaliile"
+  },
+  "actionPair": {
+    "message": "Asociază cu un dispozitiv"
+  },
+  "actionRecover": {
+    "message": "Folosește fraza de recuperare"
+  },
+  "actionRegenerate": {
+    "message": "Regenerează"
+  },
+  "actionRemove": {
+    "message": "Elimină"
+  },
+  "actionReveal": {
+    "message": "Afișează"
+  },
+  "actionSave": {
+    "message": "Salvează"
+  },
+  "actionSettings": {
+    "message": "Setări"
+  },
+  "actionSignIn": {
+    "message": "Autentifică-te"
+  },
+  "actionSignOut": {
+    "message": "Deconectează-te din acest browser"
+  },
+  "actionUnlock": {
+    "message": "Deblochează"
+  },
+  "actionUnlockPasskey": {
+    "message": "Deblochează cu passkey"
+  },
+  "actionUpdate": {
+    "message": "Actualizează"
+  },
+  "actionUseOnSite": {
+    "message": "Folosește aici",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Folosește parola principală"
+  },
+  "autoLockBrowserClose": {
+    "message": "La închiderea browserului"
+  },
+  "clipboardNever": {
+    "message": "Niciodată"
+  },
+  "commandFillLogin": {
+    "message": "Completează datele de autentificare pentru acest site",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "Această adresă folosește caractere asemănătoare și poate fi un site de phishing. Completezi oricum?"
+  },
+  "confirmInsecureFill": {
+    "message": "Această pagină nu este sigură (http). Oricine din rețea ar putea citi ce se trimite. Completezi oricum?"
+  },
+  "confirmRemovePasskey": {
+    "message": "Elimini acest passkey? Poți în continuare să deblochezi Liso cu parola principală."
+  },
+  "confirmSignOut": {
+    "message": "Te deconectezi și ștergi copia seifului din acest browser? Contul și celelalte dispozitive nu sunt afectate."
+  },
+  "confirmSuggestion": {
+    "message": "Folosești „$1” pe $2? Liso va adăuga acest site la element și îl va completa aici de acum înainte.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Ceva nu a mers bine. Încearcă din nou."
+  },
+  "error_already_enrolled": {
+    "message": "Acest browser este deja conectat."
+  },
+  "error_auth_failed": {
+    "message": "Fraza de recuperare nu este validă pentru acest server."
+  },
+  "error_bad_code": {
+    "message": "Introdu codul din 6 cifre afișat pe celălalt dispozitiv."
+  },
+  "error_bad_phrase": {
+    "message": "Introdu cele 12 sau 24 de cuvinte de recuperare."
+  },
+  "error_bad_server_url": {
+    "message": "Introdu o adresă de server validă (https sau http pe localhost)."
+  },
+  "error_device_revoked": {
+    "message": "Acest browser a fost eliminat din contul tău."
+  },
+  "error_empty": {
+    "message": "Nimic de copiat."
+  },
+  "error_invalid_mnemonic": {
+    "message": "Fraza de recuperare nu este validă."
+  },
+  "error_locked": {
+    "message": "Liso este blocat."
+  },
+  "error_network": {
+    "message": "Serverul nu poate fi contactat. Verifică conexiunea."
+  },
+  "error_no_pairing": {
+    "message": "Nicio asociere în curs."
+  },
+  "error_no_tab": {
+    "message": "Nicio pagină de completat."
+  },
+  "error_no_totp": {
+    "message": "Acest element nu are cod de unică folosință."
+  },
+  "error_not_a_suggestion": {
+    "message": "Acest element nu este sugerat pentru acest site."
+  },
+  "error_not_enrolled": {
+    "message": "Configurează mai întâi acest browser."
+  },
+  "error_not_found": {
+    "message": "Negăsit."
+  },
+  "error_pairing_failed": {
+    "message": "Asocierea nu s-a finalizat. Începe din nou."
+  },
+  "error_passkey_cancelled": {
+    "message": "Cererea passkey a fost anulată sau a expirat."
+  },
+  "error_passkey_exists": {
+    "message": "Acest passkey este deja configurat pentru Liso pe acest dispozitiv."
+  },
+  "error_passkey_expired": {
+    "message": "Introdu parola principală. Deblocarea cu passkey se oprește temporar când parola principală nu a fost folosită pe acest dispozitiv de 14 zile."
+  },
+  "error_passkey_failed": {
+    "message": "Acel passkey nu a deblocat Liso. Încearcă din nou sau folosește parola principală."
+  },
+  "error_passkey_no_prf": {
+    "message": "Acest passkey nu poate debloca Liso. Încearcă alt passkey sau altă cheie de securitate."
+  },
+  "error_passkey_none": {
+    "message": "Niciun passkey nu este configurat pentru Liso pe acest dispozitiv."
+  },
+  "error_passkey_ticket": {
+    "message": "Cererea a expirat. Încearcă din nou."
+  },
+  "error_passkey_unsupported": {
+    "message": "Acest browser nu poate folosi passkey-uri cu acest server Liso."
+  },
+  "error_password_mismatch": {
+    "message": "Parolele nu se potrivesc."
+  },
+  "error_permission_denied": {
+    "message": "Liso are nevoie de permisiune pentru a contacta acest server."
+  },
+  "error_premium_required": {
+    "message": "Codurile 2FA fac parte din Liso Cloud Premium. Fă upgrade în aplicația Liso pentru a le vedea aici."
+  },
+  "error_rate_limited": {
+    "message": "Prea multe încercări. Așteaptă puțin și încearcă din nou."
+  },
+  "error_wrong_password": {
+    "message": "Parolă principală greșită."
+  },
+  "extDescription": {
+    "message": "Manager de parole open-source, criptat integral (end-to-end): completare automată, generator și sincronizare în timp real.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Folosește setările tale de generator din Liso."
+  },
+  "inlineLocked": {
+    "message": "Liso este blocat."
+  },
+  "inlineNoCards": {
+    "message": "Niciun card salvat."
+  },
+  "inlineNoIdentities": {
+    "message": "Nicio identitate salvată."
+  },
+  "inlineNoMatches": {
+    "message": "Nicio autentificare pentru acest site."
+  },
+  "inlineSectionCards": {
+    "message": "Carduri"
+  },
+  "inlineSectionIdentities": {
+    "message": "Identități"
+  },
+  "inlineSectionLogins": {
+    "message": "Autentificări"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Sugestii"
+  },
+  "inlineSuggestionHint": {
+    "message": "Confirmă în Liso pentru a folosi aici"
+  },
+  "labelAutoLock": {
+    "message": "Blochează după inactivitate"
+  },
+  "labelClipboardClear": {
+    "message": "Șterge secretele copiate după"
+  },
+  "labelConfirmPassword": {
+    "message": "Confirmă noua parolă principală"
+  },
+  "labelInlineMenu": {
+    "message": "Afișează sugestii în câmpurile de autentificare"
+  },
+  "labelLisoId": {
+    "message": "ID Liso: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Parola principală"
+  },
+  "labelNeverSave": {
+    "message": "Nu oferi niciodată salvarea pe"
+  },
+  "labelNewMasterPassword": {
+    "message": "Parolă principală nouă (opțional)"
+  },
+  "labelNotes": {
+    "message": "Note"
+  },
+  "labelOfferSave": {
+    "message": "Oferă salvarea și actualizarea autentificărilor"
+  },
+  "labelPairCode": {
+    "message": "Cod din 6 cifre"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Frază de recuperare"
+  },
+  "labelServer": {
+    "message": "Server"
+  },
+  "labelServerMode": {
+    "message": "Server de sincronizare"
+  },
+  "labelServerUrl": {
+    "message": "Adresa serverului"
+  },
+  "labelTheme": {
+    "message": "Temă"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Copiază codul de unică folosință după completarea autentificării"
+  },
+  "listEmpty": {
+    "message": "Niciun element."
+  },
+  "menuFillLogin": {
+    "message": "Completează autentificarea cu Liso",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Generează parola și completează",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Blochează Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 min",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Niciun site."
+  },
+  "pairCodeRejected": {
+    "message": "Cod greșit. Încercări rămase: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "Codul expiră în $1 s",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "Cod QR de asociere"
+  },
+  "pairStepChecking": {
+    "message": "Se verifică codul…"
+  },
+  "pairStepCode": {
+    "message": "Introdu codul din 6 cifre afișat pe celălalt dispozitiv."
+  },
+  "pairStepScan": {
+    "message": "Pe un dispozitiv Liso conectat, deschide Dispozitive, alege Adaugă dispozitiv și scanează acest cod. Continuă doar dacă ai inițiat tu acest lucru."
+  },
+  "passkeyAdded": {
+    "message": "adăugat la $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Passkey adăugat."
+  },
+  "passkeyGeneric": {
+    "message": "Passkey"
+  },
+  "passkeyIntro": {
+    "message": "Deblochează Liso cu un passkey (amprentă, față, PIN al dispozitivului sau cheie de securitate) în loc să scrii parola principală. Passkey-urile se păstrează doar pe acest dispozitiv. Parola principală funcționează mereu, iar Liso ți-o cere din nou după 14 zile fără ea."
+  },
+  "passkeyLockedHint": {
+    "message": "Deblochează Liso pentru a adăuga sau elimina passkey-uri."
+  },
+  "passkeyNeedsDomain": {
+    "message": "Passkey-urile necesită un server Liso cu nume de domeniu, nu cu adresă IP."
+  },
+  "passkeyNone": {
+    "message": "Încă nu există passkey-uri pe acest dispozitiv."
+  },
+  "passkeyPageIntro": {
+    "message": "Confirmă cu passkey-ul tău pentru a debloca Liso."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Introdu parola principală pentru a adăuga un passkey."
+  },
+  "passkeyPlatform": {
+    "message": "Passkey pe acest dispozitiv"
+  },
+  "passkeyRoaming": {
+    "message": "Cheie de securitate sau telefon"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso este deblocat. Poți închide această filă."
+  },
+  "passkeyWaiting": {
+    "message": "Se așteaptă passkey-ul tău…"
+  },
+  "recoverPasswordHint": {
+    "message": "Lasă parola nouă goală pentru a păstra parola principală actuală."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso nu completează formulare încorporate de pe alt site."
+  },
+  "refusal_homograph": {
+    "message": "Această adresă folosește caractere asemănătoare."
+  },
+  "refusal_insecure_http": {
+    "message": "Această pagină nu este sigură."
+  },
+  "refusal_invisible_field": {
+    "message": "Acest formular are câmpuri ascunse. Liso nu l-a completat."
+  },
+  "refusal_locked": {
+    "message": "Deblochează mai întâi Liso."
+  },
+  "refusal_not_http": {
+    "message": "Liso completează doar pe pagini web."
+  },
+  "refusal_site_mismatch": {
+    "message": "Acest element nu este pentru acest site."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Confirmă mai întâi acest element pentru acest site în Liso."
+  },
+  "saveBarSave": {
+    "message": "Salvezi această autentificare pentru $1?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "Actualizezi parola pentru „$1”?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Caută în seif"
+  },
+  "secondsN": {
+    "message": "$1 s",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Cont"
+  },
+  "sectionAppearance": {
+    "message": "Aspect"
+  },
+  "sectionAutofill": {
+    "message": "Completare automată"
+  },
+  "sectionPasskey": {
+    "message": "Deblochează cu passkey"
+  },
+  "sectionResults": {
+    "message": "Rezultate"
+  },
+  "sectionSecurity": {
+    "message": "Securitate"
+  },
+  "sectionSuggestions": {
+    "message": "Sugestii"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Pentru a folosi alt server, deconectează-te mai întâi din acest browser."
+  },
+  "serverSelf": {
+    "message": "Autogăzduit"
+  },
+  "setupIntro": {
+    "message": "Autentifică-te cu fraza de recuperare sau asociază cu un dispozitiv deja conectat."
+  },
+  "setupNoAccount": {
+    "message": "Nu ai încă un cont? Creează unul mai întâi în aplicația Liso."
+  },
+  "shortcutHint": {
+    "message": "Apasă Ctrl+Shift+L (Cmd+Shift+L pe Mac) pentru a completa autentificarea pentru site-ul curent."
+  },
+  "signOutHint": {
+    "message": "Elimină copia criptată a seifului și cheia de dispozitiv a acestui browser."
+  },
+  "siteNoMatches": {
+    "message": "Nicio autentificare salvată pentru acest site."
+  },
+  "siteNone": {
+    "message": "Deschide un site web pentru a-i vedea autentificările."
+  },
+  "statusCopied": {
+    "message": "Copiat"
+  },
+  "statusSaved": {
+    "message": "Salvat"
+  },
+  "statusUnlocking": {
+    "message": "Se deblochează…"
+  },
+  "statusWorking": {
+    "message": "Se lucrează…"
+  },
+  "suggestionExplain": {
+    "message": "Aceste elemente aparțin unui site înrudit. Liso le completează doar după confirmarea ta."
+  },
+  "syncLive": {
+    "message": "Sincronizare live activată"
+  },
+  "syncPeriodic": {
+    "message": "Se sincronizează în fiecare minut"
+  },
+  "tabAll": {
+    "message": "Toate elementele"
+  },
+  "tabGenerator": {
+    "message": "Generator"
+  },
+  "tabSite": {
+    "message": "Acest site"
+  },
+  "themeDark": {
+    "message": "Întunecat"
+  },
+  "themeLight": {
+    "message": "Luminos"
+  },
+  "themeSystem": {
+    "message": "Sistem"
+  },
+  "titlePair": {
+    "message": "Asociază cu un dispozitiv"
+  },
+  "titleRecover": {
+    "message": "Frază de recuperare"
+  },
+  "totpLocked": {
+    "message": "Premium: fă upgrade în aplicația Liso pentru a vedea codurile"
+  },
+  "unlockIntro": {
+    "message": "Introdu parola principală pentru a debloca."
+  },
+  "warnHomograph": {
+    "message": "Atenție: „$1” folosește caractere asemănătoare. Liso nu va completa automat aici.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Această adresă este afișată ca $1 (codificat $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Această pagină nu este sigură (http). Liso întreabă înainte de a completa parole."
+  },
+  "warnLookalike": {
+    "message": "Atenție: „$1” seamănă cu $2, dar este un alt site. Poate fi phishing.",
+    "description": "$1 host, $2 known site"
+  }
+}

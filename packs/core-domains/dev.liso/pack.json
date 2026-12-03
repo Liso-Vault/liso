@@ -1,0 +1,11 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "dev.liso.core-domains",
+  "title": "Core domains",
+  "summary": "Which sites share a sign-in, where to change passwords and which sites offer 2FA.",
+  "icon": "globe",
+  "kinds": {
+    "domains": 4
+  }
+}

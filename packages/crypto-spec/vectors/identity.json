@@ -1,0 +1,46 @@
+{
+  "spec": "liso-crypto-v2",
+  "op": "identity",
+  "description": "Safety Number and Liso ID (SPEC §9).",
+  "encoding": "binary values are lowercase hex unless the field name says otherwise",
+  "safety_number": [
+    {
+      "key_a": "4ad29f9bf785cd636bf0fcb4e09a3bf7c856726e6649e8410ba34735216dd7f5",
+      "key_b": "a2b1a00de5793588588ad203e2e397d3ac6066b4130ceae472703d11af5d86d5",
+      "safety_number": "57955 63047 93049 09570 11184 07214 03553 62234"
+    },
+    {
+      "key_a": "a2b1a00de5793588588ad203e2e397d3ac6066b4130ceae472703d11af5d86d5",
+      "key_b": "4ad29f9bf785cd636bf0fcb4e09a3bf7c856726e6649e8410ba34735216dd7f5",
+      "safety_number": "57955 63047 93049 09570 11184 07214 03553 62234"
+    },
+    {
+      "key_a": "4ad29f9bf785cd636bf0fcb4e09a3bf7c856726e6649e8410ba34735216dd7f5",
+      "key_b": "afd490e1e2bdcc452a9a9b22670786b66bab5e31017f3a25236a709b4da0dc30",
+      "safety_number": "14811 57677 47921 62896 29291 82733 21511 38583"
+    },
+    {
+      "key_a": "4ad29f9bf785cd636bf0fcb4e09a3bf7c856726e6649e8410ba34735216dd7f5",
+      "key_b": "4ad29f9bf785cd636bf0fcb4e09a3bf7c856726e6649e8410ba34735216dd7f5",
+      "safety_number": "31850 01903 71720 45886 27310 87145 50802 72919"
+    }
+  ],
+  "liso_id": [
+    {
+      "identity_public_key": "4ad29f9bf785cd636bf0fcb4e09a3bf7c856726e6649e8410ba34735216dd7f5",
+      "liso_id": "43UK-LP6Z-W74K-KCO4"
+    },
+    {
+      "identity_public_key": "a2b1a00de5793588588ad203e2e397d3ac6066b4130ceae472703d11af5d86d5",
+      "liso_id": "FTVS-4UDW-EVB4-AN34"
+    },
+    {
+      "identity_public_key": "afd490e1e2bdcc452a9a9b22670786b66bab5e31017f3a25236a709b4da0dc30",
+      "liso_id": "256M-CR6A-PXFY-GJSA"
+    },
+    {
+      "identity_public_key": "0000000000000000000000000000000000000000000000000000000000000000",
+      "liso_id": "CN7J-LRKQ-HAJD-YWWV"
+    }
+  ]
+}

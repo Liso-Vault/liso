@@ -1,0 +1,461 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:liso_contracts/liso_contracts.dart';
+import 'package:liso_crypto/liso_crypto.dart' as cr;
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+import '../core/errors.dart';
+import '../core/ids.dart';
+import '../core/wire_formats.dart';
+import '../liso.dart';
+import '../transport/account_socket.dart';
+import '../transport/api_client.dart';
+import '../transport/session.dart';
+
+/// HMAC-SHA256(key = utf8(code), msg = signingBytes("pairing_code", transcript)), the proof
+/// the new device sends for the 6-digit code (contracts `pairing.ts`).
+Uint8List pairingCodeMac(String code, PairingCodeTranscript transcript) =>
+    cr.hmacSha256(
+      cr.utf8Bytes(code),
+      signingBytes(SignaturePurpose.pairingCode, transcript.toJson()),
+    );
+
+/// A uniformly random 6-digit code.
+String newPairingCode() {
+  for (;;) {
+    final b = cr.randomBytes(4);
+    final v = ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) & 0x7fffffff;
+    if (v < 2147000000) return (v % 1000000).toString().padLeft(6, '0');
+  }
+}
+
+/// Encodes the QR payload (canonical JSON of [PairingQr]).
+String encodePairingQr(PairingQr qr) => canonicalJson(qr.toJson());
+
+PairingQr decodePairingQr(String text) {
+  final Object? j;
+  try {
+    j = jsonDecode(text);
+  } on FormatException {
+    throw const LisoSecurityException('not a Liso pairing code');
+  }
+  if (j is! Map<String, Object?>) {
+    throw const LisoSecurityException('not a Liso pairing code');
+  }
+  return PairingQr.fromJson(j);
+}
+
+enum PairingStatus {
+  connecting,
+  waitingForApprover,
+  approverJoined,
+  waitingForCode,
+  codeRejected,
+  verified,
+  completed,
+  closed,
+  failed,
+}
+
+abstract class _PairingChannel {
+  _PairingChannel(this.api, WebSocketConnector? connector)
+    : _connect = connector ?? defaultWebSocketConnector;
+
+  final ApiClient api;
+  final WebSocketConnector _connect;
+  WebSocketChannel? _ch;
+  StreamSubscription<Object?>? _sub;
+  final _status = StreamController<PairingStatus>.broadcast();
+  PairingStatus _current = PairingStatus.connecting;
+  final Completer<void> _done = Completer<void>();
+
+  /// Attempts left after the last rejected code.
+  int attemptsLeft = LisoLimits.pairingMaxAttempts;
+
+  /// Why the server closed the session, if it did.
+  PairingCloseReason? closeReason;
+
+  Stream<PairingStatus> get statusChanges => _status.stream;
+  PairingStatus get status => _current;
+
+  /// Completes when the pairing finished; errors when it failed, expired or was cancelled.
+  Future<void> get done => _done.future;
+
+  void _set(PairingStatus s) {
+    _current = s;
+    if (!_status.isClosed) _status.add(s);
+  }
+
+  Future<void> _open(String pairingId, PairingClientMessage hello) async {
+    final ch = _ch = _connect(api.pairingSocketUri(pairingId));
+    try {
+      await ch.ready;
+    } on Object catch (e) {
+      _fail(LisoNetworkException('pairing socket failed', e));
+      return;
+    }
+    _sub = ch.stream.listen(
+      (raw) {
+        final Object? j;
+        try {
+          j = jsonDecode(raw is String ? raw : utf8.decode(raw! as List<int>));
+        } on Object {
+          return;
+        }
+        if (j is! Map<String, Object?>) return;
+        final PairingServerMessage m;
+        try {
+          m = PairingServerMessage.fromJson(j);
+        } on Object {
+          return;
+        }
+        unawaited(_handle(m).catchError((Object e) => _fail(e)));
+      },
+      onDone: () {
+        // after `closed: completed` the grant handler (new device) finishes on its own
+        if (closeReason == PairingCloseReason.completed) return;
+        if (!_done.isCompleted) {
+          _fail(
+            LisoStateException(
+              'pairing closed${closeReason == null ? '' : ' (${closeReason!.wire})'}',
+            ),
+          );
+        }
+      },
+      onError: (Object _) {},
+    );
+    _send(hello);
+  }
+
+  void _send(PairingClientMessage m) {
+    try {
+      _ch?.sink.add(jsonEncode(m.toJson()));
+    } on Object {
+      // socket closing
+    }
+  }
+
+  Future<void> _handle(PairingServerMessage m);
+
+  void _complete() {
+    if (_done.isCompleted) return;
+    _set(PairingStatus.completed);
+    _done.complete();
+    unawaited(_close());
+  }
+
+  void _fail(Object error) {
+    if (_done.isCompleted) return;
+    _set(PairingStatus.failed);
+    _done.completeError(error);
+    unawaited(_close());
+  }
+
+  Future<void> _close() async {
+    await _sub?.cancel();
+    _sub = null;
+    try {
+      await _ch?.sink.close();
+    } on Object {
+      // already closed
+    }
+    _ch = null;
+    await _status.close();
+  }
+
+  /// Cancels the session for both sides.
+  Future<void> cancel() async {
+    _send(const PairingCancel());
+    _fail(const LisoStateException('pairing cancelled'));
+  }
+
+  void _onClosed(PairingClosed m) {
+    closeReason = m.reason;
+    if (m.reason == PairingCloseReason.completed) return;
+    _set(PairingStatus.closed);
+    _fail(LisoStateException('pairing closed (${m.reason.wire})'));
+  }
+}
+
+/// The new device's side of QR pairing (PLAN §5.3): show [qr], ask the user for the 6-digit
+/// code from the approving device, then [submitCode]. On success the device enrolls itself and
+/// the [Liso] instance is unlocked.
+class PairingNewDeviceSession extends _PairingChannel {
+  PairingNewDeviceSession._(
+    super.api,
+    super.connector, {
+    required this.liso,
+    required this.qr,
+    required this.platform,
+    required this.expiresAt,
+    required this._ephSecret,
+  });
+
+  static Future<PairingNewDeviceSession> start({
+    required Liso liso,
+    required ApiClient api,
+    required DevicePlatform platform,
+    String? deviceName,
+    WebSocketConnector? connector,
+  }) async {
+    final sk = cr.randomBytes(32);
+    final pk = cr.sharingPublicKeyFromSecret(sk);
+    final res = await api.createPairing(
+      PairingCreateRequest(
+        ephPub: b64(pk),
+        platform: platform,
+        deviceName: deviceName,
+      ),
+    );
+    final s = PairingNewDeviceSession._(
+      api,
+      connector,
+      liso: liso,
+      qr: PairingQr(
+        pairingId: res.pairingId,
+        ephPub: b64(pk),
+        serverUrl: api.serverUrl.toString(),
+      ),
+      platform: platform,
+      expiresAt: res.expiresAt,
+      ephSecret: sk,
+    );
+    await s._open(res.pairingId, PairingHelloNew(secret: res.secret));
+    return s;
+  }
+
+  final Liso liso;
+  final PairingQr qr;
+  final DevicePlatform platform;
+  final int expiresAt;
+  final Uint8List _ephSecret;
+  Completer<bool>? _verdict;
+
+  /// Text to render as the QR code.
+  String get qrText => encodePairingQr(qr);
+
+  @override
+  Future<void> _handle(PairingServerMessage m) async {
+    switch (m) {
+      case PairingHelloOk():
+        _set(PairingStatus.waitingForApprover);
+      case PairingApproverJoined():
+        _set(PairingStatus.approverJoined);
+      case PairingCodeVerdict(:final ok, attemptsLeft: final left):
+        attemptsLeft = left;
+        _set(ok ? PairingStatus.verified : PairingStatus.codeRejected);
+        _verdict?.complete(ok);
+        _verdict = null;
+      case PairingGrant(:final sealedValue):
+        final PairingGrantPayload grant;
+        try {
+          grant = PairingGrantPayload.decode(
+            cr.openSealedBox(unb64(sealedValue), unb64(qr.ephPub), _ephSecret),
+          );
+        } on cr.LisoCryptoException {
+          throw const LisoSecurityException('pairing grant does not open');
+        }
+        try {
+          await liso.completePairing(grant);
+        } finally {
+          grant.dispose();
+          cr.wipe(_ephSecret);
+        }
+        _complete();
+      case PairingClosed():
+        _verdict?.complete(false);
+        _verdict = null;
+        _onClosed(m);
+      case PairingError(:final code, :final message):
+        if (code == ErrorCode.pairingExpired ||
+            code == ErrorCode.unauthorized) {
+          _fail(
+            LisoApiException(
+              status: 0,
+              code: code,
+              wireCode: code.wire,
+              message: message,
+            ),
+          );
+        }
+      default:
+        break;
+    }
+  }
+
+  /// Sends the proof for [code]; resolves true when the approver accepted it.
+  Future<bool> submitCode(String code) {
+    final c = code.replaceAll(RegExp(r'\s'), '');
+    final v = _verdict = Completer<bool>();
+    _send(
+      PairingCodeProof(
+        mac: b64(
+          pairingCodeMac(
+            c,
+            PairingCodeTranscript(
+              pairingId: qr.pairingId,
+              ephPub: qr.ephPub,
+              platform: platform,
+            ),
+          ),
+        ),
+      ),
+    );
+    return v.future;
+  }
+}
+
+/// The approving (unlocked) device's side: shows the new device's [peer] info and [code];
+/// when the new device proves the code, sends the sealed grant (account id, AMK, account).
+class PairingApproverSession extends _PairingChannel {
+  PairingApproverSession._(
+    super.api,
+    super.connector, {
+    required this.liso,
+    required this.qr,
+  }) : code = newPairingCode();
+
+  static Future<PairingApproverSession> join({
+    required Liso liso,
+    required ApiClient api,
+    required SessionManager session,
+    required PairingQr qr,
+    WebSocketConnector? connector,
+  }) async {
+    final s = PairingApproverSession._(api, connector, liso: liso, qr: qr);
+    final token = await session.token();
+    await s._open(qr.pairingId, PairingHelloApprover(token: token));
+    return s;
+  }
+
+  final Liso liso;
+  final PairingQr qr;
+
+  /// The 6-digit code to show; the user types it on the new device.
+  final String code;
+  final Completer<PairingPeerInfo> _peer = Completer<PairingPeerInfo>();
+
+  /// Platform, name and server-observed location of the new device (show with the warning).
+  Future<PairingPeerInfo> get peer => _peer.future;
+
+  /// Proofs this device itself rejected (crypto-spec §15.7 step 3). The server's
+  /// `attempts_left` is not trusted: a hostile server could relay up to 10^6 guesses.
+  int _localFailures = 0;
+
+  /// This device's own result for each proof whose server verdict has not arrived yet.
+  final List<bool> _expectedVerdicts = [];
+  bool _granted = false;
+
+  /// Cancels for both sides and fails the session with [error].
+  void _abort(Object error) {
+    _send(const PairingCancel());
+    _fail(error);
+  }
+
+  @override
+  Future<void> _handle(PairingServerMessage m) async {
+    switch (m) {
+      case PairingHelloOk():
+        break;
+      case PairingPeerInfo():
+        if (m.pairingId != qr.pairingId || m.ephPub != qr.ephPub) {
+          await cancel();
+          throw const LisoSecurityException(
+            'pairing peer does not match the QR code',
+          );
+        }
+        if (!_peer.isCompleted) _peer.complete(m);
+        _set(PairingStatus.waitingForCode);
+      case PairingCodeProof(:final mac):
+        // One proof at a time; nothing after a grant or the local attempt limit.
+        if (_granted || _expectedVerdicts.contains(true)) return;
+        if (_localFailures >= LisoLimits.pairingMaxAttempts) return;
+        final p = await peer;
+        final expected = pairingCodeMac(
+          code,
+          PairingCodeTranscript(
+            pairingId: qr.pairingId,
+            ephPub: qr.ephPub,
+            platform: p.platform,
+          ),
+        );
+        Uint8List got;
+        try {
+          got = unb64(mac);
+        } on Object {
+          // not valid base64url: a failed attempt (crypto-spec §15.7 step 3)
+          got = Uint8List(0);
+        }
+        final ok =
+            got.length == expected.length && cr.bytesEqual(got, expected);
+        _expectedVerdicts.add(ok);
+        _send(PairingCodeResult(ok: ok));
+        // On success the grant goes out only once the server confirms this proof (below).
+        if (!ok) {
+          _localFailures++;
+          attemptsLeft = LisoLimits.pairingMaxAttempts - _localFailures;
+          _set(PairingStatus.codeRejected);
+          if (_localFailures >= LisoLimits.pairingMaxAttempts) {
+            _abort(const LisoSecurityException('too many wrong pairing codes'));
+          }
+        }
+      case PairingCodeVerdict(:final ok, attemptsLeft: final left):
+        // Never authoritative: it only has to agree with this device's own comparison.
+        final expectedOk = _expectedVerdicts.isEmpty
+            ? null
+            : _expectedVerdicts.removeAt(0);
+        if (ok != expectedOk) {
+          _abort(
+            const LisoSecurityException(
+              'server pairing verdict does not match this device',
+            ),
+          );
+          return;
+        }
+        attemptsLeft = left < attemptsLeft ? left : attemptsLeft;
+        if (ok) {
+          _set(PairingStatus.verified);
+          if (!_granted) {
+            _granted = true;
+            _sendGrant();
+          }
+        }
+      case PairingClosed(:final reason):
+        if (reason == PairingCloseReason.completed) {
+          _complete();
+        } else {
+          _onClosed(m);
+        }
+      case PairingError(:final code, :final message):
+        _fail(
+          LisoApiException(
+            status: 0,
+            code: code,
+            wireCode: code.wire,
+            message: message,
+          ),
+        );
+      default:
+        break;
+    }
+  }
+
+  void _sendGrant() {
+    final acc = liso.account!;
+    final grant = PairingGrantPayload(
+      accountId: acc.accountId,
+      amk: Uint8List.fromList(liso.keys.amk),
+      account: acc.info,
+    );
+    final pt = grant.encode();
+    try {
+      _send(PairingGrant(sealedValue: b64(cr.sealBox(pt, unb64(qr.ephPub)))));
+    } finally {
+      cr.wipe(pt);
+      grant.dispose();
+    }
+  }
+}

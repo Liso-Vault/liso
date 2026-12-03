@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "เพิ่มพาสคีย์"
+  },
+  "actionBack": {
+    "message": "กลับ"
+  },
+  "actionCancel": {
+    "message": "ยกเลิก"
+  },
+  "actionClearList": {
+    "message": "ล้างรายการ"
+  },
+  "actionConfirmCode": {
+    "message": "ยืนยันรหัส"
+  },
+  "actionContinue": {
+    "message": "ดำเนินการต่อ"
+  },
+  "actionCopy": {
+    "message": "คัดลอก"
+  },
+  "actionCopyPassword": {
+    "message": "รหัสผ่าน",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "รหัส",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "ผู้ใช้",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "กรอก"
+  },
+  "actionFillAnyway": {
+    "message": "กรอกต่อไป"
+  },
+  "actionHide": {
+    "message": "ซ่อน"
+  },
+  "actionLock": {
+    "message": "ล็อก"
+  },
+  "actionNeverForSite": {
+    "message": "ไม่ใช้กับเว็บไซต์นี้"
+  },
+  "actionNotNow": {
+    "message": "ไว้ทีหลัง"
+  },
+  "actionOpenDetails": {
+    "message": "เปิดรายละเอียด"
+  },
+  "actionPair": {
+    "message": "จับคู่กับอุปกรณ์"
+  },
+  "actionRecover": {
+    "message": "ใช้วลีกู้คืน"
+  },
+  "actionRegenerate": {
+    "message": "สร้างใหม่"
+  },
+  "actionRemove": {
+    "message": "ลบ"
+  },
+  "actionReveal": {
+    "message": "แสดง"
+  },
+  "actionSave": {
+    "message": "บันทึก"
+  },
+  "actionSettings": {
+    "message": "การตั้งค่า"
+  },
+  "actionSignIn": {
+    "message": "ลงชื่อเข้าใช้"
+  },
+  "actionSignOut": {
+    "message": "ออกจากระบบในเบราว์เซอร์นี้"
+  },
+  "actionUnlock": {
+    "message": "ปลดล็อก"
+  },
+  "actionUnlockPasskey": {
+    "message": "ปลดล็อกด้วยพาสคีย์"
+  },
+  "actionUpdate": {
+    "message": "อัปเดต"
+  },
+  "actionUseOnSite": {
+    "message": "ใช้ที่นี่",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "ใช้รหัสผ่านหลัก"
+  },
+  "autoLockBrowserClose": {
+    "message": "เมื่อปิดเบราว์เซอร์"
+  },
+  "clipboardNever": {
+    "message": "ไม่เลย"
+  },
+  "commandFillLogin": {
+    "message": "กรอกข้อมูลเข้าสู่ระบบของเว็บไซต์นี้",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "ที่อยู่นี้ใช้อักขระที่หน้าตาคล้ายกันและอาจเป็นเว็บไซต์ฟิชชิง กรอกต่อไปหรือไม่"
+  },
+  "confirmInsecureFill": {
+    "message": "หน้านี้ไม่ปลอดภัย (http) ทุกคนในเครือข่ายอาจอ่านข้อมูลที่ส่งได้ กรอกต่อไปหรือไม่"
+  },
+  "confirmRemovePasskey": {
+    "message": "ลบพาสคีย์นี้หรือไม่ คุณยังปลดล็อก Liso ด้วยรหัสผ่านหลักได้"
+  },
+  "confirmSignOut": {
+    "message": "ออกจากระบบและลบสำเนาห้องนิรภัยในเบราว์เซอร์นี้หรือไม่ บัญชีและอุปกรณ์เครื่องอื่นของคุณจะไม่ได้รับผลกระทบ"
+  },
+  "confirmSuggestion": {
+    "message": "ใช้ \"$1\" บน $2 หรือไม่ Liso จะเพิ่มเว็บไซต์นี้ในรายการและกรอกข้อมูลที่นี่ให้ตั้งแต่นี้ไป",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "เกิดข้อผิดพลาด โปรดลองอีกครั้ง"
+  },
+  "error_already_enrolled": {
+    "message": "เบราว์เซอร์นี้ลงชื่อเข้าใช้อยู่แล้ว"
+  },
+  "error_auth_failed": {
+    "message": "วลีกู้คืนไม่ถูกต้องสำหรับเซิร์ฟเวอร์นี้"
+  },
+  "error_bad_code": {
+    "message": "ป้อนรหัส 6 หลักที่แสดงบนอุปกรณ์เครื่องอื่นของคุณ"
+  },
+  "error_bad_phrase": {
+    "message": "ป้อนคำกู้คืน 12 หรือ 24 คำ"
+  },
+  "error_bad_server_url": {
+    "message": "ป้อนที่อยู่เซิร์ฟเวอร์ที่ถูกต้อง (https หรือ http บน localhost)"
+  },
+  "error_device_revoked": {
+    "message": "เบราว์เซอร์นี้ถูกนำออกจากบัญชีของคุณแล้ว"
+  },
+  "error_empty": {
+    "message": "ไม่มีสิ่งที่จะคัดลอก"
+  },
+  "error_invalid_mnemonic": {
+    "message": "วลีกู้คืนไม่ถูกต้อง"
+  },
+  "error_locked": {
+    "message": "Liso ถูกล็อกอยู่"
+  },
+  "error_network": {
+    "message": "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ โปรดตรวจสอบการเชื่อมต่อของคุณ"
+  },
+  "error_no_pairing": {
+    "message": "ไม่มีการจับคู่ที่กำลังดำเนินอยู่"
+  },
+  "error_no_tab": {
+    "message": "ไม่มีหน้าให้กรอกข้อมูล"
+  },
+  "error_no_totp": {
+    "message": "รายการนี้ไม่มีรหัสแบบใช้ครั้งเดียว"
+  },
+  "error_not_a_suggestion": {
+    "message": "รายการนี้ไม่ได้ถูกแนะนำสำหรับเว็บไซต์นี้"
+  },
+  "error_not_enrolled": {
+    "message": "โปรดตั้งค่าเบราว์เซอร์นี้ก่อน"
+  },
+  "error_not_found": {
+    "message": "ไม่พบ"
+  },
+  "error_pairing_failed": {
+    "message": "การจับคู่ไม่สำเร็จ โปรดเริ่มใหม่"
+  },
+  "error_passkey_cancelled": {
+    "message": "คำขอพาสคีย์ถูกยกเลิกหรือหมดเวลา"
+  },
+  "error_passkey_exists": {
+    "message": "พาสคีย์นี้ตั้งค่าสำหรับ Liso บนอุปกรณ์เครื่องนี้แล้ว"
+  },
+  "error_passkey_expired": {
+    "message": "ป้อนรหัสผ่านหลักของคุณ การปลดล็อกด้วยพาสคีย์จะหยุดชั่วคราวเมื่อไม่ได้ใช้รหัสผ่านหลักบนอุปกรณ์เครื่องนี้นาน 14 วัน"
+  },
+  "error_passkey_failed": {
+    "message": "พาสคีย์นั้นปลดล็อก Liso ไม่ได้ ลองอีกครั้งหรือใช้รหัสผ่านหลักของคุณ"
+  },
+  "error_passkey_no_prf": {
+    "message": "พาสคีย์นี้ปลดล็อก Liso ไม่ได้ ลองพาสคีย์หรือคีย์ความปลอดภัยอื่น"
+  },
+  "error_passkey_none": {
+    "message": "ยังไม่ได้ตั้งค่าพาสคีย์สำหรับ Liso บนอุปกรณ์เครื่องนี้"
+  },
+  "error_passkey_ticket": {
+    "message": "คำขอหมดอายุแล้ว ลองอีกครั้ง"
+  },
+  "error_passkey_unsupported": {
+    "message": "เบราว์เซอร์นี้ใช้พาสคีย์กับเซิร์ฟเวอร์ Liso นี้ไม่ได้"
+  },
+  "error_password_mismatch": {
+    "message": "รหัสผ่านไม่ตรงกัน"
+  },
+  "error_permission_denied": {
+    "message": "Liso ต้องได้รับอนุญาตเพื่อเข้าถึงเซิร์ฟเวอร์นี้"
+  },
+  "error_premium_required": {
+    "message": "รหัส 2FA เป็นส่วนหนึ่งของ Liso Cloud Premium อัปเกรดในแอป Liso เพื่อดูที่นี่"
+  },
+  "error_rate_limited": {
+    "message": "ลองหลายครั้งเกินไป โปรดรอสักครู่แล้วลองอีกครั้ง"
+  },
+  "error_wrong_password": {
+    "message": "รหัสผ่านหลักไม่ถูกต้อง"
+  },
+  "extDescription": {
+    "message": "ตัวจัดการรหัสผ่านโอเพนซอร์สแบบเข้ารหัส end-to-end: กรอกอัตโนมัติ ตัวสร้างรหัสผ่าน และซิงค์แบบเรียลไทม์",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "ใช้การตั้งค่าตัวสร้างรหัสผ่านของคุณจาก Liso"
+  },
+  "inlineLocked": {
+    "message": "Liso ถูกล็อกอยู่"
+  },
+  "inlineNoCards": {
+    "message": "ไม่มีบัตรที่บันทึกไว้"
+  },
+  "inlineNoIdentities": {
+    "message": "ไม่มีข้อมูลระบุตัวตนที่บันทึกไว้"
+  },
+  "inlineNoMatches": {
+    "message": "ไม่มีข้อมูลเข้าสู่ระบบสำหรับเว็บไซต์นี้"
+  },
+  "inlineSectionCards": {
+    "message": "บัตร"
+  },
+  "inlineSectionIdentities": {
+    "message": "ข้อมูลระบุตัวตน"
+  },
+  "inlineSectionLogins": {
+    "message": "ข้อมูลเข้าสู่ระบบ"
+  },
+  "inlineSectionSuggestions": {
+    "message": "คำแนะนำ"
+  },
+  "inlineSuggestionHint": {
+    "message": "ยืนยันใน Liso เพื่อใช้ที่นี่"
+  },
+  "labelAutoLock": {
+    "message": "ล็อกเมื่อไม่มีการใช้งาน"
+  },
+  "labelClipboardClear": {
+    "message": "ล้างข้อมูลลับที่คัดลอกหลังจาก"
+  },
+  "labelConfirmPassword": {
+    "message": "ยืนยันรหัสผ่านหลักใหม่"
+  },
+  "labelInlineMenu": {
+    "message": "แสดงคำแนะนำในช่องเข้าสู่ระบบ"
+  },
+  "labelLisoId": {
+    "message": "Liso ID: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "รหัสผ่านหลัก"
+  },
+  "labelNeverSave": {
+    "message": "ไม่เสนอให้บันทึกบน"
+  },
+  "labelNewMasterPassword": {
+    "message": "รหัสผ่านหลักใหม่ (ไม่บังคับ)"
+  },
+  "labelNotes": {
+    "message": "บันทึก"
+  },
+  "labelOfferSave": {
+    "message": "เสนอให้บันทึกและอัปเดตข้อมูลเข้าสู่ระบบ"
+  },
+  "labelPairCode": {
+    "message": "รหัส 6 หลัก"
+  },
+  "labelRecoveryPhrase": {
+    "message": "วลีกู้คืน"
+  },
+  "labelServer": {
+    "message": "เซิร์ฟเวอร์"
+  },
+  "labelServerMode": {
+    "message": "เซิร์ฟเวอร์ซิงค์"
+  },
+  "labelServerUrl": {
+    "message": "ที่อยู่เซิร์ฟเวอร์"
+  },
+  "labelTheme": {
+    "message": "ธีม"
+  },
+  "labelTotpAutoCopy": {
+    "message": "คัดลอกรหัสแบบใช้ครั้งเดียวหลังกรอกข้อมูลเข้าสู่ระบบ"
+  },
+  "listEmpty": {
+    "message": "ไม่มีรายการ"
+  },
+  "menuFillLogin": {
+    "message": "กรอกข้อมูลเข้าสู่ระบบด้วย Liso",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "สร้างรหัสผ่านและกรอก",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "ล็อก Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 นาที",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "ไม่มีเว็บไซต์"
+  },
+  "pairCodeRejected": {
+    "message": "รหัสไม่ถูกต้อง เหลือโอกาสอีก: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "รหัสหมดอายุใน $1 วินาที",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "คิวอาร์โค้ดสำหรับจับคู่"
+  },
+  "pairStepChecking": {
+    "message": "กำลังตรวจสอบรหัส…"
+  },
+  "pairStepCode": {
+    "message": "ป้อนรหัส 6 หลักที่แสดงบนอุปกรณ์เครื่องอื่นของคุณ"
+  },
+  "pairStepScan": {
+    "message": "บนอุปกรณ์ Liso ที่ลงชื่อเข้าใช้อยู่ ให้เปิดอุปกรณ์ เลือกเพิ่มอุปกรณ์ แล้วสแกนรหัสนี้ ดำเนินการต่อเฉพาะเมื่อคุณเป็นผู้เริ่มเอง"
+  },
+  "passkeyAdded": {
+    "message": "เพิ่มเมื่อ $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "เพิ่มพาสคีย์แล้ว"
+  },
+  "passkeyGeneric": {
+    "message": "พาสคีย์"
+  },
+  "passkeyIntro": {
+    "message": "ปลดล็อก Liso ด้วยพาสคีย์ (ลายนิ้วมือ ใบหน้า PIN ของอุปกรณ์ หรือคีย์ความปลอดภัย) แทนการพิมพ์รหัสผ่านหลัก พาสคีย์ถูกเก็บไว้บนอุปกรณ์เครื่องนี้เท่านั้น รหัสผ่านหลักของคุณใช้ได้เสมอ และ Liso จะขออีกครั้งหลังไม่ได้ใช้นาน 14 วัน"
+  },
+  "passkeyLockedHint": {
+    "message": "ปลดล็อก Liso เพื่อเพิ่มหรือลบพาสคีย์"
+  },
+  "passkeyNeedsDomain": {
+    "message": "พาสคีย์ต้องใช้เซิร์ฟเวอร์ Liso ที่มีชื่อโดเมน ไม่ใช่ที่อยู่ IP"
+  },
+  "passkeyNone": {
+    "message": "ยังไม่มีพาสคีย์บนอุปกรณ์เครื่องนี้"
+  },
+  "passkeyPageIntro": {
+    "message": "ยืนยันด้วยพาสคีย์ของคุณเพื่อปลดล็อก Liso"
+  },
+  "passkeyPasswordPrompt": {
+    "message": "ป้อนรหัสผ่านหลักของคุณเพื่อเพิ่มพาสคีย์"
+  },
+  "passkeyPlatform": {
+    "message": "พาสคีย์บนอุปกรณ์เครื่องนี้"
+  },
+  "passkeyRoaming": {
+    "message": "คีย์ความปลอดภัยหรือโทรศัพท์"
+  },
+  "passkeyUnlocked": {
+    "message": "ปลดล็อก Liso แล้ว คุณปิดแท็บนี้ได้"
+  },
+  "passkeyWaiting": {
+    "message": "กำลังรอพาสคีย์ของคุณ…"
+  },
+  "recoverPasswordHint": {
+    "message": "เว้นรหัสผ่านใหม่ว่างไว้เพื่อใช้รหัสผ่านหลักปัจจุบัน"
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso ไม่กรอกแบบฟอร์มที่ฝังมาจากเว็บไซต์อื่น"
+  },
+  "refusal_homograph": {
+    "message": "ที่อยู่นี้ใช้อักขระที่หน้าตาคล้ายกัน"
+  },
+  "refusal_insecure_http": {
+    "message": "หน้านี้ไม่ปลอดภัย"
+  },
+  "refusal_invisible_field": {
+    "message": "แบบฟอร์มนี้มีช่องที่ซ่อนอยู่ Liso จึงไม่ได้กรอกให้"
+  },
+  "refusal_locked": {
+    "message": "โปรดปลดล็อก Liso ก่อน"
+  },
+  "refusal_not_http": {
+    "message": "Liso กรอกข้อมูลบนหน้าเว็บเท่านั้น"
+  },
+  "refusal_site_mismatch": {
+    "message": "รายการนี้ไม่ใช่สำหรับเว็บไซต์นี้"
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "โปรดยืนยันรายการนี้สำหรับเว็บไซต์นี้ใน Liso ก่อน"
+  },
+  "saveBarSave": {
+    "message": "บันทึกข้อมูลเข้าสู่ระบบนี้สำหรับ $1 หรือไม่",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "อัปเดตรหัสผ่านของ \"$1\" หรือไม่",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "ค้นหาในห้องนิรภัย"
+  },
+  "secondsN": {
+    "message": "$1 วินาที",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "บัญชี"
+  },
+  "sectionAppearance": {
+    "message": "รูปลักษณ์"
+  },
+  "sectionAutofill": {
+    "message": "กรอกอัตโนมัติ"
+  },
+  "sectionPasskey": {
+    "message": "ปลดล็อกด้วยพาสคีย์"
+  },
+  "sectionResults": {
+    "message": "ผลลัพธ์"
+  },
+  "sectionSecurity": {
+    "message": "ความปลอดภัย"
+  },
+  "sectionSuggestions": {
+    "message": "คำแนะนำ"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "หากต้องการใช้เซิร์ฟเวอร์อื่น โปรดออกจากระบบในเบราว์เซอร์นี้ก่อน"
+  },
+  "serverSelf": {
+    "message": "โฮสต์เอง"
+  },
+  "setupIntro": {
+    "message": "ลงชื่อเข้าใช้ด้วยวลีกู้คืนของคุณ หรือจับคู่กับอุปกรณ์ที่ลงชื่อเข้าใช้อยู่แล้ว"
+  },
+  "setupNoAccount": {
+    "message": "ยังไม่มีบัญชีใช่ไหม โปรดสร้างในแอป Liso ก่อน"
+  },
+  "shortcutHint": {
+    "message": "กด Ctrl+Shift+L (Cmd+Shift+L บน Mac) เพื่อกรอกข้อมูลเข้าสู่ระบบของเว็บไซต์ปัจจุบัน"
+  },
+  "signOutHint": {
+    "message": "นำสำเนาห้องนิรภัยที่เข้ารหัสและกุญแจอุปกรณ์ของเบราว์เซอร์นี้ออก"
+  },
+  "siteNoMatches": {
+    "message": "ไม่มีข้อมูลเข้าสู่ระบบที่บันทึกไว้สำหรับเว็บไซต์นี้"
+  },
+  "siteNone": {
+    "message": "เปิดเว็บไซต์เพื่อดูข้อมูลเข้าสู่ระบบ"
+  },
+  "statusCopied": {
+    "message": "คัดลอกแล้ว"
+  },
+  "statusSaved": {
+    "message": "บันทึกแล้ว"
+  },
+  "statusUnlocking": {
+    "message": "กำลังปลดล็อก…"
+  },
+  "statusWorking": {
+    "message": "กำลังดำเนินการ…"
+  },
+  "suggestionExplain": {
+    "message": "รายการเหล่านี้เป็นของเว็บไซต์ที่เกี่ยวข้อง Liso จะกรอกให้หลังจากคุณยืนยันเท่านั้น"
+  },
+  "syncLive": {
+    "message": "เปิดซิงค์แบบเรียลไทม์"
+  },
+  "syncPeriodic": {
+    "message": "ซิงค์ทุกนาที"
+  },
+  "tabAll": {
+    "message": "ทุกรายการ"
+  },
+  "tabGenerator": {
+    "message": "ตัวสร้าง"
+  },
+  "tabSite": {
+    "message": "เว็บไซต์นี้"
+  },
+  "themeDark": {
+    "message": "มืด"
+  },
+  "themeLight": {
+    "message": "สว่าง"
+  },
+  "themeSystem": {
+    "message": "ระบบ"
+  },
+  "titlePair": {
+    "message": "จับคู่กับอุปกรณ์"
+  },
+  "titleRecover": {
+    "message": "วลีกู้คืน"
+  },
+  "totpLocked": {
+    "message": "Premium: อัปเกรดในแอป Liso เพื่อดูรหัส"
+  },
+  "unlockIntro": {
+    "message": "ป้อนรหัสผ่านหลักเพื่อปลดล็อก"
+  },
+  "warnHomograph": {
+    "message": "โปรดระวัง: \"$1\" ใช้อักขระที่หน้าตาคล้ายกัน Liso จะไม่กรอกที่นี่โดยอัตโนมัติ",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "ที่อยู่นี้แสดงเป็น $1 (เข้ารหัสเป็น $2)",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "หน้านี้ไม่ปลอดภัย (http) Liso จะถามก่อนกรอกรหัสผ่าน"
+  },
+  "warnLookalike": {
+    "message": "โปรดระวัง: \"$1\" ดูเหมือน $2 แต่เป็นคนละเว็บไซต์ อาจเป็นฟิชชิง",
+    "description": "$1 host, $2 known site"
+  }
+}

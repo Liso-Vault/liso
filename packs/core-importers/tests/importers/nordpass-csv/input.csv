@@ -1,0 +1,4 @@
+name,url,additional_urls,username,password,note,cardholdername,cardnumber,cvc,pin,expirydate,zipcode,folder,full_name,phone_number,email,address1,address2,city,country,state,type,custom_fields
+Work,,,,,,,,,,,,,,,,,,,,,folder,
+Example CRM,https://crm.example.com,,alice,nord-pass-1,,,,,,,,Work,,,,,,,,,password,
+Debit,,,,,,Alice Example,4000056655665556,999,1234,09/28,,,,,,,,,,,credit_card,

@@ -1,0 +1,127 @@
+{
+  "id": "liso.vault.default",
+  "version": 1,
+  "title": "Default vault",
+  "description": "The folders and smart views every new vault starts with. The folders are the Liso v1 built-in groups.",
+  "icon": "vault",
+  "folders": [
+    {
+      "name": "Personal",
+      "icon": "user"
+    },
+    {
+      "name": "Work",
+      "icon": "briefcase"
+    },
+    {
+      "name": "Family",
+      "icon": "home"
+    },
+    {
+      "name": "Others",
+      "icon": "folder"
+    },
+    {
+      "name": "Secrets",
+      "icon": "lock"
+    }
+  ],
+  "smartViews": [
+    {
+      "id": "favorites",
+      "title": "Favorites",
+      "icon": "star",
+      "where": {
+        "eq": [
+          {
+            "meta": "favorite"
+          },
+          {
+            "value": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "protected",
+      "title": "Protected",
+      "icon": "shield",
+      "where": {
+        "eq": [
+          {
+            "meta": "protected"
+          },
+          {
+            "value": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "logins",
+      "title": "Logins",
+      "icon": "key",
+      "where": {
+        "template": ["liso.login", "liso.v1.login", "liso.v1.password"]
+      }
+    },
+    {
+      "id": "two-factor",
+      "title": "2FA codes",
+      "icon": "timer",
+      "where": {
+        "or": [
+          {
+            "exists": {
+              "fieldType": "totp"
+            }
+          },
+          {
+            "exists": {
+              "fieldType": "hotp"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cards",
+      "title": "Cards",
+      "icon": "credit-card",
+      "where": {
+        "template": ["liso.card", "liso.v1.cashCard"]
+      }
+    },
+    {
+      "id": "documents",
+      "title": "Documents",
+      "icon": "file-text",
+      "where": {
+        "template": [
+          "liso.document",
+          "liso.identity",
+          "liso.v1.identity",
+          "liso.v1.passport",
+          "liso.v1.driversLicense",
+          "liso.v1.socialSecurity"
+        ]
+      }
+    },
+    {
+      "id": "developer",
+      "title": "Developer",
+      "icon": "code",
+      "where": {
+        "template": [
+          "liso.ssh-key",
+          "liso.api-credential",
+          "liso.database",
+          "liso.server",
+          "liso.v1.apiCredential",
+          "liso.v1.database",
+          "liso.v1.server"
+        ]
+      }
+    }
+  ]
+}

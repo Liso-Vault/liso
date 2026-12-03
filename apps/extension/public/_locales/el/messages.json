@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Προσθήκη passkey"
+  },
+  "actionBack": {
+    "message": "Πίσω"
+  },
+  "actionCancel": {
+    "message": "Ακύρωση"
+  },
+  "actionClearList": {
+    "message": "Εκκαθάριση λίστας"
+  },
+  "actionConfirmCode": {
+    "message": "Επιβεβαίωση κωδικού"
+  },
+  "actionContinue": {
+    "message": "Συνέχεια"
+  },
+  "actionCopy": {
+    "message": "Αντιγραφή"
+  },
+  "actionCopyPassword": {
+    "message": "Κωδικός",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Κωδικός 2FA",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Χρήστης",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Συμπλήρωση"
+  },
+  "actionFillAnyway": {
+    "message": "Συμπλήρωση παρ' όλα αυτά"
+  },
+  "actionHide": {
+    "message": "Απόκρυψη"
+  },
+  "actionLock": {
+    "message": "Κλείδωμα"
+  },
+  "actionNeverForSite": {
+    "message": "Ποτέ για αυτόν τον ιστότοπο"
+  },
+  "actionNotNow": {
+    "message": "Όχι τώρα"
+  },
+  "actionOpenDetails": {
+    "message": "Άνοιγμα λεπτομερειών"
+  },
+  "actionPair": {
+    "message": "Σύζευξη με συσκευή"
+  },
+  "actionRecover": {
+    "message": "Χρήση φράσης ανάκτησης"
+  },
+  "actionRegenerate": {
+    "message": "Νέα δημιουργία"
+  },
+  "actionRemove": {
+    "message": "Αφαίρεση"
+  },
+  "actionReveal": {
+    "message": "Εμφάνιση"
+  },
+  "actionSave": {
+    "message": "Αποθήκευση"
+  },
+  "actionSettings": {
+    "message": "Ρυθμίσεις"
+  },
+  "actionSignIn": {
+    "message": "Σύνδεση"
+  },
+  "actionSignOut": {
+    "message": "Αποσύνδεση από αυτό το πρόγραμμα περιήγησης"
+  },
+  "actionUnlock": {
+    "message": "Ξεκλείδωμα"
+  },
+  "actionUnlockPasskey": {
+    "message": "Ξεκλείδωμα με passkey"
+  },
+  "actionUpdate": {
+    "message": "Ενημέρωση"
+  },
+  "actionUseOnSite": {
+    "message": "Χρήση εδώ",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Χρήση κύριου κωδικού πρόσβασης"
+  },
+  "autoLockBrowserClose": {
+    "message": "Όταν κλείνει το πρόγραμμα περιήγησης"
+  },
+  "clipboardNever": {
+    "message": "Ποτέ"
+  },
+  "commandFillLogin": {
+    "message": "Συμπλήρωση σύνδεσης για αυτόν τον ιστότοπο",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "Αυτή η διεύθυνση χρησιμοποιεί χαρακτήρες που μοιάζουν με άλλους και μπορεί να είναι ιστότοπος ηλεκτρονικού ψαρέματος. Συμπλήρωση παρ' όλα αυτά;"
+  },
+  "confirmInsecureFill": {
+    "message": "Αυτή η σελίδα δεν είναι ασφαλής (http). Οποιοσδήποτε στο δίκτυο μπορεί να διαβάσει τα δεδομένα που αποστέλλονται. Συμπλήρωση παρ' όλα αυτά;"
+  },
+  "confirmRemovePasskey": {
+    "message": "Να αφαιρεθεί αυτό το passkey; Μπορείτε ακόμη να ξεκλειδώσετε το Liso με τον κύριο κωδικό πρόσβασής σας."
+  },
+  "confirmSignOut": {
+    "message": "Αποσύνδεση και διαγραφή του αντιγράφου του χρηματοκιβωτίου σε αυτό το πρόγραμμα περιήγησης; Ο λογαριασμός και οι άλλες συσκευές σας δεν επηρεάζονται."
+  },
+  "confirmSuggestion": {
+    "message": "Χρήση του «$1» στο $2; Το Liso θα προσθέσει αυτόν τον ιστότοπο στο στοιχείο και θα το συμπληρώνει εδώ στο εξής.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Κάτι πήγε στραβά. Δοκιμάστε ξανά."
+  },
+  "error_already_enrolled": {
+    "message": "Αυτό το πρόγραμμα περιήγησης είναι ήδη συνδεδεμένο."
+  },
+  "error_auth_failed": {
+    "message": "Η φράση ανάκτησης δεν είναι έγκυρη για αυτόν τον διακομιστή."
+  },
+  "error_bad_code": {
+    "message": "Εισαγάγετε τον 6ψήφιο κωδικό που εμφανίζεται στην άλλη συσκευή σας."
+  },
+  "error_bad_phrase": {
+    "message": "Εισαγάγετε τις 12 ή 24 λέξεις ανάκτησης."
+  },
+  "error_bad_server_url": {
+    "message": "Εισαγάγετε έγκυρη διεύθυνση διακομιστή (https, ή http στο localhost)."
+  },
+  "error_device_revoked": {
+    "message": "Αυτό το πρόγραμμα περιήγησης αφαιρέθηκε από τον λογαριασμό σας."
+  },
+  "error_empty": {
+    "message": "Δεν υπάρχει τίποτα για αντιγραφή."
+  },
+  "error_invalid_mnemonic": {
+    "message": "Η φράση ανάκτησης δεν είναι έγκυρη."
+  },
+  "error_locked": {
+    "message": "Το Liso είναι κλειδωμένο."
+  },
+  "error_network": {
+    "message": "Δεν είναι δυνατή η σύνδεση με τον διακομιστή. Ελέγξτε τη σύνδεσή σας."
+  },
+  "error_no_pairing": {
+    "message": "Δεν βρίσκεται σε εξέλιξη σύζευξη."
+  },
+  "error_no_tab": {
+    "message": "Δεν υπάρχει σελίδα για συμπλήρωση."
+  },
+  "error_no_totp": {
+    "message": "Αυτό το στοιχείο δεν έχει κωδικό μίας χρήσης."
+  },
+  "error_not_a_suggestion": {
+    "message": "Αυτό το στοιχείο δεν προτείνεται για αυτόν τον ιστότοπο."
+  },
+  "error_not_enrolled": {
+    "message": "Ρυθμίστε πρώτα αυτό το πρόγραμμα περιήγησης."
+  },
+  "error_not_found": {
+    "message": "Δεν βρέθηκε."
+  },
+  "error_pairing_failed": {
+    "message": "Η σύζευξη δεν ολοκληρώθηκε. Ξεκινήστε ξανά."
+  },
+  "error_passkey_cancelled": {
+    "message": "Το αίτημα passkey ακυρώθηκε ή έληξε ο χρόνος του."
+  },
+  "error_passkey_exists": {
+    "message": "Αυτό το passkey έχει ήδη ρυθμιστεί για το Liso σε αυτή τη συσκευή."
+  },
+  "error_passkey_expired": {
+    "message": "Εισαγάγετε τον κύριο κωδικό πρόσβασης. Το ξεκλείδωμα με passkey σταματά όταν ο κύριος κωδικός δεν έχει χρησιμοποιηθεί σε αυτή τη συσκευή για 14 ημέρες."
+  },
+  "error_passkey_failed": {
+    "message": "Αυτό το passkey δεν ξεκλείδωσε το Liso. Δοκιμάστε ξανά ή χρησιμοποιήστε τον κύριο κωδικό πρόσβασης."
+  },
+  "error_passkey_no_prf": {
+    "message": "Αυτό το passkey δεν μπορεί να ξεκλειδώσει το Liso. Δοκιμάστε άλλο passkey ή κλειδί ασφαλείας."
+  },
+  "error_passkey_none": {
+    "message": "Δεν έχει ρυθμιστεί passkey για το Liso σε αυτή τη συσκευή."
+  },
+  "error_passkey_ticket": {
+    "message": "Το αίτημα έληξε. Δοκιμάστε ξανά."
+  },
+  "error_passkey_unsupported": {
+    "message": "Αυτό το πρόγραμμα περιήγησης δεν μπορεί να χρησιμοποιήσει passkey με αυτόν τον διακομιστή Liso."
+  },
+  "error_password_mismatch": {
+    "message": "Οι κωδικοί πρόσβασης δεν ταιριάζουν."
+  },
+  "error_permission_denied": {
+    "message": "Το Liso χρειάζεται άδεια για πρόσβαση σε αυτόν τον διακομιστή."
+  },
+  "error_premium_required": {
+    "message": "Οι κωδικοί 2FA είναι μέρος του Liso Cloud Premium. Αναβαθμίστε στην εφαρμογή Liso για να τους δείτε εδώ."
+  },
+  "error_rate_limited": {
+    "message": "Πάρα πολλές προσπάθειες. Περιμένετε λίγο και δοκιμάστε ξανά."
+  },
+  "error_wrong_password": {
+    "message": "Λάθος κύριος κωδικός πρόσβασης."
+  },
+  "extDescription": {
+    "message": "Διαχειριστής κωδικών πρόσβασης ανοιχτού κώδικα με κρυπτογράφηση από άκρο σε άκρο: αυτόματη συμπλήρωση, γεννήτρια και συγχρονισμός σε πραγματικό χρόνο.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Χρησιμοποιεί τις ρυθμίσεις της γεννήτριάς σας από το Liso."
+  },
+  "inlineLocked": {
+    "message": "Το Liso είναι κλειδωμένο."
+  },
+  "inlineNoCards": {
+    "message": "Δεν υπάρχουν αποθηκευμένες κάρτες."
+  },
+  "inlineNoIdentities": {
+    "message": "Δεν υπάρχουν αποθηκευμένες ταυτότητες."
+  },
+  "inlineNoMatches": {
+    "message": "Δεν υπάρχουν συνδέσεις για αυτόν τον ιστότοπο."
+  },
+  "inlineSectionCards": {
+    "message": "Κάρτες"
+  },
+  "inlineSectionIdentities": {
+    "message": "Ταυτότητες"
+  },
+  "inlineSectionLogins": {
+    "message": "Συνδέσεις"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Προτάσεις"
+  },
+  "inlineSuggestionHint": {
+    "message": "Επιβεβαιώστε στο Liso για χρήση εδώ"
+  },
+  "labelAutoLock": {
+    "message": "Κλείδωμα μετά από αδράνεια"
+  },
+  "labelClipboardClear": {
+    "message": "Εκκαθάριση αντιγραμμένων μυστικών μετά από"
+  },
+  "labelConfirmPassword": {
+    "message": "Επιβεβαίωση νέου κύριου κωδικού πρόσβασης"
+  },
+  "labelInlineMenu": {
+    "message": "Εμφάνιση προτάσεων στα πεδία σύνδεσης"
+  },
+  "labelLisoId": {
+    "message": "Liso ID: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Κύριος κωδικός πρόσβασης"
+  },
+  "labelNeverSave": {
+    "message": "Να μην προτείνεται αποθήκευση στο"
+  },
+  "labelNewMasterPassword": {
+    "message": "Νέος κύριος κωδικός πρόσβασης (προαιρετικό)"
+  },
+  "labelNotes": {
+    "message": "Σημειώσεις"
+  },
+  "labelOfferSave": {
+    "message": "Πρόταση αποθήκευσης και ενημέρωσης συνδέσεων"
+  },
+  "labelPairCode": {
+    "message": "6ψήφιος κωδικός"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Φράση ανάκτησης"
+  },
+  "labelServer": {
+    "message": "Διακομιστής"
+  },
+  "labelServerMode": {
+    "message": "Διακομιστής συγχρονισμού"
+  },
+  "labelServerUrl": {
+    "message": "Διεύθυνση διακομιστή"
+  },
+  "labelTheme": {
+    "message": "Θέμα"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Αντιγραφή του κωδικού μίας χρήσης μετά τη συμπλήρωση σύνδεσης"
+  },
+  "listEmpty": {
+    "message": "Κανένα στοιχείο."
+  },
+  "menuFillLogin": {
+    "message": "Συμπλήρωση σύνδεσης με το Liso",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Δημιουργία κωδικού πρόσβασης και συμπλήρωση",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Κλείδωμα Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 λεπτά",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Κανένας ιστότοπος."
+  },
+  "pairCodeRejected": {
+    "message": "Λάθος κωδικός. Απομένουν προσπάθειες: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "Ο κωδικός λήγει σε $1 δ.",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "Κωδικός QR σύζευξης"
+  },
+  "pairStepChecking": {
+    "message": "Έλεγχος του κωδικού…"
+  },
+  "pairStepCode": {
+    "message": "Εισαγάγετε τον 6ψήφιο κωδικό που εμφανίζεται στην άλλη συσκευή σας."
+  },
+  "pairStepScan": {
+    "message": "Σε μια συνδεδεμένη συσκευή Liso, ανοίξτε Συσκευές, επιλέξτε Προσθήκη συσκευής και σαρώστε αυτόν τον κωδικό. Συνεχίστε μόνο αν το ξεκινήσατε εσείς."
+  },
+  "passkeyAdded": {
+    "message": "προστέθηκε $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Το passkey προστέθηκε."
+  },
+  "passkeyGeneric": {
+    "message": "Passkey"
+  },
+  "passkeyIntro": {
+    "message": "Ξεκλειδώστε το Liso με passkey (δακτυλικό αποτύπωμα, πρόσωπο, PIN συσκευής ή κλειδί ασφαλείας) αντί να πληκτρολογείτε τον κύριο κωδικό πρόσβασης. Τα passkey φυλάσσονται μόνο σε αυτή τη συσκευή. Ο κύριος κωδικός πρόσβασης λειτουργεί πάντα και το Liso τον ζητά ξανά μετά από 14 ημέρες χωρίς χρήση του."
+  },
+  "passkeyLockedHint": {
+    "message": "Ξεκλειδώστε το Liso για να προσθέσετε ή να αφαιρέσετε passkey."
+  },
+  "passkeyNeedsDomain": {
+    "message": "Τα passkey χρειάζονται διακομιστή Liso με όνομα τομέα, όχι διεύθυνση IP."
+  },
+  "passkeyNone": {
+    "message": "Κανένα passkey σε αυτή τη συσκευή ακόμη."
+  },
+  "passkeyPageIntro": {
+    "message": "Επιβεβαιώστε με το passkey σας για να ξεκλειδώσετε το Liso."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Εισαγάγετε τον κύριο κωδικό πρόσβασης για να προσθέσετε passkey."
+  },
+  "passkeyPlatform": {
+    "message": "Passkey σε αυτή τη συσκευή"
+  },
+  "passkeyRoaming": {
+    "message": "Κλειδί ασφαλείας ή τηλέφωνο"
+  },
+  "passkeyUnlocked": {
+    "message": "Το Liso είναι ξεκλείδωτο. Μπορείτε να κλείσετε αυτή την καρτέλα."
+  },
+  "passkeyWaiting": {
+    "message": "Αναμονή για το passkey σας…"
+  },
+  "recoverPasswordHint": {
+    "message": "Αφήστε τον νέο κωδικό πρόσβασης κενό για να διατηρήσετε τον τρέχοντα κύριο κωδικό."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Το Liso δεν συμπληρώνει φόρμες ενσωματωμένες από άλλον ιστότοπο."
+  },
+  "refusal_homograph": {
+    "message": "Αυτή η διεύθυνση χρησιμοποιεί χαρακτήρες που μοιάζουν με άλλους."
+  },
+  "refusal_insecure_http": {
+    "message": "Αυτή η σελίδα δεν είναι ασφαλής."
+  },
+  "refusal_invisible_field": {
+    "message": "Αυτή η φόρμα έχει κρυφά πεδία. Το Liso δεν την συμπλήρωσε."
+  },
+  "refusal_locked": {
+    "message": "Ξεκλειδώστε πρώτα το Liso."
+  },
+  "refusal_not_http": {
+    "message": "Το Liso συμπληρώνει μόνο σε ιστοσελίδες."
+  },
+  "refusal_site_mismatch": {
+    "message": "Αυτό το στοιχείο δεν ανήκει σε αυτόν τον ιστότοπο."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Επιβεβαιώστε πρώτα αυτό το στοιχείο για αυτόν τον ιστότοπο στο Liso."
+  },
+  "saveBarSave": {
+    "message": "Αποθήκευση αυτής της σύνδεσης για το $1;",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "Ενημέρωση του κωδικού πρόσβασης για το «$1»;",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Αναζήτηση στο χρηματοκιβώτιο"
+  },
+  "secondsN": {
+    "message": "$1 δευτερόλεπτα",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Λογαριασμός"
+  },
+  "sectionAppearance": {
+    "message": "Εμφάνιση"
+  },
+  "sectionAutofill": {
+    "message": "Αυτόματη συμπλήρωση"
+  },
+  "sectionPasskey": {
+    "message": "Ξεκλείδωμα με passkey"
+  },
+  "sectionResults": {
+    "message": "Αποτελέσματα"
+  },
+  "sectionSecurity": {
+    "message": "Ασφάλεια"
+  },
+  "sectionSuggestions": {
+    "message": "Προτάσεις"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Για να χρησιμοποιήσετε άλλον διακομιστή, αποσυνδεθείτε πρώτα από αυτό το πρόγραμμα περιήγησης."
+  },
+  "serverSelf": {
+    "message": "Αυτοφιλοξενούμενος"
+  },
+  "setupIntro": {
+    "message": "Συνδεθείτε με τη φράση ανάκτησης ή κάντε σύζευξη με μια συσκευή που είναι ήδη συνδεδεμένη."
+  },
+  "setupNoAccount": {
+    "message": "Δεν έχετε λογαριασμό; Δημιουργήστε έναν πρώτα στην εφαρμογή Liso."
+  },
+  "shortcutHint": {
+    "message": "Πατήστε Ctrl+Shift+L (Cmd+Shift+L σε Mac) για συμπλήρωση της σύνδεσης του τρέχοντος ιστότοπου."
+  },
+  "signOutHint": {
+    "message": "Αφαιρεί το κρυπτογραφημένο αντίγραφο του χρηματοκιβωτίου και το κλειδί συσκευής αυτού του προγράμματος περιήγησης."
+  },
+  "siteNoMatches": {
+    "message": "Δεν υπάρχουν αποθηκευμένες συνδέσεις για αυτόν τον ιστότοπο."
+  },
+  "siteNone": {
+    "message": "Ανοίξτε έναν ιστότοπο για να δείτε τις συνδέσεις του."
+  },
+  "statusCopied": {
+    "message": "Αντιγράφηκε"
+  },
+  "statusSaved": {
+    "message": "Αποθηκεύτηκε"
+  },
+  "statusUnlocking": {
+    "message": "Ξεκλείδωμα…"
+  },
+  "statusWorking": {
+    "message": "Σε εξέλιξη…"
+  },
+  "suggestionExplain": {
+    "message": "Αυτά τα στοιχεία ανήκουν σε σχετικό ιστότοπο. Το Liso τα συμπληρώνει μόνο αφού επιβεβαιώσετε."
+  },
+  "syncLive": {
+    "message": "Ζωντανός συγχρονισμός ενεργός"
+  },
+  "syncPeriodic": {
+    "message": "Συγχρονισμός κάθε λεπτό"
+  },
+  "tabAll": {
+    "message": "Όλα τα στοιχεία"
+  },
+  "tabGenerator": {
+    "message": "Γεννήτρια"
+  },
+  "tabSite": {
+    "message": "Αυτός ο ιστότοπος"
+  },
+  "themeDark": {
+    "message": "Σκοτεινό"
+  },
+  "themeLight": {
+    "message": "Φωτεινό"
+  },
+  "themeSystem": {
+    "message": "Σύστημα"
+  },
+  "titlePair": {
+    "message": "Σύζευξη με συσκευή"
+  },
+  "titleRecover": {
+    "message": "Φράση ανάκτησης"
+  },
+  "totpLocked": {
+    "message": "Premium: αναβαθμίστε στην εφαρμογή Liso για να δείτε κωδικούς"
+  },
+  "unlockIntro": {
+    "message": "Εισαγάγετε τον κύριο κωδικό πρόσβασης για ξεκλείδωμα."
+  },
+  "warnHomograph": {
+    "message": "Προσοχή: το «$1» χρησιμοποιεί χαρακτήρες που μοιάζουν με άλλους. Το Liso δεν θα συμπληρώσει εδώ αυτόματα.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Αυτή η διεύθυνση εμφανίζεται ως $1 (κωδικοποιημένη $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Αυτή η σελίδα δεν είναι ασφαλής (http). Το Liso ζητά επιβεβαίωση πριν συμπληρώσει κωδικούς πρόσβασης."
+  },
+  "warnLookalike": {
+    "message": "Προσοχή: το «$1» μοιάζει με το $2 αλλά είναι διαφορετικός ιστότοπος. Μπορεί να είναι ηλεκτρονικό ψάρεμα.",
+    "description": "$1 host, $2 known site"
+  }
+}

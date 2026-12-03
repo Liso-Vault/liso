@@ -1,0 +1,170 @@
+{
+  "id": "liso.v1.bankAccount",
+  "version": 1,
+  "title": "Bank Account",
+  "description": "The Liso v1 \"Bank Account\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "landmark",
+  "category": "legacy",
+  "primaryField": "account_name",
+  "fields": [
+    {
+      "key": "bank_name",
+      "type": "textField",
+      "label": "Bank Name",
+      "copyable": true,
+      "legacy": {
+        "identifier": "bank_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "account_name",
+      "type": "textField",
+      "label": "Account Name",
+      "copyable": true,
+      "legacy": {
+        "identifier": "account_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "type",
+      "type": "choices",
+      "label": "Type",
+      "choices": [
+        {
+          "label": "Checking",
+          "value": "checking"
+        },
+        {
+          "label": "Savings",
+          "value": "savings"
+        },
+        {
+          "label": "Line of Credit",
+          "value": "line_of_credit"
+        },
+        {
+          "label": "ATM",
+          "value": "atm"
+        },
+        {
+          "label": "Money Market",
+          "value": "money_market"
+        },
+        {
+          "label": "Other",
+          "value": "other"
+        }
+      ],
+      "legacy": {
+        "identifier": "type",
+        "reserved": true
+      }
+    },
+    {
+      "key": "routing_number",
+      "type": "number",
+      "label": "Routing Number",
+      "copyable": true,
+      "legacy": {
+        "identifier": "routing_number",
+        "reserved": true
+      }
+    },
+    {
+      "key": "account_number",
+      "type": "number",
+      "label": "Account Number",
+      "sensitive": true,
+      "copyable": true,
+      "legacy": {
+        "identifier": "account_number",
+        "reserved": true
+      }
+    },
+    {
+      "key": "swift",
+      "type": "textField",
+      "label": "SWIFT",
+      "copyable": true,
+      "legacy": {
+        "identifier": "swift",
+        "reserved": true
+      }
+    },
+    {
+      "key": "iban",
+      "type": "textField",
+      "label": "IBAN",
+      "sensitive": true,
+      "copyable": true,
+      "legacy": {
+        "identifier": "iban",
+        "reserved": true
+      }
+    },
+    {
+      "key": "pin",
+      "type": "pin",
+      "label": "PIN",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.pin",
+      "legacy": {
+        "identifier": "pin",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Branch Information",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "branch_phone",
+      "type": "phone",
+      "label": "Phone",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "legacy": {
+        "identifier": "branch_phone",
+        "reserved": true
+      }
+    },
+    {
+      "key": "branch_address",
+      "type": "address",
+      "label": "Branch Address",
+      "legacy": {
+        "identifier": "branch_address",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "bankAccount",
+    "reserved": true
+  }
+}

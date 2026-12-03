@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "הוסף מפתח גישה"
+  },
+  "actionBack": {
+    "message": "חזרה"
+  },
+  "actionCancel": {
+    "message": "בטל"
+  },
+  "actionClearList": {
+    "message": "נקה רשימה"
+  },
+  "actionConfirmCode": {
+    "message": "אשר קוד"
+  },
+  "actionContinue": {
+    "message": "המשך"
+  },
+  "actionCopy": {
+    "message": "העתק"
+  },
+  "actionCopyPassword": {
+    "message": "סיסמה",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "קוד",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "משתמש",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "מלא"
+  },
+  "actionFillAnyway": {
+    "message": "מלא בכל זאת"
+  },
+  "actionHide": {
+    "message": "הסתר"
+  },
+  "actionLock": {
+    "message": "נעל"
+  },
+  "actionNeverForSite": {
+    "message": "לעולם לא עבור אתר זה"
+  },
+  "actionNotNow": {
+    "message": "לא עכשיו"
+  },
+  "actionOpenDetails": {
+    "message": "פתח פרטים"
+  },
+  "actionPair": {
+    "message": "צמד עם מכשיר"
+  },
+  "actionRecover": {
+    "message": "השתמש בביטוי שחזור"
+  },
+  "actionRegenerate": {
+    "message": "צור מחדש"
+  },
+  "actionRemove": {
+    "message": "הסר"
+  },
+  "actionReveal": {
+    "message": "הצג"
+  },
+  "actionSave": {
+    "message": "שמור"
+  },
+  "actionSettings": {
+    "message": "הגדרות"
+  },
+  "actionSignIn": {
+    "message": "התחבר"
+  },
+  "actionSignOut": {
+    "message": "התנתק מהדפדפן הזה"
+  },
+  "actionUnlock": {
+    "message": "בטל נעילה"
+  },
+  "actionUnlockPasskey": {
+    "message": "בטל נעילה באמצעות מפתח גישה"
+  },
+  "actionUpdate": {
+    "message": "עדכן"
+  },
+  "actionUseOnSite": {
+    "message": "השתמש כאן",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "השתמש בסיסמה הראשית"
+  },
+  "autoLockBrowserClose": {
+    "message": "כשהדפדפן נסגר"
+  },
+  "clipboardNever": {
+    "message": "אף פעם"
+  },
+  "commandFillLogin": {
+    "message": "מלא את פרטי ההתחברות לאתר זה",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "כתובת זו משתמשת בתווים דומי מראה ועלולה להיות אתר פישינג. למלא בכל זאת?"
+  },
+  "confirmInsecureFill": {
+    "message": "דף זה אינו מאובטח (http). כל מי שנמצא ברשת יכול לקרוא את מה שנשלח. למלא בכל זאת?"
+  },
+  "confirmRemovePasskey": {
+    "message": "להסיר את מפתח הגישה הזה? עדיין אפשר לבטל את הנעילה של Liso באמצעות הסיסמה הראשית."
+  },
+  "confirmSignOut": {
+    "message": "להתנתק ולמחוק את עותק הכספת בדפדפן הזה? החשבון והמכשירים האחרים שלך לא ייפגעו."
+  },
+  "confirmSuggestion": {
+    "message": "להשתמש ב-\"$1\" ב-$2? Liso תוסיף את האתר לפריט ותמלא אותו כאן מעכשיו.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "משהו השתבש. נסה שוב."
+  },
+  "error_already_enrolled": {
+    "message": "הדפדפן הזה כבר מחובר."
+  },
+  "error_auth_failed": {
+    "message": "ביטוי השחזור אינו תקף עבור שרת זה."
+  },
+  "error_bad_code": {
+    "message": "הזן את הקוד בן 6 הספרות המוצג במכשיר השני."
+  },
+  "error_bad_phrase": {
+    "message": "הזן את 12 או 24 מילות השחזור שלך."
+  },
+  "error_bad_server_url": {
+    "message": "הזן כתובת שרת תקינה (https, או http ב-localhost)."
+  },
+  "error_device_revoked": {
+    "message": "הדפדפן הזה הוסר מהחשבון שלך."
+  },
+  "error_empty": {
+    "message": "אין מה להעתיק."
+  },
+  "error_invalid_mnemonic": {
+    "message": "ביטוי השחזור אינו תקין."
+  },
+  "error_locked": {
+    "message": "Liso נעולה."
+  },
+  "error_network": {
+    "message": "לא ניתן להגיע לשרת. בדוק את החיבור."
+  },
+  "error_no_pairing": {
+    "message": "אין צימוד בתהליך."
+  },
+  "error_no_tab": {
+    "message": "אין דף למילוי."
+  },
+  "error_no_totp": {
+    "message": "לפריט זה אין קוד חד-פעמי."
+  },
+  "error_not_a_suggestion": {
+    "message": "פריט זה אינו מוצע עבור אתר זה."
+  },
+  "error_not_enrolled": {
+    "message": "הגדר תחילה את הדפדפן הזה."
+  },
+  "error_not_found": {
+    "message": "לא נמצא."
+  },
+  "error_pairing_failed": {
+    "message": "הצימוד לא הושלם. התחל מחדש."
+  },
+  "error_passkey_cancelled": {
+    "message": "בקשת מפתח הגישה בוטלה או שהזמן שלה תם."
+  },
+  "error_passkey_exists": {
+    "message": "מפתח גישה זה כבר מוגדר עבור Liso במכשיר זה."
+  },
+  "error_passkey_expired": {
+    "message": "הזן את הסיסמה הראשית. ביטול נעילה באמצעות מפתח גישה מושהה כשלא השתמשת בסיסמה הראשית במכשיר זה במשך 14 ימים."
+  },
+  "error_passkey_failed": {
+    "message": "מפתח הגישה הזה לא ביטל את הנעילה של Liso. נסה שוב או השתמש בסיסמה הראשית."
+  },
+  "error_passkey_no_prf": {
+    "message": "מפתח גישה זה לא יכול לבטל את הנעילה של Liso. נסה מפתח גישה או מפתח אבטחה אחר."
+  },
+  "error_passkey_none": {
+    "message": "לא הוגדר מפתח גישה עבור Liso במכשיר זה."
+  },
+  "error_passkey_ticket": {
+    "message": "תוקף הבקשה פג. נסה שוב."
+  },
+  "error_passkey_unsupported": {
+    "message": "הדפדפן הזה לא יכול להשתמש במפתחות גישה עם שרת Liso הזה."
+  },
+  "error_password_mismatch": {
+    "message": "הסיסמאות אינן תואמות."
+  },
+  "error_permission_denied": {
+    "message": "Liso צריכה הרשאה כדי להגיע לשרת זה."
+  },
+  "error_premium_required": {
+    "message": "קודי 2FA הם חלק מ-Liso Cloud Premium. שדרג באפליקציית Liso כדי לראות אותם כאן."
+  },
+  "error_rate_limited": {
+    "message": "יותר מדי ניסיונות. המתן רגע ונסה שוב."
+  },
+  "error_wrong_password": {
+    "message": "הסיסמה הראשית שגויה."
+  },
+  "extDescription": {
+    "message": "מנהל סיסמאות בקוד פתוח, מוצפן מקצה לקצה: מילוי אוטומטי, מחולל וסנכרון בזמן אמת.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "משתמש בהגדרות המחולל שלך מ-Liso."
+  },
+  "inlineLocked": {
+    "message": "Liso נעולה."
+  },
+  "inlineNoCards": {
+    "message": "אין כרטיסים שמורים."
+  },
+  "inlineNoIdentities": {
+    "message": "אין זהויות שמורות."
+  },
+  "inlineNoMatches": {
+    "message": "אין פרטי התחברות לאתר זה."
+  },
+  "inlineSectionCards": {
+    "message": "כרטיסים"
+  },
+  "inlineSectionIdentities": {
+    "message": "זהויות"
+  },
+  "inlineSectionLogins": {
+    "message": "התחברויות"
+  },
+  "inlineSectionSuggestions": {
+    "message": "הצעות"
+  },
+  "inlineSuggestionHint": {
+    "message": "אשר ב-Liso כדי להשתמש כאן"
+  },
+  "labelAutoLock": {
+    "message": "נעל לאחר חוסר פעילות"
+  },
+  "labelClipboardClear": {
+    "message": "נקה סודות שהועתקו לאחר"
+  },
+  "labelConfirmPassword": {
+    "message": "אשר סיסמה ראשית חדשה"
+  },
+  "labelInlineMenu": {
+    "message": "הצג הצעות בשדות התחברות"
+  },
+  "labelLisoId": {
+    "message": "Liso ID: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "סיסמה ראשית"
+  },
+  "labelNeverSave": {
+    "message": "לעולם אל תציע לשמור ב"
+  },
+  "labelNewMasterPassword": {
+    "message": "סיסמה ראשית חדשה (אופציונלי)"
+  },
+  "labelNotes": {
+    "message": "הערות"
+  },
+  "labelOfferSave": {
+    "message": "הצע לשמור ולעדכן פרטי התחברות"
+  },
+  "labelPairCode": {
+    "message": "קוד בן 6 ספרות"
+  },
+  "labelRecoveryPhrase": {
+    "message": "ביטוי שחזור"
+  },
+  "labelServer": {
+    "message": "שרת"
+  },
+  "labelServerMode": {
+    "message": "שרת סנכרון"
+  },
+  "labelServerUrl": {
+    "message": "כתובת השרת"
+  },
+  "labelTheme": {
+    "message": "ערכת נושא"
+  },
+  "labelTotpAutoCopy": {
+    "message": "העתק את הקוד החד-פעמי לאחר מילוי התחברות"
+  },
+  "listEmpty": {
+    "message": "אין פריטים."
+  },
+  "menuFillLogin": {
+    "message": "מלא התחברות באמצעות Liso",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "צור סיסמה ומלא",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "נעל את Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 דקות",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "אין אתרים."
+  },
+  "pairCodeRejected": {
+    "message": "קוד שגוי. ניסיונות שנותרו: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "הקוד יפוג בעוד $1 שנ׳",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "קוד QR לצימוד"
+  },
+  "pairStepChecking": {
+    "message": "בודק את הקוד…"
+  },
+  "pairStepCode": {
+    "message": "הזן את הקוד בן 6 הספרות המוצג במכשיר השני."
+  },
+  "pairStepScan": {
+    "message": "במכשיר Liso מחובר, פתח מכשירים, בחר הוסף מכשיר וסרוק קוד זה. המשך רק אם אתה התחלת זאת בעצמך."
+  },
+  "passkeyAdded": {
+    "message": "נוסף $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "מפתח הגישה נוסף."
+  },
+  "passkeyGeneric": {
+    "message": "מפתח גישה"
+  },
+  "passkeyIntro": {
+    "message": "בטל את הנעילה של Liso באמצעות מפתח גישה (טביעת אצבע, פנים, PIN של המכשיר או מפתח אבטחה) במקום להקליד את הסיסמה הראשית. מפתחות גישה נשמרים במכשיר זה בלבד. הסיסמה הראשית שלך תמיד עובדת, ו-Liso יבקש אותה שוב אחרי 14 ימים בלעדיה."
+  },
+  "passkeyLockedHint": {
+    "message": "בטל את הנעילה של Liso כדי להוסיף או להסיר מפתחות גישה."
+  },
+  "passkeyNeedsDomain": {
+    "message": "מפתחות גישה דורשים שרת Liso עם שם דומיין, לא כתובת IP."
+  },
+  "passkeyNone": {
+    "message": "אין עדיין מפתחות גישה במכשיר זה."
+  },
+  "passkeyPageIntro": {
+    "message": "אשר באמצעות מפתח הגישה שלך כדי לבטל את הנעילה של Liso."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "הזן את הסיסמה הראשית כדי להוסיף מפתח גישה."
+  },
+  "passkeyPlatform": {
+    "message": "מפתח גישה במכשיר זה"
+  },
+  "passkeyRoaming": {
+    "message": "מפתח אבטחה או טלפון"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso לא נעול. אפשר לסגור את הלשונית הזו."
+  },
+  "passkeyWaiting": {
+    "message": "ממתין למפתח הגישה שלך…"
+  },
+  "recoverPasswordHint": {
+    "message": "השאר את הסיסמה החדשה ריקה כדי לשמור על הסיסמה הראשית הנוכחית."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso אינה ממלאת טפסים המוטמעים מאתר אחר."
+  },
+  "refusal_homograph": {
+    "message": "כתובת זו משתמשת בתווים דומי מראה."
+  },
+  "refusal_insecure_http": {
+    "message": "דף זה אינו מאובטח."
+  },
+  "refusal_invisible_field": {
+    "message": "בטופס זה יש שדות מוסתרים. Liso לא מילאה אותו."
+  },
+  "refusal_locked": {
+    "message": "בטל תחילה את נעילת Liso."
+  },
+  "refusal_not_http": {
+    "message": "Liso ממלאת רק בדפי אינטרנט."
+  },
+  "refusal_site_mismatch": {
+    "message": "פריט זה אינו מיועד לאתר זה."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "אשר תחילה ב-Liso את הפריט הזה עבור אתר זה."
+  },
+  "saveBarSave": {
+    "message": "לשמור את ההתחברות הזו עבור $1?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "לעדכן את הסיסמה של \"$1\"?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "חפש בכספת"
+  },
+  "secondsN": {
+    "message": "$1 שניות",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "חשבון"
+  },
+  "sectionAppearance": {
+    "message": "מראה"
+  },
+  "sectionAutofill": {
+    "message": "מילוי אוטומטי"
+  },
+  "sectionPasskey": {
+    "message": "בטל נעילה באמצעות מפתח גישה"
+  },
+  "sectionResults": {
+    "message": "תוצאות"
+  },
+  "sectionSecurity": {
+    "message": "אבטחה"
+  },
+  "sectionSuggestions": {
+    "message": "הצעות"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "כדי להשתמש בשרת אחר, התנתק תחילה מהדפדפן הזה."
+  },
+  "serverSelf": {
+    "message": "אירוח עצמי"
+  },
+  "setupIntro": {
+    "message": "התחבר באמצעות ביטוי השחזור, או צמד עם מכשיר שכבר מחובר."
+  },
+  "setupNoAccount": {
+    "message": "אין לך חשבון? צור אחד תחילה באפליקציית Liso."
+  },
+  "shortcutHint": {
+    "message": "הקש Ctrl+Shift+L (‏Cmd+Shift+L ב-Mac) כדי למלא את ההתחברות לאתר הנוכחי."
+  },
+  "signOutHint": {
+    "message": "מסיר את עותק הכספת המוצפן ואת מפתח המכשיר של הדפדפן הזה."
+  },
+  "siteNoMatches": {
+    "message": "אין התחברויות שמורות לאתר זה."
+  },
+  "siteNone": {
+    "message": "פתח אתר כדי לראות את ההתחברויות שלו."
+  },
+  "statusCopied": {
+    "message": "הועתק"
+  },
+  "statusSaved": {
+    "message": "נשמר"
+  },
+  "statusUnlocking": {
+    "message": "מבטל נעילה…"
+  },
+  "statusWorking": {
+    "message": "מעבד…"
+  },
+  "suggestionExplain": {
+    "message": "פריטים אלה שייכים לאתר קשור. Liso ממלאת אותם רק לאחר האישור שלך."
+  },
+  "syncLive": {
+    "message": "סנכרון חי פעיל"
+  },
+  "syncPeriodic": {
+    "message": "מסנכרן כל דקה"
+  },
+  "tabAll": {
+    "message": "כל הפריטים"
+  },
+  "tabGenerator": {
+    "message": "מחולל"
+  },
+  "tabSite": {
+    "message": "אתר זה"
+  },
+  "themeDark": {
+    "message": "כהה"
+  },
+  "themeLight": {
+    "message": "בהיר"
+  },
+  "themeSystem": {
+    "message": "מערכת"
+  },
+  "titlePair": {
+    "message": "צימוד עם מכשיר"
+  },
+  "titleRecover": {
+    "message": "ביטוי שחזור"
+  },
+  "totpLocked": {
+    "message": "Premium: שדרג באפליקציית Liso כדי לראות קודים"
+  },
+  "unlockIntro": {
+    "message": "הזן את הסיסמה הראשית כדי לבטל את הנעילה."
+  },
+  "warnHomograph": {
+    "message": "זהירות: \"$1\" משתמש בתווים דומי מראה. Liso לא תמלא כאן אוטומטית.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "כתובת זו מוצגת כ-$1 (מקודדת $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "דף זה אינו מאובטח (http). Liso שואלת לפני מילוי סיסמאות."
+  },
+  "warnLookalike": {
+    "message": "זהירות: \"$1\" דומה ל-$2 אך הוא אתר אחר. ייתכן שזה פישינג.",
+    "description": "$1 host, $2 known site"
+  }
+}

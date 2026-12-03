@@ -1,0 +1,16 @@
+{
+  "id": "liso.policy.passphrase",
+  "version": 1,
+  "title": "Passphrase",
+  "description": "Six words from the EFF large wordlist (about 77 bits).",
+  "kind": "passphrase",
+  "wordlist": "eff-large",
+  "words": {
+    "min": 4,
+    "max": 20,
+    "default": 6
+  },
+  "separator": "-",
+  "capitalize": true,
+  "includeNumber": false
+}

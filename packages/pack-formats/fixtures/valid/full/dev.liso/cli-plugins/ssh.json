@@ -1,0 +1,20 @@
+{
+  "id": "com.example.cli-ssh",
+  "version": 1,
+  "title": "SSH",
+  "command": "ssh",
+  "template": "com.example.ssh",
+  "env": [
+    {
+      "name": "EXAMPLE_USER",
+      "field": "user"
+    }
+  ],
+  "flags": [
+    {
+      "flag": "-l",
+      "field": "user",
+      "optional": true
+    }
+  ]
+}

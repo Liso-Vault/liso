@@ -1,0 +1,13 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "dev.liso.themes-collection",
+  "title": "Themes collection",
+  "summary": "Obsidian Mint, Nord, Catppuccin, OLED Black and Paper Light.",
+  "icon": "looks/icons/liso-mark.svg",
+  "kinds": {
+    "themes": 7,
+    "icons": 1
+  },
+  "highlights": ["liso.theme.obsidian-mint"]
+}

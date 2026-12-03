@@ -1,0 +1,19 @@
+{
+  "id": "liso.cli.terraform-google",
+  "version": 1,
+  "title": "Terraform (Google Cloud)",
+  "description": "GOOGLE_CREDENTIALS accepts the key JSON itself, so no key file is written.",
+  "command": "terraform",
+  "template": "liso.dev.gcp-service-account",
+  "env": [
+    {
+      "name": "GOOGLE_CREDENTIALS",
+      "field": "key_json"
+    },
+    {
+      "name": "GOOGLE_PROJECT",
+      "field": "project_id",
+      "optional": true
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "id": "liso.v1.rewardsProgram",
+  "version": 1,
+  "title": "Rewards Program",
+  "description": "The Liso v1 \"Rewards Program\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "gift",
+  "category": "legacy",
+  "primaryField": "company_name",
+  "fields": [
+    {
+      "key": "company_name",
+      "type": "textField",
+      "label": "Company Name",
+      "copyable": true,
+      "legacy": {
+        "identifier": "company_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "member_name",
+      "type": "textField",
+      "label": "Member Name",
+      "copyable": true,
+      "legacy": {
+        "identifier": "member_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "member_id",
+      "type": "textField",
+      "label": "Member ID",
+      "copyable": true,
+      "legacy": {
+        "identifier": "member_id",
+        "reserved": true
+      }
+    },
+    {
+      "key": "pin",
+      "type": "pin",
+      "label": "PIN",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.pin",
+      "legacy": {
+        "identifier": "pin",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "More Information",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "member_since",
+      "type": "date",
+      "label": "Member Since",
+      "legacy": {
+        "identifier": "member_since",
+        "reserved": true
+      }
+    },
+    {
+      "key": "customer_service_phone",
+      "type": "phone",
+      "label": "Customer Service Phone",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "legacy": {
+        "identifier": "customer_service_phone",
+        "reserved": true
+      }
+    },
+    {
+      "key": "website",
+      "type": "url",
+      "label": "Wesbite",
+      "hint": "https://rewards.com",
+      "copyable": true,
+      "legacy": {
+        "identifier": "website",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "rewardsProgram",
+    "reserved": true
+  }
+}

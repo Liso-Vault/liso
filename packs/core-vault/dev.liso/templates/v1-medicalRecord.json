@@ -1,0 +1,120 @@
+{
+  "id": "liso.v1.medicalRecord",
+  "version": 1,
+  "title": "Medical Record",
+  "description": "The Liso v1 \"Medical Record\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "stethoscope",
+  "category": "legacy",
+  "primaryField": "healthcare_professional",
+  "fields": [
+    {
+      "key": "date",
+      "type": "date",
+      "label": "Date",
+      "legacy": {
+        "identifier": "date",
+        "reserved": true
+      }
+    },
+    {
+      "key": "location",
+      "type": "textField",
+      "label": "Location",
+      "copyable": true,
+      "legacy": {
+        "identifier": "location",
+        "reserved": true
+      }
+    },
+    {
+      "key": "healthcare_professional",
+      "type": "textField",
+      "label": "Healthcare Professional",
+      "copyable": true,
+      "legacy": {
+        "identifier": "healthcare_professional",
+        "reserved": true
+      }
+    },
+    {
+      "key": "patient",
+      "type": "textField",
+      "label": "Patient",
+      "copyable": true,
+      "legacy": {
+        "identifier": "patient",
+        "reserved": true
+      }
+    },
+    {
+      "key": "visit_reason",
+      "type": "textField",
+      "label": "Reason for visit",
+      "copyable": true,
+      "legacy": {
+        "identifier": "visit_reason",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Medication",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "medication",
+      "type": "textField",
+      "label": "Medication",
+      "copyable": true,
+      "legacy": {
+        "identifier": "medication",
+        "reserved": true
+      }
+    },
+    {
+      "key": "dosage",
+      "type": "textField",
+      "label": "Dosage",
+      "copyable": true,
+      "legacy": {
+        "identifier": "dosage",
+        "reserved": true
+      }
+    },
+    {
+      "key": "medical_notes",
+      "type": "textField",
+      "label": "Medical Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "medical_notes",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "medicalRecord",
+    "reserved": true
+  }
+}

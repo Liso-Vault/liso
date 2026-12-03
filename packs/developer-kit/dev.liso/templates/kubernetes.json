@@ -1,0 +1,55 @@
+{
+  "id": "liso.dev.kubernetes",
+  "version": 1,
+  "title": "Kubernetes Cluster",
+  "description": "Cluster access: API server, token and kubeconfig.",
+  "icon": "boxes",
+  "category": "developer",
+  "primaryField": "cluster",
+  "fields": [
+    {
+      "key": "cluster",
+      "type": "textField",
+      "label": "Cluster name",
+      "copyable": true
+    },
+    {
+      "key": "server",
+      "type": "url",
+      "label": "API server URL",
+      "copyable": true
+    },
+    {
+      "key": "namespace",
+      "type": "textField",
+      "label": "Default namespace",
+      "copyable": true
+    },
+    {
+      "key": "token",
+      "type": "secretText",
+      "label": "Service account token",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "kubeconfig",
+      "type": "secretText",
+      "label": "kubeconfig",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "certificate_authority",
+      "type": "textArea",
+      "label": "CA certificate",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

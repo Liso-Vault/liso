@@ -1,0 +1,52 @@
+{
+  "id": "liso.import.dashlane-csv",
+  "version": 1,
+  "title": "Dashlane (CSV)",
+  "source": "Dashlane",
+  "format": "csv",
+  "csv": {
+    "caseInsensitive": true
+  },
+  "description": "credentials.csv from Dashlane's CSV export (one file per item type; this reads logins).",
+  "detect": {
+    "columns": [
+      "username",
+      "username2",
+      "username3",
+      "title",
+      "password",
+      "note",
+      "url",
+      "category"
+    ]
+  },
+  "rules": [
+    {
+      "template": "liso.login",
+      "title": {
+        "from": ["title", "url"]
+      },
+      "folder": {
+        "from": "category"
+      },
+      "fields": {
+        "username": {
+          "from": ["username", "username2", "username3"]
+        },
+        "password": {
+          "from": "password"
+        },
+        "website": {
+          "from": "url"
+        },
+        "totp": {
+          "from": ["otpUrl", "otpSecret"]
+        },
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "drop"
+    }
+  ]
+}

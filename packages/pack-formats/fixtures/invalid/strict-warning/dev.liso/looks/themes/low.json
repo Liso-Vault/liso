@@ -1,0 +1,18 @@
+{
+  "id": "com.example.low",
+  "version": 1,
+  "title": "Low contrast",
+  "brightness": "light",
+  "tokens": {
+    "background": "#FFFFFF",
+    "surface": "#FFFFFF",
+    "primary": "#EEEEEE",
+    "onPrimary": "#FFFFFF",
+    "text": "#CCCCCC",
+    "textMuted": "#DDDDDD",
+    "border": "#EEEEEE",
+    "danger": "#FF0000",
+    "warning": "#FFAA00",
+    "success": "#00FF00"
+  }
+}

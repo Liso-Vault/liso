@@ -1,0 +1,21 @@
+{
+  "id": "com.example.cli-bad",
+  "version": 1,
+  "title": "Bad",
+  "command": "node",
+  "template": "com.example.note",
+  "env": [
+    {
+      "name": "NODE_OPTIONS",
+      "field": "note"
+    },
+    {
+      "name": "LD_PRELOAD",
+      "field": "note"
+    },
+    {
+      "name": "DYLD_FOO",
+      "field": "note"
+    }
+  ]
+}

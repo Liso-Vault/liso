@@ -1,0 +1,21 @@
+{
+  "id": "liso.theme.paper-light",
+  "version": 1,
+  "title": "Paper Light",
+  "brightness": "light",
+  "description": "Warm paper tones with deep emerald.",
+  "tokens": {
+    "background": "#FAF8F3",
+    "surface": "#FFFFFF",
+    "surfaceVariant": "#F1EDE4",
+    "primary": "#00704A",
+    "primaryVariant": "#008F58",
+    "onPrimary": "#FFFFFF",
+    "text": "#1F1F1F",
+    "textMuted": "#5F5F5F",
+    "border": "#E3DED3",
+    "danger": "#B3261E",
+    "warning": "#8A5A00",
+    "success": "#00704A"
+  }
+}

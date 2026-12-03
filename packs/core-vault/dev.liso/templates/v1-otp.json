@@ -1,0 +1,104 @@
+{
+  "id": "liso.v1.otp",
+  "version": 1,
+  "title": "One-Time Password",
+  "description": "The Liso v1 \"One-Time Password\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "timer",
+  "category": "legacy",
+  "primaryField": "secret",
+  "fields": [
+    {
+      "key": "secret",
+      "type": "password",
+      "label": "Secret",
+      "sensitive": true,
+      "copyable": true,
+      "legacy": {
+        "identifier": "secret",
+        "reserved": true
+      }
+    },
+    {
+      "key": "interval",
+      "type": "slider",
+      "label": "Interval",
+      "default": "30",
+      "min": 1,
+      "max": 120,
+      "step": 1,
+      "legacy": {
+        "identifier": "interval",
+        "reserved": true
+      }
+    },
+    {
+      "key": "length",
+      "type": "slider",
+      "label": "Length",
+      "default": "6",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "legacy": {
+        "identifier": "length",
+        "reserved": true
+      }
+    },
+    {
+      "key": "algorithm",
+      "type": "choices",
+      "label": "Algorithm",
+      "default": "sha1",
+      "choices": [
+        {
+          "label": "SHA1",
+          "value": "sha1"
+        },
+        {
+          "label": "SHA256",
+          "value": "sha256"
+        },
+        {
+          "label": "SHA512",
+          "value": "sha512"
+        }
+      ],
+      "legacy": {
+        "identifier": "algorithm",
+        "reserved": true
+      }
+    },
+    {
+      "key": "google",
+      "type": "toggle",
+      "label": "Google",
+      "default": "true",
+      "legacy": {
+        "identifier": "google",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "otp",
+    "reserved": true
+  }
+}

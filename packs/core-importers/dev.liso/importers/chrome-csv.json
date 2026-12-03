@@ -1,0 +1,35 @@
+{
+  "id": "liso.import.chrome-csv",
+  "version": 1,
+  "title": "Chrome / Edge / Brave (CSV)",
+  "source": "Google Chrome",
+  "format": "csv",
+  "description": "The CSV that Chrome and Chromium browsers export.",
+  "detect": {
+    "columns": ["name", "url", "username", "password"]
+  },
+  "rules": [
+    {
+      "template": "liso.login",
+      "title": {
+        "from": ["name", "url"],
+        "transforms": ["host"]
+      },
+      "fields": {
+        "username": {
+          "from": "username"
+        },
+        "password": {
+          "from": "password"
+        },
+        "website": {
+          "from": "url"
+        },
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "drop"
+    }
+  ]
+}

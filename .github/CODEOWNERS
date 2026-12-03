@@ -1,0 +1,12 @@
+# Default reviewers for everything in this repository.
+* @Liso-Vault/maintainers
+
+# Security-sensitive areas: changes here always need a maintainer review.
+/packages/crypto-spec/    @Liso-Vault/maintainers
+/packages/liso-crypto-ts/ @Liso-Vault/maintainers
+/packages/contracts/      @Liso-Vault/maintainers
+/dart/liso_crypto/        @Liso-Vault/maintainers
+/dart/liso_contracts/     @Liso-Vault/maintainers
+/dart/liso_legacy_v1/     @Liso-Vault/maintainers
+/server/sync/             @Liso-Vault/maintainers
+/.github/                 @Liso-Vault/maintainers

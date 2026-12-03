@@ -1,0 +1,158 @@
+{
+  "spec": "liso-crypto-v2",
+  "op": "encoding",
+  "description": "Canonical tuple, base64url, base32 and UUID encodings (SPEC §0).",
+  "encoding": "binary values are lowercase hex unless the field name says otherwise",
+  "tuple": [
+    {
+      "name": "empty tuple",
+      "parts": [],
+      "expected": ""
+    },
+    {
+      "name": "domain only",
+      "parts": [
+        {
+          "str": "liso/v2/record"
+        }
+      ],
+      "expected": "0000000e6c69736f2f76322f7265636f7264"
+    },
+    {
+      "name": "empty string element",
+      "parts": [
+        {
+          "str": ""
+        },
+        {
+          "hex": ""
+        }
+      ],
+      "expected": "0000000000000000"
+    },
+    {
+      "name": "mixed",
+      "parts": [
+        {
+          "str": "liso/v2/x"
+        },
+        {
+          "hex": "00ff"
+        },
+        {
+          "u8": 1
+        },
+        {
+          "u32": 65536
+        },
+        {
+          "u64": "18446744073709551615"
+        }
+      ],
+      "expected": "000000096c69736f2f76322f780000000200ff0000000101000000040001000000000008ffffffffffffffff"
+    },
+    {
+      "name": "utf8 string",
+      "parts": [
+        {
+          "str": "héllo ✓"
+        }
+      ],
+      "expected": "0000000a68c3a96c6c6f20e29c93"
+    }
+  ],
+  "base64url": [
+    {
+      "hex": "",
+      "base64url": ""
+    },
+    {
+      "hex": "00",
+      "base64url": "AA"
+    },
+    {
+      "hex": "0001",
+      "base64url": "AAE"
+    },
+    {
+      "hex": "000102",
+      "base64url": "AAEC"
+    },
+    {
+      "hex": "fbff",
+      "base64url": "-_8"
+    },
+    {
+      "hex": "fbffbf",
+      "base64url": "-_-_"
+    },
+    {
+      "hex": "ffffffff",
+      "base64url": "_____w"
+    }
+  ],
+  "base64url_invalid": [
+    {
+      "name": "padding",
+      "base64url": "AA==",
+      "error": "malformed"
+    },
+    {
+      "name": "standard alphabet +",
+      "base64url": "+w",
+      "error": "malformed"
+    },
+    {
+      "name": "standard alphabet /",
+      "base64url": "_/8",
+      "error": "malformed"
+    },
+    {
+      "name": "whitespace",
+      "base64url": "AA A",
+      "error": "malformed"
+    },
+    {
+      "name": "length 1 mod 4",
+      "base64url": "AAAAA",
+      "error": "malformed"
+    },
+    {
+      "name": "non-zero trailing bits",
+      "base64url": "AB",
+      "error": "malformed"
+    }
+  ],
+  "base32": [
+    {
+      "hex": "",
+      "base32": ""
+    },
+    {
+      "hex": "00",
+      "base32": "AA"
+    },
+    {
+      "hex": "ff",
+      "base32": "74"
+    },
+    {
+      "hex": "0102030405",
+      "base32": "AEBAGBAF"
+    },
+    {
+      "hex": "00112233445566778899",
+      "base32": "AAISEM2EKVTHPCEZ"
+    }
+  ],
+  "uuid": [
+    {
+      "uuid": "0192f7a8-3c4d-7e5f-8a9b-0c1d2e3f4a5b",
+      "hex": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b"
+    },
+    {
+      "uuid": "00000000-0000-0000-0000-000000000000",
+      "hex": "00000000000000000000000000000000"
+    }
+  ]
+}

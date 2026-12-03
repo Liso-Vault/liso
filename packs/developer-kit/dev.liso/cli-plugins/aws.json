@@ -1,0 +1,28 @@
+{
+  "id": "liso.cli.aws",
+  "version": 1,
+  "title": "AWS CLI",
+  "description": "Runs aws with the key in the environment.",
+  "command": "aws",
+  "template": "liso.dev.aws-access-key",
+  "env": [
+    {
+      "name": "AWS_ACCESS_KEY_ID",
+      "field": "access_key_id"
+    },
+    {
+      "name": "AWS_SECRET_ACCESS_KEY",
+      "field": "secret_access_key"
+    },
+    {
+      "name": "AWS_SESSION_TOKEN",
+      "field": "session_token",
+      "optional": true
+    },
+    {
+      "name": "AWS_REGION",
+      "field": "region",
+      "optional": true
+    }
+  ]
+}

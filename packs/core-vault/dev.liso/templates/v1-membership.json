@@ -1,0 +1,115 @@
+{
+  "id": "liso.v1.membership",
+  "version": 1,
+  "title": "Membership",
+  "description": "The Liso v1 \"Membership\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "users",
+  "category": "legacy",
+  "primaryField": "website",
+  "fields": [
+    {
+      "key": "group",
+      "type": "textField",
+      "label": "Group",
+      "copyable": true,
+      "legacy": {
+        "identifier": "group",
+        "reserved": true
+      }
+    },
+    {
+      "key": "website",
+      "type": "url",
+      "label": "Website",
+      "hint": "https://members.com",
+      "copyable": true,
+      "legacy": {
+        "identifier": "website",
+        "reserved": true
+      }
+    },
+    {
+      "key": "telephone",
+      "type": "phone",
+      "label": "Telephone",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "legacy": {
+        "identifier": "telephone",
+        "reserved": true
+      }
+    },
+    {
+      "key": "member_id",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true,
+      "legacy": {
+        "identifier": "member_id",
+        "reserved": true
+      }
+    },
+    {
+      "key": "member_name",
+      "type": "textField",
+      "label": "Member Name",
+      "copyable": true,
+      "legacy": {
+        "identifier": "member_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "member_since",
+      "type": "date",
+      "label": "Member Since",
+      "legacy": {
+        "identifier": "member_since",
+        "reserved": true
+      }
+    },
+    {
+      "key": "expiration_date",
+      "type": "date",
+      "label": "Expiration Date",
+      "legacy": {
+        "identifier": "expiration_date",
+        "reserved": true
+      }
+    },
+    {
+      "key": "pin",
+      "type": "pin",
+      "label": "PIN",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.pin",
+      "legacy": {
+        "identifier": "pin",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "membership",
+    "reserved": true
+  }
+}

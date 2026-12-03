@@ -1,0 +1,46 @@
+{
+  "id": "liso.audit.missing-2fa",
+  "version": 1,
+  "title": "Two-factor available",
+  "description": "The site offers authenticator codes but this item has none saved.",
+  "severity": "medium",
+  "fix": "Turn on 2FA on the site and save the setup key here.",
+  "templates": [
+    "liso.login",
+    "liso.v1.login",
+    "liso.v1.password",
+    "liso.v1.email",
+    "liso.v1.server",
+    "liso.server",
+    "liso.database",
+    "liso.v1.database"
+  ],
+  "where": {
+    "and": [
+      {
+        "eq": [
+          {
+            "domainFlag": "twoFactor.totp"
+          },
+          {
+            "value": true
+          }
+        ]
+      },
+      {
+        "not": {
+          "exists": {
+            "fieldType": "totp"
+          }
+        }
+      },
+      {
+        "not": {
+          "exists": {
+            "fieldType": "hotp"
+          }
+        }
+      }
+    ]
+  }
+}

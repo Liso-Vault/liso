@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Добавить passkey"
+  },
+  "actionBack": {
+    "message": "Назад"
+  },
+  "actionCancel": {
+    "message": "Отмена"
+  },
+  "actionClearList": {
+    "message": "Очистить список"
+  },
+  "actionConfirmCode": {
+    "message": "Подтвердить код"
+  },
+  "actionContinue": {
+    "message": "Продолжить"
+  },
+  "actionCopy": {
+    "message": "Копировать"
+  },
+  "actionCopyPassword": {
+    "message": "Пароль",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Код",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Логин",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Заполнить"
+  },
+  "actionFillAnyway": {
+    "message": "Всё равно заполнить"
+  },
+  "actionHide": {
+    "message": "Скрыть"
+  },
+  "actionLock": {
+    "message": "Заблокировать"
+  },
+  "actionNeverForSite": {
+    "message": "Никогда для этого сайта"
+  },
+  "actionNotNow": {
+    "message": "Не сейчас"
+  },
+  "actionOpenDetails": {
+    "message": "Открыть подробности"
+  },
+  "actionPair": {
+    "message": "Связать с устройством"
+  },
+  "actionRecover": {
+    "message": "Фраза восстановления"
+  },
+  "actionRegenerate": {
+    "message": "Сгенерировать заново"
+  },
+  "actionRemove": {
+    "message": "Удалить"
+  },
+  "actionReveal": {
+    "message": "Показать"
+  },
+  "actionSave": {
+    "message": "Сохранить"
+  },
+  "actionSettings": {
+    "message": "Настройки"
+  },
+  "actionSignIn": {
+    "message": "Войти"
+  },
+  "actionSignOut": {
+    "message": "Выйти из этого браузера"
+  },
+  "actionUnlock": {
+    "message": "Разблокировать"
+  },
+  "actionUnlockPasskey": {
+    "message": "Разблокировать с Passkey"
+  },
+  "actionUpdate": {
+    "message": "Обновить"
+  },
+  "actionUseOnSite": {
+    "message": "Использовать здесь",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Использовать главный пароль"
+  },
+  "autoLockBrowserClose": {
+    "message": "При закрытии браузера"
+  },
+  "clipboardNever": {
+    "message": "Никогда"
+  },
+  "commandFillLogin": {
+    "message": "Заполнить логин для этого сайта",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "В этом адресе используются похожие символы, это может быть фишинговый сайт. Всё равно заполнить?"
+  },
+  "confirmInsecureFill": {
+    "message": "Эта страница не защищена (http). Любой в сети может прочитать отправляемые данные. Всё равно заполнить?"
+  },
+  "confirmRemovePasskey": {
+    "message": "Удалить этот passkey? Вы по-прежнему сможете разблокировать Liso главным паролем."
+  },
+  "confirmSignOut": {
+    "message": "Выйти и удалить копию сейфа в этом браузере? Ваш аккаунт и другие устройства не пострадают."
+  },
+  "confirmSuggestion": {
+    "message": "Использовать «$1» на $2? Liso добавит этот сайт к записи и будет заполнять её здесь в дальнейшем.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Что-то пошло не так. Повторите попытку."
+  },
+  "error_already_enrolled": {
+    "message": "В этом браузере уже выполнен вход."
+  },
+  "error_auth_failed": {
+    "message": "Фраза восстановления недействительна для этого сервера."
+  },
+  "error_bad_code": {
+    "message": "Введите 6-значный код, показанный на другом устройстве."
+  },
+  "error_bad_phrase": {
+    "message": "Введите 12 или 24 слова восстановления."
+  },
+  "error_bad_server_url": {
+    "message": "Введите корректный адрес сервера (https или http для localhost)."
+  },
+  "error_device_revoked": {
+    "message": "Этот браузер был удалён из вашего аккаунта."
+  },
+  "error_empty": {
+    "message": "Нечего копировать."
+  },
+  "error_invalid_mnemonic": {
+    "message": "Фраза восстановления недействительна."
+  },
+  "error_locked": {
+    "message": "Liso заблокирован."
+  },
+  "error_network": {
+    "message": "Не удаётся связаться с сервером. Проверьте подключение."
+  },
+  "error_no_pairing": {
+    "message": "Сопряжение не выполняется."
+  },
+  "error_no_tab": {
+    "message": "Нет страницы для заполнения."
+  },
+  "error_no_totp": {
+    "message": "У этой записи нет одноразового кода."
+  },
+  "error_not_a_suggestion": {
+    "message": "Эта запись не предлагается для этого сайта."
+  },
+  "error_not_enrolled": {
+    "message": "Сначала настройте этот браузер."
+  },
+  "error_not_found": {
+    "message": "Не найдено."
+  },
+  "error_pairing_failed": {
+    "message": "Сопряжение не завершено. Начните заново."
+  },
+  "error_passkey_cancelled": {
+    "message": "Запрос passkey отменён или истекло время ожидания."
+  },
+  "error_passkey_exists": {
+    "message": "Этот passkey уже настроен для Liso на этом устройстве."
+  },
+  "error_passkey_expired": {
+    "message": "Введите главный пароль. Разблокировка passkey приостанавливается, если главный пароль не использовался на этом устройстве 14 дней."
+  },
+  "error_passkey_failed": {
+    "message": "Этот passkey не разблокировал Liso. Попробуйте ещё раз или используйте главный пароль."
+  },
+  "error_passkey_no_prf": {
+    "message": "Этим passkey нельзя разблокировать Liso. Попробуйте другой passkey или ключ безопасности."
+  },
+  "error_passkey_none": {
+    "message": "Для Liso на этом устройстве не настроен ни один passkey."
+  },
+  "error_passkey_ticket": {
+    "message": "Срок действия запроса истёк. Попробуйте ещё раз."
+  },
+  "error_passkey_unsupported": {
+    "message": "Этот браузер не может использовать passkey с этим сервером Liso."
+  },
+  "error_password_mismatch": {
+    "message": "Пароли не совпадают."
+  },
+  "error_permission_denied": {
+    "message": "Liso нужно разрешение на доступ к этому серверу."
+  },
+  "error_premium_required": {
+    "message": "Коды 2FA входят в Liso Cloud Premium. Перейдите на него в приложении Liso, чтобы видеть их здесь."
+  },
+  "error_rate_limited": {
+    "message": "Слишком много попыток. Подождите и повторите."
+  },
+  "error_wrong_password": {
+    "message": "Неверный главный пароль."
+  },
+  "extDescription": {
+    "message": "Менеджер паролей с открытым исходным кодом и сквозным шифрованием: автозаполнение, генератор и синхронизация в реальном времени.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Используются настройки генератора из Liso."
+  },
+  "inlineLocked": {
+    "message": "Liso заблокирован."
+  },
+  "inlineNoCards": {
+    "message": "Нет сохранённых карт."
+  },
+  "inlineNoIdentities": {
+    "message": "Нет сохранённых личных данных."
+  },
+  "inlineNoMatches": {
+    "message": "Нет логинов для этого сайта."
+  },
+  "inlineSectionCards": {
+    "message": "Карты"
+  },
+  "inlineSectionIdentities": {
+    "message": "Личные данные"
+  },
+  "inlineSectionLogins": {
+    "message": "Логины"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Предложения"
+  },
+  "inlineSuggestionHint": {
+    "message": "Подтвердите в Liso, чтобы использовать здесь"
+  },
+  "labelAutoLock": {
+    "message": "Блокировать после бездействия"
+  },
+  "labelClipboardClear": {
+    "message": "Очищать скопированные секреты через"
+  },
+  "labelConfirmPassword": {
+    "message": "Подтвердите новый главный пароль"
+  },
+  "labelInlineMenu": {
+    "message": "Показывать предложения в полях входа"
+  },
+  "labelLisoId": {
+    "message": "Liso ID: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Главный пароль"
+  },
+  "labelNeverSave": {
+    "message": "Не предлагать сохранение на"
+  },
+  "labelNewMasterPassword": {
+    "message": "Новый главный пароль (необязательно)"
+  },
+  "labelNotes": {
+    "message": "Заметки"
+  },
+  "labelOfferSave": {
+    "message": "Предлагать сохранять и обновлять логины"
+  },
+  "labelPairCode": {
+    "message": "6-значный код"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Фраза восстановления"
+  },
+  "labelServer": {
+    "message": "Сервер"
+  },
+  "labelServerMode": {
+    "message": "Сервер синхронизации"
+  },
+  "labelServerUrl": {
+    "message": "Адрес сервера"
+  },
+  "labelTheme": {
+    "message": "Тема"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Копировать одноразовый код после заполнения логина"
+  },
+  "listEmpty": {
+    "message": "Нет записей."
+  },
+  "menuFillLogin": {
+    "message": "Заполнить логин через Liso",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Сгенерировать пароль и заполнить",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Заблокировать Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 мин.",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Нет сайтов."
+  },
+  "pairCodeRejected": {
+    "message": "Неверный код. Осталось попыток: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "Код истекает через $1 с",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "QR-код для сопряжения"
+  },
+  "pairStepChecking": {
+    "message": "Проверка кода…"
+  },
+  "pairStepCode": {
+    "message": "Введите 6-значный код, показанный на другом устройстве."
+  },
+  "pairStepScan": {
+    "message": "На устройстве Liso, где вы уже вошли, откройте «Устройства», выберите «Добавить устройство» и отсканируйте этот код. Продолжайте, только если начали это сами."
+  },
+  "passkeyAdded": {
+    "message": "добавлен $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Passkey добавлен."
+  },
+  "passkeyGeneric": {
+    "message": "Passkey"
+  },
+  "passkeyIntro": {
+    "message": "Разблокируйте Liso с помощью passkey (отпечаток пальца, лицо, PIN-код устройства или ключ безопасности) вместо ввода главного пароля. Passkey хранятся только на этом устройстве. Главный пароль работает всегда, и Liso снова запросит его через 14 дней без него."
+  },
+  "passkeyLockedHint": {
+    "message": "Разблокируйте Liso, чтобы добавлять или удалять passkey."
+  },
+  "passkeyNeedsDomain": {
+    "message": "Для passkey нужен сервер Liso с доменным именем, а не с IP-адресом."
+  },
+  "passkeyNone": {
+    "message": "На этом устройстве пока нет passkey."
+  },
+  "passkeyPageIntro": {
+    "message": "Подтвердите passkey, чтобы разблокировать Liso."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Введите главный пароль, чтобы добавить passkey."
+  },
+  "passkeyPlatform": {
+    "message": "Passkey на этом устройстве"
+  },
+  "passkeyRoaming": {
+    "message": "Ключ безопасности или телефон"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso разблокирован. Эту вкладку можно закрыть."
+  },
+  "passkeyWaiting": {
+    "message": "Ожидание вашего passkey…"
+  },
+  "recoverPasswordHint": {
+    "message": "Оставьте новый пароль пустым, чтобы сохранить текущий главный пароль."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso не заполняет формы, встроенные с другого сайта."
+  },
+  "refusal_homograph": {
+    "message": "В этом адресе используются похожие символы."
+  },
+  "refusal_insecure_http": {
+    "message": "Эта страница не защищена."
+  },
+  "refusal_invisible_field": {
+    "message": "В этой форме есть скрытые поля. Liso её не заполнил."
+  },
+  "refusal_locked": {
+    "message": "Сначала разблокируйте Liso."
+  },
+  "refusal_not_http": {
+    "message": "Liso заполняет данные только на веб-страницах."
+  },
+  "refusal_site_mismatch": {
+    "message": "Эта запись не для этого сайта."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Сначала подтвердите эту запись для этого сайта в Liso."
+  },
+  "saveBarSave": {
+    "message": "Сохранить этот логин для $1?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "Обновить пароль для «$1»?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Поиск по сейфу"
+  },
+  "secondsN": {
+    "message": "$1 с",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Аккаунт"
+  },
+  "sectionAppearance": {
+    "message": "Оформление"
+  },
+  "sectionAutofill": {
+    "message": "Автозаполнение"
+  },
+  "sectionPasskey": {
+    "message": "Разблокировка с Passkey"
+  },
+  "sectionResults": {
+    "message": "Результаты"
+  },
+  "sectionSecurity": {
+    "message": "Безопасность"
+  },
+  "sectionSuggestions": {
+    "message": "Предложения"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Чтобы использовать другой сервер, сначала выйдите из этого браузера."
+  },
+  "serverSelf": {
+    "message": "Собственный сервер"
+  },
+  "setupIntro": {
+    "message": "Войдите с помощью фразы восстановления или свяжитесь с устройством, где вход уже выполнен."
+  },
+  "setupNoAccount": {
+    "message": "Ещё нет аккаунта? Сначала создайте его в приложении Liso."
+  },
+  "shortcutHint": {
+    "message": "Нажмите Ctrl+Shift+L (Cmd+Shift+L на Mac), чтобы заполнить логин для текущего сайта."
+  },
+  "signOutHint": {
+    "message": "Удаляет зашифрованную копию сейфа и ключ устройства этого браузера."
+  },
+  "siteNoMatches": {
+    "message": "Нет сохранённых логинов для этого сайта."
+  },
+  "siteNone": {
+    "message": "Откройте сайт, чтобы увидеть его логины."
+  },
+  "statusCopied": {
+    "message": "Скопировано"
+  },
+  "statusSaved": {
+    "message": "Сохранено"
+  },
+  "statusUnlocking": {
+    "message": "Разблокировка…"
+  },
+  "statusWorking": {
+    "message": "Выполняется…"
+  },
+  "suggestionExplain": {
+    "message": "Эти записи относятся к связанному сайту. Liso заполняет их только после вашего подтверждения."
+  },
+  "syncLive": {
+    "message": "Синхронизация в реальном времени включена"
+  },
+  "syncPeriodic": {
+    "message": "Синхронизация каждую минуту"
+  },
+  "tabAll": {
+    "message": "Все записи"
+  },
+  "tabGenerator": {
+    "message": "Генератор"
+  },
+  "tabSite": {
+    "message": "Этот сайт"
+  },
+  "themeDark": {
+    "message": "Тёмная"
+  },
+  "themeLight": {
+    "message": "Светлая"
+  },
+  "themeSystem": {
+    "message": "Системная"
+  },
+  "titlePair": {
+    "message": "Связать с устройством"
+  },
+  "titleRecover": {
+    "message": "Фраза восстановления"
+  },
+  "totpLocked": {
+    "message": "Premium: перейдите на него в приложении Liso, чтобы видеть коды"
+  },
+  "unlockIntro": {
+    "message": "Введите главный пароль для разблокировки."
+  },
+  "warnHomograph": {
+    "message": "Осторожно: в «$1» используются похожие символы. Liso не будет заполнять здесь автоматически.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Этот адрес отображается как $1 (закодирован как $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Эта страница не защищена (http). Liso спросит перед заполнением паролей."
+  },
+  "warnLookalike": {
+    "message": "Осторожно: «$1» похож на $2, но это другой сайт. Возможно, это фишинг.",
+    "description": "$1 host, $2 known site"
+  }
+}

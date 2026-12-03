@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "liso.pack"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 96,
+      "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "icon": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^([a-z0-9][a-z0-9-]*|looks\\/icons\\/[A-Za-z0-9._-]+\\.svg)$"
+    },
+    "kinds": {
+      "type": "object",
+      "properties": {
+        "templates": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400
+        },
+        "blueprints": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400
+        },
+        "domains": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400
+        },
+        "policies": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400
+        },
+        "wordlists": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400
+        },
+        "importers": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400
+        },
+        "audits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400
+        },
+        "themes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400
+        },
+        "icons": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400
+        },
+        "cliPlugins": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400
+        }
+      },
+      "additionalProperties": false
+    },
+    "requires": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 96,
+        "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+      }
+    },
+    "highlights": {
+      "maxItems": 12,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 96,
+        "pattern": "^[a-z0-9][a-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)+$"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "id",
+    "title",
+    "summary",
+    "icon",
+    "kinds"
+  ],
+  "additionalProperties": false,
+  "$id": "https://liso.dev/schemas/packs/v1/pack.schema.json",
+  "title": "pack"
+}

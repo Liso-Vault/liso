@@ -1,0 +1,54 @@
+{
+  "id": "com.example.hello.library-card",
+  "version": 1,
+  "title": "Library Card",
+  "description": "A public library membership.",
+  "icon": "book",
+  "primaryField": "library",
+  "fields": [
+    {
+      "key": "library",
+      "type": "textField",
+      "label": "Library",
+      "copyable": true
+    },
+    {
+      "key": "card_number",
+      "type": "textField",
+      "label": "Card number",
+      "copyable": true,
+      "sensitive": true,
+      "validation": {
+        "pattern": "^[0-9]{6,14}$",
+        "message": "6 to 14 digits"
+      }
+    },
+    {
+      "key": "pin",
+      "type": "pin",
+      "label": "PIN",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "com.example.hello.pin4"
+    },
+    {
+      "key": "website",
+      "type": "url",
+      "label": "Catalog website",
+      "copyable": true,
+      "autofill": "url"
+    },
+    {
+      "key": "expiration_date",
+      "type": "date",
+      "label": "Expires",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

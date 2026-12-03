@@ -1,0 +1,13 @@
+[
+  {
+    "template": "liso.login",
+    "title": "www.example.com",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
+    "fields": {
+      "username": "alice",
+      "password": "fox-pass-1",
+      "website": "https://www.example.com"
+    }
+  }
+]

@@ -1,0 +1,170 @@
+{
+  "spec": "liso-crypto-v2",
+  "op": "record",
+  "description": "Record AEAD (SPEC §6). key_epoch and rev are decimal strings (u64).",
+  "encoding": "binary values are lowercase hex unless the field name says otherwise",
+  "max_plaintext_length": 262103,
+  "cases": [
+    {
+      "name": "login record",
+      "vault_key": "cabe0ed82ed5578934bb249c673bc944e3ec998d4603c2da815a29cd63243e05",
+      "record_key": "e17ad4b28c1f095475c11edeec97eef124f6a42f9d48ba754b7f82aa6fbc9820",
+      "vault_id": "0192f7a8400070008000000000000001",
+      "record_id": "0192f7a85000700080000000000000aa",
+      "record_type": "login",
+      "key_epoch": "1",
+      "rev": "7",
+      "plaintext": "7b227469746c65223a224578616d706c65222c22757365726e616d65223a226d65222c2270617373776f7264223a2270407373227d",
+      "nonce": "48d278247d64acc6cf10eff468ddb1ed9ab8dfb4adc27543",
+      "aad": "0000000e6c69736f2f76322f7265636f7264000000100192f7a8400070008000000000000001000000100192f7a85000700080000000000000aa000000056c6f67696e000000080000000000000001000000080000000000000007",
+      "blob": "0148d278247d64acc6cf10eff468ddb1ed9ab8dfb4adc27543d10aa2617b988014dc6ac94e5eb7c4f240730367aa24b729681e614fa59211097075f334d046546f8a5f1ec4cd281bfc44e5f5f40f517df6cb818e7325a0ad018fe9ac2e80"
+    },
+    {
+      "name": "empty plaintext",
+      "vault_key": "cabe0ed82ed5578934bb249c673bc944e3ec998d4603c2da815a29cd63243e05",
+      "record_key": "e17ad4b28c1f095475c11edeec97eef124f6a42f9d48ba754b7f82aa6fbc9820",
+      "vault_id": "0192f7a8400070008000000000000001",
+      "record_id": "0192f7a85000700080000000000000aa",
+      "record_type": "note",
+      "key_epoch": "1",
+      "rev": "0",
+      "plaintext": "",
+      "nonce": "1b342997b25e2651a1d8353c53f5ed643f1309cad6e6f268",
+      "aad": "0000000e6c69736f2f76322f7265636f7264000000100192f7a8400070008000000000000001000000100192f7a85000700080000000000000aa000000046e6f7465000000080000000000000001000000080000000000000000",
+      "blob": "011b342997b25e2651a1d8353c53f5ed643f1309cad6e6f268c216f711a800e488558b5dcf10ad22e1"
+    },
+    {
+      "name": "large epoch and rev",
+      "vault_key": "cabe0ed82ed5578934bb249c673bc944e3ec998d4603c2da815a29cd63243e05",
+      "record_key": "e17ad4b28c1f095475c11edeec97eef124f6a42f9d48ba754b7f82aa6fbc9820",
+      "vault_id": "0192f7a8400070008000000000000001",
+      "record_id": "0192f7a85000700080000000000000aa",
+      "record_type": "login",
+      "key_epoch": "1099511627776",
+      "rev": "9223372036854775807",
+      "plaintext": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30",
+      "nonce": "77bfda8265e0c69b06a623af050dbd2580898c5f19dfccb2",
+      "aad": "0000000e6c69736f2f76322f7265636f7264000000100192f7a8400070008000000000000001000000100192f7a85000700080000000000000aa000000056c6f67696e000000080000010000000000000000087fffffffffffffff",
+      "blob": "0177bfda8265e0c69b06a623af050dbd2580898c5f19dfccb29e4b9db80c15aab5fbcdb7fd5bd657018a8a2bf699ca98be3fe834ffd54d827cbe13b7762cb2383eb1a3539c7a06915fc5b9701b0d06dcff0fa9b4c600f980c7d6c5960238c19a279ccd419d0789698c89167dddc0beaa1d5662d9801ce4a1f34068fbf095af2b3882f7d05823daca28d4fbb5eb56ff50a2770007f7097b54c785a295fb71c7982dcff1e591cbcb8e2ac20b4b291d51a0102ea5b92fdcfec185d5ad2abb00df7aab05481380e909a4ae2443ae1b1db880af35088c35d97aa21b57a18a5e8f6f48a57cb7ce22334b465d1dfc7c0bea0ec059b63aa643e92b91ae05dad9f54052899e994df203dee03b1d88821180067f37790e05df24d2e2ad8237b32d63c62cc0cd6f1d533af1fac7946680e37614caf376fcf9ac4373fcee51fb10ae1e369671ae7aa4be6b290998f669e6e6dc5ad71e874148fb80"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "tampered AAD: rev",
+      "record_key": "e17ad4b28c1f095475c11edeec97eef124f6a42f9d48ba754b7f82aa6fbc9820",
+      "vault_id": "0192f7a8400070008000000000000001",
+      "record_id": "0192f7a85000700080000000000000aa",
+      "record_type": "login",
+      "key_epoch": "1",
+      "rev": "8",
+      "blob": "0148d278247d64acc6cf10eff468ddb1ed9ab8dfb4adc27543d10aa2617b988014dc6ac94e5eb7c4f240730367aa24b729681e614fa59211097075f334d046546f8a5f1ec4cd281bfc44e5f5f40f517df6cb818e7325a0ad018fe9ac2e80",
+      "error": "auth_failed"
+    },
+    {
+      "name": "tampered AAD: key_epoch",
+      "record_key": "e17ad4b28c1f095475c11edeec97eef124f6a42f9d48ba754b7f82aa6fbc9820",
+      "vault_id": "0192f7a8400070008000000000000001",
+      "record_id": "0192f7a85000700080000000000000aa",
+      "record_type": "login",
+      "key_epoch": "2",
+      "rev": "7",
+      "blob": "0148d278247d64acc6cf10eff468ddb1ed9ab8dfb4adc27543d10aa2617b988014dc6ac94e5eb7c4f240730367aa24b729681e614fa59211097075f334d046546f8a5f1ec4cd281bfc44e5f5f40f517df6cb818e7325a0ad018fe9ac2e80",
+      "error": "auth_failed"
+    },
+    {
+      "name": "tampered AAD: record_type",
+      "record_key": "e17ad4b28c1f095475c11edeec97eef124f6a42f9d48ba754b7f82aa6fbc9820",
+      "vault_id": "0192f7a8400070008000000000000001",
+      "record_id": "0192f7a85000700080000000000000aa",
+      "record_type": "note",
+      "key_epoch": "1",
+      "rev": "7",
+      "blob": "0148d278247d64acc6cf10eff468ddb1ed9ab8dfb4adc27543d10aa2617b988014dc6ac94e5eb7c4f240730367aa24b729681e614fa59211097075f334d046546f8a5f1ec4cd281bfc44e5f5f40f517df6cb818e7325a0ad018fe9ac2e80",
+      "error": "auth_failed"
+    },
+    {
+      "name": "tampered AAD: record_id",
+      "record_key": "e17ad4b28c1f095475c11edeec97eef124f6a42f9d48ba754b7f82aa6fbc9820",
+      "vault_id": "0192f7a8400070008000000000000001",
+      "record_id": "0192f7a85000700080000000000000ab",
+      "record_type": "login",
+      "key_epoch": "1",
+      "rev": "7",
+      "blob": "0148d278247d64acc6cf10eff468ddb1ed9ab8dfb4adc27543d10aa2617b988014dc6ac94e5eb7c4f240730367aa24b729681e614fa59211097075f334d046546f8a5f1ec4cd281bfc44e5f5f40f517df6cb818e7325a0ad018fe9ac2e80",
+      "error": "auth_failed"
+    },
+    {
+      "name": "tampered AAD: vault_id",
+      "record_key": "e17ad4b28c1f095475c11edeec97eef124f6a42f9d48ba754b7f82aa6fbc9820",
+      "vault_id": "0192f7a8400070008000000000000002",
+      "record_id": "0192f7a85000700080000000000000aa",
+      "record_type": "login",
+      "key_epoch": "1",
+      "rev": "7",
+      "blob": "0148d278247d64acc6cf10eff468ddb1ed9ab8dfb4adc27543d10aa2617b988014dc6ac94e5eb7c4f240730367aa24b729681e614fa59211097075f334d046546f8a5f1ec4cd281bfc44e5f5f40f517df6cb818e7325a0ad018fe9ac2e80",
+      "error": "auth_failed"
+    },
+    {
+      "name": "wrong key",
+      "record_key": "3129afa1a42c5e9afdfae8c5068f79975e28d517323cb58e08647086d9b9a8fb",
+      "vault_id": "0192f7a8400070008000000000000001",
+      "record_id": "0192f7a85000700080000000000000aa",
+      "record_type": "login",
+      "key_epoch": "1",
+      "rev": "7",
+      "blob": "0148d278247d64acc6cf10eff468ddb1ed9ab8dfb4adc27543d10aa2617b988014dc6ac94e5eb7c4f240730367aa24b729681e614fa59211097075f334d046546f8a5f1ec4cd281bfc44e5f5f40f517df6cb818e7325a0ad018fe9ac2e80",
+      "error": "auth_failed"
+    },
+    {
+      "name": "ciphertext bit flip",
+      "record_key": "e17ad4b28c1f095475c11edeec97eef124f6a42f9d48ba754b7f82aa6fbc9820",
+      "vault_id": "0192f7a8400070008000000000000001",
+      "record_id": "0192f7a85000700080000000000000aa",
+      "record_type": "login",
+      "key_epoch": "1",
+      "rev": "7",
+      "blob": "0148d278247d64acc6cf10eff468ddb1ed9ab8dfb4adc27543d10aa2617b998014dc6ac94e5eb7c4f240730367aa24b729681e614fa59211097075f334d046546f8a5f1ec4cd281bfc44e5f5f40f517df6cb818e7325a0ad018fe9ac2e80",
+      "error": "auth_failed"
+    },
+    {
+      "name": "tag bit flip",
+      "record_key": "e17ad4b28c1f095475c11edeec97eef124f6a42f9d48ba754b7f82aa6fbc9820",
+      "vault_id": "0192f7a8400070008000000000000001",
+      "record_id": "0192f7a85000700080000000000000aa",
+      "record_type": "login",
+      "key_epoch": "1",
+      "rev": "7",
+      "blob": "0148d278247d64acc6cf10eff468ddb1ed9ab8dfb4adc27543d10aa2617b988014dc6ac94e5eb7c4f240730367aa24b729681e614fa59211097075f334d046546f8a5f1ec4cd281bfc44e5f5f40f517df6cb818e7325a0ad018fe9ac2e81",
+      "error": "auth_failed"
+    },
+    {
+      "name": "unknown version",
+      "record_key": "e17ad4b28c1f095475c11edeec97eef124f6a42f9d48ba754b7f82aa6fbc9820",
+      "vault_id": "0192f7a8400070008000000000000001",
+      "record_id": "0192f7a85000700080000000000000aa",
+      "record_type": "login",
+      "key_epoch": "1",
+      "rev": "7",
+      "blob": "0248d278247d64acc6cf10eff468ddb1ed9ab8dfb4adc27543d10aa2617b988014dc6ac94e5eb7c4f240730367aa24b729681e614fa59211097075f334d046546f8a5f1ec4cd281bfc44e5f5f40f517df6cb818e7325a0ad018fe9ac2e80",
+      "error": "unsupported"
+    },
+    {
+      "name": "too short",
+      "record_key": "e17ad4b28c1f095475c11edeec97eef124f6a42f9d48ba754b7f82aa6fbc9820",
+      "vault_id": "0192f7a8400070008000000000000001",
+      "record_id": "0192f7a85000700080000000000000aa",
+      "record_type": "login",
+      "key_epoch": "1",
+      "rev": "7",
+      "blob": "0148d278247d64acc6cf10eff468ddb1ed9ab8dfb4adc27543d10aa2617b988014dc6ac94e5eb7c4",
+      "error": "malformed"
+    }
+  ],
+  "encrypt_invalid": [
+    {
+      "name": "plaintext over 256 KiB limit",
+      "plaintext_length": 262104,
+      "error": "too_large"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp
+Social,1,login,Example Social,"Two lines
+of notes",,0,"https://social.example.com,https://m.social.example.com",alice,correct-horse-1,JBSWY3DPEHPK3PXP
+,,note,Door codes,Front door: 4321,,0,,,,

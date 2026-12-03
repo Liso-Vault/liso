@@ -1,0 +1,93 @@
+{
+  "id": "liso.document",
+  "version": 1,
+  "title": "Document",
+  "description": "An ID, certificate or contract with its scan.",
+  "icon": "file-text",
+  "category": "personal",
+  "primaryField": "document_type",
+  "fields": [
+    {
+      "key": "document_type",
+      "type": "choices",
+      "label": "Type",
+      "copyable": true,
+      "choices": [
+        {
+          "label": "Passport",
+          "value": "passport"
+        },
+        {
+          "label": "ID card",
+          "value": "id_card"
+        },
+        {
+          "label": "Driver's license",
+          "value": "drivers_license"
+        },
+        {
+          "label": "Birth certificate",
+          "value": "birth_certificate"
+        },
+        {
+          "label": "Certificate",
+          "value": "certificate"
+        },
+        {
+          "label": "Contract",
+          "value": "contract"
+        },
+        {
+          "label": "Will",
+          "value": "will"
+        },
+        {
+          "label": "Other",
+          "value": "other"
+        }
+      ]
+    },
+    {
+      "key": "number",
+      "type": "textField",
+      "label": "Document number",
+      "copyable": true,
+      "sensitive": true
+    },
+    {
+      "key": "full_name",
+      "type": "textField",
+      "label": "Name on document",
+      "copyable": true
+    },
+    {
+      "key": "issued_by",
+      "type": "textField",
+      "label": "Issued by",
+      "copyable": true
+    },
+    {
+      "key": "issued_on",
+      "type": "date",
+      "label": "Issued on",
+      "copyable": true
+    },
+    {
+      "key": "expiration_date",
+      "type": "date",
+      "label": "Expires",
+      "copyable": true
+    },
+    {
+      "key": "scan",
+      "type": "file",
+      "label": "Scan"
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

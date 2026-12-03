@@ -1,0 +1,41 @@
+{
+  "name": "@liso/sync-ts",
+  "version": "0.1.0",
+  "description": "Liso v2 vault engine for TypeScript: sync API client, encrypted local store, sync engine, autofill helpers and pack loader (browser and MV3 safe).",
+  "license": "Apache-2.0",
+  "private": false,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:interop": "vitest run --config vitest.interop.config.ts"
+  },
+  "dependencies": {
+    "@liso/contracts": "workspace:*",
+    "@liso/crypto-ts": "workspace:*",
+    "@liso/pack-formats": "workspace:*",
+    "@noble/hashes": "^2.4.0",
+    "idb": "^8.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "fake-indexeddb": "^6.2.5",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "liso.family.insurance-policy",
+  "version": 1,
+  "title": "Insurance Policy",
+  "description": "Any insurance policy: health, life, home, car or travel.",
+  "icon": "shield",
+  "category": "family",
+  "primaryField": "insurer",
+  "fields": [
+    {
+      "key": "type",
+      "type": "choices",
+      "label": "Type",
+      "copyable": true,
+      "choices": [
+        {
+          "label": "Health",
+          "value": "health"
+        },
+        {
+          "label": "Life",
+          "value": "life"
+        },
+        {
+          "label": "Home",
+          "value": "home"
+        },
+        {
+          "label": "Car",
+          "value": "auto"
+        },
+        {
+          "label": "Travel",
+          "value": "travel"
+        },
+        {
+          "label": "Disability",
+          "value": "disability"
+        },
+        {
+          "label": "Pet",
+          "value": "pet"
+        },
+        {
+          "label": "Other",
+          "value": "other"
+        }
+      ]
+    },
+    {
+      "key": "insurer",
+      "type": "textField",
+      "label": "Insurer",
+      "copyable": true
+    },
+    {
+      "key": "policy_number",
+      "type": "textField",
+      "label": "Policy number",
+      "copyable": true,
+      "sensitive": true
+    },
+    {
+      "key": "insured",
+      "type": "textField",
+      "label": "Who is covered",
+      "copyable": true
+    },
+    {
+      "key": "beneficiaries",
+      "type": "textArea",
+      "label": "Beneficiaries",
+      "copyable": true
+    },
+    {
+      "key": "renewal_date",
+      "type": "date",
+      "label": "Renewal date",
+      "copyable": true
+    },
+    {
+      "type": "section",
+      "label": "Contacts"
+    },
+    {
+      "key": "agent",
+      "type": "textField",
+      "label": "Agent",
+      "copyable": true
+    },
+    {
+      "key": "agent_phone",
+      "type": "phone",
+      "label": "Agent's phone",
+      "copyable": true
+    },
+    {
+      "key": "claims_phone",
+      "type": "phone",
+      "label": "Claims phone",
+      "copyable": true
+    },
+    {
+      "key": "website",
+      "type": "url",
+      "label": "Website",
+      "copyable": true
+    },
+    {
+      "key": "policy_document",
+      "type": "file",
+      "label": "Policy document"
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

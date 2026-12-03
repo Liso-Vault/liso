@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Passkey hozzáadása"
+  },
+  "actionBack": {
+    "message": "Vissza"
+  },
+  "actionCancel": {
+    "message": "Mégse"
+  },
+  "actionClearList": {
+    "message": "Lista törlése"
+  },
+  "actionConfirmCode": {
+    "message": "Kód megerősítése"
+  },
+  "actionContinue": {
+    "message": "Tovább"
+  },
+  "actionCopy": {
+    "message": "Másolás"
+  },
+  "actionCopyPassword": {
+    "message": "Jelszó",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Kód",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Felhasználó",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Kitöltés"
+  },
+  "actionFillAnyway": {
+    "message": "Kitöltés mégis"
+  },
+  "actionHide": {
+    "message": "Elrejtés"
+  },
+  "actionLock": {
+    "message": "Zárolás"
+  },
+  "actionNeverForSite": {
+    "message": "Soha ezen az oldalon"
+  },
+  "actionNotNow": {
+    "message": "Most nem"
+  },
+  "actionOpenDetails": {
+    "message": "Részletek megnyitása"
+  },
+  "actionPair": {
+    "message": "Párosítás eszközzel"
+  },
+  "actionRecover": {
+    "message": "Helyreállítási kifejezés használata"
+  },
+  "actionRegenerate": {
+    "message": "Újragenerálás"
+  },
+  "actionRemove": {
+    "message": "Eltávolítás"
+  },
+  "actionReveal": {
+    "message": "Megjelenítés"
+  },
+  "actionSave": {
+    "message": "Mentés"
+  },
+  "actionSettings": {
+    "message": "Beállítások"
+  },
+  "actionSignIn": {
+    "message": "Bejelentkezés"
+  },
+  "actionSignOut": {
+    "message": "Kijelentkezés ebből a böngészőből"
+  },
+  "actionUnlock": {
+    "message": "Feloldás"
+  },
+  "actionUnlockPasskey": {
+    "message": "Feloldás passkeyjel"
+  },
+  "actionUpdate": {
+    "message": "Frissítés"
+  },
+  "actionUseOnSite": {
+    "message": "Használat itt",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Mesterjelszó használata"
+  },
+  "autoLockBrowserClose": {
+    "message": "A böngésző bezárásakor"
+  },
+  "clipboardNever": {
+    "message": "Soha"
+  },
+  "commandFillLogin": {
+    "message": "Bejelentkezés kitöltése ezen az oldalon",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "Ez a cím megtévesztően hasonló karaktereket használ, és adathalász oldal lehet. Kitölti mégis?"
+  },
+  "confirmInsecureFill": {
+    "message": "Ez az oldal nem biztonságos (http). A hálózaton bárki elolvashatja a küldött adatokat. Kitölti mégis?"
+  },
+  "confirmRemovePasskey": {
+    "message": "Eltávolítja ezt a passkeyt? A Lisót továbbra is feloldhatja a mesterjelszavával."
+  },
+  "confirmSignOut": {
+    "message": "Kijelentkezik, és törli a széf ebben a böngészőben lévő másolatát? A fiókja és a többi eszköze nem érintett."
+  },
+  "confirmSuggestion": {
+    "message": "Használja a(z) „$1” elemet itt: $2? A Liso hozzáadja ezt az oldalt az elemhez, és mostantól itt kitölti.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Hiba történt. Próbálja újra."
+  },
+  "error_already_enrolled": {
+    "message": "Ebbe a böngészőbe már be van jelentkezve."
+  },
+  "error_auth_failed": {
+    "message": "A helyreállítási kifejezés nem érvényes ehhez a szerverhez."
+  },
+  "error_bad_code": {
+    "message": "Adja meg a másik eszközén megjelenő 6 számjegyű kódot."
+  },
+  "error_bad_phrase": {
+    "message": "Adja meg a 12 vagy 24 helyreállítási szót."
+  },
+  "error_bad_server_url": {
+    "message": "Adjon meg érvényes szervercímet (https, vagy http localhoston)."
+  },
+  "error_device_revoked": {
+    "message": "Ezt a böngészőt eltávolították a fiókjából."
+  },
+  "error_empty": {
+    "message": "Nincs mit másolni."
+  },
+  "error_invalid_mnemonic": {
+    "message": "A helyreállítási kifejezés érvénytelen."
+  },
+  "error_locked": {
+    "message": "A Liso zárolva van."
+  },
+  "error_network": {
+    "message": "A szerver nem érhető el. Ellenőrizze a kapcsolatot."
+  },
+  "error_no_pairing": {
+    "message": "Nincs folyamatban párosítás."
+  },
+  "error_no_tab": {
+    "message": "Nincs kitölthető oldal."
+  },
+  "error_no_totp": {
+    "message": "Ehhez az elemhez nincs egyszer használatos kód."
+  },
+  "error_not_a_suggestion": {
+    "message": "Ez az elem nincs javasolva ehhez az oldalhoz."
+  },
+  "error_not_enrolled": {
+    "message": "Először állítsa be ezt a böngészőt."
+  },
+  "error_not_found": {
+    "message": "Nem található."
+  },
+  "error_pairing_failed": {
+    "message": "A párosítás nem fejeződött be. Kezdje elölről."
+  },
+  "error_passkey_cancelled": {
+    "message": "A passkey-kérést megszakították, vagy időtúllépés történt."
+  },
+  "error_passkey_exists": {
+    "message": "Ez a passkey már be van állítva a Lisóhoz ezen az eszközön."
+  },
+  "error_passkey_expired": {
+    "message": "Adja meg a mesterjelszavát. A passkeyes feloldás szünetel, ha a mesterjelszót 14 napja nem használták ezen az eszközön."
+  },
+  "error_passkey_failed": {
+    "message": "Ez a passkey nem oldotta fel a Lisót. Próbálja újra, vagy használja a mesterjelszavát."
+  },
+  "error_passkey_no_prf": {
+    "message": "Ez a passkey nem tudja feloldani a Lisót. Próbáljon másik passkeyt vagy biztonsági kulcsot."
+  },
+  "error_passkey_none": {
+    "message": "Ezen az eszközön nincs beállítva passkey a Lisóhoz."
+  },
+  "error_passkey_ticket": {
+    "message": "A kérés lejárt. Próbálja újra."
+  },
+  "error_passkey_unsupported": {
+    "message": "Ez a böngésző nem használhat passkeyt ezzel a Liso-kiszolgálóval."
+  },
+  "error_password_mismatch": {
+    "message": "A jelszavak nem egyeznek."
+  },
+  "error_permission_denied": {
+    "message": "A Lisónak engedély kell a szerver eléréséhez."
+  },
+  "error_premium_required": {
+    "message": "A 2FA-kódok a Liso Cloud Premium részei. Váltson csomagot a Liso alkalmazásban, hogy itt is lássa őket."
+  },
+  "error_rate_limited": {
+    "message": "Túl sok próbálkozás. Várjon egy kicsit, és próbálja újra."
+  },
+  "error_wrong_password": {
+    "message": "Helytelen mesterjelszó."
+  },
+  "extDescription": {
+    "message": "Nyílt forráskódú, végpontok közötti titkosítású jelszókezelő: automatikus kitöltés, generátor és valós idejű szinkronizálás.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "A Liso generátorbeállításait használja."
+  },
+  "inlineLocked": {
+    "message": "A Liso zárolva van."
+  },
+  "inlineNoCards": {
+    "message": "Nincs mentett kártya."
+  },
+  "inlineNoIdentities": {
+    "message": "Nincs mentett személyazonosság."
+  },
+  "inlineNoMatches": {
+    "message": "Nincs bejelentkezés ehhez az oldalhoz."
+  },
+  "inlineSectionCards": {
+    "message": "Kártyák"
+  },
+  "inlineSectionIdentities": {
+    "message": "Személyazonosságok"
+  },
+  "inlineSectionLogins": {
+    "message": "Bejelentkezések"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Javaslatok"
+  },
+  "inlineSuggestionHint": {
+    "message": "Erősítse meg a Lisóban a használathoz"
+  },
+  "labelAutoLock": {
+    "message": "Zárolás inaktivitás után"
+  },
+  "labelClipboardClear": {
+    "message": "Másolt titkok törlése ennyi idő után"
+  },
+  "labelConfirmPassword": {
+    "message": "Új mesterjelszó megerősítése"
+  },
+  "labelInlineMenu": {
+    "message": "Javaslatok megjelenítése a bejelentkezési mezőkben"
+  },
+  "labelLisoId": {
+    "message": "Liso-azonosító: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Mesterjelszó"
+  },
+  "labelNeverSave": {
+    "message": "Soha ne ajánlja a mentést itt"
+  },
+  "labelNewMasterPassword": {
+    "message": "Új mesterjelszó (nem kötelező)"
+  },
+  "labelNotes": {
+    "message": "Jegyzetek"
+  },
+  "labelOfferSave": {
+    "message": "Bejelentkezések mentésének és frissítésének felajánlása"
+  },
+  "labelPairCode": {
+    "message": "6 számjegyű kód"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Helyreállítási kifejezés"
+  },
+  "labelServer": {
+    "message": "Szerver"
+  },
+  "labelServerMode": {
+    "message": "Szinkronizálási szerver"
+  },
+  "labelServerUrl": {
+    "message": "Szerver címe"
+  },
+  "labelTheme": {
+    "message": "Téma"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Az egyszer használatos kód másolása bejelentkezés kitöltése után"
+  },
+  "listEmpty": {
+    "message": "Nincsenek elemek."
+  },
+  "menuFillLogin": {
+    "message": "Bejelentkezés kitöltése Lisóval",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Jelszó generálása és kitöltése",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Liso zárolása",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 perc",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Nincsenek oldalak."
+  },
+  "pairCodeRejected": {
+    "message": "Hibás kód. Hátralévő próbálkozások: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "A kód $1 mp múlva lejár",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "Párosítási QR-kód"
+  },
+  "pairStepChecking": {
+    "message": "Kód ellenőrzése…"
+  },
+  "pairStepCode": {
+    "message": "Adja meg a másik eszközén megjelenő 6 számjegyű kódot."
+  },
+  "pairStepScan": {
+    "message": "Egy bejelentkezett Liso eszközön nyissa meg az Eszközök részt, válassza az Eszköz hozzáadása lehetőséget, és olvassa be ezt a kódot. Csak akkor folytassa, ha Ön indította el."
+  },
+  "passkeyAdded": {
+    "message": "hozzáadva: $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Passkey hozzáadva."
+  },
+  "passkeyGeneric": {
+    "message": "Passkey"
+  },
+  "passkeyIntro": {
+    "message": "Oldja fel a Lisót passkeyjel (ujjlenyomat, arc, eszköz-PIN vagy biztonsági kulcs) a mesterjelszó beírása helyett. A passkeyek csak ezen az eszközön tárolódnak. A mesterjelszó mindig működik, és a Liso 14 nap használat nélkül újra kéri."
+  },
+  "passkeyLockedHint": {
+    "message": "Oldja fel a Lisót passkeyek hozzáadásához vagy eltávolításához."
+  },
+  "passkeyNeedsDomain": {
+    "message": "A passkeyekhez domainnévvel rendelkező Liso-kiszolgáló kell, nem IP-cím."
+  },
+  "passkeyNone": {
+    "message": "Ezen az eszközön még nincs passkey."
+  },
+  "passkeyPageIntro": {
+    "message": "Erősítse meg a passkeyjel a Liso feloldásához."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Adja meg a mesterjelszavát passkey hozzáadásához."
+  },
+  "passkeyPlatform": {
+    "message": "Passkey ezen az eszközön"
+  },
+  "passkeyRoaming": {
+    "message": "Biztonsági kulcs vagy telefon"
+  },
+  "passkeyUnlocked": {
+    "message": "A Liso fel van oldva. Bezárhatja ezt a lapot."
+  },
+  "passkeyWaiting": {
+    "message": "Várakozás a passkeyre…"
+  },
+  "recoverPasswordHint": {
+    "message": "Hagyja üresen az új jelszót, ha meg szeretné tartani a jelenlegi mesterjelszót."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "A Liso nem tölt ki más oldalról beágyazott űrlapokat."
+  },
+  "refusal_homograph": {
+    "message": "Ez a cím megtévesztően hasonló karaktereket használ."
+  },
+  "refusal_insecure_http": {
+    "message": "Ez az oldal nem biztonságos."
+  },
+  "refusal_invisible_field": {
+    "message": "Ez az űrlap rejtett mezőket tartalmaz. A Liso nem töltötte ki."
+  },
+  "refusal_locked": {
+    "message": "Először oldja fel a Lisót."
+  },
+  "refusal_not_http": {
+    "message": "A Liso csak weboldalakon tölt ki."
+  },
+  "refusal_site_mismatch": {
+    "message": "Ez az elem nem ehhez az oldalhoz tartozik."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Először erősítse meg ezt az elemet ehhez az oldalhoz a Lisóban."
+  },
+  "saveBarSave": {
+    "message": "Menti ezt a bejelentkezést ehhez: $1?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "Frissíti a(z) „$1” jelszavát?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Keresés a széfben"
+  },
+  "secondsN": {
+    "message": "$1 másodperc",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Fiók"
+  },
+  "sectionAppearance": {
+    "message": "Megjelenés"
+  },
+  "sectionAutofill": {
+    "message": "Automatikus kitöltés"
+  },
+  "sectionPasskey": {
+    "message": "Feloldás passkeyjel"
+  },
+  "sectionResults": {
+    "message": "Találatok"
+  },
+  "sectionSecurity": {
+    "message": "Biztonság"
+  },
+  "sectionSuggestions": {
+    "message": "Javaslatok"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Másik szerver használatához először jelentkezzen ki ebből a böngészőből."
+  },
+  "serverSelf": {
+    "message": "Saját üzemeltetésű"
+  },
+  "setupIntro": {
+    "message": "Jelentkezzen be a helyreállítási kifejezéssel, vagy párosítson egy már bejelentkezett eszközzel."
+  },
+  "setupNoAccount": {
+    "message": "Még nincs fiókja? Először hozzon létre egyet a Liso alkalmazásban."
+  },
+  "shortcutHint": {
+    "message": "Nyomja meg a Ctrl+Shift+L (Macen Cmd+Shift+L) billentyűkombinációt az aktuális oldal bejelentkezésének kitöltéséhez."
+  },
+  "signOutHint": {
+    "message": "Eltávolítja a titkosított széfmásolatot és a böngésző eszközkulcsát."
+  },
+  "siteNoMatches": {
+    "message": "Nincs mentett bejelentkezés ehhez az oldalhoz."
+  },
+  "siteNone": {
+    "message": "Nyisson meg egy weboldalt a bejelentkezései megtekintéséhez."
+  },
+  "statusCopied": {
+    "message": "Másolva"
+  },
+  "statusSaved": {
+    "message": "Mentve"
+  },
+  "statusUnlocking": {
+    "message": "Feloldás…"
+  },
+  "statusWorking": {
+    "message": "Folyamatban…"
+  },
+  "suggestionExplain": {
+    "message": "Ezek az elemek egy kapcsolódó oldalhoz tartoznak. A Liso csak az Ön megerősítése után tölti ki őket."
+  },
+  "syncLive": {
+    "message": "Élő szinkronizálás bekapcsolva"
+  },
+  "syncPeriodic": {
+    "message": "Szinkronizálás percenként"
+  },
+  "tabAll": {
+    "message": "Összes elem"
+  },
+  "tabGenerator": {
+    "message": "Generátor"
+  },
+  "tabSite": {
+    "message": "Ez az oldal"
+  },
+  "themeDark": {
+    "message": "Sötét"
+  },
+  "themeLight": {
+    "message": "Világos"
+  },
+  "themeSystem": {
+    "message": "Rendszer"
+  },
+  "titlePair": {
+    "message": "Párosítás eszközzel"
+  },
+  "titleRecover": {
+    "message": "Helyreállítási kifejezés"
+  },
+  "totpLocked": {
+    "message": "Premium: váltson csomagot a Liso alkalmazásban a kódok megtekintéséhez"
+  },
+  "unlockIntro": {
+    "message": "A feloldáshoz adja meg a mesterjelszót."
+  },
+  "warnHomograph": {
+    "message": "Vigyázat: a(z) „$1” megtévesztően hasonló karaktereket használ. A Liso itt nem tölt ki automatikusan.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Ez a cím így jelenik meg: $1 (kódolva: $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Ez az oldal nem biztonságos (http). A Liso jelszavak kitöltése előtt rákérdez."
+  },
+  "warnLookalike": {
+    "message": "Vigyázat: a(z) „$1” hasonlít erre: $2, de másik oldal. Adathalászat lehet.",
+    "description": "$1 host, $2 known site"
+  }
+}

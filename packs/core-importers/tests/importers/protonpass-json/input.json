@@ -1,0 +1,90 @@
+{
+  "version": "1.21.0",
+  "userId": "u1",
+  "encrypted": false,
+  "vaults": {
+    "vaultA": {
+      "name": "Personal",
+      "description": "",
+      "items": [
+        {
+          "itemId": "p1",
+          "shareId": "vaultA",
+          "data": {
+            "metadata": {
+              "name": "Example Docs",
+              "note": "",
+              "itemUuid": "x1"
+            },
+            "extraFields": [
+              {
+                "fieldName": "Security answer",
+                "type": "hidden",
+                "data": {
+                  "content": "blue"
+                }
+              }
+            ],
+            "type": "login",
+            "content": {
+              "itemEmail": "alice@example.com",
+              "password": "pp-pass-1",
+              "urls": ["https://docs.example.com"],
+              "totpUri": "",
+              "itemUsername": ""
+            }
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 1,
+          "createTime": 1700000000,
+          "modifyTime": 1700500000,
+          "pinned": true
+        },
+        {
+          "itemId": "p2",
+          "shareId": "vaultA",
+          "data": {
+            "metadata": {
+              "name": "Prepaid",
+              "note": "Gift card",
+              "itemUuid": "x2"
+            },
+            "extraFields": [],
+            "type": "creditCard",
+            "content": {
+              "cardholderName": "Alice Example",
+              "cardType": 0,
+              "number": "6011111111111117",
+              "verificationCode": "456",
+              "expirationDate": "2027-03",
+              "pin": ""
+            }
+          },
+          "state": 1,
+          "createTime": 1700000000,
+          "modifyTime": 1700000000,
+          "pinned": false
+        },
+        {
+          "itemId": "p3",
+          "shareId": "vaultA",
+          "data": {
+            "metadata": {
+              "name": "Thoughts",
+              "note": "Plain note",
+              "itemUuid": "x3"
+            },
+            "extraFields": [],
+            "type": "note",
+            "content": {}
+          },
+          "state": 1,
+          "createTime": 1700000000,
+          "modifyTime": 1700000000,
+          "pinned": false
+        }
+      ]
+    }
+  }
+}

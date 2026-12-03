@@ -1,0 +1,30 @@
+{
+  "id": "com.example.ps",
+  "version": 1,
+  "equivalences": [
+    {
+      "id": "ps",
+      "owner": "Nobody",
+      "domains": [
+        "github.io",
+        "mail.example.org"
+      ]
+    },
+    {
+      "id": "dup",
+      "owner": "Dup",
+      "domains": [
+        "example.org",
+        "example.net"
+      ]
+    },
+    {
+      "id": "dup2",
+      "owner": "Dup",
+      "domains": [
+        "example.net",
+        "example.info"
+      ]
+    }
+  ]
+}

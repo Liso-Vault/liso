@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "添加通行密钥"
+  },
+  "actionBack": {
+    "message": "返回"
+  },
+  "actionCancel": {
+    "message": "取消"
+  },
+  "actionClearList": {
+    "message": "清空列表"
+  },
+  "actionConfirmCode": {
+    "message": "确认验证码"
+  },
+  "actionContinue": {
+    "message": "继续"
+  },
+  "actionCopy": {
+    "message": "复制"
+  },
+  "actionCopyPassword": {
+    "message": "密码",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "验证码",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "用户名",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "填充"
+  },
+  "actionFillAnyway": {
+    "message": "仍然填充"
+  },
+  "actionHide": {
+    "message": "隐藏"
+  },
+  "actionLock": {
+    "message": "锁定"
+  },
+  "actionNeverForSite": {
+    "message": "此网站不再提示"
+  },
+  "actionNotNow": {
+    "message": "暂不"
+  },
+  "actionOpenDetails": {
+    "message": "打开详情"
+  },
+  "actionPair": {
+    "message": "与设备配对"
+  },
+  "actionRecover": {
+    "message": "使用恢复短语"
+  },
+  "actionRegenerate": {
+    "message": "重新生成"
+  },
+  "actionRemove": {
+    "message": "移除"
+  },
+  "actionReveal": {
+    "message": "显示"
+  },
+  "actionSave": {
+    "message": "保存"
+  },
+  "actionSettings": {
+    "message": "设置"
+  },
+  "actionSignIn": {
+    "message": "登录"
+  },
+  "actionSignOut": {
+    "message": "退出此浏览器"
+  },
+  "actionUnlock": {
+    "message": "解锁"
+  },
+  "actionUnlockPasskey": {
+    "message": "使用通行密钥解锁"
+  },
+  "actionUpdate": {
+    "message": "更新"
+  },
+  "actionUseOnSite": {
+    "message": "在此使用",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "使用主密码"
+  },
+  "autoLockBrowserClose": {
+    "message": "浏览器关闭时"
+  },
+  "clipboardNever": {
+    "message": "从不"
+  },
+  "commandFillLogin": {
+    "message": "填充此网站的登录信息",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "此地址使用了形似字符，可能是钓鱼网站。仍要填充吗？"
+  },
+  "confirmInsecureFill": {
+    "message": "此页面不安全 (http)，网络上的任何人都可能读取所发送的内容。仍要填充吗？"
+  },
+  "confirmRemovePasskey": {
+    "message": "要移除此通行密钥吗？您仍可使用主密码解锁 Liso。"
+  },
+  "confirmSignOut": {
+    "message": "退出并删除此浏览器中的保险库副本？您的账户和其他设备不受影响。"
+  },
+  "confirmSuggestion": {
+    "message": "在 $2 上使用“$1”？Liso 会将此网站添加到该项目，并从现在起在此处自动填充。",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "出现问题，请重试。"
+  },
+  "error_already_enrolled": {
+    "message": "此浏览器已登录。"
+  },
+  "error_auth_failed": {
+    "message": "该恢复短语对此服务器无效。"
+  },
+  "error_bad_code": {
+    "message": "请输入另一台设备上显示的 6 位验证码。"
+  },
+  "error_bad_phrase": {
+    "message": "请输入 12 或 24 个恢复单词。"
+  },
+  "error_bad_server_url": {
+    "message": "请输入有效的服务器地址（https，或 localhost 上的 http）。"
+  },
+  "error_device_revoked": {
+    "message": "此浏览器已从您的账户中移除。"
+  },
+  "error_empty": {
+    "message": "没有可复制的内容。"
+  },
+  "error_invalid_mnemonic": {
+    "message": "恢复短语无效。"
+  },
+  "error_locked": {
+    "message": "Liso 已锁定。"
+  },
+  "error_network": {
+    "message": "无法连接服务器，请检查网络连接。"
+  },
+  "error_no_pairing": {
+    "message": "当前没有进行中的配对。"
+  },
+  "error_no_tab": {
+    "message": "没有可填充的页面。"
+  },
+  "error_no_totp": {
+    "message": "此项目没有一次性验证码。"
+  },
+  "error_not_a_suggestion": {
+    "message": "此项目不是此网站的建议项。"
+  },
+  "error_not_enrolled": {
+    "message": "请先设置此浏览器。"
+  },
+  "error_not_found": {
+    "message": "未找到。"
+  },
+  "error_pairing_failed": {
+    "message": "配对未完成，请重新开始。"
+  },
+  "error_passkey_cancelled": {
+    "message": "通行密钥请求已取消或已超时。"
+  },
+  "error_passkey_exists": {
+    "message": "此通行密钥已在此设备上为 Liso 设置过。"
+  },
+  "error_passkey_expired": {
+    "message": "请输入您的主密码。如果此设备已有 14 天未使用主密码，通行密钥解锁会暂停。"
+  },
+  "error_passkey_failed": {
+    "message": "该通行密钥未能解锁 Liso。请重试，或使用主密码。"
+  },
+  "error_passkey_no_prf": {
+    "message": "此通行密钥无法解锁 Liso。请尝试其他通行密钥或安全密钥。"
+  },
+  "error_passkey_none": {
+    "message": "此设备上尚未为 Liso 设置通行密钥。"
+  },
+  "error_passkey_ticket": {
+    "message": "请求已过期。请重试。"
+  },
+  "error_passkey_unsupported": {
+    "message": "此浏览器无法对该 Liso 服务器使用通行密钥。"
+  },
+  "error_password_mismatch": {
+    "message": "两次输入的密码不一致。"
+  },
+  "error_permission_denied": {
+    "message": "Liso 需要权限才能访问此服务器。"
+  },
+  "error_premium_required": {
+    "message": "验证码属于 Liso Cloud Premium。请在 Liso 应用中升级，即可在此查看。"
+  },
+  "error_rate_limited": {
+    "message": "尝试次数过多，请稍候再试。"
+  },
+  "error_wrong_password": {
+    "message": "主密码错误。"
+  },
+  "extDescription": {
+    "message": "开源的端到端加密密码管理器：自动填充、密码生成器和实时同步。",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "使用您在 Liso 中的生成器设置。"
+  },
+  "inlineLocked": {
+    "message": "Liso 已锁定。"
+  },
+  "inlineNoCards": {
+    "message": "没有已保存的银行卡。"
+  },
+  "inlineNoIdentities": {
+    "message": "没有已保存的身份信息。"
+  },
+  "inlineNoMatches": {
+    "message": "此网站没有登录信息。"
+  },
+  "inlineSectionCards": {
+    "message": "银行卡"
+  },
+  "inlineSectionIdentities": {
+    "message": "身份信息"
+  },
+  "inlineSectionLogins": {
+    "message": "登录信息"
+  },
+  "inlineSectionSuggestions": {
+    "message": "建议"
+  },
+  "inlineSuggestionHint": {
+    "message": "请在 Liso 中确认后在此使用"
+  },
+  "labelAutoLock": {
+    "message": "无操作后锁定"
+  },
+  "labelClipboardClear": {
+    "message": "多久后清除已复制的机密"
+  },
+  "labelConfirmPassword": {
+    "message": "确认新主密码"
+  },
+  "labelInlineMenu": {
+    "message": "在登录字段中显示建议"
+  },
+  "labelLisoId": {
+    "message": "Liso ID：$1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "主密码"
+  },
+  "labelNeverSave": {
+    "message": "不再提示保存的网站"
+  },
+  "labelNewMasterPassword": {
+    "message": "新主密码（可选）"
+  },
+  "labelNotes": {
+    "message": "笔记"
+  },
+  "labelOfferSave": {
+    "message": "提示保存和更新登录信息"
+  },
+  "labelPairCode": {
+    "message": "6 位验证码"
+  },
+  "labelRecoveryPhrase": {
+    "message": "恢复短语"
+  },
+  "labelServer": {
+    "message": "服务器"
+  },
+  "labelServerMode": {
+    "message": "同步服务器"
+  },
+  "labelServerUrl": {
+    "message": "服务器地址"
+  },
+  "labelTheme": {
+    "message": "主题"
+  },
+  "labelTotpAutoCopy": {
+    "message": "填充登录信息后复制一次性验证码"
+  },
+  "listEmpty": {
+    "message": "没有项目。"
+  },
+  "menuFillLogin": {
+    "message": "使用 Liso 填充登录信息",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "生成密码并填充",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "锁定 Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 分钟",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "没有网站。"
+  },
+  "pairCodeRejected": {
+    "message": "验证码错误，剩余尝试次数：$1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "验证码将在 $1 秒后过期",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "配对二维码"
+  },
+  "pairStepChecking": {
+    "message": "正在检查验证码…"
+  },
+  "pairStepCode": {
+    "message": "请输入另一台设备上显示的 6 位验证码。"
+  },
+  "pairStepScan": {
+    "message": "在已登录的 Liso 设备上，打开“设备”，选择“添加设备”并扫描此码。仅在这是您自己发起的操作时才继续。"
+  },
+  "passkeyAdded": {
+    "message": "添加于 $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "已添加通行密钥。"
+  },
+  "passkeyGeneric": {
+    "message": "通行密钥"
+  },
+  "passkeyIntro": {
+    "message": "使用通行密钥（指纹、面容、设备 PIN 或安全密钥）解锁 Liso，而无需输入主密码。通行密钥仅保存在此设备上。主密码始终可用，如果 14 天未使用，Liso 会再次要求输入。"
+  },
+  "passkeyLockedHint": {
+    "message": "请先解锁 Liso，再添加或移除通行密钥。"
+  },
+  "passkeyNeedsDomain": {
+    "message": "通行密钥需要使用带有域名的 Liso 服务器，而不是 IP 地址。"
+  },
+  "passkeyNone": {
+    "message": "此设备上还没有通行密钥。"
+  },
+  "passkeyPageIntro": {
+    "message": "使用您的通行密钥确认，以解锁 Liso。"
+  },
+  "passkeyPasswordPrompt": {
+    "message": "请输入主密码以添加通行密钥。"
+  },
+  "passkeyPlatform": {
+    "message": "此设备上的通行密钥"
+  },
+  "passkeyRoaming": {
+    "message": "安全密钥或手机"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso 已解锁。您可以关闭此标签页。"
+  },
+  "passkeyWaiting": {
+    "message": "正在等待您的通行密钥…"
+  },
+  "recoverPasswordHint": {
+    "message": "新密码留空则保留当前主密码。"
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso 不会填充嵌入自其他网站的表单。"
+  },
+  "refusal_homograph": {
+    "message": "此地址使用了形似字符。"
+  },
+  "refusal_insecure_http": {
+    "message": "此页面不安全。"
+  },
+  "refusal_invisible_field": {
+    "message": "此表单包含隐藏字段，Liso 未进行填充。"
+  },
+  "refusal_locked": {
+    "message": "请先解锁 Liso。"
+  },
+  "refusal_not_http": {
+    "message": "Liso 仅在网页上填充。"
+  },
+  "refusal_site_mismatch": {
+    "message": "此项目不属于此网站。"
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "请先在 Liso 中确认此项目适用于此网站。"
+  },
+  "saveBarSave": {
+    "message": "为 $1 保存此登录信息？",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "更新“$1”的密码？",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "搜索保险库"
+  },
+  "secondsN": {
+    "message": "$1 秒",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "账户"
+  },
+  "sectionAppearance": {
+    "message": "外观"
+  },
+  "sectionAutofill": {
+    "message": "自动填充"
+  },
+  "sectionPasskey": {
+    "message": "使用通行密钥解锁"
+  },
+  "sectionResults": {
+    "message": "结果"
+  },
+  "sectionSecurity": {
+    "message": "安全"
+  },
+  "sectionSuggestions": {
+    "message": "建议"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "如需使用其他服务器，请先退出此浏览器。"
+  },
+  "serverSelf": {
+    "message": "自托管"
+  },
+  "setupIntro": {
+    "message": "使用恢复短语登录，或与已登录的设备配对。"
+  },
+  "setupNoAccount": {
+    "message": "还没有账户？请先在 Liso 应用中创建。"
+  },
+  "shortcutHint": {
+    "message": "按 Ctrl+Shift+L（Mac 上为 Cmd+Shift+L）填充当前网站的登录信息。"
+  },
+  "signOutHint": {
+    "message": "移除加密的保险库副本和此浏览器的设备密钥。"
+  },
+  "siteNoMatches": {
+    "message": "此网站没有已保存的登录信息。"
+  },
+  "siteNone": {
+    "message": "打开一个网站以查看其登录信息。"
+  },
+  "statusCopied": {
+    "message": "已复制"
+  },
+  "statusSaved": {
+    "message": "已保存"
+  },
+  "statusUnlocking": {
+    "message": "正在解锁…"
+  },
+  "statusWorking": {
+    "message": "处理中…"
+  },
+  "suggestionExplain": {
+    "message": "这些项目属于相关网站。Liso 只有在您确认后才会填充。"
+  },
+  "syncLive": {
+    "message": "实时同步已开启"
+  },
+  "syncPeriodic": {
+    "message": "每分钟同步一次"
+  },
+  "tabAll": {
+    "message": "所有项目"
+  },
+  "tabGenerator": {
+    "message": "生成器"
+  },
+  "tabSite": {
+    "message": "此网站"
+  },
+  "themeDark": {
+    "message": "深色"
+  },
+  "themeLight": {
+    "message": "浅色"
+  },
+  "themeSystem": {
+    "message": "系统"
+  },
+  "titlePair": {
+    "message": "与设备配对"
+  },
+  "titleRecover": {
+    "message": "恢复短语"
+  },
+  "totpLocked": {
+    "message": "Premium：请在 Liso 应用中升级以查看验证码"
+  },
+  "unlockIntro": {
+    "message": "输入主密码以解锁。"
+  },
+  "warnHomograph": {
+    "message": "注意：“$1”使用了形似字符。Liso 不会在此自动填充。",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "此地址显示为 $1（编码为 $2）。",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "此页面不安全 (http)。Liso 在填充密码前会先询问。"
+  },
+  "warnLookalike": {
+    "message": "注意：“$1”看起来像 $2，但实际是不同的网站，可能是钓鱼网站。",
+    "description": "$1 host, $2 known site"
+  }
+}

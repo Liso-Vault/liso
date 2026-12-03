@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Dodaj passkey"
+  },
+  "actionBack": {
+    "message": "Natrag"
+  },
+  "actionCancel": {
+    "message": "Odustani"
+  },
+  "actionClearList": {
+    "message": "Očisti popis"
+  },
+  "actionConfirmCode": {
+    "message": "Potvrdi kôd"
+  },
+  "actionContinue": {
+    "message": "Nastavi"
+  },
+  "actionCopy": {
+    "message": "Kopiraj"
+  },
+  "actionCopyPassword": {
+    "message": "Lozinka",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Kôd",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Korisnik",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Popuni"
+  },
+  "actionFillAnyway": {
+    "message": "Ipak popuni"
+  },
+  "actionHide": {
+    "message": "Sakrij"
+  },
+  "actionLock": {
+    "message": "Zaključaj"
+  },
+  "actionNeverForSite": {
+    "message": "Nikad za ovo web-mjesto"
+  },
+  "actionNotNow": {
+    "message": "Ne sada"
+  },
+  "actionOpenDetails": {
+    "message": "Otvori detalje"
+  },
+  "actionPair": {
+    "message": "Upari s uređajem"
+  },
+  "actionRecover": {
+    "message": "Koristi frazu za oporavak"
+  },
+  "actionRegenerate": {
+    "message": "Generiraj ponovno"
+  },
+  "actionRemove": {
+    "message": "Ukloni"
+  },
+  "actionReveal": {
+    "message": "Prikaži"
+  },
+  "actionSave": {
+    "message": "Spremi"
+  },
+  "actionSettings": {
+    "message": "Postavke"
+  },
+  "actionSignIn": {
+    "message": "Prijavi se"
+  },
+  "actionSignOut": {
+    "message": "Odjavi se iz ovog preglednika"
+  },
+  "actionUnlock": {
+    "message": "Otključaj"
+  },
+  "actionUnlockPasskey": {
+    "message": "Otključaj passkeyem"
+  },
+  "actionUpdate": {
+    "message": "Ažuriraj"
+  },
+  "actionUseOnSite": {
+    "message": "Koristi ovdje",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Koristi glavnu lozinku"
+  },
+  "autoLockBrowserClose": {
+    "message": "Kad se preglednik zatvori"
+  },
+  "clipboardNever": {
+    "message": "Nikad"
+  },
+  "commandFillLogin": {
+    "message": "Popuni prijavu za ovo web-mjesto",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "Ova adresa koristi znakove koji sliče drugima i možda je lažno web-mjesto. Ipak popuniti?"
+  },
+  "confirmInsecureFill": {
+    "message": "Ova stranica nije sigurna (http). Svatko na mreži mogao bi pročitati ono što se šalje. Ipak popuniti?"
+  },
+  "confirmRemovePasskey": {
+    "message": "Ukloniti ovaj passkey? Liso i dalje možeš otključati glavnom lozinkom."
+  },
+  "confirmSignOut": {
+    "message": "Odjaviti se i obrisati kopiju sefa u ovom pregledniku? Tvoj račun i drugi uređaji nisu zahvaćeni."
+  },
+  "confirmSuggestion": {
+    "message": "Koristiti „$1” na $2? Liso će dodati ovo web-mjesto elementu i odsad ga ovdje popunjavati.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Nešto je pošlo po zlu. Pokušaj ponovno."
+  },
+  "error_already_enrolled": {
+    "message": "Ovaj preglednik je već prijavljen."
+  },
+  "error_auth_failed": {
+    "message": "Fraza za oporavak nije valjana za ovaj poslužitelj."
+  },
+  "error_bad_code": {
+    "message": "Unesi 6-znamenkasti kôd prikazan na drugom uređaju."
+  },
+  "error_bad_phrase": {
+    "message": "Unesi svojih 12 ili 24 riječi za oporavak."
+  },
+  "error_bad_server_url": {
+    "message": "Unesi valjanu adresu poslužitelja (https ili http na localhostu)."
+  },
+  "error_device_revoked": {
+    "message": "Ovaj preglednik uklonjen je s tvog računa."
+  },
+  "error_empty": {
+    "message": "Nema ničega za kopiranje."
+  },
+  "error_invalid_mnemonic": {
+    "message": "Fraza za oporavak nije valjana."
+  },
+  "error_locked": {
+    "message": "Liso je zaključan."
+  },
+  "error_network": {
+    "message": "Nije moguće doći do poslužitelja. Provjeri vezu."
+  },
+  "error_no_pairing": {
+    "message": "Nema uparivanja u tijeku."
+  },
+  "error_no_tab": {
+    "message": "Nema stranice za popunjavanje."
+  },
+  "error_no_totp": {
+    "message": "Ovaj element nema jednokratni kôd."
+  },
+  "error_not_a_suggestion": {
+    "message": "Ovaj element nije predložen za ovo web-mjesto."
+  },
+  "error_not_enrolled": {
+    "message": "Prvo postavi ovaj preglednik."
+  },
+  "error_not_found": {
+    "message": "Nije pronađeno."
+  },
+  "error_pairing_failed": {
+    "message": "Uparivanje nije završeno. Počni ponovno."
+  },
+  "error_passkey_cancelled": {
+    "message": "Zahtjev za passkey otkazan je ili je istekao."
+  },
+  "error_passkey_exists": {
+    "message": "Ovaj passkey već je postavljen za Liso na ovom uređaju."
+  },
+  "error_passkey_expired": {
+    "message": "Unesi glavnu lozinku. Otključavanje passkeyem pauzira se kad se glavna lozinka nije koristila na ovom uređaju 14 dana."
+  },
+  "error_passkey_failed": {
+    "message": "Taj passkey nije otključao Liso. Pokušaj ponovno ili upotrijebi glavnu lozinku."
+  },
+  "error_passkey_no_prf": {
+    "message": "Ovaj passkey ne može otključati Liso. Pokušaj s drugim passkeyem ili sigurnosnim ključem."
+  },
+  "error_passkey_none": {
+    "message": "Za Liso na ovom uređaju nije postavljen nijedan passkey."
+  },
+  "error_passkey_ticket": {
+    "message": "Zahtjev je istekao. Pokušaj ponovno."
+  },
+  "error_passkey_unsupported": {
+    "message": "Ovaj preglednik ne može koristiti passkeyeve s ovim Liso poslužiteljem."
+  },
+  "error_password_mismatch": {
+    "message": "Lozinke se ne podudaraju."
+  },
+  "error_permission_denied": {
+    "message": "Liso treba dopuštenje za pristup ovom poslužitelju."
+  },
+  "error_premium_required": {
+    "message": "2FA kodovi dio su paketa Liso Cloud Premium. Nadogradi u aplikaciji Liso da ih vidiš ovdje."
+  },
+  "error_rate_limited": {
+    "message": "Previše pokušaja. Pričekaj trenutak i pokušaj ponovno."
+  },
+  "error_wrong_password": {
+    "message": "Pogrešna glavna lozinka."
+  },
+  "extDescription": {
+    "message": "Upravitelj lozinki otvorenog koda sa šifriranjem s kraja na kraj: automatsko popunjavanje, generator i sinkronizacija u stvarnom vremenu.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Koristi tvoje postavke generatora iz Lisa."
+  },
+  "inlineLocked": {
+    "message": "Liso je zaključan."
+  },
+  "inlineNoCards": {
+    "message": "Nema spremljenih kartica."
+  },
+  "inlineNoIdentities": {
+    "message": "Nema spremljenih identiteta."
+  },
+  "inlineNoMatches": {
+    "message": "Nema prijava za ovo web-mjesto."
+  },
+  "inlineSectionCards": {
+    "message": "Kartice"
+  },
+  "inlineSectionIdentities": {
+    "message": "Identiteti"
+  },
+  "inlineSectionLogins": {
+    "message": "Prijave"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Prijedlozi"
+  },
+  "inlineSuggestionHint": {
+    "message": "Potvrdi u Lisu za korištenje ovdje"
+  },
+  "labelAutoLock": {
+    "message": "Zaključaj nakon neaktivnosti"
+  },
+  "labelClipboardClear": {
+    "message": "Očisti kopirane tajne nakon"
+  },
+  "labelConfirmPassword": {
+    "message": "Potvrdi novu glavnu lozinku"
+  },
+  "labelInlineMenu": {
+    "message": "Prikaži prijedloge u poljima za prijavu"
+  },
+  "labelLisoId": {
+    "message": "Liso ID: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Glavna lozinka"
+  },
+  "labelNeverSave": {
+    "message": "Nikad ne nudi spremanje na"
+  },
+  "labelNewMasterPassword": {
+    "message": "Nova glavna lozinka (neobavezno)"
+  },
+  "labelNotes": {
+    "message": "Bilješke"
+  },
+  "labelOfferSave": {
+    "message": "Nudi spremanje i ažuriranje prijava"
+  },
+  "labelPairCode": {
+    "message": "6-znamenkasti kôd"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Fraza za oporavak"
+  },
+  "labelServer": {
+    "message": "Poslužitelj"
+  },
+  "labelServerMode": {
+    "message": "Poslužitelj za sinkronizaciju"
+  },
+  "labelServerUrl": {
+    "message": "Adresa poslužitelja"
+  },
+  "labelTheme": {
+    "message": "Tema"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Kopiraj jednokratni kôd nakon popunjavanja prijave"
+  },
+  "listEmpty": {
+    "message": "Nema elemenata."
+  },
+  "menuFillLogin": {
+    "message": "Popuni prijavu Lisom",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Generiraj lozinku i popuni",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Zaključaj Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 min",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Nema web-mjesta."
+  },
+  "pairCodeRejected": {
+    "message": "Pogrešan kôd. Preostalo pokušaja: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "Kôd istječe za $1 s",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "QR kôd za uparivanje"
+  },
+  "pairStepChecking": {
+    "message": "Provjera koda…"
+  },
+  "pairStepCode": {
+    "message": "Unesi 6-znamenkasti kôd prikazan na drugom uređaju."
+  },
+  "pairStepScan": {
+    "message": "Na prijavljenom Liso uređaju otvori Uređaji, odaberi Dodaj uređaj i skeniraj ovaj kôd. Nastavi samo ako si ovo sam pokrenuo."
+  },
+  "passkeyAdded": {
+    "message": "dodano $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Passkey je dodan."
+  },
+  "passkeyGeneric": {
+    "message": "Passkey"
+  },
+  "passkeyIntro": {
+    "message": "Otključaj Liso passkeyem (otisak prsta, lice, PIN uređaja ili sigurnosni ključ) umjesto upisivanja glavne lozinke. Passkeyevi se čuvaju samo na ovom uređaju. Glavna lozinka uvijek radi, a Liso je ponovno traži nakon 14 dana bez nje."
+  },
+  "passkeyLockedHint": {
+    "message": "Otključaj Liso za dodavanje ili uklanjanje passkeyeva."
+  },
+  "passkeyNeedsDomain": {
+    "message": "Passkeyevi trebaju Liso poslužitelj s nazivom domene, a ne IP adresom."
+  },
+  "passkeyNone": {
+    "message": "Na ovom uređaju još nema passkeyeva."
+  },
+  "passkeyPageIntro": {
+    "message": "Potvrdi passkeyem za otključavanje Lisa."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Unesi glavnu lozinku za dodavanje passkeya."
+  },
+  "passkeyPlatform": {
+    "message": "Passkey na ovom uređaju"
+  },
+  "passkeyRoaming": {
+    "message": "Sigurnosni ključ ili telefon"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso je otključan. Ovu karticu možeš zatvoriti."
+  },
+  "passkeyWaiting": {
+    "message": "Čeka se tvoj passkey…"
+  },
+  "recoverPasswordHint": {
+    "message": "Ostavi novu lozinku praznom da zadržiš trenutačnu glavnu lozinku."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso ne popunjava obrasce ugrađene s drugog web-mjesta."
+  },
+  "refusal_homograph": {
+    "message": "Ova adresa koristi znakove koji sliče drugima."
+  },
+  "refusal_insecure_http": {
+    "message": "Ova stranica nije sigurna."
+  },
+  "refusal_invisible_field": {
+    "message": "Ovaj obrazac ima skrivena polja. Liso ga nije popunio."
+  },
+  "refusal_locked": {
+    "message": "Prvo otključaj Liso."
+  },
+  "refusal_not_http": {
+    "message": "Liso popunjava samo na web-stranicama."
+  },
+  "refusal_site_mismatch": {
+    "message": "Ovaj element nije za ovo web-mjesto."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Prvo potvrdi ovaj element za ovo web-mjesto u Lisu."
+  },
+  "saveBarSave": {
+    "message": "Spremiti ovu prijavu za $1?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "Ažurirati lozinku za „$1”?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Pretraži sef"
+  },
+  "secondsN": {
+    "message": "$1 s",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Račun"
+  },
+  "sectionAppearance": {
+    "message": "Izgled"
+  },
+  "sectionAutofill": {
+    "message": "Automatsko popunjavanje"
+  },
+  "sectionPasskey": {
+    "message": "Otključaj passkeyem"
+  },
+  "sectionResults": {
+    "message": "Rezultati"
+  },
+  "sectionSecurity": {
+    "message": "Sigurnost"
+  },
+  "sectionSuggestions": {
+    "message": "Prijedlozi"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Za korištenje drugog poslužitelja prvo se odjavi iz ovog preglednika."
+  },
+  "serverSelf": {
+    "message": "Vlastiti poslužitelj"
+  },
+  "setupIntro": {
+    "message": "Prijavi se frazom za oporavak ili se upari s uređajem na kojem si već prijavljen."
+  },
+  "setupNoAccount": {
+    "message": "Još nemaš račun? Prvo ga izradi u aplikaciji Liso."
+  },
+  "shortcutHint": {
+    "message": "Pritisni Ctrl+Shift+L (Cmd+Shift+L na Macu) za popunjavanje prijave za trenutačno web-mjesto."
+  },
+  "signOutHint": {
+    "message": "Uklanja šifriranu kopiju sefa i ključ uređaja ovog preglednika."
+  },
+  "siteNoMatches": {
+    "message": "Nema spremljenih prijava za ovo web-mjesto."
+  },
+  "siteNone": {
+    "message": "Otvori web-mjesto da vidiš njegove prijave."
+  },
+  "statusCopied": {
+    "message": "Kopirano"
+  },
+  "statusSaved": {
+    "message": "Spremljeno"
+  },
+  "statusUnlocking": {
+    "message": "Otključavanje…"
+  },
+  "statusWorking": {
+    "message": "Radim…"
+  },
+  "suggestionExplain": {
+    "message": "Ovi elementi pripadaju srodnom web-mjestu. Liso ih popunjava tek nakon tvoje potvrde."
+  },
+  "syncLive": {
+    "message": "Sinkronizacija uživo uključena"
+  },
+  "syncPeriodic": {
+    "message": "Sinkronizacija svake minute"
+  },
+  "tabAll": {
+    "message": "Svi elementi"
+  },
+  "tabGenerator": {
+    "message": "Generator"
+  },
+  "tabSite": {
+    "message": "Ovo web-mjesto"
+  },
+  "themeDark": {
+    "message": "Tamno"
+  },
+  "themeLight": {
+    "message": "Svijetlo"
+  },
+  "themeSystem": {
+    "message": "Sustav"
+  },
+  "titlePair": {
+    "message": "Upari s uređajem"
+  },
+  "titleRecover": {
+    "message": "Fraza za oporavak"
+  },
+  "totpLocked": {
+    "message": "Premium: nadogradi u aplikaciji Liso za prikaz kodova"
+  },
+  "unlockIntro": {
+    "message": "Unesi glavnu lozinku za otključavanje."
+  },
+  "warnHomograph": {
+    "message": "Oprez: „$1” koristi znakove koji sliče drugima. Liso ovdje neće popunjavati automatski.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Ova adresa prikazana je kao $1 (kodirano $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Ova stranica nije sigurna (http). Liso pita prije popunjavanja lozinki."
+  },
+  "warnLookalike": {
+    "message": "Oprez: „$1” izgleda kao $2, ali je drugo web-mjesto. Moguće je krađa identiteta (phishing).",
+    "description": "$1 host, $2 known site"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "liso.cli.kubectl",
+  "version": 1,
+  "title": "kubectl",
+  "description": "kubectl has no token variable, so the token goes in --token; it is visible to other local users in the process list while kubectl runs.",
+  "command": "kubectl",
+  "template": "liso.dev.kubernetes",
+  "flags": [
+    {
+      "flag": "--server",
+      "field": "server"
+    },
+    {
+      "flag": "--token",
+      "field": "token"
+    },
+    {
+      "flag": "--namespace",
+      "field": "namespace",
+      "optional": true
+    }
+  ]
+}

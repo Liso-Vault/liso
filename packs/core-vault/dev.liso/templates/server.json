@@ -1,0 +1,90 @@
+{
+  "id": "liso.server",
+  "version": 1,
+  "title": "Server",
+  "description": "A server or hosting account.",
+  "icon": "server",
+  "category": "developer",
+  "primaryField": "hostname",
+  "fields": [
+    {
+      "key": "hostname",
+      "type": "textField",
+      "label": "Hostname",
+      "copyable": true
+    },
+    {
+      "key": "ip_address",
+      "type": "textField",
+      "label": "IP address",
+      "copyable": true
+    },
+    {
+      "key": "port",
+      "type": "number",
+      "label": "Port",
+      "copyable": true,
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true,
+      "autofill": "username"
+    },
+    {
+      "key": "password",
+      "type": "password",
+      "label": "Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password",
+      "autofill": "password"
+    },
+    {
+      "key": "ssh_key",
+      "type": "sshKey",
+      "label": "SSH private key",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "type": "section",
+      "label": "Admin"
+    },
+    {
+      "key": "admin_url",
+      "type": "url",
+      "label": "Admin URL",
+      "copyable": true
+    },
+    {
+      "key": "admin_username",
+      "type": "textField",
+      "label": "Admin username",
+      "copyable": true
+    },
+    {
+      "key": "admin_password",
+      "type": "password",
+      "label": "Admin password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password"
+    },
+    {
+      "key": "provider",
+      "type": "textField",
+      "label": "Hosting provider",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

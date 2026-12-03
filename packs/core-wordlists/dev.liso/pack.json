@@ -1,0 +1,13 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "dev.liso.core-wordlists",
+  "title": "Generator policies",
+  "summary": "Strong passwords, EFF passphrases and PINs.",
+  "icon": "dice",
+  "kinds": {
+    "policies": 4,
+    "wordlists": 1
+  },
+  "highlights": ["liso.policy.passphrase"]
+}

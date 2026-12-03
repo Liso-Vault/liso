@@ -1,0 +1,12 @@
+{
+  "name": "liso-agent-kit",
+  "version": "2.0.0",
+  "description": "Developer kit for building Liso Content Packs, integrating Vault v2 crypto/sync, and self-hosting Liso on Cloudflare.",
+  "author": {
+    "name": "Stackwares",
+    "url": "https://lisovault.com"
+  },
+  "homepage": "https://lisovault.com",
+  "repository": "https://github.com/Liso-Vault/liso",
+  "license": "Apache-2.0"
+}

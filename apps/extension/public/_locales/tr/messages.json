@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Geçiş anahtarı ekle"
+  },
+  "actionBack": {
+    "message": "Geri"
+  },
+  "actionCancel": {
+    "message": "İptal"
+  },
+  "actionClearList": {
+    "message": "Listeyi temizle"
+  },
+  "actionConfirmCode": {
+    "message": "Kodu onayla"
+  },
+  "actionContinue": {
+    "message": "Devam"
+  },
+  "actionCopy": {
+    "message": "Kopyala"
+  },
+  "actionCopyPassword": {
+    "message": "Şifre",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Kod",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Kullanıcı",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Doldur"
+  },
+  "actionFillAnyway": {
+    "message": "Yine de doldur"
+  },
+  "actionHide": {
+    "message": "Gizle"
+  },
+  "actionLock": {
+    "message": "Kilitle"
+  },
+  "actionNeverForSite": {
+    "message": "Bu site için asla"
+  },
+  "actionNotNow": {
+    "message": "Şimdi değil"
+  },
+  "actionOpenDetails": {
+    "message": "Ayrıntıları aç"
+  },
+  "actionPair": {
+    "message": "Bir cihazla eşleştir"
+  },
+  "actionRecover": {
+    "message": "Kurtarma ifadesini kullan"
+  },
+  "actionRegenerate": {
+    "message": "Yeniden oluştur"
+  },
+  "actionRemove": {
+    "message": "Kaldır"
+  },
+  "actionReveal": {
+    "message": "Göster"
+  },
+  "actionSave": {
+    "message": "Kaydet"
+  },
+  "actionSettings": {
+    "message": "Ayarlar"
+  },
+  "actionSignIn": {
+    "message": "Giriş yap"
+  },
+  "actionSignOut": {
+    "message": "Bu tarayıcıdan çıkış yap"
+  },
+  "actionUnlock": {
+    "message": "Kilidi aç"
+  },
+  "actionUnlockPasskey": {
+    "message": "Geçiş Anahtarıyla Kilidi Aç"
+  },
+  "actionUpdate": {
+    "message": "Güncelle"
+  },
+  "actionUseOnSite": {
+    "message": "Burada kullan",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Ana şifreyi kullan"
+  },
+  "autoLockBrowserClose": {
+    "message": "Tarayıcı kapandığında"
+  },
+  "clipboardNever": {
+    "message": "Asla"
+  },
+  "commandFillLogin": {
+    "message": "Bu site için girişi doldur",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "Bu adres benzer görünen karakterler kullanıyor ve bir kimlik avı sitesi olabilir. Yine de doldurulsun mu?"
+  },
+  "confirmInsecureFill": {
+    "message": "Bu sayfa güvenli değil (http). Ağdaki herkes gönderilenleri okuyabilir. Yine de doldurulsun mu?"
+  },
+  "confirmRemovePasskey": {
+    "message": "Bu geçiş anahtarı kaldırılsın mı? Liso'nun kilidini yine ana şifrenizle açabilirsiniz."
+  },
+  "confirmSignOut": {
+    "message": "Çıkış yapılsın ve bu tarayıcıdaki kasa kopyası silinsin mi? Hesabınız ve diğer cihazlarınız etkilenmez."
+  },
+  "confirmSuggestion": {
+    "message": "$2 sitesinde \"$1\" kullanılsın mı? Liso bu siteyi öğeye ekleyecek ve bundan sonra burada dolduracak.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Bir şeyler ters gitti. Tekrar deneyin."
+  },
+  "error_already_enrolled": {
+    "message": "Bu tarayıcıda zaten oturum açık."
+  },
+  "error_auth_failed": {
+    "message": "Kurtarma ifadesi bu sunucu için geçerli değil."
+  },
+  "error_bad_code": {
+    "message": "Diğer cihazınızda görünen 6 haneli kodu girin."
+  },
+  "error_bad_phrase": {
+    "message": "12 veya 24 kurtarma kelimenizi girin."
+  },
+  "error_bad_server_url": {
+    "message": "Geçerli bir sunucu adresi girin (https veya localhost için http)."
+  },
+  "error_device_revoked": {
+    "message": "Bu tarayıcı hesabınızdan kaldırıldı."
+  },
+  "error_empty": {
+    "message": "Kopyalanacak bir şey yok."
+  },
+  "error_invalid_mnemonic": {
+    "message": "Kurtarma ifadesi geçerli değil."
+  },
+  "error_locked": {
+    "message": "Liso kilitli."
+  },
+  "error_network": {
+    "message": "Sunucuya ulaşılamıyor. Bağlantınızı kontrol edin."
+  },
+  "error_no_pairing": {
+    "message": "Devam eden bir eşleştirme yok."
+  },
+  "error_no_tab": {
+    "message": "Doldurulacak sayfa yok."
+  },
+  "error_no_totp": {
+    "message": "Bu öğede tek kullanımlık kod yok."
+  },
+  "error_not_a_suggestion": {
+    "message": "Bu öğe bu site için önerilmiyor."
+  },
+  "error_not_enrolled": {
+    "message": "Önce bu tarayıcıyı kurun."
+  },
+  "error_not_found": {
+    "message": "Bulunamadı."
+  },
+  "error_pairing_failed": {
+    "message": "Eşleştirme tamamlanmadı. Baştan başlayın."
+  },
+  "error_passkey_cancelled": {
+    "message": "Geçiş anahtarı isteği iptal edildi veya zaman aşımına uğradı."
+  },
+  "error_passkey_exists": {
+    "message": "Bu geçiş anahtarı bu cihazda Liso için zaten ayarlanmış."
+  },
+  "error_passkey_expired": {
+    "message": "Ana şifrenizi girin. Ana şifre bu cihazda 14 gün kullanılmadığında geçiş anahtarıyla kilit açma duraklatılır."
+  },
+  "error_passkey_failed": {
+    "message": "Bu geçiş anahtarı Liso'nun kilidini açmadı. Tekrar deneyin veya ana şifrenizi kullanın."
+  },
+  "error_passkey_no_prf": {
+    "message": "Bu geçiş anahtarı Liso'nun kilidini açamaz. Başka bir geçiş anahtarı veya güvenlik anahtarı deneyin."
+  },
+  "error_passkey_none": {
+    "message": "Bu cihazda Liso için ayarlanmış bir geçiş anahtarı yok."
+  },
+  "error_passkey_ticket": {
+    "message": "İstek süresi doldu. Tekrar deneyin."
+  },
+  "error_passkey_unsupported": {
+    "message": "Bu tarayıcı, bu Liso sunucusuyla geçiş anahtarı kullanamıyor."
+  },
+  "error_password_mismatch": {
+    "message": "Şifreler eşleşmiyor."
+  },
+  "error_permission_denied": {
+    "message": "Liso'nun bu sunucuya erişmek için izne ihtiyacı var."
+  },
+  "error_premium_required": {
+    "message": "2FA kodları Liso Cloud Premium'a dahildir. Burada görmek için Liso uygulamasında yükseltin."
+  },
+  "error_rate_limited": {
+    "message": "Çok fazla deneme. Biraz bekleyip tekrar deneyin."
+  },
+  "error_wrong_password": {
+    "message": "Yanlış ana şifre."
+  },
+  "extDescription": {
+    "message": "Açık kaynaklı, uçtan uca şifreli şifre yöneticisi: otomatik doldurma, oluşturucu ve gerçek zamanlı senkronizasyon.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Liso'daki oluşturucu ayarlarınızı kullanır."
+  },
+  "inlineLocked": {
+    "message": "Liso kilitli."
+  },
+  "inlineNoCards": {
+    "message": "Kayıtlı kart yok."
+  },
+  "inlineNoIdentities": {
+    "message": "Kayıtlı kimlik yok."
+  },
+  "inlineNoMatches": {
+    "message": "Bu site için giriş yok."
+  },
+  "inlineSectionCards": {
+    "message": "Kartlar"
+  },
+  "inlineSectionIdentities": {
+    "message": "Kimlikler"
+  },
+  "inlineSectionLogins": {
+    "message": "Girişler"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Öneriler"
+  },
+  "inlineSuggestionHint": {
+    "message": "Burada kullanmak için Liso'da onaylayın"
+  },
+  "labelAutoLock": {
+    "message": "Hareketsizlik sonrası kilitle"
+  },
+  "labelClipboardClear": {
+    "message": "Kopyalanan gizli bilgileri şu süre sonra temizle"
+  },
+  "labelConfirmPassword": {
+    "message": "Yeni ana şifreyi onayla"
+  },
+  "labelInlineMenu": {
+    "message": "Giriş alanlarında önerileri göster"
+  },
+  "labelLisoId": {
+    "message": "Liso Kimliği: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Ana şifre"
+  },
+  "labelNeverSave": {
+    "message": "Şu sitelerde kaydetmeyi asla önerme"
+  },
+  "labelNewMasterPassword": {
+    "message": "Yeni ana şifre (isteğe bağlı)"
+  },
+  "labelNotes": {
+    "message": "Notlar"
+  },
+  "labelOfferSave": {
+    "message": "Girişleri kaydetmeyi ve güncellemeyi öner"
+  },
+  "labelPairCode": {
+    "message": "6 haneli kod"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Kurtarma ifadesi"
+  },
+  "labelServer": {
+    "message": "Sunucu"
+  },
+  "labelServerMode": {
+    "message": "Senkronizasyon sunucusu"
+  },
+  "labelServerUrl": {
+    "message": "Sunucu adresi"
+  },
+  "labelTheme": {
+    "message": "Tema"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Giriş doldurulduktan sonra tek kullanımlık kodu kopyala"
+  },
+  "listEmpty": {
+    "message": "Öğe yok."
+  },
+  "menuFillLogin": {
+    "message": "Girişi Liso ile doldur",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Şifre oluştur ve doldur",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Liso'yu kilitle",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 dakika",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Site yok."
+  },
+  "pairCodeRejected": {
+    "message": "Yanlış kod. Kalan deneme: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "Kodun süresi $1 sn içinde doluyor",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "Eşleştirme QR kodu"
+  },
+  "pairStepChecking": {
+    "message": "Kod kontrol ediliyor…"
+  },
+  "pairStepCode": {
+    "message": "Diğer cihazınızda görünen 6 haneli kodu girin."
+  },
+  "pairStepScan": {
+    "message": "Giriş yapmış bir Liso cihazında Cihazlar'ı açın, Cihaz ekle'yi seçin ve bu kodu tarayın. Yalnızca bunu kendiniz başlattıysanız devam edin."
+  },
+  "passkeyAdded": {
+    "message": "eklenme: $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Geçiş anahtarı eklendi."
+  },
+  "passkeyGeneric": {
+    "message": "Geçiş anahtarı"
+  },
+  "passkeyIntro": {
+    "message": "Ana şifrenizi yazmak yerine geçiş anahtarıyla (parmak izi, yüz, cihaz PIN'i veya güvenlik anahtarı) Liso'nun kilidini açın. Geçiş anahtarları yalnızca bu cihazda tutulur. Ana şifreniz her zaman çalışır ve Liso onu kullanmadan 14 gün geçtikten sonra yeniden ister."
+  },
+  "passkeyLockedHint": {
+    "message": "Geçiş anahtarı eklemek veya kaldırmak için Liso'nun kilidini açın."
+  },
+  "passkeyNeedsDomain": {
+    "message": "Geçiş anahtarları için IP adresi değil, alan adı olan bir Liso sunucusu gerekir."
+  },
+  "passkeyNone": {
+    "message": "Bu cihazda henüz geçiş anahtarı yok."
+  },
+  "passkeyPageIntro": {
+    "message": "Liso'nun kilidini açmak için geçiş anahtarınızla onaylayın."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Geçiş anahtarı eklemek için ana şifrenizi girin."
+  },
+  "passkeyPlatform": {
+    "message": "Bu cihazdaki geçiş anahtarı"
+  },
+  "passkeyRoaming": {
+    "message": "Güvenlik anahtarı veya telefon"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso'nun kilidi açıldı. Bu sekmeyi kapatabilirsiniz."
+  },
+  "passkeyWaiting": {
+    "message": "Geçiş anahtarınız bekleniyor…"
+  },
+  "recoverPasswordHint": {
+    "message": "Mevcut ana şifrenizi korumak için yeni şifreyi boş bırakın."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso, başka bir siteden gömülen formları doldurmaz."
+  },
+  "refusal_homograph": {
+    "message": "Bu adres benzer görünen karakterler kullanıyor."
+  },
+  "refusal_insecure_http": {
+    "message": "Bu sayfa güvenli değil."
+  },
+  "refusal_invisible_field": {
+    "message": "Bu formda gizli alanlar var. Liso doldurmadı."
+  },
+  "refusal_locked": {
+    "message": "Önce Liso'nun kilidini açın."
+  },
+  "refusal_not_http": {
+    "message": "Liso yalnızca web sayfalarında doldurur."
+  },
+  "refusal_site_mismatch": {
+    "message": "Bu öğe bu site için değil."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Önce Liso'da bu öğeyi bu site için onaylayın."
+  },
+  "saveBarSave": {
+    "message": "$1 için bu giriş kaydedilsin mi?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "\"$1\" için şifre güncellensin mi?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Kasada ara"
+  },
+  "secondsN": {
+    "message": "$1 saniye",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Hesap"
+  },
+  "sectionAppearance": {
+    "message": "Görünüm"
+  },
+  "sectionAutofill": {
+    "message": "Otomatik doldurma"
+  },
+  "sectionPasskey": {
+    "message": "Geçiş Anahtarıyla Kilidi Aç"
+  },
+  "sectionResults": {
+    "message": "Sonuçlar"
+  },
+  "sectionSecurity": {
+    "message": "Güvenlik"
+  },
+  "sectionSuggestions": {
+    "message": "Öneriler"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Başka bir sunucu kullanmak için önce bu tarayıcıdan çıkış yapın."
+  },
+  "serverSelf": {
+    "message": "Kendi barındırdığınız"
+  },
+  "setupIntro": {
+    "message": "Kurtarma ifadenizle giriş yapın veya zaten giriş yapılmış bir cihazla eşleştirin."
+  },
+  "setupNoAccount": {
+    "message": "Henüz hesabınız yok mu? Önce Liso uygulamasında bir hesap oluşturun."
+  },
+  "shortcutHint": {
+    "message": "Mevcut site için girişi doldurmak üzere Ctrl+Shift+L (Mac'te Cmd+Shift+L) tuşlarına basın."
+  },
+  "signOutHint": {
+    "message": "Şifreli kasa kopyasını ve bu tarayıcının cihaz anahtarını kaldırır."
+  },
+  "siteNoMatches": {
+    "message": "Bu site için kayıtlı giriş yok."
+  },
+  "siteNone": {
+    "message": "Girişlerini görmek için bir web sitesi açın."
+  },
+  "statusCopied": {
+    "message": "Kopyalandı"
+  },
+  "statusSaved": {
+    "message": "Kaydedildi"
+  },
+  "statusUnlocking": {
+    "message": "Kilit açılıyor…"
+  },
+  "statusWorking": {
+    "message": "Çalışıyor…"
+  },
+  "suggestionExplain": {
+    "message": "Bu öğeler ilişkili bir siteye ait. Liso bunları yalnızca siz onayladıktan sonra doldurur."
+  },
+  "syncLive": {
+    "message": "Canlı senkronizasyon açık"
+  },
+  "syncPeriodic": {
+    "message": "Her dakika senkronize ediliyor"
+  },
+  "tabAll": {
+    "message": "Tüm öğeler"
+  },
+  "tabGenerator": {
+    "message": "Oluşturucu"
+  },
+  "tabSite": {
+    "message": "Bu site"
+  },
+  "themeDark": {
+    "message": "Koyu"
+  },
+  "themeLight": {
+    "message": "Açık"
+  },
+  "themeSystem": {
+    "message": "Sistem"
+  },
+  "titlePair": {
+    "message": "Bir cihazla eşleştir"
+  },
+  "titleRecover": {
+    "message": "Kurtarma ifadesi"
+  },
+  "totpLocked": {
+    "message": "Premium: kodları görmek için Liso uygulamasında yükseltin"
+  },
+  "unlockIntro": {
+    "message": "Kilidi açmak için ana şifrenizi girin."
+  },
+  "warnHomograph": {
+    "message": "Dikkat: \"$1\" benzer görünen karakterler kullanıyor. Liso burada otomatik doldurmayacak.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Bu adres $1 olarak gösteriliyor (kodlanmış: $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Bu sayfa güvenli değil (http). Liso şifreleri doldurmadan önce sorar."
+  },
+  "warnLookalike": {
+    "message": "Dikkat: \"$1\", $2 sitesine benziyor ama farklı bir site. Kimlik avı olabilir.",
+    "description": "$1 host, $2 known site"
+  }
+}

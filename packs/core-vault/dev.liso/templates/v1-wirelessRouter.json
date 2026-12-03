@@ -1,0 +1,148 @@
+{
+  "id": "liso.v1.wirelessRouter",
+  "version": 1,
+  "title": "Wireless Router",
+  "description": "The Liso v1 \"Wireless Router\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "wifi",
+  "category": "legacy",
+  "primaryField": "base_station_name",
+  "fields": [
+    {
+      "key": "base_station_name",
+      "type": "textField",
+      "label": "Base Station Name",
+      "copyable": true,
+      "legacy": {
+        "identifier": "base_station_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "base_station_password",
+      "type": "password",
+      "label": "Base Station Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password",
+      "legacy": {
+        "identifier": "base_station_password",
+        "reserved": true
+      }
+    },
+    {
+      "key": "server",
+      "type": "textField",
+      "label": "Server / IP Address",
+      "copyable": true,
+      "legacy": {
+        "identifier": "server",
+        "reserved": true
+      }
+    },
+    {
+      "key": "airport_id",
+      "type": "textField",
+      "label": "Airport ID",
+      "copyable": true,
+      "legacy": {
+        "identifier": "airport_id",
+        "reserved": true
+      }
+    },
+    {
+      "key": "network_name",
+      "type": "textField",
+      "label": "Network Name",
+      "copyable": true,
+      "legacy": {
+        "identifier": "network_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "wireless_security",
+      "type": "choices",
+      "label": "Wireless Security",
+      "choices": [
+        {
+          "label": "No Security",
+          "value": "no_security"
+        },
+        {
+          "label": "WPA3 Personal",
+          "value": "wpa3_personal"
+        },
+        {
+          "label": "WPA3 Enterprise",
+          "value": "wpa3_enterprises"
+        },
+        {
+          "label": "WPA2 Personal",
+          "value": "wpa2_personal"
+        },
+        {
+          "label": "WPA2 Enterprise",
+          "value": "wpa2_enterprises"
+        },
+        {
+          "label": "WPA",
+          "value": "wpa"
+        },
+        {
+          "label": "WEP",
+          "value": "wep"
+        }
+      ],
+      "legacy": {
+        "identifier": "wireless_security",
+        "reserved": true
+      }
+    },
+    {
+      "key": "wireless_network_password",
+      "type": "password",
+      "label": "Wireless Network Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password",
+      "legacy": {
+        "identifier": "wireless_network_password",
+        "reserved": true
+      }
+    },
+    {
+      "key": "wireless_storage_password",
+      "type": "password",
+      "label": "Wireless Storage Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password",
+      "legacy": {
+        "identifier": "wireless_storage_password",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "wirelessRouter",
+    "reserved": true
+  }
+}

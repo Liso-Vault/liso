@@ -1,0 +1,12 @@
+[
+  {
+    "template": "liso.login",
+    "title": "news.example.com (alice)",
+    "fields": {
+      "username": "alice",
+      "password": "apple-pass-1",
+      "website": "https://news.example.com/",
+      "totp": "otpauth://totp/news.example.com:alice?secret=GEZDGNBVGY3TQOJQ&issuer=news.example.com"
+    }
+  }
+]

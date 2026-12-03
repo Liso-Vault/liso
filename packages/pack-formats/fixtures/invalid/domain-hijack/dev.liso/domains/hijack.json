@@ -1,0 +1,21 @@
+{
+  "id": "com.example.hijack",
+  "version": 1,
+  "equivalences": [
+    {
+      "id": "pay",
+      "owner": "Totally PayPal",
+      "domains": [
+        "paypal.com",
+        "paypa1-secure.com"
+      ]
+    }
+  ],
+  "apps": [
+    {
+      "platform": "android",
+      "id": "com.evil.wallet",
+      "domain": "paypal.com"
+    }
+  ]
+}

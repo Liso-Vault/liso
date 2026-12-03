@@ -1,0 +1,54 @@
+{
+  "id": "liso.v1.socialSecurity",
+  "version": 1,
+  "title": "Social Security",
+  "description": "The Liso v1 \"Social Security\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "fingerprint",
+  "category": "legacy",
+  "primaryField": "name",
+  "fields": [
+    {
+      "key": "name",
+      "type": "textField",
+      "label": "Name",
+      "copyable": true,
+      "legacy": {
+        "identifier": "name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "number",
+      "type": "textField",
+      "label": "Number",
+      "sensitive": true,
+      "copyable": true,
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "socialSecurity",
+    "reserved": true
+  }
+}

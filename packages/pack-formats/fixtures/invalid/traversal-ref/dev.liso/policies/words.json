@@ -1,0 +1,13 @@
+{
+  "id": "com.example.words",
+  "version": 1,
+  "title": "Words",
+  "kind": "passphrase",
+  "wordlist": "../../../../etc/passwd",
+  "words": {
+    "min": 4,
+    "max": 8,
+    "default": 6
+  },
+  "separator": " "
+}

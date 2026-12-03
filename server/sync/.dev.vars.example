@@ -1,0 +1,13 @@
+# Copy to .dev.vars for `wrangler dev` (gitignored). Production: `wrangler secret put <NAME>`.
+# Random string, at least 32 chars (e.g. `openssl rand -base64 48`). Signs access tokens and challenges.
+TOKEN_SECRET=
+# One-time code that makes the first account the server admin (owner/invite registration modes).
+SETUP_CODE=
+# Comma-separated origins allowed to call the API from a browser (the web app, extension
+# origins). The local web app (`client/tool/serve_web.py`, `flutter run` web) uses port 8686.
+# Never `*` in production; the API uses bearer tokens, so CORS never allows credentials.
+CORS_ORIGINS=http://localhost:8686,http://127.0.0.1:8686
+# (add extension origins as needed, e.g. chrome-extension://<extension-id>)
+# Optional overrides of wrangler.jsonc vars:
+# REGISTRATION_MODE=owner
+# RATE_LIMITS=off

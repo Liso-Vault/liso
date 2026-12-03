@@ -1,0 +1,14 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "dev.liso.family-emergency",
+  "title": "Family emergency kit",
+  "summary": "Medical profiles, insurance, legal papers and contacts, organized for the people who would need them.",
+  "icon": "life-buoy",
+  "kinds": {
+    "templates": 4,
+    "blueprints": 1
+  },
+  "requires": ["dev.liso.core-vault"],
+  "highlights": ["liso.family.emergency-kit"]
+}

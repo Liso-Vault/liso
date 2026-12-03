@@ -1,0 +1,9 @@
+{
+  "LISO_API_URL": "https://api.lisovault.com",
+  "LISO_OFFICIAL_BUILD": "false",
+  "REVENUECAT_API_KEY_APPLE": "",
+  "REVENUECAT_API_KEY_ANDROID": "",
+  "LISO_LEGACY_HIVE_BOX": "",
+  "LISO_LEGACY_HIVE_KEY": "",
+  "LISO_PASSKEY_RP_ID": "lisovault.com"
+}

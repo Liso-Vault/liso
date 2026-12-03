@@ -1,0 +1,14 @@
+{
+  "id": "liso.cli.gh",
+  "version": 1,
+  "title": "GitHub CLI",
+  "description": "Runs gh with the token in GH_TOKEN.",
+  "command": "gh",
+  "template": "liso.dev.github-token",
+  "env": [
+    {
+      "name": "GH_TOKEN",
+      "field": "token"
+    }
+  ]
+}

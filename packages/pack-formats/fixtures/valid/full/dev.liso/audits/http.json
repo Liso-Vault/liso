@@ -1,0 +1,29 @@
+{
+  "id": "com.example.http-url",
+  "version": 1,
+  "title": "Insecure URL",
+  "description": "The website uses http.",
+  "severity": "medium",
+  "templates": [
+    "com.example.login"
+  ],
+  "where": {
+    "and": [
+      {
+        "startsWith": [
+          {
+            "meta": "urls"
+          },
+          {
+            "value": "http://"
+          }
+        ]
+      },
+      {
+        "not": {
+          "hasTag": "intranet"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+[
+  {
+    "template": "liso.login",
+    "title": "accounts.example.com",
+    "fields": {
+      "username": "alice@example.com",
+      "password": "chrome-pass-1",
+      "website": "https://accounts.example.com/login"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "intranet.example.net",
+    "fields": {
+      "username": "alice",
+      "password": "chrome-pass-2",
+      "website": "https://intranet.example.net/",
+      "note": "VPN only"
+    }
+  }
+]

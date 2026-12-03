@@ -1,0 +1,14 @@
+{
+  "name": "liso-plugins",
+  "owner": {
+    "name": "Stackwares",
+    "email": "hello@lisovault.com"
+  },
+  "plugins": [
+    {
+      "name": "liso-agent-kit",
+      "source": "./agent-kit",
+      "description": "Skills, schemas, and MCP helpers to build Liso Content Packs, self-host Liso, and integrate Vault v2."
+    }
+  ]
+}

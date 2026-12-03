@@ -1,0 +1,95 @@
+{
+  "id": "liso.ssh-key",
+  "version": 1,
+  "title": "SSH Key",
+  "description": "An SSH key pair and the host it opens.",
+  "icon": "terminal",
+  "category": "developer",
+  "primaryField": "host",
+  "fields": [
+    {
+      "key": "private_key",
+      "type": "sshKey",
+      "label": "Private key",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "public_key",
+      "type": "textArea",
+      "label": "Public key",
+      "copyable": true
+    },
+    {
+      "key": "passphrase",
+      "type": "password",
+      "label": "Key passphrase",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password"
+    },
+    {
+      "key": "key_type",
+      "type": "choices",
+      "label": "Key type",
+      "copyable": true,
+      "default": "ed25519",
+      "choices": [
+        {
+          "label": "Ed25519",
+          "value": "ed25519"
+        },
+        {
+          "label": "ECDSA",
+          "value": "ecdsa"
+        },
+        {
+          "label": "RSA",
+          "value": "rsa"
+        },
+        {
+          "label": "Other",
+          "value": "other"
+        }
+      ]
+    },
+    {
+      "key": "fingerprint",
+      "type": "textField",
+      "label": "Fingerprint",
+      "copyable": true,
+      "hint": "SHA256:..."
+    },
+    {
+      "type": "section",
+      "label": "Host"
+    },
+    {
+      "key": "host",
+      "type": "textField",
+      "label": "Host",
+      "copyable": true
+    },
+    {
+      "key": "port",
+      "type": "number",
+      "label": "Port",
+      "copyable": true,
+      "default": "22",
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

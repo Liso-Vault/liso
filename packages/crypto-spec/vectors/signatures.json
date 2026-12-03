@@ -1,0 +1,158 @@
+{
+  "spec": "liso-crypto-v2",
+  "op": "signatures",
+  "description": "Ed25519 device enrollment and challenge signing (SPEC §10). Timestamps are decimal strings (u64 ms).",
+  "encoding": "binary values are lowercase hex unless the field name says otherwise",
+  "rfc8032": [
+    {
+      "name": "RFC 8032 7.1 TEST 1",
+      "seed": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+      "public_key": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "message": "",
+      "signature": "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
+    }
+  ],
+  "enrollment": [
+    {
+      "name": "device enrollment",
+      "identity_seed": "8573aff4cde7c055d3d5f634ef37b6fd915e75b64119296849b531d7e71a0d0e",
+      "identity_public_key": "30f7aa4d09ba0be7381d09cb17b41e0ed20e7e7d0e16114479444002666f3d49",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "device_id": "0192f7a87000700080000000000000d1",
+      "device_public_key": "8994df724b216c770afb9360aeca2338593864c8a1eec21b5cab989531c1e2aa",
+      "platform": "android",
+      "created_at_ms": "1764633600000",
+      "message": "000000196c69736f2f76322f6465766963652d656e726f6c6c6d656e74000000100192f7a83c4d7e5f8a9b0c1d2e3f4a5b000000100192f7a87000700080000000000000d1000000208994df724b216c770afb9360aeca2338593864c8a1eec21b5cab989531c1e2aa00000007616e64726f6964000000080000019adc5be000",
+      "signature": "fed111fc34c0889abd1d1bfc6eab9082c4fd99e75079e799b08403ad99ba36c9d459eab0f54dd0b70f7767da6a34f10192c992a055b14732147be22975c7cd07"
+    }
+  ],
+  "enrollment_invalid": [
+    {
+      "name": "platform changed",
+      "identity_public_key": "30f7aa4d09ba0be7381d09cb17b41e0ed20e7e7d0e16114479444002666f3d49",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "device_id": "0192f7a87000700080000000000000d1",
+      "device_public_key": "8994df724b216c770afb9360aeca2338593864c8a1eec21b5cab989531c1e2aa",
+      "platform": "ios",
+      "created_at_ms": "1764633600000",
+      "signature": "fed111fc34c0889abd1d1bfc6eab9082c4fd99e75079e799b08403ad99ba36c9d459eab0f54dd0b70f7767da6a34f10192c992a055b14732147be22975c7cd07",
+      "valid": false
+    },
+    {
+      "name": "created_at changed",
+      "identity_public_key": "30f7aa4d09ba0be7381d09cb17b41e0ed20e7e7d0e16114479444002666f3d49",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "device_id": "0192f7a87000700080000000000000d1",
+      "device_public_key": "8994df724b216c770afb9360aeca2338593864c8a1eec21b5cab989531c1e2aa",
+      "platform": "android",
+      "created_at_ms": "1764633600001",
+      "signature": "fed111fc34c0889abd1d1bfc6eab9082c4fd99e75079e799b08403ad99ba36c9d459eab0f54dd0b70f7767da6a34f10192c992a055b14732147be22975c7cd07",
+      "valid": false
+    },
+    {
+      "name": "device key changed",
+      "identity_public_key": "30f7aa4d09ba0be7381d09cb17b41e0ed20e7e7d0e16114479444002666f3d49",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "device_id": "0192f7a87000700080000000000000d1",
+      "device_public_key": "30f7aa4d09ba0be7381d09cb17b41e0ed20e7e7d0e16114479444002666f3d49",
+      "platform": "android",
+      "created_at_ms": "1764633600000",
+      "signature": "fed111fc34c0889abd1d1bfc6eab9082c4fd99e75079e799b08403ad99ba36c9d459eab0f54dd0b70f7767da6a34f10192c992a055b14732147be22975c7cd07",
+      "valid": false
+    },
+    {
+      "name": "signature bit flip",
+      "identity_public_key": "30f7aa4d09ba0be7381d09cb17b41e0ed20e7e7d0e16114479444002666f3d49",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "device_id": "0192f7a87000700080000000000000d1",
+      "device_public_key": "8994df724b216c770afb9360aeca2338593864c8a1eec21b5cab989531c1e2aa",
+      "platform": "android",
+      "created_at_ms": "1764633600000",
+      "signature": "fed111fc34c0889abd1d1afc6eab9082c4fd99e75079e799b08403ad99ba36c9d459eab0f54dd0b70f7767da6a34f10192c992a055b14732147be22975c7cd07",
+      "valid": false
+    },
+    {
+      "name": "signed by device key",
+      "identity_public_key": "30f7aa4d09ba0be7381d09cb17b41e0ed20e7e7d0e16114479444002666f3d49",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "device_id": "0192f7a87000700080000000000000d1",
+      "device_public_key": "8994df724b216c770afb9360aeca2338593864c8a1eec21b5cab989531c1e2aa",
+      "platform": "android",
+      "created_at_ms": "1764633600000",
+      "signature": "d5dc511ba59b2506e8e9be5dff3693462689c473d15536a09693c0876c8839b01f890bab91183860aed602691bed615866749ddf3125d7044930f54a12d1aa0b",
+      "valid": false
+    }
+  ],
+  "challenge": [
+    {
+      "name": "device session",
+      "signer_seed": "ccc1eeed52d2b9886f25d9e291ce029af9cad6c6069d1556418c161de783e934",
+      "public_key": "8994df724b216c770afb9360aeca2338593864c8a1eec21b5cab989531c1e2aa",
+      "purpose": "device-session",
+      "server_origin": "https://sync.example.com",
+      "subject_id": "0192f7a87000700080000000000000d1",
+      "challenge": "ba072a3ab0c4c3ae30433237b2962c93e3a282246e100eee47c9e815e22c3a72",
+      "expires_at_ms": "1764633900000",
+      "message": "000000166c69736f2f76322f617574682d6368616c6c656e67650000000e6465766963652d73657373696f6e0000001868747470733a2f2f73796e632e6578616d706c652e636f6d000000100192f7a87000700080000000000000d100000020ba072a3ab0c4c3ae30433237b2962c93e3a282246e100eee47c9e815e22c3a72000000080000019adc6073e0",
+      "signature": "12ffb97127afe0e96042064f644c0dd2bd157a55e2f0fe05a39fd62c2e2d35fff6dc8112eb3d70667d2ce6798a6220bcf73892879c7657fa538bef39e2a6990d"
+    },
+    {
+      "name": "recovery login",
+      "signer_seed": "a3ed726449d0878420ea6339932875bb4c362d44d8c44c1907ef5de8106d0954",
+      "public_key": "1c21836765dff46cf8e99ad4ec15e081268cf96d8c1d3ea541ef394a9a7d24b7",
+      "purpose": "recovery-login",
+      "server_origin": "https://sync.example.com",
+      "subject_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "challenge": "ba072a3ab0c4c3ae30433237b2962c93e3a282246e100eee47c9e815e22c3a72",
+      "expires_at_ms": "1764633900000",
+      "message": "000000166c69736f2f76322f617574682d6368616c6c656e67650000000e7265636f766572792d6c6f67696e0000001868747470733a2f2f73796e632e6578616d706c652e636f6d000000100192f7a83c4d7e5f8a9b0c1d2e3f4a5b00000020ba072a3ab0c4c3ae30433237b2962c93e3a282246e100eee47c9e815e22c3a72000000080000019adc6073e0",
+      "signature": "811c89f2ce64fee33f0fbc9114ee513c54ca9d13bcd683ac65be3ca66bfc56d93329548f20fd4665b244c959fc44fbfe0b4e1f87f33ccf23c5aff6492930f403"
+    }
+  ],
+  "challenge_invalid": [
+    {
+      "name": "purpose changed",
+      "public_key": "8994df724b216c770afb9360aeca2338593864c8a1eec21b5cab989531c1e2aa",
+      "purpose": "recovery-login",
+      "server_origin": "https://sync.example.com",
+      "subject_id": "0192f7a87000700080000000000000d1",
+      "challenge": "ba072a3ab0c4c3ae30433237b2962c93e3a282246e100eee47c9e815e22c3a72",
+      "expires_at_ms": "1764633900000",
+      "signature": "12ffb97127afe0e96042064f644c0dd2bd157a55e2f0fe05a39fd62c2e2d35fff6dc8112eb3d70667d2ce6798a6220bcf73892879c7657fa538bef39e2a6990d",
+      "valid": false
+    },
+    {
+      "name": "origin changed",
+      "public_key": "8994df724b216c770afb9360aeca2338593864c8a1eec21b5cab989531c1e2aa",
+      "purpose": "device-session",
+      "server_origin": "https://evil.example.com",
+      "subject_id": "0192f7a87000700080000000000000d1",
+      "challenge": "ba072a3ab0c4c3ae30433237b2962c93e3a282246e100eee47c9e815e22c3a72",
+      "expires_at_ms": "1764633900000",
+      "signature": "12ffb97127afe0e96042064f644c0dd2bd157a55e2f0fe05a39fd62c2e2d35fff6dc8112eb3d70667d2ce6798a6220bcf73892879c7657fa538bef39e2a6990d",
+      "valid": false
+    },
+    {
+      "name": "challenge changed",
+      "public_key": "8994df724b216c770afb9360aeca2338593864c8a1eec21b5cab989531c1e2aa",
+      "purpose": "device-session",
+      "server_origin": "https://sync.example.com",
+      "subject_id": "0192f7a87000700080000000000000d1",
+      "challenge": "bb072a3ab0c4c3ae30433237b2962c93e3a282246e100eee47c9e815e22c3a72",
+      "expires_at_ms": "1764633900000",
+      "signature": "12ffb97127afe0e96042064f644c0dd2bd157a55e2f0fe05a39fd62c2e2d35fff6dc8112eb3d70667d2ce6798a6220bcf73892879c7657fa538bef39e2a6990d",
+      "valid": false
+    },
+    {
+      "name": "expiry changed",
+      "public_key": "8994df724b216c770afb9360aeca2338593864c8a1eec21b5cab989531c1e2aa",
+      "purpose": "device-session",
+      "server_origin": "https://sync.example.com",
+      "subject_id": "0192f7a87000700080000000000000d1",
+      "challenge": "ba072a3ab0c4c3ae30433237b2962c93e3a282246e100eee47c9e815e22c3a72",
+      "expires_at_ms": "1764633900001",
+      "signature": "12ffb97127afe0e96042064f644c0dd2bd157a55e2f0fe05a39fd62c2e2d35fff6dc8112eb3d70667d2ce6798a6220bcf73892879c7657fa538bef39e2a6990d",
+      "valid": false
+    }
+  ]
+}

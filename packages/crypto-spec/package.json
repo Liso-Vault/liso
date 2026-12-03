@@ -1,0 +1,30 @@
+{
+  "name": "@liso/crypto-spec",
+  "version": "0.1.0",
+  "description": "Liso v2 cryptography specification and shared test vectors.",
+  "license": "Apache-2.0",
+  "private": false,
+  "type": "module",
+  "files": [
+    "SPEC.md",
+    "BENCHMARKS.md",
+    "vectors",
+    "LICENSE",
+    "README.md"
+  ],
+  "exports": {
+    "./vectors/*": "./vectors/*"
+  },
+  "scripts": {
+    "build:lib": "tsc -p ../liso-crypto-ts/tsconfig.build.json",
+    "gen-vectors": "pnpm run build:lib && node scripts/gen-vectors.ts",
+    "test": "pnpm run build:lib && node scripts/gen-vectors.ts --check",
+    "typecheck": "pnpm run build:lib && tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@liso/crypto-ts": "workspace:*",
+    "@types/node": "^24.0.0",
+    "libsodium-wrappers-sumo": "^0.8.4",
+    "typescript": "^6.0.3"
+  }
+}

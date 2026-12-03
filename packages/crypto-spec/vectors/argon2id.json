@@ -1,0 +1,85 @@
+{
+  "spec": "liso-crypto-v2",
+  "op": "argon2id",
+  "description": "Argon2id v1.3 password KEK and the KdfParams block (SPEC §3).",
+  "encoding": "binary values are lowercase hex unless the field name says otherwise",
+  "cases": [
+    {
+      "name": "small params",
+      "password": "correct horse battery staple",
+      "mem_kib": 256,
+      "iterations": 2,
+      "parallelism": 1,
+      "salt": "e8c18dde8d729b81ddd7076d79c4ad9d",
+      "encoded_params": "01000001000000000201e8c18dde8d729b81ddd7076d79c4ad9d",
+      "key": "7f6ab43567ca2397276ee04445f5d8bf2f6041d41efe965fdd1e563c9d235b0e"
+    },
+    {
+      "name": "empty password",
+      "password": "",
+      "mem_kib": 64,
+      "iterations": 1,
+      "parallelism": 1,
+      "salt": "60498e8b72acdef4e98049d6cdb24595",
+      "encoded_params": "0100000040000000010160498e8b72acdef4e98049d6cdb24595",
+      "key": "69af09f6d058d90e4438bb606209c1ca063e30be013cbd45047fd397e9c0c0b8"
+    },
+    {
+      "name": "utf8 password (no normalization)",
+      "password": "pässwörd ✓",
+      "mem_kib": 512,
+      "iterations": 3,
+      "parallelism": 1,
+      "salt": "bf1a12d3677892cde143fea89a98b8bc",
+      "encoded_params": "01000002000000000301bf1a12d3677892cde143fea89a98b8bc",
+      "key": "eb6a9733f2e9fd8e8852936828ffc85b19080a7eac74c8d36f7a407dd8b97258"
+    },
+    {
+      "name": "default params m=64MiB t=3 p=1",
+      "password": "liso default",
+      "mem_kib": 65536,
+      "iterations": 3,
+      "parallelism": 1,
+      "salt": "9638804113d6dbbd287fc2af23f73568",
+      "encoded_params": "010001000000000003019638804113d6dbbd287fc2af23f73568",
+      "key": "298d2c7173876694e1efdc6887cc0a1c0ccb300f8e53df2af435b21933ff3a60"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "unknown alg",
+      "encoded_params": "02000001000000000201e8c18dde8d729b81ddd7076d79c4ad9d",
+      "error": "unsupported"
+    },
+    {
+      "name": "parallelism 2",
+      "encoded_params": "01000001000000000202e8c18dde8d729b81ddd7076d79c4ad9d",
+      "error": "unsupported"
+    },
+    {
+      "name": "memory too large",
+      "encoded_params": "01001000010000000201e8c18dde8d729b81ddd7076d79c4ad9d",
+      "error": "unsupported"
+    },
+    {
+      "name": "memory too small",
+      "encoded_params": "01000000070000000201e8c18dde8d729b81ddd7076d79c4ad9d",
+      "error": "unsupported"
+    },
+    {
+      "name": "iterations 0",
+      "encoded_params": "01000001000000000001e8c18dde8d729b81ddd7076d79c4ad9d",
+      "error": "unsupported"
+    },
+    {
+      "name": "iterations 11",
+      "encoded_params": "01000001000000000b01e8c18dde8d729b81ddd7076d79c4ad9d",
+      "error": "unsupported"
+    },
+    {
+      "name": "too short",
+      "encoded_params": "01000001000000000201e8c18dde8d729b81ddd7076d79c4ad",
+      "error": "malformed"
+    }
+  ]
+}

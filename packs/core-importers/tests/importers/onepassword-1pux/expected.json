@@ -1,0 +1,46 @@
+[
+  {
+    "template": "liso.login",
+    "title": "Example Shop",
+    "tags": ["shopping", "personal"],
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "username": "alice",
+      "password": "tr0ub4dor-3",
+      "website": "https://shop.example.com",
+      "totp": "otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&issuer=Example",
+      "note": "Main account"
+    }
+  },
+  {
+    "template": "liso.card",
+    "title": "Mastercard",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "fields": {
+      "cardholder": "Alice Example",
+      "number": "5555555555554444",
+      "expiry": "12/2030",
+      "cvc": "321"
+    }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Gym locker",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "fields": {
+      "note": "Locker 42"
+    }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Passport",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "fields": {
+      "note": "Renew in 2031"
+    }
+  }
+]

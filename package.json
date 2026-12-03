@@ -1,0 +1,24 @@
+{
+  "name": "liso",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSING.md",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@types/node": "^24.0.0",
+    "turbo": "^2.11.13",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+.output/
+.wxt/
+dist/
+stats.html
+stats-*.json
+web-ext.config.ts
+*.zip
+coverage/

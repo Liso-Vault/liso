@@ -1,0 +1,23 @@
+{
+  "id": "liso.theme.oled",
+  "version": 1,
+  "title": "OLED Black",
+  "brightness": "dark",
+  "description": "True black for OLED screens.",
+  "tokens": {
+    "background": "#000000",
+    "surface": "#0A0A0A",
+    "surfaceVariant": "#141414",
+    "primary": "#02F297",
+    "primaryVariant": "#00A465",
+    "onPrimary": "#000000",
+    "text": "#FFFFFF",
+    "textMuted": "#9E9E9E",
+    "border": "#1F1F1F",
+    "danger": "#FF6B6B",
+    "warning": "#FFC857",
+    "success": "#02F297",
+    "gradientStart": "#00AB69",
+    "gradientEnd": "#00FFD5"
+  }
+}

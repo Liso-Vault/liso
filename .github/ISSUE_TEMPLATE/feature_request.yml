@@ -1,0 +1,64 @@
+name: Feature request
+description: Suggest an idea or an improvement for Liso.
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. For open-ended brainstorming, a
+        [discussion](https://github.com/Liso-Vault/liso/discussions/categories/ideas) may fit
+        better. Search existing issues first and add a thumbs-up instead of a duplicate.
+
+        Some things are already planned for a later release, such as native autofill on iOS and
+        Android. A new pack (templates, importers, audits, themes) usually doesn't need a feature
+        request: see [packs](https://github.com/Liso-Vault/liso/tree/main/packs).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Vault and items
+        - 2FA codes
+        - Files
+        - Sharing
+        - Unlock and devices
+        - Password health
+        - Browser extension
+        - CLI or MCP
+        - Packs and importers
+        - Self-hosting and sync server
+        - Web app
+        - Accessibility
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe what you are trying to do and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+      description: Workarounds, other apps that do this well, or other designs.
+  - type: textarea
+    id: security
+    attributes:
+      label: Security and privacy impact
+      description: Optional. Would this change what the server can see, or need new permissions?
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to help build this.

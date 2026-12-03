@@ -1,0 +1,16 @@
+{
+  "id": "liso.dev.audit.key-without-passphrase",
+  "version": 1,
+  "title": "Private key without a passphrase",
+  "description": "The private key has no passphrase recorded, so anyone with the file can use it.",
+  "severity": "low",
+  "fix": "Add a passphrase to the key (ssh-keygen -p) and save it here.",
+  "templates": ["liso.dev.ssh-deploy-key", "liso.dev.pgp-key", "liso.ssh-key"],
+  "where": {
+    "not": {
+      "exists": {
+        "field": "passphrase"
+      }
+    }
+  }
+}

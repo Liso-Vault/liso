@@ -1,0 +1,22 @@
+{
+  "id": "liso.theme.nord",
+  "version": 1,
+  "title": "Nord",
+  "brightness": "dark",
+  "description": "Arctic blues from nordtheme.com (MIT).",
+  "tokens": {
+    "background": "#2E3440",
+    "surface": "#3B4252",
+    "surfaceVariant": "#434C5E",
+    "primary": "#88C0D0",
+    "primaryVariant": "#81A1C1",
+    "onPrimary": "#2E3440",
+    "secondary": "#8FBCBB",
+    "text": "#ECEFF4",
+    "textMuted": "#D8DEE9",
+    "border": "#4C566A",
+    "danger": "#BF616A",
+    "warning": "#EBCB8B",
+    "success": "#A3BE8C"
+  }
+}

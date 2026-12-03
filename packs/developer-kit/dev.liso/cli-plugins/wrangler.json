@@ -1,0 +1,19 @@
+{
+  "id": "liso.cli.wrangler",
+  "version": 1,
+  "title": "Wrangler",
+  "description": "Runs wrangler with a Cloudflare API token.",
+  "command": "wrangler",
+  "template": "liso.dev.cloudflare-api-token",
+  "env": [
+    {
+      "name": "CLOUDFLARE_API_TOKEN",
+      "field": "api_token"
+    },
+    {
+      "name": "CLOUDFLARE_ACCOUNT_ID",
+      "field": "account_id",
+      "optional": true
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+# Response headers for the Liso web app on Cloudflare Workers static assets (copied into
+# build/web by `flutter build web`). tool/serve_web.py applies the same file locally.
+# Rules are merged when several match; "! Name" drops a header set by an earlier rule.
+#
+# Security: strict CSP. No third-party scripts, styles or fonts: the engine's fallback fonts are
+# self-hosted (/fallback-fonts, tool/fallback_fonts.py) and CanvasKit/skwasm are bundled
+# (--no-web-resources-cdn). 'wasm-unsafe-eval' only allows compiling WebAssembly (dart2wasm,
+# skwasm, sqlite3), not JS eval. connect-src is 'self' plus any https:/wss: origin: Liso Cloud
+# (api.lisovault.com), the HIBP range API (api.pwnedpasswords.com) and, because users may point
+# the app at their own self-hosted sync server on any domain, every https/wss origin. Plain
+# http:/ws:, data: and blob: stay blocked. Listing the known hosts would add nothing while
+# https: is allowed, so they are not repeated.
+# Cross-origin isolation (COOP same-origin + COEP require-corp) gives SharedArrayBuffer for
+# multithreaded skwasm and OPFS SQLite. Sync-server fetches are CORS requests, which COEP allows.
+# Permissions-Policy: camera for QR scanning, WebAuthn (passkeys) for this origin only.
+#
+# Caching: build outputs keep stable names (deferred imports rule out --web-content-hash), so
+# they revalidate on every load (no-cache + ETag, 304), including index.html,
+# flutter_bootstrap.js, flutter_service_worker.js and version.json. Only versioned files
+# (third-party runtime files, fallback fonts whose paths carry the font version) are immutable.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: wss:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(self), clipboard-read=(self), clipboard-write=(self), publickey-credentials-get=(self), publickey-credentials-create=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cache-Control: no-cache
+
+/sodium-sumo-*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/sqlite3-*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/icons/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+
+/fallback-fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/robots.txt
+  ! Cache-Control
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600

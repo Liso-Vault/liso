@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Tambah passkey"
+  },
+  "actionBack": {
+    "message": "Kembali"
+  },
+  "actionCancel": {
+    "message": "Batal"
+  },
+  "actionClearList": {
+    "message": "Kosongkan daftar"
+  },
+  "actionConfirmCode": {
+    "message": "Konfirmasi kode"
+  },
+  "actionContinue": {
+    "message": "Lanjutkan"
+  },
+  "actionCopy": {
+    "message": "Salin"
+  },
+  "actionCopyPassword": {
+    "message": "Kata sandi",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Kode",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Pengguna",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Isi"
+  },
+  "actionFillAnyway": {
+    "message": "Tetap isi"
+  },
+  "actionHide": {
+    "message": "Sembunyikan"
+  },
+  "actionLock": {
+    "message": "Kunci"
+  },
+  "actionNeverForSite": {
+    "message": "Jangan untuk situs ini"
+  },
+  "actionNotNow": {
+    "message": "Nanti saja"
+  },
+  "actionOpenDetails": {
+    "message": "Buka detail"
+  },
+  "actionPair": {
+    "message": "Pasangkan dengan perangkat"
+  },
+  "actionRecover": {
+    "message": "Gunakan frasa pemulihan"
+  },
+  "actionRegenerate": {
+    "message": "Buat ulang"
+  },
+  "actionRemove": {
+    "message": "Hapus"
+  },
+  "actionReveal": {
+    "message": "Tampilkan"
+  },
+  "actionSave": {
+    "message": "Simpan"
+  },
+  "actionSettings": {
+    "message": "Pengaturan"
+  },
+  "actionSignIn": {
+    "message": "Masuk"
+  },
+  "actionSignOut": {
+    "message": "Keluar dari browser ini"
+  },
+  "actionUnlock": {
+    "message": "Buka kunci"
+  },
+  "actionUnlockPasskey": {
+    "message": "Buka dengan Passkey"
+  },
+  "actionUpdate": {
+    "message": "Perbarui"
+  },
+  "actionUseOnSite": {
+    "message": "Gunakan di sini",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Gunakan kata sandi utama"
+  },
+  "autoLockBrowserClose": {
+    "message": "Saat browser ditutup"
+  },
+  "clipboardNever": {
+    "message": "Tidak pernah"
+  },
+  "commandFillLogin": {
+    "message": "Isi login untuk situs ini",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "Alamat ini menggunakan karakter yang mirip dan mungkin situs phishing. Tetap isi?"
+  },
+  "confirmInsecureFill": {
+    "message": "Halaman ini tidak aman (http). Siapa pun di jaringan dapat membaca data yang dikirim. Tetap isi?"
+  },
+  "confirmRemovePasskey": {
+    "message": "Hapus passkey ini? Anda tetap dapat membuka Liso dengan kata sandi utama."
+  },
+  "confirmSignOut": {
+    "message": "Keluar dan hapus salinan brankas di browser ini? Akun dan perangkat Anda yang lain tidak terpengaruh."
+  },
+  "confirmSuggestion": {
+    "message": "Gunakan \"$1\" di $2? Liso akan menambahkan situs ini ke item dan mengisinya di sini mulai sekarang.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Terjadi kesalahan. Coba lagi."
+  },
+  "error_already_enrolled": {
+    "message": "Browser ini sudah masuk."
+  },
+  "error_auth_failed": {
+    "message": "Frasa pemulihan tidak valid untuk server ini."
+  },
+  "error_bad_code": {
+    "message": "Masukkan kode 6 digit yang ditampilkan di perangkat Anda yang lain."
+  },
+  "error_bad_phrase": {
+    "message": "Masukkan 12 atau 24 kata pemulihan Anda."
+  },
+  "error_bad_server_url": {
+    "message": "Masukkan alamat server yang valid (https, atau http di localhost)."
+  },
+  "error_device_revoked": {
+    "message": "Browser ini telah dihapus dari akun Anda."
+  },
+  "error_empty": {
+    "message": "Tidak ada yang bisa disalin."
+  },
+  "error_invalid_mnemonic": {
+    "message": "Frasa pemulihan tidak valid."
+  },
+  "error_locked": {
+    "message": "Liso terkunci."
+  },
+  "error_network": {
+    "message": "Tidak dapat menjangkau server. Periksa koneksi Anda."
+  },
+  "error_no_pairing": {
+    "message": "Tidak ada pemasangan yang sedang berlangsung."
+  },
+  "error_no_tab": {
+    "message": "Tidak ada halaman untuk diisi."
+  },
+  "error_no_totp": {
+    "message": "Item ini tidak memiliki kode sekali pakai."
+  },
+  "error_not_a_suggestion": {
+    "message": "Item ini tidak disarankan untuk situs ini."
+  },
+  "error_not_enrolled": {
+    "message": "Siapkan browser ini terlebih dahulu."
+  },
+  "error_not_found": {
+    "message": "Tidak ditemukan."
+  },
+  "error_pairing_failed": {
+    "message": "Pemasangan tidak selesai. Mulai lagi."
+  },
+  "error_passkey_cancelled": {
+    "message": "Permintaan passkey dibatalkan atau waktunya habis."
+  },
+  "error_passkey_exists": {
+    "message": "Passkey ini sudah diatur untuk Liso di perangkat ini."
+  },
+  "error_passkey_expired": {
+    "message": "Masukkan kata sandi utama Anda. Buka kunci dengan passkey dijeda jika kata sandi utama tidak dipakai di perangkat ini selama 14 hari."
+  },
+  "error_passkey_failed": {
+    "message": "Passkey itu tidak membuka Liso. Coba lagi atau gunakan kata sandi utama Anda."
+  },
+  "error_passkey_no_prf": {
+    "message": "Passkey ini tidak dapat membuka Liso. Coba passkey atau kunci keamanan lain."
+  },
+  "error_passkey_none": {
+    "message": "Tidak ada passkey yang diatur untuk Liso di perangkat ini."
+  },
+  "error_passkey_ticket": {
+    "message": "Permintaan telah kedaluwarsa. Coba lagi."
+  },
+  "error_passkey_unsupported": {
+    "message": "Browser ini tidak dapat memakai passkey dengan server Liso ini."
+  },
+  "error_password_mismatch": {
+    "message": "Kata sandi tidak cocok."
+  },
+  "error_permission_denied": {
+    "message": "Liso memerlukan izin untuk menjangkau server ini."
+  },
+  "error_premium_required": {
+    "message": "Kode 2FA adalah bagian dari Liso Cloud Premium. Upgrade di aplikasi Liso untuk melihatnya di sini."
+  },
+  "error_rate_limited": {
+    "message": "Terlalu banyak percobaan. Tunggu sebentar dan coba lagi."
+  },
+  "error_wrong_password": {
+    "message": "Kata sandi utama salah."
+  },
+  "extDescription": {
+    "message": "Pengelola kata sandi sumber terbuka dengan enkripsi end-to-end: isi otomatis, pembuat kata sandi, dan sinkronisasi real-time.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Menggunakan pengaturan pembuat kata sandi Anda dari Liso."
+  },
+  "inlineLocked": {
+    "message": "Liso terkunci."
+  },
+  "inlineNoCards": {
+    "message": "Tidak ada kartu tersimpan."
+  },
+  "inlineNoIdentities": {
+    "message": "Tidak ada identitas tersimpan."
+  },
+  "inlineNoMatches": {
+    "message": "Tidak ada login untuk situs ini."
+  },
+  "inlineSectionCards": {
+    "message": "Kartu"
+  },
+  "inlineSectionIdentities": {
+    "message": "Identitas"
+  },
+  "inlineSectionLogins": {
+    "message": "Login"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Saran"
+  },
+  "inlineSuggestionHint": {
+    "message": "Konfirmasi di Liso untuk menggunakan di sini"
+  },
+  "labelAutoLock": {
+    "message": "Kunci setelah tidak aktif"
+  },
+  "labelClipboardClear": {
+    "message": "Hapus rahasia yang disalin setelah"
+  },
+  "labelConfirmPassword": {
+    "message": "Konfirmasi kata sandi utama baru"
+  },
+  "labelInlineMenu": {
+    "message": "Tampilkan saran di kolom login"
+  },
+  "labelLisoId": {
+    "message": "Liso ID: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Kata sandi utama"
+  },
+  "labelNeverSave": {
+    "message": "Jangan tawarkan penyimpanan di"
+  },
+  "labelNewMasterPassword": {
+    "message": "Kata sandi utama baru (opsional)"
+  },
+  "labelNotes": {
+    "message": "Catatan"
+  },
+  "labelOfferSave": {
+    "message": "Tawarkan untuk menyimpan dan memperbarui login"
+  },
+  "labelPairCode": {
+    "message": "Kode 6 digit"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Frasa pemulihan"
+  },
+  "labelServer": {
+    "message": "Server"
+  },
+  "labelServerMode": {
+    "message": "Server sinkronisasi"
+  },
+  "labelServerUrl": {
+    "message": "Alamat server"
+  },
+  "labelTheme": {
+    "message": "Tema"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Salin kode sekali pakai setelah mengisi login"
+  },
+  "listEmpty": {
+    "message": "Tidak ada item."
+  },
+  "menuFillLogin": {
+    "message": "Isi login dengan Liso",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Buat kata sandi dan isi",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Kunci Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 menit",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Tidak ada situs."
+  },
+  "pairCodeRejected": {
+    "message": "Kode salah. Sisa percobaan: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "Kode kedaluwarsa dalam $1 dtk",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "Kode QR pemasangan"
+  },
+  "pairStepChecking": {
+    "message": "Memeriksa kode…"
+  },
+  "pairStepCode": {
+    "message": "Masukkan kode 6 digit yang ditampilkan di perangkat Anda yang lain."
+  },
+  "pairStepScan": {
+    "message": "Di perangkat Liso yang sudah masuk, buka Perangkat, pilih Tambah perangkat, lalu pindai kode ini. Lanjutkan hanya jika Anda sendiri yang memulainya."
+  },
+  "passkeyAdded": {
+    "message": "ditambahkan $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Passkey ditambahkan."
+  },
+  "passkeyGeneric": {
+    "message": "Passkey"
+  },
+  "passkeyIntro": {
+    "message": "Buka kunci Liso dengan passkey (sidik jari, wajah, PIN perangkat, atau kunci keamanan) alih-alih mengetik kata sandi utama. Passkey hanya disimpan di perangkat ini. Kata sandi utama Anda selalu berfungsi, dan Liso memintanya lagi setelah 14 hari tanpa dipakai."
+  },
+  "passkeyLockedHint": {
+    "message": "Buka kunci Liso untuk menambah atau menghapus passkey."
+  },
+  "passkeyNeedsDomain": {
+    "message": "Passkey memerlukan server Liso dengan nama domain, bukan alamat IP."
+  },
+  "passkeyNone": {
+    "message": "Belum ada passkey di perangkat ini."
+  },
+  "passkeyPageIntro": {
+    "message": "Konfirmasi dengan passkey Anda untuk membuka kunci Liso."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Masukkan kata sandi utama Anda untuk menambah passkey."
+  },
+  "passkeyPlatform": {
+    "message": "Passkey di perangkat ini"
+  },
+  "passkeyRoaming": {
+    "message": "Kunci keamanan atau ponsel"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso sudah terbuka. Anda dapat menutup tab ini."
+  },
+  "passkeyWaiting": {
+    "message": "Menunggu passkey Anda…"
+  },
+  "recoverPasswordHint": {
+    "message": "Kosongkan kata sandi baru untuk mempertahankan kata sandi utama Anda saat ini."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso tidak mengisi formulir yang disematkan dari situs lain."
+  },
+  "refusal_homograph": {
+    "message": "Alamat ini menggunakan karakter yang mirip."
+  },
+  "refusal_insecure_http": {
+    "message": "Halaman ini tidak aman."
+  },
+  "refusal_invisible_field": {
+    "message": "Formulir ini memiliki kolom tersembunyi. Liso tidak mengisinya."
+  },
+  "refusal_locked": {
+    "message": "Buka kunci Liso terlebih dahulu."
+  },
+  "refusal_not_http": {
+    "message": "Liso hanya mengisi di halaman web."
+  },
+  "refusal_site_mismatch": {
+    "message": "Item ini bukan untuk situs ini."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Konfirmasi item ini untuk situs ini di Liso terlebih dahulu."
+  },
+  "saveBarSave": {
+    "message": "Simpan login ini untuk $1?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "Perbarui kata sandi untuk \"$1\"?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Cari di brankas"
+  },
+  "secondsN": {
+    "message": "$1 detik",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Akun"
+  },
+  "sectionAppearance": {
+    "message": "Tampilan"
+  },
+  "sectionAutofill": {
+    "message": "Isi otomatis"
+  },
+  "sectionPasskey": {
+    "message": "Buka dengan Passkey"
+  },
+  "sectionResults": {
+    "message": "Hasil"
+  },
+  "sectionSecurity": {
+    "message": "Keamanan"
+  },
+  "sectionSuggestions": {
+    "message": "Saran"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Untuk menggunakan server lain, keluar dari browser ini terlebih dahulu."
+  },
+  "serverSelf": {
+    "message": "Hosting mandiri"
+  },
+  "setupIntro": {
+    "message": "Masuk dengan frasa pemulihan Anda, atau pasangkan dengan perangkat yang sudah masuk."
+  },
+  "setupNoAccount": {
+    "message": "Belum punya akun? Buat dulu di aplikasi Liso."
+  },
+  "shortcutHint": {
+    "message": "Tekan Ctrl+Shift+L (Cmd+Shift+L di Mac) untuk mengisi login situs saat ini."
+  },
+  "signOutHint": {
+    "message": "Menghapus salinan brankas terenkripsi dan kunci perangkat browser ini."
+  },
+  "siteNoMatches": {
+    "message": "Tidak ada login tersimpan untuk situs ini."
+  },
+  "siteNone": {
+    "message": "Buka situs web untuk melihat login-nya."
+  },
+  "statusCopied": {
+    "message": "Disalin"
+  },
+  "statusSaved": {
+    "message": "Tersimpan"
+  },
+  "statusUnlocking": {
+    "message": "Membuka kunci…"
+  },
+  "statusWorking": {
+    "message": "Memproses…"
+  },
+  "suggestionExplain": {
+    "message": "Item ini milik situs terkait. Liso mengisinya hanya setelah Anda mengonfirmasi."
+  },
+  "syncLive": {
+    "message": "Sinkronisasi langsung aktif"
+  },
+  "syncPeriodic": {
+    "message": "Menyinkronkan setiap menit"
+  },
+  "tabAll": {
+    "message": "Semua item"
+  },
+  "tabGenerator": {
+    "message": "Pembuat"
+  },
+  "tabSite": {
+    "message": "Situs ini"
+  },
+  "themeDark": {
+    "message": "Gelap"
+  },
+  "themeLight": {
+    "message": "Terang"
+  },
+  "themeSystem": {
+    "message": "Sistem"
+  },
+  "titlePair": {
+    "message": "Pasangkan dengan perangkat"
+  },
+  "titleRecover": {
+    "message": "Frasa pemulihan"
+  },
+  "totpLocked": {
+    "message": "Premium: upgrade di aplikasi Liso untuk melihat kode"
+  },
+  "unlockIntro": {
+    "message": "Masukkan kata sandi utama untuk membuka kunci."
+  },
+  "warnHomograph": {
+    "message": "Hati-hati: \"$1\" menggunakan karakter yang mirip. Liso tidak akan mengisi di sini secara otomatis.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Alamat ini ditampilkan sebagai $1 (terenkode $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Halaman ini tidak aman (http). Liso bertanya sebelum mengisi kata sandi."
+  },
+  "warnLookalike": {
+    "message": "Hati-hati: \"$1\" mirip $2 tetapi merupakan situs yang berbeda. Ini mungkin phishing.",
+    "description": "$1 host, $2 known site"
+  }
+}

@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Ajouter une clé d'accès"
+  },
+  "actionBack": {
+    "message": "Retour"
+  },
+  "actionCancel": {
+    "message": "Annuler"
+  },
+  "actionClearList": {
+    "message": "Vider la liste"
+  },
+  "actionConfirmCode": {
+    "message": "Confirmer le code"
+  },
+  "actionContinue": {
+    "message": "Continuer"
+  },
+  "actionCopy": {
+    "message": "Copier"
+  },
+  "actionCopyPassword": {
+    "message": "Mot de passe",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Code",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Identifiant",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Remplir"
+  },
+  "actionFillAnyway": {
+    "message": "Remplir quand même"
+  },
+  "actionHide": {
+    "message": "Masquer"
+  },
+  "actionLock": {
+    "message": "Verrouiller"
+  },
+  "actionNeverForSite": {
+    "message": "Jamais pour ce site"
+  },
+  "actionNotNow": {
+    "message": "Pas maintenant"
+  },
+  "actionOpenDetails": {
+    "message": "Ouvrir les détails"
+  },
+  "actionPair": {
+    "message": "Appairer avec un appareil"
+  },
+  "actionRecover": {
+    "message": "Utiliser la phrase de récupération"
+  },
+  "actionRegenerate": {
+    "message": "Régénérer"
+  },
+  "actionRemove": {
+    "message": "Supprimer"
+  },
+  "actionReveal": {
+    "message": "Afficher"
+  },
+  "actionSave": {
+    "message": "Enregistrer"
+  },
+  "actionSettings": {
+    "message": "Paramètres"
+  },
+  "actionSignIn": {
+    "message": "Se connecter"
+  },
+  "actionSignOut": {
+    "message": "Se déconnecter de ce navigateur"
+  },
+  "actionUnlock": {
+    "message": "Déverrouiller"
+  },
+  "actionUnlockPasskey": {
+    "message": "Déverrouiller avec une clé d'accès"
+  },
+  "actionUpdate": {
+    "message": "Mettre à jour"
+  },
+  "actionUseOnSite": {
+    "message": "Utiliser ici",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Utiliser le mot de passe principal"
+  },
+  "autoLockBrowserClose": {
+    "message": "À la fermeture du navigateur"
+  },
+  "clipboardNever": {
+    "message": "Jamais"
+  },
+  "commandFillLogin": {
+    "message": "Remplir l'identifiant pour ce site",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "Cette adresse utilise des caractères trompeurs et pourrait être un site d'hameçonnage. Remplir quand même ?"
+  },
+  "confirmInsecureFill": {
+    "message": "Cette page n'est pas sécurisée (http). Toute personne sur le réseau pourrait lire ce qui est envoyé. Remplir quand même ?"
+  },
+  "confirmRemovePasskey": {
+    "message": "Supprimer cette clé d'accès ? Vous pourrez toujours déverrouiller Liso avec votre mot de passe principal."
+  },
+  "confirmSignOut": {
+    "message": "Se déconnecter et supprimer la copie du coffre de ce navigateur ? Votre compte et vos autres appareils ne sont pas affectés."
+  },
+  "confirmSuggestion": {
+    "message": "Utiliser « $1 » sur $2 ? Liso ajoutera ce site à l'élément et le remplira ici désormais.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Un problème est survenu. Réessayez."
+  },
+  "error_already_enrolled": {
+    "message": "Ce navigateur est déjà connecté."
+  },
+  "error_auth_failed": {
+    "message": "La phrase de récupération n'est pas valide pour ce serveur."
+  },
+  "error_bad_code": {
+    "message": "Saisissez le code à 6 chiffres affiché sur votre autre appareil."
+  },
+  "error_bad_phrase": {
+    "message": "Saisissez vos 12 ou 24 mots de récupération."
+  },
+  "error_bad_server_url": {
+    "message": "Saisissez une adresse de serveur valide (https, ou http sur localhost)."
+  },
+  "error_device_revoked": {
+    "message": "Ce navigateur a été retiré de votre compte."
+  },
+  "error_empty": {
+    "message": "Rien à copier."
+  },
+  "error_invalid_mnemonic": {
+    "message": "La phrase de récupération n'est pas valide."
+  },
+  "error_locked": {
+    "message": "Liso est verrouillé."
+  },
+  "error_network": {
+    "message": "Impossible de joindre le serveur. Vérifiez votre connexion."
+  },
+  "error_no_pairing": {
+    "message": "Aucun appairage en cours."
+  },
+  "error_no_tab": {
+    "message": "Aucune page à remplir."
+  },
+  "error_no_totp": {
+    "message": "Cet élément n'a pas de code à usage unique."
+  },
+  "error_not_a_suggestion": {
+    "message": "Cet élément n'est pas suggéré pour ce site."
+  },
+  "error_not_enrolled": {
+    "message": "Configurez d'abord ce navigateur."
+  },
+  "error_not_found": {
+    "message": "Introuvable."
+  },
+  "error_pairing_failed": {
+    "message": "L'appairage n'a pas abouti. Recommencez."
+  },
+  "error_passkey_cancelled": {
+    "message": "La demande de clé d'accès a été annulée ou a expiré."
+  },
+  "error_passkey_exists": {
+    "message": "Cette clé d'accès est déjà configurée pour Liso sur cet appareil."
+  },
+  "error_passkey_expired": {
+    "message": "Saisissez votre mot de passe principal. Le déverrouillage par clé d'accès est suspendu lorsque le mot de passe principal n'a pas été utilisé sur cet appareil depuis 14 jours."
+  },
+  "error_passkey_failed": {
+    "message": "Cette clé d'accès n'a pas déverrouillé Liso. Réessayez ou utilisez votre mot de passe principal."
+  },
+  "error_passkey_no_prf": {
+    "message": "Cette clé d'accès ne peut pas déverrouiller Liso. Essayez une autre clé d'accès ou clé de sécurité."
+  },
+  "error_passkey_none": {
+    "message": "Aucune clé d'accès n'est configurée pour Liso sur cet appareil."
+  },
+  "error_passkey_ticket": {
+    "message": "La demande a expiré. Réessayez."
+  },
+  "error_passkey_unsupported": {
+    "message": "Ce navigateur ne peut pas utiliser de clés d'accès avec ce serveur Liso."
+  },
+  "error_password_mismatch": {
+    "message": "Les mots de passe ne correspondent pas."
+  },
+  "error_permission_denied": {
+    "message": "Liso a besoin de l'autorisation d'accéder à ce serveur."
+  },
+  "error_premium_required": {
+    "message": "Les codes 2FA font partie de Liso Cloud Premium. Passez à Premium dans l'application Liso pour les voir ici."
+  },
+  "error_rate_limited": {
+    "message": "Trop de tentatives. Patientez un instant et réessayez."
+  },
+  "error_wrong_password": {
+    "message": "Mot de passe principal incorrect."
+  },
+  "extDescription": {
+    "message": "Gestionnaire de mots de passe open source et chiffré de bout en bout : saisie automatique, générateur et synchronisation en temps réel.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Utilise vos réglages de générateur de Liso."
+  },
+  "inlineLocked": {
+    "message": "Liso est verrouillé."
+  },
+  "inlineNoCards": {
+    "message": "Aucune carte enregistrée."
+  },
+  "inlineNoIdentities": {
+    "message": "Aucune identité enregistrée."
+  },
+  "inlineNoMatches": {
+    "message": "Aucun identifiant pour ce site."
+  },
+  "inlineSectionCards": {
+    "message": "Cartes"
+  },
+  "inlineSectionIdentities": {
+    "message": "Identités"
+  },
+  "inlineSectionLogins": {
+    "message": "Identifiants"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Suggestions"
+  },
+  "inlineSuggestionHint": {
+    "message": "Confirmez dans Liso pour utiliser ici"
+  },
+  "labelAutoLock": {
+    "message": "Verrouiller après inactivité"
+  },
+  "labelClipboardClear": {
+    "message": "Effacer les secrets copiés après"
+  },
+  "labelConfirmPassword": {
+    "message": "Confirmer le nouveau mot de passe principal"
+  },
+  "labelInlineMenu": {
+    "message": "Afficher des suggestions dans les champs d'identifiant"
+  },
+  "labelLisoId": {
+    "message": "ID Liso : $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Mot de passe principal"
+  },
+  "labelNeverSave": {
+    "message": "Ne jamais proposer d'enregistrer sur"
+  },
+  "labelNewMasterPassword": {
+    "message": "Nouveau mot de passe principal (facultatif)"
+  },
+  "labelNotes": {
+    "message": "Notes"
+  },
+  "labelOfferSave": {
+    "message": "Proposer d'enregistrer et de mettre à jour les identifiants"
+  },
+  "labelPairCode": {
+    "message": "Code à 6 chiffres"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Phrase de récupération"
+  },
+  "labelServer": {
+    "message": "Serveur"
+  },
+  "labelServerMode": {
+    "message": "Serveur de synchronisation"
+  },
+  "labelServerUrl": {
+    "message": "Adresse du serveur"
+  },
+  "labelTheme": {
+    "message": "Thème"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Copier le code à usage unique après avoir rempli un identifiant"
+  },
+  "listEmpty": {
+    "message": "Aucun élément."
+  },
+  "menuFillLogin": {
+    "message": "Remplir l'identifiant avec Liso",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Générer un mot de passe et remplir",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Verrouiller Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 minutes",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Aucun site."
+  },
+  "pairCodeRejected": {
+    "message": "Code incorrect. Tentatives restantes : $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "Le code expire dans $1 s",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "Code QR d'appairage"
+  },
+  "pairStepChecking": {
+    "message": "Vérification du code…"
+  },
+  "pairStepCode": {
+    "message": "Saisissez le code à 6 chiffres affiché sur votre autre appareil."
+  },
+  "pairStepScan": {
+    "message": "Sur un appareil Liso connecté, ouvrez Appareils, choisissez Ajouter un appareil et scannez ce code. Ne continuez que si vous êtes à l'origine de cette demande."
+  },
+  "passkeyAdded": {
+    "message": "ajoutée le $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Clé d'accès ajoutée."
+  },
+  "passkeyGeneric": {
+    "message": "Clé d'accès"
+  },
+  "passkeyIntro": {
+    "message": "Déverrouillez Liso avec une clé d'accès (empreinte digitale, visage, code PIN de l'appareil ou clé de sécurité) au lieu de saisir votre mot de passe principal. Les clés d'accès restent uniquement sur cet appareil. Votre mot de passe principal fonctionne toujours, et Liso le redemande après 14 jours sans l'avoir utilisé."
+  },
+  "passkeyLockedHint": {
+    "message": "Déverrouillez Liso pour ajouter ou supprimer des clés d'accès."
+  },
+  "passkeyNeedsDomain": {
+    "message": "Les clés d'accès nécessitent un serveur Liso avec un nom de domaine, et non une adresse IP."
+  },
+  "passkeyNone": {
+    "message": "Aucune clé d'accès sur cet appareil pour l'instant."
+  },
+  "passkeyPageIntro": {
+    "message": "Confirmez avec votre clé d'accès pour déverrouiller Liso."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Saisissez votre mot de passe principal pour ajouter une clé d'accès."
+  },
+  "passkeyPlatform": {
+    "message": "Clé d'accès sur cet appareil"
+  },
+  "passkeyRoaming": {
+    "message": "Clé de sécurité ou téléphone"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso est déverrouillé. Vous pouvez fermer cet onglet."
+  },
+  "passkeyWaiting": {
+    "message": "En attente de votre clé d'accès…"
+  },
+  "recoverPasswordHint": {
+    "message": "Laissez le nouveau mot de passe vide pour conserver votre mot de passe principal actuel."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso ne remplit pas les formulaires intégrés depuis un autre site."
+  },
+  "refusal_homograph": {
+    "message": "Cette adresse utilise des caractères trompeurs."
+  },
+  "refusal_insecure_http": {
+    "message": "Cette page n'est pas sécurisée."
+  },
+  "refusal_invisible_field": {
+    "message": "Ce formulaire contient des champs cachés. Liso ne l'a pas rempli."
+  },
+  "refusal_locked": {
+    "message": "Déverrouillez d'abord Liso."
+  },
+  "refusal_not_http": {
+    "message": "Liso ne remplit que les pages web."
+  },
+  "refusal_site_mismatch": {
+    "message": "Cet élément n'est pas destiné à ce site."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Confirmez d'abord cet élément pour ce site dans Liso."
+  },
+  "saveBarSave": {
+    "message": "Enregistrer cet identifiant pour $1 ?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "Mettre à jour le mot de passe de « $1 » ?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Rechercher dans le coffre"
+  },
+  "secondsN": {
+    "message": "$1 secondes",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Compte"
+  },
+  "sectionAppearance": {
+    "message": "Apparence"
+  },
+  "sectionAutofill": {
+    "message": "Saisie automatique"
+  },
+  "sectionPasskey": {
+    "message": "Déverrouiller avec une clé d'accès"
+  },
+  "sectionResults": {
+    "message": "Résultats"
+  },
+  "sectionSecurity": {
+    "message": "Sécurité"
+  },
+  "sectionSuggestions": {
+    "message": "Suggestions"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Pour utiliser un autre serveur, déconnectez-vous d'abord de ce navigateur."
+  },
+  "serverSelf": {
+    "message": "Auto-hébergé"
+  },
+  "setupIntro": {
+    "message": "Connectez-vous avec votre phrase de récupération, ou appairez-vous avec un appareil déjà connecté."
+  },
+  "setupNoAccount": {
+    "message": "Pas encore de compte ? Créez-en un d'abord dans l'application Liso."
+  },
+  "shortcutHint": {
+    "message": "Appuyez sur Ctrl+Maj+L (Cmd+Maj+L sur Mac) pour remplir l'identifiant du site actuel."
+  },
+  "signOutHint": {
+    "message": "Supprime la copie chiffrée du coffre et la clé d'appareil de ce navigateur."
+  },
+  "siteNoMatches": {
+    "message": "Aucun identifiant enregistré pour ce site."
+  },
+  "siteNone": {
+    "message": "Ouvrez un site web pour voir ses identifiants."
+  },
+  "statusCopied": {
+    "message": "Copié"
+  },
+  "statusSaved": {
+    "message": "Enregistré"
+  },
+  "statusUnlocking": {
+    "message": "Déverrouillage…"
+  },
+  "statusWorking": {
+    "message": "En cours…"
+  },
+  "suggestionExplain": {
+    "message": "Ces éléments appartiennent à un site apparenté. Liso ne les remplit qu'après votre confirmation."
+  },
+  "syncLive": {
+    "message": "Synchronisation en direct activée"
+  },
+  "syncPeriodic": {
+    "message": "Synchronisation chaque minute"
+  },
+  "tabAll": {
+    "message": "Tous les éléments"
+  },
+  "tabGenerator": {
+    "message": "Générateur"
+  },
+  "tabSite": {
+    "message": "Ce site"
+  },
+  "themeDark": {
+    "message": "Sombre"
+  },
+  "themeLight": {
+    "message": "Clair"
+  },
+  "themeSystem": {
+    "message": "Système"
+  },
+  "titlePair": {
+    "message": "Appairer avec un appareil"
+  },
+  "titleRecover": {
+    "message": "Phrase de récupération"
+  },
+  "totpLocked": {
+    "message": "Premium : passez à Premium dans l'application Liso pour voir les codes"
+  },
+  "unlockIntro": {
+    "message": "Saisissez votre mot de passe principal pour déverrouiller."
+  },
+  "warnHomograph": {
+    "message": "Attention : « $1 » utilise des caractères trompeurs. Liso ne remplira pas automatiquement ici.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Cette adresse s'affiche comme $1 (encodée $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Cette page n'est pas sécurisée (http). Liso demande confirmation avant de remplir des mots de passe."
+  },
+  "warnLookalike": {
+    "message": "Attention : « $1 » ressemble à $2 mais c'est un site différent. Il peut s'agir d'hameçonnage.",
+    "description": "$1 host, $2 known site"
+  }
+}

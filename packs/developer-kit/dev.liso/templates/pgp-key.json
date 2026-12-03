@@ -1,0 +1,57 @@
+{
+  "id": "liso.dev.pgp-key",
+  "version": 1,
+  "title": "PGP Key",
+  "description": "An OpenPGP key pair.",
+  "icon": "key-round",
+  "category": "developer",
+  "primaryField": "user_id",
+  "fields": [
+    {
+      "key": "user_id",
+      "type": "textField",
+      "label": "User ID",
+      "copyable": true,
+      "hint": "Name <email>"
+    },
+    {
+      "key": "fingerprint",
+      "type": "textField",
+      "label": "Fingerprint",
+      "copyable": true
+    },
+    {
+      "key": "private_key",
+      "type": "secretText",
+      "label": "Private key (armored)",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "public_key",
+      "type": "textArea",
+      "label": "Public key (armored)",
+      "copyable": true
+    },
+    {
+      "key": "passphrase",
+      "type": "password",
+      "label": "Passphrase",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password"
+    },
+    {
+      "key": "expiration_date",
+      "type": "date",
+      "label": "Expires",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

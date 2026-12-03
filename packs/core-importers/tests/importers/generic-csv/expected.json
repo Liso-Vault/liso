@@ -1,0 +1,18 @@
+[
+  {
+    "template": "liso.login",
+    "title": "Example Library",
+    "fields": {
+      "username": "alice",
+      "password": "generic-pass-1",
+      "website": "https://library.example.org",
+      "note": "Card at home"
+    },
+    "customFields": [
+      {
+        "name": "Security Question",
+        "value": "First pet: Rex"
+      }
+    ]
+  }
+]

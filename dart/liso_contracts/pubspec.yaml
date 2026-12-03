@@ -1,0 +1,13 @@
+name: liso_contracts
+description: Liso v2 sync wire contracts (generated from @liso/contracts) plus canonical signing bytes.
+version: 0.1.0
+publish_to: none
+repository: https://github.com/Liso-Vault/liso
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.32.0

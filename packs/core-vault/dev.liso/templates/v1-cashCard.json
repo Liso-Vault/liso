@@ -1,0 +1,265 @@
+{
+  "id": "liso.v1.cashCard",
+  "version": 1,
+  "title": "Cash Card",
+  "description": "The Liso v1 \"Cash Card\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "credit-card",
+  "category": "legacy",
+  "primaryField": "holder_name",
+  "fields": [
+    {
+      "key": "holder_name",
+      "type": "textField",
+      "label": "Cardholder Name",
+      "copyable": true,
+      "autofill": "cardholder",
+      "legacy": {
+        "identifier": "holder_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "type",
+      "type": "choices",
+      "label": "Type",
+      "choices": [
+        {
+          "label": "Visa",
+          "value": "visa"
+        },
+        {
+          "label": "Mastercard",
+          "value": "mastercard"
+        },
+        {
+          "label": "American Express",
+          "value": "amex"
+        },
+        {
+          "label": "Diners Club",
+          "value": "diners_club"
+        },
+        {
+          "label": "Carte Blanche",
+          "value": "carte_blanche"
+        },
+        {
+          "label": "Discover",
+          "value": "discover"
+        },
+        {
+          "label": "JCB",
+          "value": "jcb"
+        },
+        {
+          "label": "Maestro",
+          "value": "maestro"
+        },
+        {
+          "label": "Visa Electron",
+          "value": "visa_electron"
+        },
+        {
+          "label": "Laser",
+          "value": "laser"
+        },
+        {
+          "label": "UnionPay",
+          "value": "union_pay"
+        }
+      ],
+      "legacy": {
+        "identifier": "type",
+        "reserved": true
+      }
+    },
+    {
+      "key": "card_number",
+      "type": "number",
+      "label": "Number",
+      "sensitive": true,
+      "copyable": true,
+      "autofill": "cardNumber",
+      "legacy": {
+        "identifier": "card_number",
+        "reserved": true
+      }
+    },
+    {
+      "key": "verification_number",
+      "type": "pin",
+      "label": "Verification Number",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.pin",
+      "autofill": "cardCvc",
+      "legacy": {
+        "identifier": "verification_number",
+        "reserved": true
+      }
+    },
+    {
+      "key": "expiration_date",
+      "type": "date",
+      "label": "Expiration Date",
+      "autofill": "cardExpiry",
+      "legacy": {
+        "identifier": "expiration_date",
+        "reserved": true
+      }
+    },
+    {
+      "key": "valid_from",
+      "type": "date",
+      "label": "Valid From",
+      "legacy": {
+        "identifier": "valid_from",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Contact Information",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "issuing_bank",
+      "type": "textField",
+      "label": "Issuing Bank",
+      "copyable": true,
+      "legacy": {
+        "identifier": "issuing_bank",
+        "reserved": true
+      }
+    },
+    {
+      "key": "local_phone",
+      "type": "phone",
+      "label": "Phone (Local)",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "legacy": {
+        "identifier": "local_phone",
+        "reserved": true
+      }
+    },
+    {
+      "key": "toll_free_phone",
+      "type": "phone",
+      "label": "Phone (Toll Free)",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "legacy": {
+        "identifier": "toll_free_phone",
+        "reserved": true
+      }
+    },
+    {
+      "key": "intl_phone",
+      "type": "phone",
+      "label": "Phone (International)",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "legacy": {
+        "identifier": "intl_phone",
+        "reserved": true
+      }
+    },
+    {
+      "key": "website",
+      "type": "url",
+      "label": "Website",
+      "hint": "https://bank.com",
+      "copyable": true,
+      "legacy": {
+        "identifier": "website",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Additional Details",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "pin",
+      "type": "pin",
+      "label": "PIN",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.pin",
+      "legacy": {
+        "identifier": "pin",
+        "reserved": true
+      }
+    },
+    {
+      "key": "credit_limit",
+      "type": "textField",
+      "label": "Credit Limit",
+      "copyable": true,
+      "legacy": {
+        "identifier": "credit_limit",
+        "reserved": true
+      }
+    },
+    {
+      "key": "withdrawal_limit",
+      "type": "textField",
+      "label": "Withdrawal Limit",
+      "copyable": true,
+      "legacy": {
+        "identifier": "withdrawal_limit",
+        "reserved": true
+      }
+    },
+    {
+      "key": "interest_rate",
+      "type": "textField",
+      "label": "Interest Rate",
+      "copyable": true,
+      "legacy": {
+        "identifier": "interest_rate",
+        "reserved": true
+      }
+    },
+    {
+      "key": "issue_number",
+      "type": "number",
+      "label": "Issue Number",
+      "copyable": true,
+      "legacy": {
+        "identifier": "issue_number",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "cashCard",
+    "reserved": true
+  }
+}

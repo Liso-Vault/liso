@@ -1,0 +1,12 @@
+{
+  "packs": [
+    "core-wordlists",
+    "core-vault",
+    "core-domains",
+    "core-importers",
+    "core-audits",
+    "themes-collection",
+    "developer-kit",
+    "family-emergency"
+  ]
+}

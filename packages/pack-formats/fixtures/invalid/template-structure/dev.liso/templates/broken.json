@@ -1,0 +1,26 @@
+{
+  "id": "com.example.broken",
+  "version": 1,
+  "title": "Broken",
+  "primaryField": "nope",
+  "fields": [
+    {
+      "type": "password",
+      "label": "No key"
+    },
+    {
+      "key": "a",
+      "type": "textField"
+    },
+    {
+      "key": "a",
+      "type": "choices"
+    },
+    {
+      "key": "s",
+      "type": "slider",
+      "min": 10,
+      "max": 1
+    }
+  ]
+}

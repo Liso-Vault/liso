@@ -1,0 +1,90 @@
+{
+  "id": "liso.wifi",
+  "version": 1,
+  "title": "Wi-Fi Network",
+  "description": "A wireless network and its router.",
+  "icon": "wifi",
+  "category": "home",
+  "primaryField": "ssid",
+  "fields": [
+    {
+      "key": "ssid",
+      "type": "textField",
+      "label": "Network name (SSID)",
+      "copyable": true
+    },
+    {
+      "key": "password",
+      "type": "password",
+      "label": "Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password"
+    },
+    {
+      "key": "security",
+      "type": "choices",
+      "label": "Security",
+      "copyable": true,
+      "default": "wpa2",
+      "choices": [
+        {
+          "label": "WPA3",
+          "value": "wpa3"
+        },
+        {
+          "label": "WPA2",
+          "value": "wpa2"
+        },
+        {
+          "label": "WPA",
+          "value": "wpa"
+        },
+        {
+          "label": "WEP",
+          "value": "wep"
+        },
+        {
+          "label": "None",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "key": "hidden",
+      "type": "toggle",
+      "label": "Hidden network",
+      "default": "false"
+    },
+    {
+      "type": "section",
+      "label": "Router"
+    },
+    {
+      "key": "router_admin_url",
+      "type": "url",
+      "label": "Admin URL",
+      "copyable": true
+    },
+    {
+      "key": "router_username",
+      "type": "textField",
+      "label": "Admin username",
+      "copyable": true
+    },
+    {
+      "key": "router_password",
+      "type": "password",
+      "label": "Admin password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password"
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

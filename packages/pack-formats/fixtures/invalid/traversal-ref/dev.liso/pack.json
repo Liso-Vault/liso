@@ -1,0 +1,11 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "com.example.traversal-ref",
+  "title": "Fixture",
+  "summary": "A test fixture.",
+  "icon": "looks/icons/../../../../etc/passwd.svg",
+  "kinds": {
+    "policies": 1
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "id": "liso.identity",
+  "version": 1,
+  "title": "Identity",
+  "description": "Personal details for filling forms.",
+  "icon": "id-card",
+  "category": "identity",
+  "primaryField": "first_name",
+  "fields": [
+    {
+      "key": "first_name",
+      "type": "textField",
+      "label": "First name",
+      "copyable": true,
+      "autofill": "givenName"
+    },
+    {
+      "key": "middle_name",
+      "type": "textField",
+      "label": "Middle name",
+      "copyable": true
+    },
+    {
+      "key": "last_name",
+      "type": "textField",
+      "label": "Last name",
+      "copyable": true,
+      "autofill": "familyName"
+    },
+    {
+      "key": "birth_date",
+      "type": "date",
+      "label": "Birth date",
+      "copyable": true,
+      "autofill": "birthDate"
+    },
+    {
+      "key": "email",
+      "type": "email",
+      "label": "Email",
+      "copyable": true,
+      "autofill": "email"
+    },
+    {
+      "key": "phone",
+      "type": "phone",
+      "label": "Phone",
+      "copyable": true,
+      "autofill": "phone"
+    },
+    {
+      "key": "address",
+      "type": "address",
+      "label": "Address",
+      "copyable": true,
+      "autofill": "address"
+    },
+    {
+      "type": "section",
+      "label": "Work"
+    },
+    {
+      "key": "company",
+      "type": "textField",
+      "label": "Company",
+      "copyable": true
+    },
+    {
+      "key": "job_title",
+      "type": "textField",
+      "label": "Job title",
+      "copyable": true
+    },
+    {
+      "type": "section",
+      "label": "Documents"
+    },
+    {
+      "key": "passport_number",
+      "type": "passport",
+      "label": "Passport number",
+      "copyable": true,
+      "sensitive": true
+    },
+    {
+      "key": "license_number",
+      "type": "textField",
+      "label": "Driver's license number",
+      "copyable": true,
+      "sensitive": true
+    },
+    {
+      "key": "national_id",
+      "type": "textField",
+      "label": "National ID / SSN",
+      "copyable": true,
+      "sensitive": true,
+      "masked": true
+    },
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

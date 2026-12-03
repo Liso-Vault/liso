@@ -1,0 +1,37 @@
+{
+  "name": "@liso/contracts",
+  "version": "0.1.0",
+  "description": "Liso v2 wire contracts: zod schemas for the sync server HTTP API, WebSocket messages, signed statements and decrypted record payloads (with 3-way merge).",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./json-schema": "./json-schema/contracts.schema.json",
+    "./json-schema/records": "./json-schema/records.schema.json"
+  },
+  "files": [
+    "src",
+    "json-schema",
+    "fixtures",
+    "RECORDS.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "gen:fixtures": "node scripts/samples.ts",
+    "gen:json-schema": "node scripts/export-json-schema.ts",
+    "gen:dart": "node scripts/gen-dart.ts",
+    "gen": "node scripts/samples.ts && node scripts/export-json-schema.ts && node scripts/gen-dart.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

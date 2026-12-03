@@ -1,0 +1,26 @@
+{
+  "id": "liso.theme.obsidian-mint-light",
+  "version": 1,
+  "title": "Obsidian Mint Light",
+  "brightness": "light",
+  "description": "The light variant. #008F58 meets WCAG AA for large text and UI on white.",
+  "pair": "liso.theme.obsidian-mint",
+  "radius": 12,
+  "tokens": {
+    "background": "#FFFFFF",
+    "surface": "#F5F7F6",
+    "surfaceVariant": "#E9EEEC",
+    "primary": "#008F58",
+    "primaryVariant": "#00A465",
+    "onPrimary": "#03140C",
+    "secondary": "#00806E",
+    "text": "#141414",
+    "textMuted": "#575757",
+    "border": "#D9DFDC",
+    "danger": "#C62828",
+    "warning": "#8A5A00",
+    "success": "#00704A",
+    "gradientStart": "#00AB69",
+    "gradientEnd": "#00C9A7"
+  }
+}

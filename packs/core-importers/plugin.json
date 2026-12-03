@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "liso-core-importers",
+  "version": "2.0.0",
+  "description": "Declarative importers for Bitwarden, 1Password, Apple Passwords, Chrome, Firefox, LastPass, NordPass, KeePassXC, Dashlane, Proton Pass and generic CSV.",
+  "author": {
+    "name": "Stackwares",
+    "url": "https://lisovault.com"
+  },
+  "homepage": "https://lisovault.com",
+  "repository": "https://github.com/Liso-Vault/liso",
+  "license": "Apache-2.0",
+  "keywords": ["liso", "liso-pack", "import", "migration"],
+  "extensions": {
+    "dev.liso": {
+      "pack": "dev.liso/pack.json",
+      "minAppVersion": "2.0.0"
+    }
+  }
+}

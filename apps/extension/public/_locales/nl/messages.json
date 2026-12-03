@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Passkey toevoegen"
+  },
+  "actionBack": {
+    "message": "Terug"
+  },
+  "actionCancel": {
+    "message": "Annuleren"
+  },
+  "actionClearList": {
+    "message": "Lijst wissen"
+  },
+  "actionConfirmCode": {
+    "message": "Code bevestigen"
+  },
+  "actionContinue": {
+    "message": "Doorgaan"
+  },
+  "actionCopy": {
+    "message": "Kopiëren"
+  },
+  "actionCopyPassword": {
+    "message": "Wachtwoord",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Code",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Gebruiker",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Invullen"
+  },
+  "actionFillAnyway": {
+    "message": "Toch invullen"
+  },
+  "actionHide": {
+    "message": "Verbergen"
+  },
+  "actionLock": {
+    "message": "Vergrendelen"
+  },
+  "actionNeverForSite": {
+    "message": "Nooit voor deze site"
+  },
+  "actionNotNow": {
+    "message": "Niet nu"
+  },
+  "actionOpenDetails": {
+    "message": "Details openen"
+  },
+  "actionPair": {
+    "message": "Koppelen met een apparaat"
+  },
+  "actionRecover": {
+    "message": "Herstelzin gebruiken"
+  },
+  "actionRegenerate": {
+    "message": "Opnieuw genereren"
+  },
+  "actionRemove": {
+    "message": "Verwijderen"
+  },
+  "actionReveal": {
+    "message": "Tonen"
+  },
+  "actionSave": {
+    "message": "Opslaan"
+  },
+  "actionSettings": {
+    "message": "Instellingen"
+  },
+  "actionSignIn": {
+    "message": "Inloggen"
+  },
+  "actionSignOut": {
+    "message": "Uitloggen bij deze browser"
+  },
+  "actionUnlock": {
+    "message": "Ontgrendelen"
+  },
+  "actionUnlockPasskey": {
+    "message": "Ontgrendelen met passkey"
+  },
+  "actionUpdate": {
+    "message": "Bijwerken"
+  },
+  "actionUseOnSite": {
+    "message": "Hier gebruiken",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Hoofdwachtwoord gebruiken"
+  },
+  "autoLockBrowserClose": {
+    "message": "Wanneer de browser sluit"
+  },
+  "clipboardNever": {
+    "message": "Nooit"
+  },
+  "commandFillLogin": {
+    "message": "De login voor deze site invullen",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "Dit adres gebruikt tekens die op andere lijken en kan een phishingsite zijn. Toch invullen?"
+  },
+  "confirmInsecureFill": {
+    "message": "Deze pagina is niet beveiligd (http). Iedereen op het netwerk kan lezen wat wordt verzonden. Toch invullen?"
+  },
+  "confirmRemovePasskey": {
+    "message": "Deze passkey verwijderen? Je kunt Liso nog steeds ontgrendelen met je hoofdwachtwoord."
+  },
+  "confirmSignOut": {
+    "message": "Uitloggen en de kopie van de kluis in deze browser verwijderen? Je account en andere apparaten blijven ongewijzigd."
+  },
+  "confirmSuggestion": {
+    "message": "\"$1\" gebruiken op $2? Liso voegt deze site toe aan het item en vult het hier voortaan in.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Er ging iets mis. Probeer het opnieuw."
+  },
+  "error_already_enrolled": {
+    "message": "Deze browser is al ingelogd."
+  },
+  "error_auth_failed": {
+    "message": "De herstelzin is niet geldig voor deze server."
+  },
+  "error_bad_code": {
+    "message": "Voer de code van 6 cijfers in die op je andere apparaat staat."
+  },
+  "error_bad_phrase": {
+    "message": "Voer je 12 of 24 herstelwoorden in."
+  },
+  "error_bad_server_url": {
+    "message": "Voer een geldig serveradres in (https, of http op localhost)."
+  },
+  "error_device_revoked": {
+    "message": "Deze browser is van je account verwijderd."
+  },
+  "error_empty": {
+    "message": "Niets om te kopiëren."
+  },
+  "error_invalid_mnemonic": {
+    "message": "De herstelzin is niet geldig."
+  },
+  "error_locked": {
+    "message": "Liso is vergrendeld."
+  },
+  "error_network": {
+    "message": "Kan de server niet bereiken. Controleer je verbinding."
+  },
+  "error_no_pairing": {
+    "message": "Er is geen koppeling bezig."
+  },
+  "error_no_tab": {
+    "message": "Geen pagina om in te vullen."
+  },
+  "error_no_totp": {
+    "message": "Dit item heeft geen eenmalige code."
+  },
+  "error_not_a_suggestion": {
+    "message": "Dit item wordt niet voorgesteld voor deze site."
+  },
+  "error_not_enrolled": {
+    "message": "Stel eerst deze browser in."
+  },
+  "error_not_found": {
+    "message": "Niet gevonden."
+  },
+  "error_pairing_failed": {
+    "message": "Koppelen is niet voltooid. Begin opnieuw."
+  },
+  "error_passkey_cancelled": {
+    "message": "Het passkey-verzoek is geannuleerd of verlopen."
+  },
+  "error_passkey_exists": {
+    "message": "Deze passkey is al ingesteld voor Liso op dit apparaat."
+  },
+  "error_passkey_expired": {
+    "message": "Voer je hoofdwachtwoord in. Ontgrendelen met passkey wordt gepauzeerd als het hoofdwachtwoord 14 dagen niet op dit apparaat is gebruikt."
+  },
+  "error_passkey_failed": {
+    "message": "Die passkey heeft Liso niet ontgrendeld. Probeer het opnieuw of gebruik je hoofdwachtwoord."
+  },
+  "error_passkey_no_prf": {
+    "message": "Deze passkey kan Liso niet ontgrendelen. Probeer een andere passkey of beveiligingssleutel."
+  },
+  "error_passkey_none": {
+    "message": "Er is geen passkey ingesteld voor Liso op dit apparaat."
+  },
+  "error_passkey_ticket": {
+    "message": "Het verzoek is verlopen. Probeer het opnieuw."
+  },
+  "error_passkey_unsupported": {
+    "message": "Deze browser kan geen passkeys gebruiken met deze Liso-server."
+  },
+  "error_password_mismatch": {
+    "message": "De wachtwoorden komen niet overeen."
+  },
+  "error_permission_denied": {
+    "message": "Liso heeft toestemming nodig om deze server te bereiken."
+  },
+  "error_premium_required": {
+    "message": "2FA-codes zijn onderdeel van Liso Cloud Premium. Upgrade in de Liso-app om ze hier te zien."
+  },
+  "error_rate_limited": {
+    "message": "Te veel pogingen. Wacht even en probeer het opnieuw."
+  },
+  "error_wrong_password": {
+    "message": "Verkeerd hoofdwachtwoord."
+  },
+  "extDescription": {
+    "message": "Open-source, end-to-end versleutelde wachtwoordmanager: automatisch invullen, generator en realtime synchronisatie.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Gebruikt je generatorinstellingen uit Liso."
+  },
+  "inlineLocked": {
+    "message": "Liso is vergrendeld."
+  },
+  "inlineNoCards": {
+    "message": "Geen kaarten opgeslagen."
+  },
+  "inlineNoIdentities": {
+    "message": "Geen identiteiten opgeslagen."
+  },
+  "inlineNoMatches": {
+    "message": "Geen logins voor deze site."
+  },
+  "inlineSectionCards": {
+    "message": "Kaarten"
+  },
+  "inlineSectionIdentities": {
+    "message": "Identiteiten"
+  },
+  "inlineSectionLogins": {
+    "message": "Logins"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Suggesties"
+  },
+  "inlineSuggestionHint": {
+    "message": "Bevestig in Liso om hier te gebruiken"
+  },
+  "labelAutoLock": {
+    "message": "Vergrendelen na inactiviteit"
+  },
+  "labelClipboardClear": {
+    "message": "Gekopieerde geheimen wissen na"
+  },
+  "labelConfirmPassword": {
+    "message": "Nieuw hoofdwachtwoord bevestigen"
+  },
+  "labelInlineMenu": {
+    "message": "Suggesties tonen in inlogvelden"
+  },
+  "labelLisoId": {
+    "message": "Liso-ID: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Hoofdwachtwoord"
+  },
+  "labelNeverSave": {
+    "message": "Nooit aanbieden om op te slaan op"
+  },
+  "labelNewMasterPassword": {
+    "message": "Nieuw hoofdwachtwoord (optioneel)"
+  },
+  "labelNotes": {
+    "message": "Notities"
+  },
+  "labelOfferSave": {
+    "message": "Aanbieden om logins op te slaan en bij te werken"
+  },
+  "labelPairCode": {
+    "message": "Code van 6 cijfers"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Herstelzin"
+  },
+  "labelServer": {
+    "message": "Server"
+  },
+  "labelServerMode": {
+    "message": "Synchronisatieserver"
+  },
+  "labelServerUrl": {
+    "message": "Serveradres"
+  },
+  "labelTheme": {
+    "message": "Thema"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Eenmalige code kopiëren na het invullen van een login"
+  },
+  "listEmpty": {
+    "message": "Geen items."
+  },
+  "menuFillLogin": {
+    "message": "Login invullen met Liso",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Wachtwoord genereren en invullen",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Liso vergrendelen",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 minuten",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Geen sites."
+  },
+  "pairCodeRejected": {
+    "message": "Verkeerde code. Resterende pogingen: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "Code verloopt over $1 s",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "QR-code voor koppelen"
+  },
+  "pairStepChecking": {
+    "message": "Code controleren…"
+  },
+  "pairStepCode": {
+    "message": "Voer de code van 6 cijfers in die op je andere apparaat staat."
+  },
+  "pairStepScan": {
+    "message": "Open op een aangemeld Liso-apparaat Apparaten, kies Apparaat toevoegen en scan deze code. Ga alleen verder als je dit zelf hebt gestart."
+  },
+  "passkeyAdded": {
+    "message": "toegevoegd $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Passkey toegevoegd."
+  },
+  "passkeyGeneric": {
+    "message": "Passkey"
+  },
+  "passkeyIntro": {
+    "message": "Ontgrendel Liso met een passkey (vingerafdruk, gezicht, apparaat-pincode of beveiligingssleutel) in plaats van je hoofdwachtwoord te typen. Passkeys worden alleen op dit apparaat bewaard. Je hoofdwachtwoord werkt altijd en Liso vraagt er na 14 dagen zonder opnieuw om."
+  },
+  "passkeyLockedHint": {
+    "message": "Ontgrendel Liso om passkeys toe te voegen of te verwijderen."
+  },
+  "passkeyNeedsDomain": {
+    "message": "Passkeys hebben een Liso-server met een domeinnaam nodig, geen IP-adres."
+  },
+  "passkeyNone": {
+    "message": "Er zijn nog geen passkeys op dit apparaat."
+  },
+  "passkeyPageIntro": {
+    "message": "Bevestig met je passkey om Liso te ontgrendelen."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Voer je hoofdwachtwoord in om een passkey toe te voegen."
+  },
+  "passkeyPlatform": {
+    "message": "Passkey op dit apparaat"
+  },
+  "passkeyRoaming": {
+    "message": "Beveiligingssleutel of telefoon"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso is ontgrendeld. Je kunt dit tabblad sluiten."
+  },
+  "passkeyWaiting": {
+    "message": "Wachten op je passkey…"
+  },
+  "recoverPasswordHint": {
+    "message": "Laat het nieuwe wachtwoord leeg om je huidige hoofdwachtwoord te behouden."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso vult geen formulieren in die van een andere site zijn ingesloten."
+  },
+  "refusal_homograph": {
+    "message": "Dit adres gebruikt tekens die op andere lijken."
+  },
+  "refusal_insecure_http": {
+    "message": "Deze pagina is niet beveiligd."
+  },
+  "refusal_invisible_field": {
+    "message": "Dit formulier heeft verborgen velden. Liso heeft het niet ingevuld."
+  },
+  "refusal_locked": {
+    "message": "Ontgrendel eerst Liso."
+  },
+  "refusal_not_http": {
+    "message": "Liso vult alleen in op webpagina's."
+  },
+  "refusal_site_mismatch": {
+    "message": "Dit item hoort niet bij deze site."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Bevestig dit item eerst voor deze site in Liso."
+  },
+  "saveBarSave": {
+    "message": "Deze login opslaan voor $1?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "Het wachtwoord voor \"$1\" bijwerken?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Zoeken in de kluis"
+  },
+  "secondsN": {
+    "message": "$1 seconden",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Account"
+  },
+  "sectionAppearance": {
+    "message": "Weergave"
+  },
+  "sectionAutofill": {
+    "message": "Automatisch invullen"
+  },
+  "sectionPasskey": {
+    "message": "Ontgrendelen met passkey"
+  },
+  "sectionResults": {
+    "message": "Resultaten"
+  },
+  "sectionSecurity": {
+    "message": "Beveiliging"
+  },
+  "sectionSuggestions": {
+    "message": "Suggesties"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Om een andere server te gebruiken, log eerst uit bij deze browser."
+  },
+  "serverSelf": {
+    "message": "Zelf gehost"
+  },
+  "setupIntro": {
+    "message": "Log in met je herstelzin of koppel met een apparaat dat al is aangemeld."
+  },
+  "setupNoAccount": {
+    "message": "Nog geen account? Maak er eerst een in de Liso-app."
+  },
+  "shortcutHint": {
+    "message": "Druk op Ctrl+Shift+L (Cmd+Shift+L op Mac) om de login voor de huidige site in te vullen."
+  },
+  "signOutHint": {
+    "message": "Verwijdert de versleutelde kluiskopie en de apparaatsleutel van deze browser."
+  },
+  "siteNoMatches": {
+    "message": "Geen opgeslagen logins voor deze site."
+  },
+  "siteNone": {
+    "message": "Open een website om de logins ervan te zien."
+  },
+  "statusCopied": {
+    "message": "Gekopieerd"
+  },
+  "statusSaved": {
+    "message": "Opgeslagen"
+  },
+  "statusUnlocking": {
+    "message": "Ontgrendelen…"
+  },
+  "statusWorking": {
+    "message": "Bezig…"
+  },
+  "suggestionExplain": {
+    "message": "Deze items horen bij een verwante site. Liso vult ze pas in nadat je dat bevestigt."
+  },
+  "syncLive": {
+    "message": "Live synchronisatie aan"
+  },
+  "syncPeriodic": {
+    "message": "Synchroniseert elke minuut"
+  },
+  "tabAll": {
+    "message": "Alle items"
+  },
+  "tabGenerator": {
+    "message": "Generator"
+  },
+  "tabSite": {
+    "message": "Deze site"
+  },
+  "themeDark": {
+    "message": "Donker"
+  },
+  "themeLight": {
+    "message": "Licht"
+  },
+  "themeSystem": {
+    "message": "Systeem"
+  },
+  "titlePair": {
+    "message": "Koppelen met een apparaat"
+  },
+  "titleRecover": {
+    "message": "Herstelzin"
+  },
+  "totpLocked": {
+    "message": "Premium: upgrade in de Liso-app om codes te zien"
+  },
+  "unlockIntro": {
+    "message": "Voer je hoofdwachtwoord in om te ontgrendelen."
+  },
+  "warnHomograph": {
+    "message": "Let op: \"$1\" gebruikt tekens die op andere lijken. Liso vult hier niet automatisch in.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Dit adres wordt getoond als $1 (gecodeerd $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Deze pagina is niet beveiligd (http). Liso vraagt om bevestiging voordat wachtwoorden worden ingevuld."
+  },
+  "warnLookalike": {
+    "message": "Let op: \"$1\" lijkt op $2, maar is een andere site. Het kan phishing zijn.",
+    "description": "$1 host, $2 known site"
+  }
+}

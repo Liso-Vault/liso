@@ -1,0 +1,13 @@
+[
+  {
+    "template": "liso.login",
+    "title": "Example Travel",
+    "folder": "Travel",
+    "fields": {
+      "username": "alice@example.com",
+      "password": "dash-pass-1",
+      "website": "https://travel.example.com",
+      "note": "Frequent flyer"
+    }
+  }
+]

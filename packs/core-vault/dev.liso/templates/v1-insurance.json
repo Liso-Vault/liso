@@ -1,0 +1,120 @@
+{
+  "id": "liso.v1.insurance",
+  "version": 1,
+  "title": "Insurance",
+  "description": "The Liso v1 \"Insurance\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "shield",
+  "category": "legacy",
+  "primaryField": "policy_number",
+  "fields": [
+    {
+      "key": "company",
+      "type": "textField",
+      "label": "Company",
+      "copyable": true,
+      "legacy": {
+        "identifier": "company",
+        "reserved": true
+      }
+    },
+    {
+      "key": "website",
+      "type": "url",
+      "label": "Website",
+      "hint": "https://company.com",
+      "copyable": true,
+      "legacy": {
+        "identifier": "website",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Policy",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "policy_type",
+      "type": "textField",
+      "label": "Policy Type",
+      "copyable": true,
+      "legacy": {
+        "identifier": "policy_type",
+        "reserved": true
+      }
+    },
+    {
+      "key": "policy_number",
+      "type": "textField",
+      "label": "Policy Number",
+      "copyable": true,
+      "legacy": {
+        "identifier": "policy_number",
+        "reserved": true
+      }
+    },
+    {
+      "key": "expiration_date",
+      "type": "date",
+      "label": "Expiration",
+      "legacy": {
+        "identifier": "expiration_date",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Agent",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "agent_name",
+      "type": "textField",
+      "label": "Agent Name",
+      "copyable": true,
+      "legacy": {
+        "identifier": "agent_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "agent_phone",
+      "type": "phone",
+      "label": "Agent Phone",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "legacy": {
+        "identifier": "agent_phone",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "insurance",
+    "reserved": true
+  }
+}

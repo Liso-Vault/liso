@@ -1,0 +1,23 @@
+{
+  "id": "liso.theme.catppuccin-mocha",
+  "version": 1,
+  "title": "Catppuccin Mocha",
+  "brightness": "dark",
+  "description": "Catppuccin's darkest flavor (MIT).",
+  "pair": "liso.theme.catppuccin-latte",
+  "tokens": {
+    "background": "#1E1E2E",
+    "surface": "#313244",
+    "surfaceVariant": "#45475A",
+    "primary": "#CBA6F7",
+    "primaryVariant": "#B4BEFE",
+    "onPrimary": "#1E1E2E",
+    "secondary": "#94E2D5",
+    "text": "#CDD6F4",
+    "textMuted": "#A6ADC8",
+    "border": "#45475A",
+    "danger": "#F38BA8",
+    "warning": "#F9E2AF",
+    "success": "#A6E3A1"
+  }
+}

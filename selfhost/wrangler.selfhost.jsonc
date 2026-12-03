@@ -1,0 +1,44 @@
+// Liso sync server: self-host template for the monorepo CLI path (selfhost/deploy.sh).
+// Paths are relative to this file. R2 is off by default (it needs an R2 subscription in the
+// Cloudflare dashboard, even on the free plan); see deploy-cloudflare.md to enable files.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "liso-sync",
+  "main": "../server/sync/src/index.ts",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ACCOUNT", "class_name": "AccountDO" },
+      { "name": "VAULT", "class_name": "VaultDO" },
+      { "name": "PAIRING", "class_name": "PairingDO" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AccountDO", "VaultDO", "PairingDO"] }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "liso-sync",
+      // deploy.sh fills this in after `wrangler d1 create` (in a generated copy of this file).
+      "migrations_dir": "../server/sync/migrations"
+    }
+  ],
+  // To enable files: create the bucket (`wrangler r2 bucket create liso-sync-files`) and uncomment.
+  // "r2_buckets": [{ "binding": "FILES", "bucket_name": "liso-sync-files" }],
+  "ratelimits": [
+    { "name": "RL_AUTH", "namespace_id": "4101", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_RECOVERY", "namespace_id": "4102", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_PAIRING", "namespace_id": "4103", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_REGISTER", "namespace_id": "4104", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "vars": {
+    // owner (default): setup code -> admin, then admin-minted invite codes only.
+    // invite: like owner, but any member can mint invite codes. open: anyone can register.
+    "REGISTRATION_MODE": "owner",
+    "MIN_CLIENT_VERSION": "2.0.0",
+    // Comma-separated origins allowed to call the API from a browser (web app, extension).
+    "CORS_ORIGINS": ""
+  }
+  // Secrets: TOKEN_SECRET (>= 32 random chars), SETUP_CODE (one-time admin code).
+}

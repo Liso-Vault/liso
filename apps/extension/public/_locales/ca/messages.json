@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Afegeix una clau d'accés"
+  },
+  "actionBack": {
+    "message": "Enrere"
+  },
+  "actionCancel": {
+    "message": "Cancel·la"
+  },
+  "actionClearList": {
+    "message": "Buida la llista"
+  },
+  "actionConfirmCode": {
+    "message": "Confirma el codi"
+  },
+  "actionContinue": {
+    "message": "Continua"
+  },
+  "actionCopy": {
+    "message": "Copia"
+  },
+  "actionCopyPassword": {
+    "message": "Contrasenya",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Codi",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Usuari",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Omple"
+  },
+  "actionFillAnyway": {
+    "message": "Omple igualment"
+  },
+  "actionHide": {
+    "message": "Amaga"
+  },
+  "actionLock": {
+    "message": "Bloqueja"
+  },
+  "actionNeverForSite": {
+    "message": "Mai per a aquest lloc"
+  },
+  "actionNotNow": {
+    "message": "Ara no"
+  },
+  "actionOpenDetails": {
+    "message": "Obre els detalls"
+  },
+  "actionPair": {
+    "message": "Vincula amb un dispositiu"
+  },
+  "actionRecover": {
+    "message": "Fes servir la frase de recuperació"
+  },
+  "actionRegenerate": {
+    "message": "Regenera"
+  },
+  "actionRemove": {
+    "message": "Elimina"
+  },
+  "actionReveal": {
+    "message": "Mostra"
+  },
+  "actionSave": {
+    "message": "Desa"
+  },
+  "actionSettings": {
+    "message": "Configuració"
+  },
+  "actionSignIn": {
+    "message": "Inicia la sessió"
+  },
+  "actionSignOut": {
+    "message": "Tanca la sessió en aquest navegador"
+  },
+  "actionUnlock": {
+    "message": "Desbloqueja"
+  },
+  "actionUnlockPasskey": {
+    "message": "Desbloqueja amb clau d'accés"
+  },
+  "actionUpdate": {
+    "message": "Actualitza"
+  },
+  "actionUseOnSite": {
+    "message": "Fes-lo servir aquí",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Fes servir la contrasenya mestra"
+  },
+  "autoLockBrowserClose": {
+    "message": "Quan es tanqui el navegador"
+  },
+  "clipboardNever": {
+    "message": "Mai"
+  },
+  "commandFillLogin": {
+    "message": "Omple l'inici de sessió d'aquest lloc",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "Aquesta adreça utilitza caràcters que s'assemblen a uns altres i pot ser un lloc de pesca (phishing). Vols omplir-ho igualment?"
+  },
+  "confirmInsecureFill": {
+    "message": "Aquesta pàgina no és segura (http). Qualsevol persona de la xarxa podria llegir el que s'envia. Vols omplir-ho igualment?"
+  },
+  "confirmRemovePasskey": {
+    "message": "Vols eliminar aquesta clau d'accés? Encara pots desbloquejar Liso amb la contrasenya mestra."
+  },
+  "confirmSignOut": {
+    "message": "Vols tancar la sessió i eliminar la còpia del cofre d'aquest navegador? El teu compte i els altres dispositius no es veuen afectats."
+  },
+  "confirmSuggestion": {
+    "message": "Vols fer servir «$1» a $2? Liso afegirà aquest lloc a l'element i l'omplirà aquí d'ara endavant.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Alguna cosa ha anat malament. Torna-ho a provar."
+  },
+  "error_already_enrolled": {
+    "message": "Aquest navegador ja té la sessió iniciada."
+  },
+  "error_auth_failed": {
+    "message": "La frase de recuperació no és vàlida per a aquest servidor."
+  },
+  "error_bad_code": {
+    "message": "Introdueix el codi de 6 dígits que es mostra a l'altre dispositiu."
+  },
+  "error_bad_phrase": {
+    "message": "Introdueix les 12 o 24 paraules de recuperació."
+  },
+  "error_bad_server_url": {
+    "message": "Introdueix una adreça de servidor vàlida (https, o http a localhost)."
+  },
+  "error_device_revoked": {
+    "message": "Aquest navegador s'ha tret del teu compte."
+  },
+  "error_empty": {
+    "message": "No hi ha res per copiar."
+  },
+  "error_invalid_mnemonic": {
+    "message": "La frase de recuperació no és vàlida."
+  },
+  "error_locked": {
+    "message": "Liso està bloquejat."
+  },
+  "error_network": {
+    "message": "No es pot arribar al servidor. Comprova la connexió."
+  },
+  "error_no_pairing": {
+    "message": "No hi ha cap vinculació en curs."
+  },
+  "error_no_tab": {
+    "message": "No hi ha cap pàgina per omplir."
+  },
+  "error_no_totp": {
+    "message": "Aquest element no té codi d'un sol ús."
+  },
+  "error_not_a_suggestion": {
+    "message": "Aquest element no es suggereix per a aquest lloc."
+  },
+  "error_not_enrolled": {
+    "message": "Configura primer aquest navegador."
+  },
+  "error_not_found": {
+    "message": "No trobat."
+  },
+  "error_pairing_failed": {
+    "message": "La vinculació no s'ha completat. Torna a començar."
+  },
+  "error_passkey_cancelled": {
+    "message": "La sol·licitud de la clau d'accés s'ha cancel·lat o ha caducat."
+  },
+  "error_passkey_exists": {
+    "message": "Aquesta clau d'accés ja està configurada per a Liso en aquest dispositiu."
+  },
+  "error_passkey_expired": {
+    "message": "Escriu la contrasenya mestra. El desbloqueig amb clau d'accés es posa en pausa quan la contrasenya mestra no s'ha fet servir en aquest dispositiu durant 14 dies."
+  },
+  "error_passkey_failed": {
+    "message": "Aquesta clau d'accés no ha desbloquejat Liso. Torna-ho a provar o fes servir la contrasenya mestra."
+  },
+  "error_passkey_no_prf": {
+    "message": "Aquesta clau d'accés no pot desbloquejar Liso. Prova una altra clau d'accés o clau de seguretat."
+  },
+  "error_passkey_none": {
+    "message": "No hi ha cap clau d'accés configurada per a Liso en aquest dispositiu."
+  },
+  "error_passkey_ticket": {
+    "message": "La sol·licitud ha caducat. Torna-ho a provar."
+  },
+  "error_passkey_unsupported": {
+    "message": "Aquest navegador no pot fer servir claus d'accés amb aquest servidor de Liso."
+  },
+  "error_password_mismatch": {
+    "message": "Les contrasenyes no coincideixen."
+  },
+  "error_permission_denied": {
+    "message": "Liso necessita permís per accedir a aquest servidor."
+  },
+  "error_premium_required": {
+    "message": "Els codis 2FA formen part de Liso Cloud Premium. Millora el pla a l'aplicació de Liso per veure'ls aquí."
+  },
+  "error_rate_limited": {
+    "message": "Massa intents. Espera un moment i torna-ho a provar."
+  },
+  "error_wrong_password": {
+    "message": "Contrasenya mestra incorrecta."
+  },
+  "extDescription": {
+    "message": "Gestor de contrasenyes de codi obert i xifrat d'extrem a extrem: emplenament automàtic, generador i sincronització en temps real.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Fa servir la configuració del generador de Liso."
+  },
+  "inlineLocked": {
+    "message": "Liso està bloquejat."
+  },
+  "inlineNoCards": {
+    "message": "No hi ha targetes desades."
+  },
+  "inlineNoIdentities": {
+    "message": "No hi ha identitats desades."
+  },
+  "inlineNoMatches": {
+    "message": "No hi ha inicis de sessió per a aquest lloc."
+  },
+  "inlineSectionCards": {
+    "message": "Targetes"
+  },
+  "inlineSectionIdentities": {
+    "message": "Identitats"
+  },
+  "inlineSectionLogins": {
+    "message": "Inicis de sessió"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Suggeriments"
+  },
+  "inlineSuggestionHint": {
+    "message": "Confirma-ho a Liso per fer-lo servir aquí"
+  },
+  "labelAutoLock": {
+    "message": "Bloqueja després d'inactivitat"
+  },
+  "labelClipboardClear": {
+    "message": "Neteja els secrets copiats després de"
+  },
+  "labelConfirmPassword": {
+    "message": "Confirma la contrasenya mestra nova"
+  },
+  "labelInlineMenu": {
+    "message": "Mostra suggeriments als camps d'inici de sessió"
+  },
+  "labelLisoId": {
+    "message": "ID de Liso: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Contrasenya mestra"
+  },
+  "labelNeverSave": {
+    "message": "No ofereixis desar a"
+  },
+  "labelNewMasterPassword": {
+    "message": "Contrasenya mestra nova (opcional)"
+  },
+  "labelNotes": {
+    "message": "Notes"
+  },
+  "labelOfferSave": {
+    "message": "Ofereix desar i actualitzar inicis de sessió"
+  },
+  "labelPairCode": {
+    "message": "Codi de 6 dígits"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Frase de recuperació"
+  },
+  "labelServer": {
+    "message": "Servidor"
+  },
+  "labelServerMode": {
+    "message": "Servidor de sincronització"
+  },
+  "labelServerUrl": {
+    "message": "Adreça del servidor"
+  },
+  "labelTheme": {
+    "message": "Tema"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Copia el codi d'un sol ús després d'omplir un inici de sessió"
+  },
+  "listEmpty": {
+    "message": "Cap element."
+  },
+  "menuFillLogin": {
+    "message": "Omple l'inici de sessió amb Liso",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Genera una contrasenya i omple",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Bloqueja Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 minuts",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Cap lloc."
+  },
+  "pairCodeRejected": {
+    "message": "Codi incorrecte. Intents restants: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "El codi caduca d'aquí a $1 s",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "Codi QR de vinculació"
+  },
+  "pairStepChecking": {
+    "message": "Comprovant el codi…"
+  },
+  "pairStepCode": {
+    "message": "Introdueix el codi de 6 dígits que es mostra a l'altre dispositiu."
+  },
+  "pairStepScan": {
+    "message": "En un dispositiu amb Liso que ja tingui la sessió iniciada, obre Dispositius, tria Afegeix un dispositiu i escaneja aquest codi. Continua només si ho has iniciat tu mateix."
+  },
+  "passkeyAdded": {
+    "message": "afegida el $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Clau d'accés afegida."
+  },
+  "passkeyGeneric": {
+    "message": "Clau d'accés"
+  },
+  "passkeyIntro": {
+    "message": "Desbloqueja Liso amb una clau d'accés (empremta digital, cara, PIN del dispositiu o clau de seguretat) en lloc d'escriure la contrasenya mestra. Les claus d'accés es queden només en aquest dispositiu. La contrasenya mestra sempre funciona, i Liso te la torna a demanar després de 14 dies sense fer-la servir."
+  },
+  "passkeyLockedHint": {
+    "message": "Desbloqueja Liso per afegir o eliminar claus d'accés."
+  },
+  "passkeyNeedsDomain": {
+    "message": "Les claus d'accés necessiten un servidor de Liso amb nom de domini, no una adreça IP."
+  },
+  "passkeyNone": {
+    "message": "Encara no hi ha claus d'accés en aquest dispositiu."
+  },
+  "passkeyPageIntro": {
+    "message": "Confirma amb la teva clau d'accés per desbloquejar Liso."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Escriu la contrasenya mestra per afegir una clau d'accés."
+  },
+  "passkeyPlatform": {
+    "message": "Clau d'accés en aquest dispositiu"
+  },
+  "passkeyRoaming": {
+    "message": "Clau de seguretat o mòbil"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso està desbloquejat. Pots tancar aquesta pestanya."
+  },
+  "passkeyWaiting": {
+    "message": "Esperant la clau d'accés…"
+  },
+  "recoverPasswordHint": {
+    "message": "Deixa la contrasenya nova en blanc per mantenir la contrasenya mestra actual."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso no omple formularis incrustats d'un altre lloc."
+  },
+  "refusal_homograph": {
+    "message": "Aquesta adreça utilitza caràcters que s'assemblen a uns altres."
+  },
+  "refusal_insecure_http": {
+    "message": "Aquesta pàgina no és segura."
+  },
+  "refusal_invisible_field": {
+    "message": "Aquest formulari té camps amagats. Liso no l'ha omplert."
+  },
+  "refusal_locked": {
+    "message": "Desbloqueja primer Liso."
+  },
+  "refusal_not_http": {
+    "message": "Liso només omple en pàgines web."
+  },
+  "refusal_site_mismatch": {
+    "message": "Aquest element no és per a aquest lloc."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Confirma primer aquest element per a aquest lloc a Liso."
+  },
+  "saveBarSave": {
+    "message": "Vols desar aquest inici de sessió per a $1?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "Vols actualitzar la contrasenya de «$1»?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Cerca al cofre"
+  },
+  "secondsN": {
+    "message": "$1 segons",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Compte"
+  },
+  "sectionAppearance": {
+    "message": "Aspecte"
+  },
+  "sectionAutofill": {
+    "message": "Emplenament automàtic"
+  },
+  "sectionPasskey": {
+    "message": "Desbloqueja amb clau d'accés"
+  },
+  "sectionResults": {
+    "message": "Resultats"
+  },
+  "sectionSecurity": {
+    "message": "Seguretat"
+  },
+  "sectionSuggestions": {
+    "message": "Suggeriments"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Per fer servir un altre servidor, tanca primer la sessió en aquest navegador."
+  },
+  "serverSelf": {
+    "message": "Autoallotjat"
+  },
+  "setupIntro": {
+    "message": "Inicia la sessió amb la frase de recuperació o vincula amb un dispositiu que ja tingui la sessió iniciada."
+  },
+  "setupNoAccount": {
+    "message": "Encara no tens compte? Crea'n un primer a l'aplicació de Liso."
+  },
+  "shortcutHint": {
+    "message": "Prem Ctrl+Maj+L (Cmd+Maj+L al Mac) per omplir l'inici de sessió del lloc actual."
+  },
+  "signOutHint": {
+    "message": "Elimina la còpia xifrada del cofre i la clau de dispositiu d'aquest navegador."
+  },
+  "siteNoMatches": {
+    "message": "No hi ha inicis de sessió desats per a aquest lloc."
+  },
+  "siteNone": {
+    "message": "Obre un lloc web per veure'n els inicis de sessió."
+  },
+  "statusCopied": {
+    "message": "Copiat"
+  },
+  "statusSaved": {
+    "message": "Desat"
+  },
+  "statusUnlocking": {
+    "message": "Desbloquejant…"
+  },
+  "statusWorking": {
+    "message": "Treballant…"
+  },
+  "suggestionExplain": {
+    "message": "Aquests elements pertanyen a un lloc relacionat. Liso només els omple després que ho confirmis."
+  },
+  "syncLive": {
+    "message": "Sincronització en directe activada"
+  },
+  "syncPeriodic": {
+    "message": "Sincronitzant cada minut"
+  },
+  "tabAll": {
+    "message": "Tots els elements"
+  },
+  "tabGenerator": {
+    "message": "Generador"
+  },
+  "tabSite": {
+    "message": "Aquest lloc"
+  },
+  "themeDark": {
+    "message": "Fosc"
+  },
+  "themeLight": {
+    "message": "Clar"
+  },
+  "themeSystem": {
+    "message": "Sistema"
+  },
+  "titlePair": {
+    "message": "Vincula amb un dispositiu"
+  },
+  "titleRecover": {
+    "message": "Frase de recuperació"
+  },
+  "totpLocked": {
+    "message": "Premium: millora el pla a l'aplicació de Liso per veure els codis"
+  },
+  "unlockIntro": {
+    "message": "Introdueix la contrasenya mestra per desbloquejar."
+  },
+  "warnHomograph": {
+    "message": "Compte: «$1» utilitza caràcters que s'assemblen a uns altres. Liso no omplirà aquí automàticament.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Aquesta adreça es mostra com a $1 (codificada $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Aquesta pàgina no és segura (http). Liso et pregunta abans d'omplir contrasenyes."
+  },
+  "warnLookalike": {
+    "message": "Compte: «$1» s'assembla a $2 però és un lloc diferent. Podria ser pesca (phishing).",
+    "description": "$1 host, $2 known site"
+  }
+}

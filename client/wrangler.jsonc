@@ -1,0 +1,12 @@
+// Liso web app on Cloudflare Workers static assets (no Worker code). Build first with
+// `bash tool/build_web.sh`, then `npx wrangler deploy` from this folder. Response headers
+// (CSP, COOP/COEP, caching) come from web/_headers, which the build copies to build/web.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "liso-web",
+  "compatibility_date": "2026-11-20",
+  "assets": {
+    "directory": "./build/web",
+    "not_found_handling": "single-page-application"
+  }
+}

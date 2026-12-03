@@ -1,0 +1,40 @@
+{
+  "id": "liso.import.firefox-csv",
+  "version": 1,
+  "title": "Firefox (CSV)",
+  "source": "Mozilla Firefox",
+  "format": "csv",
+  "description": "The CSV that Firefox's password manager exports.",
+  "detect": {
+    "columns": ["url", "username", "password", "httpRealm", "formActionOrigin", "guid"]
+  },
+  "rules": [
+    {
+      "template": "liso.login",
+      "title": {
+        "from": "url",
+        "transforms": ["host"]
+      },
+      "createdAt": {
+        "from": "timeCreated",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "timePasswordChanged",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "username": {
+          "from": "username"
+        },
+        "password": {
+          "from": "password"
+        },
+        "website": {
+          "from": "url"
+        }
+      },
+      "unmapped": "drop"
+    }
+  ]
+}

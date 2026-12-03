@@ -1,0 +1,23 @@
+{
+  "id": "com.example.json",
+  "version": 1,
+  "title": "JSON",
+  "source": "X",
+  "format": "json",
+  "rules": [
+    {
+      "template": "com.example.note",
+      "title": {
+        "from": "name"
+      },
+      "fields": {
+        "note": {
+          "from": "notes"
+        },
+        "missing_field": {
+          "from": "x"
+        }
+      }
+    }
+  ]
+}

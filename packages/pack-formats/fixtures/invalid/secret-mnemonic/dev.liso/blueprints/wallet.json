@@ -1,0 +1,14 @@
+{
+  "id": "com.example.wallet",
+  "version": 1,
+  "title": "Wallet",
+  "items": [
+    {
+      "title": "Wallet",
+      "template": "liso.v1.cryptoWallet",
+      "checklist": [
+        "abandon ability able about above absent absorb abstract absurd abuse access accident"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "duplicate-ids",
+  "version": "1.0.0",
+  "description": "Fixture duplicate-ids.",
+  "author": {
+    "name": "Fixture Author"
+  },
+  "license": "Apache-2.0",
+  "extensions": {
+    "dev.liso": {
+      "pack": "dev.liso/pack.json"
+    }
+  }
+}

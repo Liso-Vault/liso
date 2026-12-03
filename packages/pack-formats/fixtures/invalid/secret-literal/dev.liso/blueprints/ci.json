@@ -1,0 +1,14 @@
+{
+  "id": "com.example.ci",
+  "version": 1,
+  "title": "CI",
+  "items": [
+    {
+      "title": "Deploy token",
+      "template": "com.example.aws",
+      "checklist": [
+        "Paste ghp_1234567890abcdefghijklmnopqrstuvwxyz12 into CI"
+      ]
+    }
+  ]
+}

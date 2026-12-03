@@ -1,0 +1,19 @@
+{
+  "id": "com.example.aws",
+  "version": 1,
+  "title": "AWS",
+  "fields": [
+    {
+      "key": "access_key_id",
+      "type": "textField",
+      "label": "Access key",
+      "default": "AKIAQWERTYUIOPASDFGH"
+    },
+    {
+      "key": "secret",
+      "type": "password",
+      "label": "Secret",
+      "hint": "e.g. wJalrXUtnFEMIK7MDENGbPxRfiCYzEXAMPLEKEYq9"
+    }
+  ]
+}

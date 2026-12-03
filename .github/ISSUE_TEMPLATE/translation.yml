@@ -1,0 +1,97 @@
+name: Translation issue
+description: A wrong, missing, awkward or cut-off translation in the app, extension or store listing.
+title: "[Translation]: "
+labels: ["translation", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping Liso read well in your language. Liso's translations are done by
+        people, never by machine-translation services; please write your suggestion yourself
+        rather than pasting machine or AI output.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - Arabic (ar)
+        - Catalan (ca)
+        - Chinese, Simplified (zh-CN)
+        - Chinese, Traditional (zh-TW)
+        - Croatian (hr)
+        - Czech (cs)
+        - Danish (da)
+        - Dutch (nl)
+        - English (en)
+        - Finnish (fi)
+        - French (fr)
+        - German (de)
+        - Greek (el)
+        - Hebrew (he)
+        - Hungarian (hu)
+        - Indonesian (id)
+        - Italian (it)
+        - Japanese (ja)
+        - Korean (ko)
+        - Malay (ms)
+        - Norwegian (no)
+        - Polish (pl)
+        - Portuguese, Brazil (pt-BR)
+        - Portuguese, Portugal (pt-PT)
+        - Romanian (ro)
+        - Russian (ru)
+        - Slovak (sk)
+        - Spanish (es)
+        - Spanish, Mexico (es-MX)
+        - Swedish (sv)
+        - Thai (th)
+        - Turkish (tr)
+        - Ukrainian (uk)
+        - Vietnamese (vi)
+        - A new language (tell us below)
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - App
+        - Web app
+        - Browser extension
+        - Store listing (App Store, Google Play, browser stores)
+        - Website
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: Screen or place
+      placeholder: Settings → Security → Unlock with PIN
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: Current text
+      description: Copy the text exactly as it appears.
+    validations:
+      required: true
+  - type: textarea
+    id: suggested
+    attributes:
+      label: Suggested text
+      description: Your translation, and why it is better (wrong meaning, unnatural, too long, wrong term).
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Optional. Make sure it shows no vault contents.
+  - type: checkboxes
+    id: native
+    attributes:
+      label: About you
+      options:
+        - label: I am a native or fluent speaker of this language.

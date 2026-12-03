@@ -1,0 +1,144 @@
+{
+  "id": "liso.import.protonpass-json",
+  "version": 1,
+  "title": "Proton Pass (JSON)",
+  "source": "Proton Pass",
+  "format": "json",
+  "description": "Proton Pass's unencrypted JSON export (from the ZIP). Vault names are not kept.",
+  "json": {
+    "root": "$.vaults.*.items[*]"
+  },
+  "detect": {
+    "paths": ["$.vaults", "$.version"]
+  },
+  "rules": [
+    {
+      "title": {
+        "from": "data.metadata.name"
+      },
+      "favorite": {
+        "from": "pinned",
+        "transforms": ["boolean"]
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
+      "customFields": {
+        "from": "data.extraFields",
+        "name": "fieldName",
+        "value": "data.content"
+      },
+      "when": {
+        "eq": {
+          "path": "data.type",
+          "value": "login"
+        }
+      },
+      "template": "liso.login",
+      "fields": {
+        "username": {
+          "from": ["data.content.itemUsername", "data.content.username", "data.content.itemEmail"]
+        },
+        "email": {
+          "from": "data.content.itemEmail"
+        },
+        "password": {
+          "from": "data.content.password"
+        },
+        "website": {
+          "from": "data.content.urls[*]",
+          "transforms": ["first"]
+        },
+        "totp": {
+          "from": "data.content.totpUri"
+        },
+        "note": {
+          "from": "data.metadata.note"
+        }
+      }
+    },
+    {
+      "title": {
+        "from": "data.metadata.name"
+      },
+      "favorite": {
+        "from": "pinned",
+        "transforms": ["boolean"]
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
+      "customFields": {
+        "from": "data.extraFields",
+        "name": "fieldName",
+        "value": "data.content"
+      },
+      "when": {
+        "eq": {
+          "path": "data.type",
+          "value": "creditCard"
+        }
+      },
+      "template": "liso.card",
+      "fields": {
+        "cardholder": {
+          "from": "data.content.cardholderName"
+        },
+        "number": {
+          "from": "data.content.number"
+        },
+        "cvc": {
+          "from": "data.content.verificationCode"
+        },
+        "pin": {
+          "from": "data.content.pin"
+        },
+        "expiry": {
+          "from": "data.content.expirationDate",
+          "transforms": ["monthYear"]
+        },
+        "note": {
+          "from": "data.metadata.note"
+        }
+      }
+    },
+    {
+      "title": {
+        "from": "data.metadata.name"
+      },
+      "favorite": {
+        "from": "pinned",
+        "transforms": ["boolean"]
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
+      "customFields": {
+        "from": "data.extraFields",
+        "name": "fieldName",
+        "value": "data.content"
+      },
+      "template": "liso.secure-note",
+      "fields": {
+        "note": {
+          "from": "data.metadata.note"
+        }
+      }
+    }
+  ]
+}

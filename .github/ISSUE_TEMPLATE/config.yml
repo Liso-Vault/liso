@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/Liso-Vault/liso/security/advisories/new
+    about: Please report security issues privately, never in a public issue. See SECURITY.md.
+  - name: Questions and ideas
+    url: https://github.com/Liso-Vault/liso/discussions
+    about: Ask a question, share an idea or show what you built with Liso.
+  - name: Help with the app or your account
+    url: https://lisovault.com
+    about: Help with using Liso or Liso Cloud. You can also email hello@lisovault.com. We can never see, reset or recover your vault.

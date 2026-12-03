@@ -1,0 +1,21 @@
+[
+  {
+    "template": "liso.login",
+    "title": "Example Bank",
+    "folder": "Finance",
+    "favorite": true,
+    "fields": {
+      "username": "alice",
+      "password": "lp-pass-1",
+      "website": "https://bank.example.com",
+      "note": "Branch 12"
+    }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Home server",
+    "fields": {
+      "note": "NoteType:Server\nHostname:10.0.0.2"
+    }
+  }
+]

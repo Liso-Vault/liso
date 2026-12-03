@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Lägg till passkey"
+  },
+  "actionBack": {
+    "message": "Tillbaka"
+  },
+  "actionCancel": {
+    "message": "Avbryt"
+  },
+  "actionClearList": {
+    "message": "Rensa listan"
+  },
+  "actionConfirmCode": {
+    "message": "Bekräfta kod"
+  },
+  "actionContinue": {
+    "message": "Fortsätt"
+  },
+  "actionCopy": {
+    "message": "Kopiera"
+  },
+  "actionCopyPassword": {
+    "message": "Lösenord",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Kod",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Användare",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Fyll i"
+  },
+  "actionFillAnyway": {
+    "message": "Fyll i ändå"
+  },
+  "actionHide": {
+    "message": "Dölj"
+  },
+  "actionLock": {
+    "message": "Lås"
+  },
+  "actionNeverForSite": {
+    "message": "Aldrig för den här webbplatsen"
+  },
+  "actionNotNow": {
+    "message": "Inte nu"
+  },
+  "actionOpenDetails": {
+    "message": "Öppna detaljer"
+  },
+  "actionPair": {
+    "message": "Parkoppla med en enhet"
+  },
+  "actionRecover": {
+    "message": "Använd återställningsfras"
+  },
+  "actionRegenerate": {
+    "message": "Generera om"
+  },
+  "actionRemove": {
+    "message": "Ta bort"
+  },
+  "actionReveal": {
+    "message": "Visa"
+  },
+  "actionSave": {
+    "message": "Spara"
+  },
+  "actionSettings": {
+    "message": "Inställningar"
+  },
+  "actionSignIn": {
+    "message": "Logga in"
+  },
+  "actionSignOut": {
+    "message": "Logga ut från den här webbläsaren"
+  },
+  "actionUnlock": {
+    "message": "Lås upp"
+  },
+  "actionUnlockPasskey": {
+    "message": "Lås upp med passkey"
+  },
+  "actionUpdate": {
+    "message": "Uppdatera"
+  },
+  "actionUseOnSite": {
+    "message": "Använd här",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Använd huvudlösenord"
+  },
+  "autoLockBrowserClose": {
+    "message": "När webbläsaren stängs"
+  },
+  "clipboardNever": {
+    "message": "Aldrig"
+  },
+  "commandFillLogin": {
+    "message": "Fyll i inloggningen för den här webbplatsen",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "Adressen använder förväxlingsbara tecken och kan vara en nätfiskewebbplats. Fyll i ändå?"
+  },
+  "confirmInsecureFill": {
+    "message": "Sidan är inte säker (http). Alla i nätverket kan läsa det som skickas. Fyll i ändå?"
+  },
+  "confirmRemovePasskey": {
+    "message": "Ta bort den här passkeyn? Du kan fortfarande låsa upp Liso med ditt huvudlösenord."
+  },
+  "confirmSignOut": {
+    "message": "Logga ut och radera den här webbläsarens kopia av valvet? Ditt konto och dina andra enheter påverkas inte."
+  },
+  "confirmSuggestion": {
+    "message": "Använda \"$1\" på $2? Liso lägger till webbplatsen i posten och fyller i den här från och med nu.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Något gick fel. Försök igen."
+  },
+  "error_already_enrolled": {
+    "message": "Den här webbläsaren är redan inloggad."
+  },
+  "error_auth_failed": {
+    "message": "Återställningsfrasen är inte giltig för den här servern."
+  },
+  "error_bad_code": {
+    "message": "Ange den 6-siffriga koden som visas på din andra enhet."
+  },
+  "error_bad_phrase": {
+    "message": "Ange dina 12 eller 24 återställningsord."
+  },
+  "error_bad_server_url": {
+    "message": "Ange en giltig serveradress (https, eller http på localhost)."
+  },
+  "error_device_revoked": {
+    "message": "Den här webbläsaren har tagits bort från ditt konto."
+  },
+  "error_empty": {
+    "message": "Inget att kopiera."
+  },
+  "error_invalid_mnemonic": {
+    "message": "Återställningsfrasen är inte giltig."
+  },
+  "error_locked": {
+    "message": "Liso är låst."
+  },
+  "error_network": {
+    "message": "Det går inte att nå servern. Kontrollera din anslutning."
+  },
+  "error_no_pairing": {
+    "message": "Ingen parkoppling pågår."
+  },
+  "error_no_tab": {
+    "message": "Ingen sida att fylla i."
+  },
+  "error_no_totp": {
+    "message": "Den här posten har ingen engångskod."
+  },
+  "error_not_a_suggestion": {
+    "message": "Den här posten föreslås inte för den här webbplatsen."
+  },
+  "error_not_enrolled": {
+    "message": "Konfigurera först den här webbläsaren."
+  },
+  "error_not_found": {
+    "message": "Hittades inte."
+  },
+  "error_pairing_failed": {
+    "message": "Parkopplingen slutfördes inte. Börja om."
+  },
+  "error_passkey_cancelled": {
+    "message": "Begäran om passkey avbröts eller gick ut."
+  },
+  "error_passkey_exists": {
+    "message": "Den här passkeyn är redan konfigurerad för Liso på den här enheten."
+  },
+  "error_passkey_expired": {
+    "message": "Ange ditt huvudlösenord. Upplåsning med passkey pausas när huvudlösenordet inte har använts på den här enheten på 14 dagar."
+  },
+  "error_passkey_failed": {
+    "message": "Den passkeyn låste inte upp Liso. Försök igen eller använd ditt huvudlösenord."
+  },
+  "error_passkey_no_prf": {
+    "message": "Den här passkeyn kan inte låsa upp Liso. Prova en annan passkey eller säkerhetsnyckel."
+  },
+  "error_passkey_none": {
+    "message": "Ingen passkey är konfigurerad för Liso på den här enheten."
+  },
+  "error_passkey_ticket": {
+    "message": "Begäran har gått ut. Försök igen."
+  },
+  "error_passkey_unsupported": {
+    "message": "Den här webbläsaren kan inte använda passkeys med den här Liso-servern."
+  },
+  "error_password_mismatch": {
+    "message": "Lösenorden matchar inte."
+  },
+  "error_permission_denied": {
+    "message": "Liso behöver behörighet för att nå den här servern."
+  },
+  "error_premium_required": {
+    "message": "2FA-koder ingår i Liso Cloud Premium. Uppgradera i Liso-appen för att se dem här."
+  },
+  "error_rate_limited": {
+    "message": "För många försök. Vänta en stund och försök igen."
+  },
+  "error_wrong_password": {
+    "message": "Fel huvudlösenord."
+  },
+  "extDescription": {
+    "message": "Lösenordshanterare med öppen källkod och end-to-end-kryptering: autofyll, generator och synkronisering i realtid.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Använder dina generatorinställningar från Liso."
+  },
+  "inlineLocked": {
+    "message": "Liso är låst."
+  },
+  "inlineNoCards": {
+    "message": "Inga kort sparade."
+  },
+  "inlineNoIdentities": {
+    "message": "Inga identiteter sparade."
+  },
+  "inlineNoMatches": {
+    "message": "Inga inloggningar för den här webbplatsen."
+  },
+  "inlineSectionCards": {
+    "message": "Kort"
+  },
+  "inlineSectionIdentities": {
+    "message": "Identiteter"
+  },
+  "inlineSectionLogins": {
+    "message": "Inloggningar"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Förslag"
+  },
+  "inlineSuggestionHint": {
+    "message": "Bekräfta i Liso för att använda här"
+  },
+  "labelAutoLock": {
+    "message": "Lås efter inaktivitet"
+  },
+  "labelClipboardClear": {
+    "message": "Rensa kopierade hemligheter efter"
+  },
+  "labelConfirmPassword": {
+    "message": "Bekräfta nytt huvudlösenord"
+  },
+  "labelInlineMenu": {
+    "message": "Visa förslag i inloggningsfält"
+  },
+  "labelLisoId": {
+    "message": "Liso-ID: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Huvudlösenord"
+  },
+  "labelNeverSave": {
+    "message": "Erbjud aldrig att spara på"
+  },
+  "labelNewMasterPassword": {
+    "message": "Nytt huvudlösenord (valfritt)"
+  },
+  "labelNotes": {
+    "message": "Anteckningar"
+  },
+  "labelOfferSave": {
+    "message": "Erbjud att spara och uppdatera inloggningar"
+  },
+  "labelPairCode": {
+    "message": "6-siffrig kod"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Återställningsfras"
+  },
+  "labelServer": {
+    "message": "Server"
+  },
+  "labelServerMode": {
+    "message": "Synkroniseringsserver"
+  },
+  "labelServerUrl": {
+    "message": "Serveradress"
+  },
+  "labelTheme": {
+    "message": "Tema"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Kopiera engångskoden efter att en inloggning fyllts i"
+  },
+  "listEmpty": {
+    "message": "Inga poster."
+  },
+  "menuFillLogin": {
+    "message": "Fyll i inloggning med Liso",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Generera lösenord och fyll i",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Lås Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 minuter",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Inga webbplatser."
+  },
+  "pairCodeRejected": {
+    "message": "Fel kod. Försök kvar: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "Koden går ut om $1 s",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "QR-kod för parkoppling"
+  },
+  "pairStepChecking": {
+    "message": "Kontrollerar koden…"
+  },
+  "pairStepCode": {
+    "message": "Ange den 6-siffriga koden som visas på din andra enhet."
+  },
+  "pairStepScan": {
+    "message": "Öppna Enheter på en inloggad Liso-enhet, välj Lägg till enhet och skanna den här koden. Fortsätt bara om du själv har startat detta."
+  },
+  "passkeyAdded": {
+    "message": "tillagd $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Passkey tillagd."
+  },
+  "passkeyGeneric": {
+    "message": "Passkey"
+  },
+  "passkeyIntro": {
+    "message": "Lås upp Liso med en passkey (fingeravtryck, ansikte, enhets-PIN eller säkerhetsnyckel) i stället för att skriva ditt huvudlösenord. Passkeys sparas bara på den här enheten. Ditt huvudlösenord fungerar alltid, och Liso frågar efter det igen efter 14 dagar utan."
+  },
+  "passkeyLockedHint": {
+    "message": "Lås upp Liso för att lägga till eller ta bort passkeys."
+  },
+  "passkeyNeedsDomain": {
+    "message": "Passkeys kräver en Liso-server med ett domännamn, inte en IP-adress."
+  },
+  "passkeyNone": {
+    "message": "Inga passkeys på den här enheten än."
+  },
+  "passkeyPageIntro": {
+    "message": "Bekräfta med din passkey för att låsa upp Liso."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Ange ditt huvudlösenord för att lägga till en passkey."
+  },
+  "passkeyPlatform": {
+    "message": "Passkey på den här enheten"
+  },
+  "passkeyRoaming": {
+    "message": "Säkerhetsnyckel eller telefon"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso är upplåst. Du kan stänga den här fliken."
+  },
+  "passkeyWaiting": {
+    "message": "Väntar på din passkey…"
+  },
+  "recoverPasswordHint": {
+    "message": "Lämna det nya lösenordet tomt för att behålla ditt nuvarande huvudlösenord."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso fyller inte i formulär som är inbäddade från en annan webbplats."
+  },
+  "refusal_homograph": {
+    "message": "Adressen använder förväxlingsbara tecken."
+  },
+  "refusal_insecure_http": {
+    "message": "Sidan är inte säker."
+  },
+  "refusal_invisible_field": {
+    "message": "Formuläret har dolda fält. Liso fyllde inte i det."
+  },
+  "refusal_locked": {
+    "message": "Lås först upp Liso."
+  },
+  "refusal_not_http": {
+    "message": "Liso fyller bara i på webbsidor."
+  },
+  "refusal_site_mismatch": {
+    "message": "Den här posten är inte för den här webbplatsen."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Bekräfta först den här posten för webbplatsen i Liso."
+  },
+  "saveBarSave": {
+    "message": "Spara inloggningen för $1?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "Uppdatera lösenordet för \"$1\"?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Sök i valvet"
+  },
+  "secondsN": {
+    "message": "$1 sekunder",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Konto"
+  },
+  "sectionAppearance": {
+    "message": "Utseende"
+  },
+  "sectionAutofill": {
+    "message": "Autofyll"
+  },
+  "sectionPasskey": {
+    "message": "Lås upp med passkey"
+  },
+  "sectionResults": {
+    "message": "Resultat"
+  },
+  "sectionSecurity": {
+    "message": "Säkerhet"
+  },
+  "sectionSuggestions": {
+    "message": "Förslag"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Logga först ut från den här webbläsaren för att använda en annan server."
+  },
+  "serverSelf": {
+    "message": "Egen server"
+  },
+  "setupIntro": {
+    "message": "Logga in med din återställningsfras eller parkoppla med en enhet som redan är inloggad."
+  },
+  "setupNoAccount": {
+    "message": "Inget konto än? Skapa ett i Liso-appen först."
+  },
+  "shortcutHint": {
+    "message": "Tryck Ctrl+Shift+L (Cmd+Shift+L på Mac) för att fylla i inloggningen för den aktuella webbplatsen."
+  },
+  "signOutHint": {
+    "message": "Tar bort den krypterade valvkopian och den här webbläsarens enhetsnyckel."
+  },
+  "siteNoMatches": {
+    "message": "Inga sparade inloggningar för den här webbplatsen."
+  },
+  "siteNone": {
+    "message": "Öppna en webbplats för att se dess inloggningar."
+  },
+  "statusCopied": {
+    "message": "Kopierat"
+  },
+  "statusSaved": {
+    "message": "Sparat"
+  },
+  "statusUnlocking": {
+    "message": "Låser upp…"
+  },
+  "statusWorking": {
+    "message": "Arbetar…"
+  },
+  "suggestionExplain": {
+    "message": "De här posterna tillhör en relaterad webbplats. Liso fyller i dem först när du bekräftar."
+  },
+  "syncLive": {
+    "message": "Livesynkronisering på"
+  },
+  "syncPeriodic": {
+    "message": "Synkroniserar varje minut"
+  },
+  "tabAll": {
+    "message": "Alla poster"
+  },
+  "tabGenerator": {
+    "message": "Generator"
+  },
+  "tabSite": {
+    "message": "Den här webbplatsen"
+  },
+  "themeDark": {
+    "message": "Mörkt"
+  },
+  "themeLight": {
+    "message": "Ljust"
+  },
+  "themeSystem": {
+    "message": "System"
+  },
+  "titlePair": {
+    "message": "Parkoppla med en enhet"
+  },
+  "titleRecover": {
+    "message": "Återställningsfras"
+  },
+  "totpLocked": {
+    "message": "Premium: uppgradera i Liso-appen för att se koder"
+  },
+  "unlockIntro": {
+    "message": "Ange ditt huvudlösenord för att låsa upp."
+  },
+  "warnHomograph": {
+    "message": "Se upp: \"$1\" använder förväxlingsbara tecken. Liso fyller inte i här automatiskt.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Adressen visas som $1 (kodad $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Sidan är inte säker (http). Liso frågar innan lösenord fylls i."
+  },
+  "warnLookalike": {
+    "message": "Se upp: \"$1\" liknar $2 men är en annan webbplats. Det kan vara nätfiske.",
+    "description": "$1 host, $2 known site"
+  }
+}

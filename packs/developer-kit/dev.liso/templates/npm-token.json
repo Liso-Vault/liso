@@ -1,0 +1,60 @@
+{
+  "id": "liso.dev.npm-token",
+  "version": 1,
+  "title": "npm Token",
+  "description": "An npm access token for publishing or installing.",
+  "icon": "package",
+  "category": "developer",
+  "primaryField": "username",
+  "fields": [
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "npm user",
+      "copyable": true
+    },
+    {
+      "key": "token",
+      "type": "secretText",
+      "label": "Token",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "type",
+      "type": "choices",
+      "label": "Type",
+      "copyable": true,
+      "choices": [
+        {
+          "label": "Granular",
+          "value": "granular"
+        },
+        {
+          "label": "Automation",
+          "value": "automation"
+        },
+        {
+          "label": "Publish",
+          "value": "publish"
+        },
+        {
+          "label": "Read only",
+          "value": "read_only"
+        }
+      ]
+    },
+    {
+      "key": "expiration_date",
+      "type": "date",
+      "label": "Expires",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

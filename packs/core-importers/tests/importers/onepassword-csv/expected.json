@@ -1,0 +1,14 @@
+[
+  {
+    "template": "liso.login",
+    "title": "Example Forum",
+    "tags": ["social", "forums"],
+    "favorite": true,
+    "fields": {
+      "username": "alice",
+      "password": "pa55-word-forum",
+      "website": "https://forum.example.com",
+      "note": "Signed up in 2019"
+    }
+  }
+]

@@ -1,0 +1,101 @@
+name: Bug report
+description: Something in Liso doesn't work as expected.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug.
+
+        **Security issue?** Don't file it here. Report it privately as described in
+        [SECURITY.md](https://github.com/Liso-Vault/liso/blob/main/SECURITY.md).
+
+        **Never paste your recovery phrase, master password, session keys (`ls1...`), agent
+        tokens or vault contents** in an issue, a screenshot or a log.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - App (iOS / iPadOS)
+        - App (Android)
+        - App (macOS)
+        - App (Windows)
+        - App (Linux)
+        - Web app (app.lisovault.com)
+        - Browser extension (Chrome)
+        - Browser extension (Firefox)
+        - CLI (liso)
+        - MCP server (liso mcp)
+        - Sync server / self-hosting
+        - SDKs, crypto spec or contracts
+        - Content Packs or pack-check
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: App version from the bottom of Settings (for example "2.0.0 (71)"), `liso --version`, the extension version, or a commit SHA.
+      placeholder: 2.0.0 (71)
+    validations:
+      required: true
+  - type: dropdown
+    id: sync
+    attributes:
+      label: Sync mode
+      options:
+        - Liso Cloud
+        - Self-hosted server
+        - This Device Only
+        - Not applicable
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Device, OS and browser
+      placeholder: iPhone 16, iOS 26.1 / Windows 11, Firefox 146
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the exact error text if there was one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Optional. Check that they contain no secrets or vault contents before you attach them.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: This report contains no recovery phrase, password, key, token or vault content.
+          required: true

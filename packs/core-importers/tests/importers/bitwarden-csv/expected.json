@@ -1,0 +1,22 @@
+[
+  {
+    "template": "liso.login",
+    "title": "Example Social",
+    "folder": "Social",
+    "favorite": true,
+    "fields": {
+      "username": "alice",
+      "password": "correct-horse-1",
+      "website": "https://social.example.com",
+      "totp": "JBSWY3DPEHPK3PXP",
+      "note": "Two lines\nof notes"
+    }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Door codes",
+    "fields": {
+      "note": "Front door: 4321"
+    }
+  }
+]

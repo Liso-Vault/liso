@@ -1,0 +1,56 @@
+{
+  "spec": "liso-crypto-v2",
+  "op": "emergency-kit",
+  "description": "Emergency Kit QR payload (SPEC §13).",
+  "encoding": "binary values are lowercase hex unless the field name says otherwise",
+  "cases": [
+    {
+      "name": "12 words, Liso Cloud",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "entropy": "7ed90c1a38a6b3b1286a33e67b3987f9",
+      "server_url": "",
+      "mnemonic": "learn silent alley image hen sudden payment edit toy supply giggle vessel",
+      "kit": "LISO2K:AQGS96g8TX5fipsMHS4_SlsQftkMGjims7EoajPmezmH-QAAdweMHQ"
+    },
+    {
+      "name": "24 words, self-hosted",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "entropy": "11c0009518eb4b56f27dc2235213cedb6797a33ae0c57cad4f6558dffe3e4526",
+      "server_url": "https://liso.example.org",
+      "mnemonic": "balcony abandon census crack regret problem size reunion cash mountain victory replace just spice twist board lake heavy sun random zoo busy behind surround",
+      "kit": "LISO2K:AQGS96g8TX5fipsMHS4_SlsgEcAAlRjrS1byfcIjUhPO22eXozrgxXytT2VY3_4-RSYAGGh0dHBzOi8vbGlzby5leGFtcGxlLm9yZ1n8fDQ"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "checksum mismatch",
+      "kit": "LISO2K:AQGS96g9TX5fipsMHS4_SlsgEcAAlRjrS1byfcIjUhPO22eXozrgxXytT2VY3_4-RSYAGGh0dHBzOi8vbGlzby5leGFtcGxlLm9yZ1n8fDQ",
+      "error": "invalid_checksum"
+    },
+    {
+      "name": "missing prefix",
+      "kit": "AQGS96g8TX5fipsMHS4_SlsgEcAAlRjrS1byfcIjUhPO22eXozrgxXytT2VY3_4-RSYAGGh0dHBzOi8vbGlzby5leGFtcGxlLm9yZ1n8fDQ",
+      "error": "malformed"
+    },
+    {
+      "name": "unknown version",
+      "kit": "LISO2K:AgGS96g8TX5fipsMHS4_SlsgEcAAlRjrS1byfcIjUhPO22eXozrgxXytT2VY3_4-RSYAGGh0dHBzOi8vbGlzby5leGFtcGxlLm9yZ5C30kM",
+      "error": "unsupported"
+    },
+    {
+      "name": "bad entropy length",
+      "kit": "LISO2K:AQGS96g8TX5fipsMHS4_SlsUEcAAlRjrS1byfcIjUhPO22eXozrgxXytT2VY3_4-RSYAGGh0dHBzOi8vbGlzby5leGFtcGxlLm9yZx2Cv2o",
+      "error": "malformed"
+    },
+    {
+      "name": "url length mismatch",
+      "kit": "LISO2K:AQGS96g8TX5fipsMHS4_SlsgEcAAlRjrS1byfcIjUhPO22eXozrgxXytT2VY3_4-RSYAGGh0dHBzOi8vbGlzby5leGFtcGxlLm9yZ0E-YhKw",
+      "error": "malformed"
+    },
+    {
+      "name": "too short",
+      "kit": "LISO2K:AQGS96g8TX5fipsMHS4_SlsgEcA",
+      "error": "malformed"
+    }
+  ]
+}

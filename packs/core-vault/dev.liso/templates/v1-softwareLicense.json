@@ -1,0 +1,191 @@
+{
+  "id": "liso.v1.softwareLicense",
+  "version": 1,
+  "title": "Software License",
+  "description": "The Liso v1 \"Software License\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "badge",
+  "category": "legacy",
+  "primaryField": "publisher",
+  "fields": [
+    {
+      "key": "version",
+      "type": "textField",
+      "label": "Version",
+      "copyable": true,
+      "legacy": {
+        "identifier": "version",
+        "reserved": true
+      }
+    },
+    {
+      "key": "license_key",
+      "type": "textField",
+      "label": "License Key",
+      "sensitive": true,
+      "copyable": true,
+      "legacy": {
+        "identifier": "license_key",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Customer",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "licensed_to",
+      "type": "textField",
+      "label": "Licensed To",
+      "copyable": true,
+      "legacy": {
+        "identifier": "licensed_to",
+        "reserved": true
+      }
+    },
+    {
+      "key": "registered_email",
+      "type": "email",
+      "label": "Registered Email",
+      "copyable": true,
+      "autofill": "email",
+      "legacy": {
+        "identifier": "registered_email",
+        "reserved": true
+      }
+    },
+    {
+      "key": "company",
+      "type": "textField",
+      "label": "Company",
+      "copyable": true,
+      "legacy": {
+        "identifier": "company",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Publisher",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "download_page",
+      "type": "url",
+      "label": "Download Page",
+      "hint": "https://page.com/downloads",
+      "copyable": true,
+      "legacy": {
+        "identifier": "download_page",
+        "reserved": true
+      }
+    },
+    {
+      "key": "publisher",
+      "type": "textField",
+      "label": "Publisher",
+      "copyable": true,
+      "legacy": {
+        "identifier": "publisher",
+        "reserved": true
+      }
+    },
+    {
+      "key": "website",
+      "type": "url",
+      "label": "Website",
+      "hint": "https://software.com",
+      "copyable": true,
+      "legacy": {
+        "identifier": "website",
+        "reserved": true
+      }
+    },
+    {
+      "key": "retail_price",
+      "type": "textField",
+      "label": "Retail Price",
+      "copyable": true,
+      "legacy": {
+        "identifier": "retail_price",
+        "reserved": true
+      }
+    },
+    {
+      "key": "support_email",
+      "type": "email",
+      "label": "Support Email",
+      "copyable": true,
+      "autofill": "email",
+      "legacy": {
+        "identifier": "support_email",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Order",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "purchase_date",
+      "type": "date",
+      "label": "Purchase Date",
+      "legacy": {
+        "identifier": "purchase_date",
+        "reserved": true
+      }
+    },
+    {
+      "key": "order_number",
+      "type": "textField",
+      "label": "Order Number",
+      "copyable": true,
+      "legacy": {
+        "identifier": "order_number",
+        "reserved": true
+      }
+    },
+    {
+      "key": "order_total",
+      "type": "textField",
+      "label": "Order Total",
+      "copyable": true,
+      "legacy": {
+        "identifier": "order_total",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "softwareLicense",
+    "reserved": true
+  }
+}

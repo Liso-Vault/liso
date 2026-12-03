@@ -1,0 +1,137 @@
+{
+  "id": "liso.v1.server",
+  "version": 1,
+  "title": "Server",
+  "description": "The Liso v1 \"Server\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "server",
+  "category": "legacy",
+  "primaryField": "url",
+  "fields": [
+    {
+      "key": "url",
+      "type": "url",
+      "label": "URL",
+      "copyable": true,
+      "legacy": {
+        "identifier": "url",
+        "reserved": true
+      }
+    },
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true,
+      "autofill": "username",
+      "legacy": {
+        "identifier": "username",
+        "reserved": true
+      }
+    },
+    {
+      "key": "password",
+      "type": "password",
+      "label": "Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password",
+      "autofill": "password",
+      "legacy": {
+        "identifier": "password",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Admin",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "admin_url",
+      "type": "url",
+      "label": "Admin Console URL",
+      "hint": "https://console.com",
+      "copyable": true,
+      "legacy": {
+        "identifier": "admin_url",
+        "reserved": true
+      }
+    },
+    {
+      "key": "admin_username",
+      "type": "textField",
+      "label": "Admin Username",
+      "copyable": true,
+      "legacy": {
+        "identifier": "admin_username",
+        "reserved": true
+      }
+    },
+    {
+      "key": "admin_password",
+      "type": "password",
+      "label": "Admin Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password",
+      "legacy": {
+        "identifier": "admin_password",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Hosting Provider",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "hosting_name",
+      "type": "textField",
+      "label": "Name",
+      "copyable": true,
+      "legacy": {
+        "identifier": "hosting_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "hosting_website",
+      "type": "url",
+      "label": "Website",
+      "hint": "https://hosting.com",
+      "copyable": true,
+      "legacy": {
+        "identifier": "hosting_website",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "server",
+    "reserved": true
+  }
+}

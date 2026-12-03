@@ -1,0 +1,3 @@
+type,name,url,email,username,password,note,totp,createTime,modifyTime,vault
+login,Example Cloud,https://cloud.example.com,alice@example.com,,proton-pass-1,,,1700000000,1705000000,Personal
+note,Bike lock,,,,,Code 0420,,1700000000,1700000000,Personal

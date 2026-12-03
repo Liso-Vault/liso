@@ -1,0 +1,80 @@
+{
+  "id": "com.example.login",
+  "version": 1,
+  "title": "Login",
+  "icon": "looks/icons/mark.svg",
+  "primaryField": "username",
+  "fields": [
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true,
+      "autofill": "username"
+    },
+    {
+      "key": "password",
+      "type": "password",
+      "label": "Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "com.example.strong",
+      "autofill": "password"
+    },
+    {
+      "key": "website",
+      "type": "url",
+      "label": "Website",
+      "autofill": "url"
+    },
+    {
+      "key": "totp",
+      "type": "totp",
+      "label": "One-time code",
+      "sensitive": true
+    },
+    {
+      "type": "section",
+      "label": "More"
+    },
+    {
+      "key": "pin",
+      "type": "pin",
+      "label": "PIN",
+      "validation": {
+        "pattern": "^[0-9]{4,8}$",
+        "message": "4 to 8 digits"
+      }
+    },
+    {
+      "key": "algorithm",
+      "type": "choices",
+      "label": "Algorithm",
+      "default": "sha1",
+      "choices": [
+        {
+          "label": "SHA1",
+          "value": "sha1"
+        },
+        {
+          "label": "SHA256",
+          "value": "sha256"
+        }
+      ]
+    },
+    {
+      "key": "length",
+      "type": "slider",
+      "label": "Length",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": "6"
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes"
+    }
+  ]
+}

@@ -1,0 +1,168 @@
+{
+  "id": "liso.v1.healthInsurance",
+  "version": 1,
+  "title": "Health Insurance",
+  "description": "The Liso v1 \"Health Insurance\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "heart-pulse",
+  "category": "legacy",
+  "primaryField": "policy_number",
+  "fields": [
+    {
+      "key": "company",
+      "type": "textField",
+      "label": "Company",
+      "copyable": true,
+      "legacy": {
+        "identifier": "company",
+        "reserved": true
+      }
+    },
+    {
+      "key": "company_phone",
+      "type": "phone",
+      "label": "Phone",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "legacy": {
+        "identifier": "company_phone",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Policy",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "policy_type",
+      "type": "textField",
+      "label": "Policy Type",
+      "copyable": true,
+      "legacy": {
+        "identifier": "policy_type",
+        "reserved": true
+      }
+    },
+    {
+      "key": "policy_number",
+      "type": "textField",
+      "label": "Policy Number",
+      "copyable": true,
+      "legacy": {
+        "identifier": "policy_number",
+        "reserved": true
+      }
+    },
+    {
+      "key": "group_id",
+      "type": "textField",
+      "label": "Group ID",
+      "copyable": true,
+      "legacy": {
+        "identifier": "group_id",
+        "reserved": true
+      }
+    },
+    {
+      "key": "co_pay",
+      "type": "textField",
+      "label": "Co-Pay",
+      "copyable": true,
+      "legacy": {
+        "identifier": "co_pay",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Member",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "member",
+      "type": "textField",
+      "label": "Member Name",
+      "copyable": true,
+      "legacy": {
+        "identifier": "member",
+        "reserved": true
+      }
+    },
+    {
+      "key": "member_id",
+      "type": "textField",
+      "label": "Member ID",
+      "copyable": true,
+      "legacy": {
+        "identifier": "member_id",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Physician",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "physician_name",
+      "type": "textField",
+      "label": "Physician Name",
+      "copyable": true,
+      "legacy": {
+        "identifier": "physician_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "physician_phone",
+      "type": "phone",
+      "label": "Physician Phone",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "legacy": {
+        "identifier": "physician_phone",
+        "reserved": true
+      }
+    },
+    {
+      "key": "physician_address",
+      "type": "address",
+      "label": "Physician Address",
+      "legacy": {
+        "identifier": "physician_address",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "healthInsurance",
+    "reserved": true
+  }
+}

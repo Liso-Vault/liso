@@ -1,0 +1,289 @@
+{
+  "id": "liso.import.bitwarden-json",
+  "version": 1,
+  "title": "Bitwarden (JSON)",
+  "source": "Bitwarden",
+  "format": "json",
+  "description": "Bitwarden's unencrypted JSON export: logins, notes, cards, identities and SSH keys.",
+  "json": {
+    "root": "$.items[*]"
+  },
+  "detect": {
+    "paths": ["$.items", "$.encrypted"]
+  },
+  "rules": [
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "1"
+        }
+      },
+      "template": "liso.login",
+      "fields": {
+        "username": {
+          "from": "login.username"
+        },
+        "password": {
+          "from": "login.password"
+        },
+        "website": {
+          "from": "login.uris[*].uri",
+          "transforms": ["first"]
+        },
+        "totp": {
+          "from": "login.totp"
+        },
+        "note": {
+          "from": "notes"
+        }
+      },
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "lookup": {
+          "from": "folderId",
+          "in": "$.folders[*]",
+          "key": "id",
+          "value": "name"
+        }
+      },
+      "favorite": {
+        "from": "favorite",
+        "transforms": ["boolean"]
+      },
+      "customFields": {
+        "from": "fields",
+        "name": "name",
+        "value": "value"
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "2"
+        }
+      },
+      "template": "liso.secure-note",
+      "fields": {
+        "note": {
+          "from": "notes"
+        }
+      },
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "lookup": {
+          "from": "folderId",
+          "in": "$.folders[*]",
+          "key": "id",
+          "value": "name"
+        }
+      },
+      "favorite": {
+        "from": "favorite",
+        "transforms": ["boolean"]
+      },
+      "customFields": {
+        "from": "fields",
+        "name": "name",
+        "value": "value"
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "3"
+        }
+      },
+      "template": "liso.card",
+      "fields": {
+        "cardholder": {
+          "from": "card.cardholderName"
+        },
+        "number": {
+          "from": "card.number"
+        },
+        "expiry": {
+          "concat": [
+            {
+              "from": "card.expMonth"
+            },
+            {
+              "from": "card.expYear"
+            }
+          ],
+          "sep": "/",
+          "transforms": ["monthYear"]
+        },
+        "cvc": {
+          "from": "card.code"
+        },
+        "brand": {
+          "from": "card.brand",
+          "transforms": ["lower"]
+        },
+        "note": {
+          "from": "notes"
+        }
+      },
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "lookup": {
+          "from": "folderId",
+          "in": "$.folders[*]",
+          "key": "id",
+          "value": "name"
+        }
+      },
+      "favorite": {
+        "from": "favorite",
+        "transforms": ["boolean"]
+      },
+      "customFields": {
+        "from": "fields",
+        "name": "name",
+        "value": "value"
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "4"
+        }
+      },
+      "template": "liso.identity",
+      "fields": {
+        "first_name": {
+          "from": "identity.firstName"
+        },
+        "middle_name": {
+          "from": "identity.middleName"
+        },
+        "last_name": {
+          "from": "identity.lastName"
+        },
+        "email": {
+          "from": "identity.email"
+        },
+        "phone": {
+          "from": "identity.phone"
+        },
+        "company": {
+          "from": "identity.company"
+        },
+        "username": {
+          "from": "identity.username"
+        },
+        "passport_number": {
+          "from": "identity.passportNumber"
+        },
+        "license_number": {
+          "from": "identity.licenseNumber"
+        },
+        "national_id": {
+          "from": "identity.ssn"
+        },
+        "address": {
+          "concat": [
+            {
+              "from": "identity.address1"
+            },
+            {
+              "from": "identity.address2"
+            },
+            {
+              "from": "identity.address3"
+            },
+            {
+              "from": "identity.city"
+            },
+            {
+              "from": "identity.state"
+            },
+            {
+              "from": "identity.postalCode"
+            },
+            {
+              "from": "identity.country"
+            }
+          ],
+          "sep": ", "
+        },
+        "note": {
+          "from": "notes"
+        }
+      },
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "lookup": {
+          "from": "folderId",
+          "in": "$.folders[*]",
+          "key": "id",
+          "value": "name"
+        }
+      },
+      "favorite": {
+        "from": "favorite",
+        "transforms": ["boolean"]
+      },
+      "customFields": {
+        "from": "fields",
+        "name": "name",
+        "value": "value"
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "5"
+        }
+      },
+      "template": "liso.ssh-key",
+      "fields": {
+        "private_key": {
+          "from": "sshKey.privateKey"
+        },
+        "public_key": {
+          "from": "sshKey.publicKey"
+        },
+        "fingerprint": {
+          "from": "sshKey.keyFingerprint"
+        },
+        "note": {
+          "from": "notes"
+        }
+      },
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "lookup": {
+          "from": "folderId",
+          "in": "$.folders[*]",
+          "key": "id",
+          "value": "name"
+        }
+      },
+      "favorite": {
+        "from": "favorite",
+        "transforms": ["boolean"]
+      },
+      "customFields": {
+        "from": "fields",
+        "name": "name",
+        "value": "value"
+      }
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "id": "liso.import.protonpass-csv",
+  "version": 1,
+  "title": "Proton Pass (CSV)",
+  "source": "Proton Pass",
+  "format": "csv",
+  "description": "Proton Pass's CSV export.",
+  "detect": {
+    "columns": ["type", "name", "url", "email", "username", "password", "note", "totp", "vault"]
+  },
+  "rules": [
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "login"
+        }
+      },
+      "template": "liso.login",
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "from": "vault"
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "username": {
+          "from": ["username", "email"]
+        },
+        "email": {
+          "from": "email"
+        },
+        "password": {
+          "from": "password"
+        },
+        "website": {
+          "from": "url",
+          "transforms": [
+            {
+              "name": "split",
+              "arg": ","
+            },
+            "first"
+          ]
+        },
+        "totp": {
+          "from": "totp"
+        },
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "template": "liso.secure-note",
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "from": "vault"
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "drop"
+    }
+  ]
+}

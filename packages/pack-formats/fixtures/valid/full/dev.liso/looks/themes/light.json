@@ -1,0 +1,19 @@
+{
+  "id": "com.example.light",
+  "version": 1,
+  "title": "Light",
+  "brightness": "light",
+  "pair": "com.example.dark",
+  "tokens": {
+    "background": "#FFFFFF",
+    "surface": "#F5F5F5",
+    "primary": "#008F58",
+    "onPrimary": "#000000",
+    "text": "#141414",
+    "textMuted": "#5C5C5C",
+    "border": "#DDDDDD",
+    "danger": "#C62828",
+    "warning": "#8A6100",
+    "success": "#00704A"
+  }
+}

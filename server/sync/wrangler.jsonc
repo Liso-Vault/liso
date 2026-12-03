@@ -1,0 +1,39 @@
+// Liso sync server (development + reference config). Self-hosters: see selfhost/wrangler.selfhost.jsonc.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "liso-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ACCOUNT", "class_name": "AccountDO" },
+      { "name": "VAULT", "class_name": "VaultDO" },
+      { "name": "PAIRING", "class_name": "PairingDO" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AccountDO", "VaultDO", "PairingDO"] }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "liso-sync",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Optional. Remove to run without file storage (capabilities.files = false).
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "liso-sync-files" }],
+  // Workers Rate Limiting (per key, per location). Period must be 10 or 60 seconds.
+  "ratelimits": [
+    { "name": "RL_AUTH", "namespace_id": "4101", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_RECOVERY", "namespace_id": "4102", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_PAIRING", "namespace_id": "4103", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_REGISTER", "namespace_id": "4104", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "vars": {
+    "REGISTRATION_MODE": "owner",
+    "MIN_CLIENT_VERSION": "2.0.0",
+    "CORS_ORIGINS": ""
+  }
+  // Secrets (wrangler secret put / .dev.vars): TOKEN_SECRET, SETUP_CODE
+}

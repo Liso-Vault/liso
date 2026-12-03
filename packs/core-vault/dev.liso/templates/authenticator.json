@@ -1,0 +1,43 @@
+{
+  "id": "liso.authenticator",
+  "version": 1,
+  "title": "Authenticator",
+  "description": "A two-factor code generator (TOTP or HOTP).",
+  "icon": "timer",
+  "category": "login",
+  "primaryField": "issuer",
+  "fields": [
+    {
+      "key": "issuer",
+      "type": "textField",
+      "label": "Issuer",
+      "copyable": true
+    },
+    {
+      "key": "account",
+      "type": "textField",
+      "label": "Account",
+      "copyable": true
+    },
+    {
+      "key": "totp",
+      "type": "totp",
+      "label": "TOTP secret or otpauth:// URI",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "hotp",
+      "type": "hotp",
+      "label": "HOTP secret (counter-based)",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

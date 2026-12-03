@@ -1,0 +1,17 @@
+{
+  "id": "liso.secure-note",
+  "version": 1,
+  "title": "Secure Note",
+  "description": "Free-form text, encrypted like everything else.",
+  "icon": "note",
+  "category": "personal",
+  "primaryField": "note",
+  "fields": [
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Note",
+      "copyable": true
+    }
+  ]
+}

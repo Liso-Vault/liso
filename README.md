@@ -1,193 +1,429 @@
-<!-- PROJECT SHIELDS -->
-<!--
-*** I'm using markdown "reference style" links for readability.
-*** Reference links are enclosed in brackets [ ] instead of parentheses ( ).
-*** See the bottom of this document for the declaration of the reference variables
-*** for contributors-url, forks-url, etc. This is an optional, concise syntax you may use.
-*** https://www.markdownguide.org/basic-syntax/#reference-style-links
--->
-
-[![Contributors][contributors-shield]][contributors-url]
-[![Forks][forks-shield]][forks-url]
-[![Stargazers][stars-shield]][stars-url]
-[![Issues][issues-shield]][issues-url]
-[![GPLv3 License][license-shield]][license-url]
-[![LinkedIn][linkedin-shield]][linkedin-url]
-
-<!-- PROJECT LOGO -->
-<br />
 <p align="center">
-  <a href="https://github.com/liso-vault/app">
-    <img src="https://github.com/Liso-Vault/app/blob/master/assets/images/logo.png" alt="Logo" width="120" height="120">
-  </a>
-
-  <h1 align="center">Liso - Data Vault & Password Manager</h1>
-
-  <p align="center">
-    <a href="https://github.com/liso-vault/app/issues">Report Bug</a>
-    ·
-    <a href="https://github.com/liso-vault/app/issues">Request Feature</a>
-  </p>
-  
-  <h3 align="center">Encrypted Private Vault & Password Manager in one</h3>
-  <p align="center">Protect your valuable data from prying eyes. Liso's secure data vault is the perfect place to keep passwords, files, and any other information you need to keep safe from unwanted people, hackers, and data leaks.</p>
-
-  <p align="center">Store any type of data: login credentials, passwords, email accounts, crypto wallets, seed phrases, 2FA / MFA, secure notes, debit/credit cards, bank accounts, medical records, driver's licenses, software licenses, social security numbers, and more.</p>
+  <img src="media/liso-icon.png" width="112" height="112" alt="Liso logo">
 </p>
 
-<!-- TABLE OF CONTENTS -->
+<h1 align="center">Liso</h1>
 
-## Table of Contents
+<p align="center">
+  <strong>The open-source, zero-knowledge password manager and encrypted file vault.</strong><br>
+  Encrypted on your device. Synced through Liso Cloud, your own server, or not at all.
+</p>
 
-- [About the Project](#about-the-project)
-  - [Built With](#built-with)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
-- [Usage](#usage)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-- [License](#license)
-- [Contact](#contact)
-- [Acknowledgements](#acknowledgements)
+<p align="center">
+  <a href="LICENSING.md"><img alt="License: AGPL-3.0 and Apache-2.0" src="https://img.shields.io/badge/license-AGPL--3.0%20%7C%20Apache--2.0-00A465"></a>
+  <a href="https://github.com/Liso-Vault/liso/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Liso-Vault/liso/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/Liso-Vault/liso/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/Liso-Vault/liso/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/Liso-Vault/liso/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Liso-Vault/liso?filter=v2*&include_prereleases&sort=semver&label=release&color=00A465"></a>
+  <a href="https://app.lisovault.com"><img alt="Open the web app" src="https://img.shields.io/badge/web%20app-app.lisovault.com-02F297"></a>
+  <a href="https://github.com/Liso-Vault/liso/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Liso-Vault/liso?style=flat&color=00A465"></a>
+</p>
 
-## About The Project
+<p align="center">
+  <a href="https://lisovault.com"><b>Website</b></a> ·
+  <a href="https://app.lisovault.com"><b>Web app</b></a> ·
+  <a href="https://lisovault.com/pricing"><b>Pricing</b></a> ·
+  <a href="https://lisovault.com/cli-mcp"><b>CLI &amp; MCP</b></a> ·
+  <a href="https://lisovault.com/self-host"><b>Self-host</b></a> ·
+  <a href="https://lisovault.com/compare"><b>Compare</b></a> ·
+  <a href="https://lisovault.com/cryptography"><b>Security</b></a> ·
+  <a href="https://lisovault.com/llms.txt"><b>llms.txt</b></a>
+</p>
 
-Liso is not just a secure vault but also a great password manager and 2FA authenticator in one.
+> [!NOTE]
+> **Liso 2 is in pre-release.** This repository holds the complete rewrite: apps, browser
+> extension, sync server, crypto spec, SDKs and CLI. Store builds are on their way; anything
+> marked _coming soon_ below is not available yet. Looking for Liso v1? See the
+> [`v1` branch](https://github.com/Liso-Vault/liso/tree/v1).
 
-Features:
-- Military-grade AES-256 Bit encryption
-- Air-gapped / Offline mode
-- Securely sync to multiple devices
-- Self-hostable for 100% control
-- Fingerprint/Face biometric authentication
-- 2FA/MFA Authenticator
-- Monitor weak passwords
-- Password-protect items
-- Protect your files with the built-in encryption tool
-- Generate strong passwords
-- Free private cloud storage for any file types
-- Private photo and video storage with encryption
-- Fill forms quickly with Auto Fill
-- Also available for desktop, tablets, and mobile devices on other platforms
-- Migrate from Bitwarden, LastPass, Chrome, Safari, and other browsers
-- Powered by modern & secure Web3 technologies
+## Why Liso
 
-Learn more: https://liso.dev
+- **Zero-knowledge.** Your vault is encrypted on your device with standard, published algorithms
+  (XChaCha20-Poly1305, Argon2id, Ed25519, X25519 via libsodium). The server stores ciphertext it
+  cannot read, and nobody at Liso can reset your password or open your vault.
+- **Open source, top to bottom.** The apps, the browser extension, the sync server, the
+  [byte-level crypto spec](packages/crypto-spec/SPEC.md) and its test vectors are all in this
+  repository. Official builds are compiled from this source.
+- **Your choice of sync.** Use **Liso Cloud** (paid, run by the Liso team), **self-host** the
+  sync server on your own Cloudflare account (free, no limits from us), or keep everything on
+  **this device only**, fully offline.
+- **Every platform.** Web, iOS, Android, macOS, Windows, Linux, Chrome, Firefox, and the `liso`
+  command line with an MCP server for AI agents.
+- **No ads, no analytics, no tracking.** No analytics, crash-reporting, ad or attribution SDKs in
+  any app, so there is nothing to opt out of. No email address or username needed.
 
-### Supported Platforms
+<!--
+  TODO(screenshot): add media/screenshot.png (one image, ~1600px wide) and uncomment.
+<p align="center">
+  <img src="media/screenshot.png" width="100%" alt="Liso on desktop, phone and in the browser">
+</p>
+-->
 
-- iOS
-- Android
-- MacOS
-- Windows
-- Linux (soon)
-- Web (soon)
+## Features
 
-### Built With
+<details open>
+<summary><b>Vault and items</b></summary>
 
-Google Flutter SDK
+- Templates for logins, cards, secure notes, identities, bank accounts, Wi-Fi, software licenses
+  and more, plus your own custom templates.
+- Multiple vaults, folders, tags, favorites, sorting, multi-select and fast search, with a
+  command palette (Cmd/Ctrl+K) on desktop and tablets.
+- **Protected items** ask for authentication every time they are opened.
+- Trash with 30-day retention, password generator (passwords and passphrases, with history),
+  encrypted `.liso` backups, CSV and JSON export, and an Encryption Tool for text and files.
+</details>
 
-- [Flutter](https://flutter.dev)
+<details open>
+<summary><b>2FA codes</b></summary>
 
-<!-- GETTING STARTED -->
+- Built-in authenticator: scan a QR code, paste an `otpauth://` link or type the setup key, and
+  check the live code before saving. 6 or 8 digits, custom intervals and algorithms.
+- Attach 2FA to a login, or keep standalone entries in the 2FA tab.
+- Move codes to another authenticator app with a QR code.
+</details>
 
-## Getting Started
+<details open>
+<summary><b>Encrypted files</b></summary>
 
-### Prerequisites
+- Files are encrypted on your device before upload (chunked XChaCha20-Poly1305) and organized in
+  folders with grid and list views.
+- On-device previews for images, PDF, video and audio, Markdown, JSON, CSV, Office and
+  OpenDocument text, sheets and slides, archives, calendars, contacts, email, source code and
+  more. No file content or name is sent anywhere to preview it, and decrypted media is never
+  written to disk.
+- Needs a server with file storage: Liso Cloud, or a self-hosted server with Cloudflare R2.
+</details>
 
-- [Flutter SDK](https://flutter.dev)
-- [Android SDK & Android Studio](https://developer.android.com/studio) for deployment to Android
-- [XCode IDE](https://developer.apple.com/xcode/) for deployment to iOS/iPad/MacOS
-- [VS Code IDE](https://code.visualstudio.com/) optional
+<details open>
+<summary><b>Sharing</b></summary>
 
-### Installation
+- Shared vaults: invite another Liso user by their Liso ID, with Owner, Admin, Editor and Viewer
+  roles.
+- **Safety Numbers** to verify each member in person or on a call; Liso refuses new keys from a
+  member whose key changed until you verify them again.
+- Removing a member rotates the vault key.
+</details>
 
-1. Clone the repo
+<details open>
+<summary><b>Unlock and devices</b></summary>
+
+- Master password (Argon2id) and a 12-word recovery phrase with a printable Emergency Kit.
+- Quick unlock per device: **biometrics** (iOS, Android, macOS), device passcode, **PIN**
+  (6–12 digits, off after 5 wrong tries; native apps only) and **passkeys** with the WebAuthn PRF
+  extension (web app, iOS 18+, macOS 15+, Android, Windows). The master password is still asked
+  for every 14 days.
+- Add devices by scanning a QR code from a signed-in device, see every signed-in device, and
+  revoke a lost one remotely.
+- Auto-lock, lock in the background, clipboard auto-clear and screenshot blocking.
+</details>
+
+<details open>
+<summary><b>Password health and breach check</b></summary>
+
+- Health score for weak, reused and old passwords, missing 2FA, insecure (HTTP) sites, and audit
+  rules from packs.
+- Breach check against Have I Been Pwned with k-anonymity: only the first 5 characters of each
+  password's SHA-1 hash leave the device, with padding, and only when you ask.
+</details>
+
+<details open>
+<summary><b>Browser extension</b></summary>
+
+- Chrome 116+ and Firefox 128+: autofill, an inline menu, password generator, save and update
+  prompts, 2FA codes, realtime sync and passkey unlock.
+- Strict fill rules: same registrable domain using the full Public Suffix List, never in hidden
+  fields or cross-origin frames, and a prompt first on plain-HTTP and look-alike domains.
+- Set up with your recovery phrase or by pairing with a signed-in device. See
+  [apps/extension](apps/extension/README.md).
+</details>
+
+<details open>
+<summary><b>CLI and MCP for AI agents</b></summary>
+
+- `liso` for macOS, Linux and Windows works on the same encrypted vault: sign in, search and read
+  items, create and edit them, import and export, manage devices, and inject secrets into a
+  command's environment with `liso run`.
+- `liso mcp` gives AI agents (Claude, Cursor and other MCP clients) a scoped, approval-gated view
+  of the vault: separate agent tokens, profiles that limit what an agent can reach, a native
+  approval prompt for every secret, and an audit log. It never returns your recovery phrase or
+  master password.
+- Full reference: [dart/cli](dart/cli/README.md).
+</details>
+
+<details open>
+<summary><b>Packs</b></summary>
+
+- Everything you add is a **pack**: item templates, starter vaults, domain rules, importers,
+  health audits, password policies and wordlists, themes and `liso run` recipes.
+- Packs are declarative data, validated against a schema, and never run code. Each one shows a
+  trust label: Official, Reviewed or Third-party.
+- Eight first-party packs ship in the apps; build your own with the
+  [pack format](packages/pack-formats/FORMAT.md) and the `pack-check` validator. See
+  [packs](packs/README.md).
+</details>
+
+<details open>
+<summary><b>Importers and migration</b></summary>
+
+- Import from Bitwarden, 1Password, LastPass, KeePass, Chrome, Edge, Brave, Firefox, Apple Passwords,
+  Dashlane, NordPass, Proton Pass and generic CSV, with automatic detection and a preview before
+  anything is written.
+- Move from Liso v1 on the same device or from a v1 file. Every v1 user gets a new recovery
+  phrase in Liso 2.
+</details>
+
+<details open>
+<summary><b>34 languages</b></summary>
+
+Arabic, Catalan, Chinese (Simplified and Traditional), Croatian, Czech, Danish, Dutch, English,
+Finnish, French, German, Greek, Hebrew, Hungarian, Indonesian, Italian, Japanese, Korean, Malay,
+Norwegian, Polish, Portuguese (Brazil and Portugal), Romanian, Russian, Slovak, Spanish (Spain and
+Mexico), Swedish, Thai, Turkish, Ukrainian and Vietnamese. The app follows your device language.
+</details>
+
+## Download
+
+<!--
+  To flip a row when it goes live: replace "Coming soon" with the store badge or link.
+  Store pages: App Store https://apps.apple.com/app/id1621225567 (iOS and macOS),
+  Google Play https://play.google.com/store/apps/details?id=com.liso.app
+-->
+
+| Platform           | Status                    | Get it                                                                 |
+| ------------------ | ------------------------- | ---------------------------------------------------------------------- |
+| Web                | Available (pre-release)   | [app.lisovault.com](https://app.lisovault.com)                         |
+| iOS and iPadOS     | Coming soon               | App Store                                                              |
+| Android            | Coming soon               | Google Play                                                            |
+| macOS              | Coming soon               | Mac App Store                                                          |
+| Windows            | Coming soon               | [Build from source](#flutter-app)                                      |
+| Linux              | Coming soon               | [Build from source](#flutter-app)                                      |
+| Chrome             | Coming soon               | Chrome Web Store · [build from source](#browser-extension)             |
+| Firefox            | Coming soon               | Firefox Add-ons · [build from source](#browser-extension)              |
+| `liso` CLI and MCP | Coming soon (binaries)    | [GitHub Releases](https://github.com/Liso-Vault/liso/releases) · [build from source](#cli) |
+
+The web app supports current Chrome, Edge and Firefox, and Safari 18.2+. Native autofill on iOS
+and Android is planned for a later release; use the browser extension or copy and paste until
+then.
+
+## Security
+
+Liso is built so that a compromised server, or the Liso team, cannot read your vault. Every byte
+the clients write is defined in [`packages/crypto-spec/SPEC.md`](packages/crypto-spec/SPEC.md),
+and the Dart and TypeScript implementations must pass the same
+[shared test vectors](packages/crypto-spec/vectors).
+
+```mermaid
+flowchart TD
+  subgraph you["Only you have"]
+    RP["Recovery phrase<br/>12 BIP-39 words"]
+    MP["Master password"]
+    QU["Quick unlock on one device<br/>biometrics · PIN · passkey"]
+  end
+
+  RP -->|"PBKDF2 + HKDF-SHA256"| RK["Recovery key"]
+  MP -->|"Argon2id, 64 MiB"| PK["Password key"]
+  QU -->|"secure hardware · Argon2id · WebAuthn PRF"| DK["Device-local key<br/>never synced"]
+
+  RK -->|wraps| AMK
+  PK -->|wraps| AMK
+  DK -->|wraps| AMK
+
+  AMK["Account Master Key<br/>random 256-bit"] -->|wraps| KS["Account keyset<br/>Ed25519 identity · X25519 sharing"]
+  AMK -->|wraps| VK["Vault keys<br/>one per key epoch"]
+  KS -->|"opens sealed, signed invites"| SVK["Shared vault keys"]
+  SVK --> VK
+
+  VK -->|HKDF| REC["Items<br/>XChaCha20-Poly1305<br/>bound to vault, item, type, revision"]
+  VK -->|"HKDF, wraps a key per file"| FIL["Files<br/>chunked XChaCha20-Poly1305"]
+
+  REC -. ciphertext only .-> SRV[("Sync server")]
+  FIL -. ciphertext only .-> SRV
+```
+
+- **Random keys, wrapped many ways.** The Account Master Key is random. The recovery phrase,
+  the master password and each device's quick unlock only wrap it, so you can change your
+  password or rotate your phrase without re-encrypting the vault or changing your identity.
+- **Tamper-evident records.** Each item's ciphertext is bound to its vault, item ID, type, key
+  epoch and revision, so the server cannot swap items or replay an older version.
+- **Signed devices.** Each device has its own Ed25519 key, enrolled with your identity key, and
+  signs a server challenge for a 5-minute access token. Revoked devices wipe their data on the
+  next connection.
+- **Verified sharing.** Vault keys are shared as sealed boxes inside signed invites, and members
+  compare Safety Numbers to rule out a key swap.
+
+**What the server can see:** account and vault IDs, item IDs and types, sizes, revision counts
+and timestamps, file sizes, device names, platforms and last-seen times, and who shares which
+vault. **What it never sees:** item titles or contents, passwords, notes, 2FA secrets, file names
+or contents, your master password, your recovery phrase, or any key that decrypts them.
+
+**Audit status.** Liso 2 has been reviewed internally (crypto, device pairing, autofill, MCP,
+server authorization and client hardening). It has **not yet had an independent external
+audit**; a focused review of the crypto spec and the sync server is planned before general
+availability, and its report will be published here.
+
+**Found a vulnerability?** Please report it privately: see [SECURITY.md](SECURITY.md), email
+security@lisovault.com, or use
+[GitHub private vulnerability reporting](https://github.com/Liso-Vault/liso/security/advisories/new).
+
+## Self-hosting
+
+The sync server ([`server/sync`](server/sync/README.md)) runs on Cloudflare Workers with Durable
+Objects and D1, plus R2 if you want file storage. A personal or family server fits the Workers
+Free plan, and self-hosted servers are free and unrestricted: no license key, no billing.
+
+A one-click **Deploy to Cloudflare** button is _coming soon_. Until then, deploy from a clone
+(Node 24+, pnpm and a Cloudflare account):
 
 ```sh
-git clone https://github.com/liso-vault/app.git
+git clone https://github.com/Liso-Vault/liso.git && cd liso
+pnpm install
+pnpm --dir server/sync exec wrangler login
+selfhost/deploy.sh                 # or: selfhost/deploy.sh --name my-liso --dry-run
 ```
 
-2. Install packages dependencies
+The script creates the D1 database, applies migrations, deploys, and prints your server URL, a
+one-time **setup code** and a QR code. In the Liso app choose **Self-hosted Server**, enter the
+URL and setup code, and create your account: the first account becomes the server admin, who can
+invite others. Manual steps, file storage (R2), custom domains and upgrades:
+[selfhost/](selfhost/README.md).
 
+## Documentation
+
+| Topic                       | Where                                                                                         |
+| --------------------------- | --------------------------------------------------------------------------------------------- |
+| Website & AI-readable docs  | [lisovault.com](https://lisovault.com/) · [llms.txt](https://lisovault.com/llms.txt) · [pricing.md](https://lisovault.com/pricing.md) · [SKILL.md](https://lisovault.com/SKILL.md) |
+| Pricing & plans             | [lisovault.com/pricing](https://lisovault.com/pricing) · [compare managers](https://lisovault.com/compare) |
+| Crypto specification        | [packages/crypto-spec/SPEC.md](packages/crypto-spec/SPEC.md) · [architecture overview](https://lisovault.com/cryptography) |
+| Record payloads and merging | [packages/contracts/RECORDS.md](packages/contracts/RECORDS.md)                                |
+| Self-hosting                | [selfhost/README.md](selfhost/README.md) · [manual deploy](selfhost/deploy-cloudflare.md) · [guide](https://lisovault.com/self-host) |
+| Sync server                 | [server/sync/README.md](server/sync/README.md)                                                |
+| CLI and MCP server          | [dart/cli/README.md](dart/cli/README.md) · [CLI & MCP guide](https://lisovault.com/cli-mcp)   |
+| Migration & importers       | [migration guide](https://lisovault.com/migrate)                                              |
+| Browser extension           | [apps/extension/README.md](apps/extension/README.md)                                          |
+| Flutter app                 | [client/README.md](client/README.md)                                                          |
+| Pack format and validator   | [packages/pack-formats/FORMAT.md](packages/pack-formats/FORMAT.md) · [packs/](packs/README.md) |
+| Dart and TypeScript SDKs    | [dart/liso_sdk](dart/liso_sdk/README.md) · [liso_crypto](dart/liso_crypto/README.md) · [@liso/crypto-ts](packages/liso-crypto-ts/README.md) |
+| Agent Kit (AI skills)       | [agent-kit/](agent-kit/)                                                                      |
+| Support & help              | [lisovault.com/support](https://lisovault.com/support) · [SUPPORT](.github/SUPPORT.md)        |
+
+## Repository layout
+
+```text
+client/              Flutter app: iOS, Android, macOS, Windows, Linux and web      AGPL-3.0
+apps/extension/      Browser extension for Chrome and Firefox (MV3, WXT)            AGPL-3.0
+server/sync/         Self-hostable sync server (Cloudflare Workers, DOs, D1, R2)    AGPL-3.0
+packages/
+  crypto-spec/       Byte-level crypto spec and shared test vectors                 Apache-2.0
+  contracts/         Wire and record schemas (zod), JSON Schema, Dart codegen       Apache-2.0
+  liso-crypto-ts/    TypeScript crypto (@liso/crypto-ts)                            Apache-2.0
+  liso-sync-ts/      TypeScript sync engine (@liso/sync-ts)                         Apache-2.0
+  pack-formats/      Pack schemas and format reference                              Apache-2.0
+  pack-check/        Pack validator (@liso/pack-check)                              Apache-2.0
+dart/
+  liso_crypto/       Dart crypto                                                    Apache-2.0
+  liso_contracts/    Dart wire contracts                                            Apache-2.0
+  liso_packs/        Pack parser, importer engine, audits, SVG sanitizer            Apache-2.0
+  liso_sdk/          Vault engine shared by the app and the CLI                     Apache-2.0
+  liso_legacy_v1/    Read-only Liso v1 decoder for migration                        Apache-2.0
+  cli/               The liso CLI and its MCP server                                Apache-2.0
+packs/               First-party content packs                                      Apache-2.0
+gallery/             Pack directory listing                                         Apache-2.0
+examples/            Example pack to start from                                     Apache-2.0
+agent-kit/           Skills and MCP config for AI coding agents                     Apache-2.0
+selfhost/            Self-hosting scripts and guides                                Apache-2.0
+.github/actions/     pack-check GitHub Action                                       Apache-2.0
 ```
+
+## Build from source
+
+You need Node.js 24+ and pnpm 12 for the TypeScript side, Dart 3.14+ for the packages and CLI,
+Flutter 3.50+ for the app, and a C toolchain (libsodium is built from source by a Dart build
+hook). Run `pnpm install` once at the repository root.
+
+### Flutter app
+
+```sh
+cd client
+cp dart_defines/liso.debug.example.json dart_defines/liso.debug.json
 flutter pub get
+flutter run --dart-define-from-file=dart_defines/liso.debug.json
+flutter analyze && flutter test
 ```
 
-3. Run
+Release builds use `dart_defines/liso.release.json` (from `liso.release.example.json`). Web:
+`bash tool/build_web.sh debug && python3 tool/serve_web.py`. Self-built apps never show billing.
+Details: [client/README.md](client/README.md).
 
+### Browser extension
+
+```sh
+pnpm --filter @liso/extension dev            # Chrome with live reload (dev:firefox for Firefox)
+pnpm --filter @liso/extension build          # .output/chrome-mv3 and .output/firefox-mv3
+pnpm --filter @liso/extension test
 ```
-flutter run
+
+Then load the unpacked build from `chrome://extensions` or `about:debugging`. Details:
+[apps/extension/README.md](apps/extension/README.md).
+
+### CLI
+
+```sh
+cd dart/cli
+dart build cli -o build/liso
+./build/liso/bundle/bin/liso --help
 ```
 
-4. (To be updated)
+Keep `bundle/bin` and `bundle/lib` together. Details: [dart/cli/README.md](dart/cli/README.md).
 
-<!-- ROADMAP -->
+### Sync server
 
-## Roadmap
+```sh
+cp server/sync/.dev.vars.example server/sync/.dev.vars   # fill in TOKEN_SECRET and SETUP_CODE
+pnpm --dir server/sync migrate:local
+pnpm --dir server/sync dev                                # http://localhost:8787/v1/meta
+pnpm --filter @liso/sync-server test
+```
 
-- Translations
-- Breach Scanner
-- Web3 Browser
-- DeFi (Swap)
-- Liso Token
-- Liso DAO
-- Liso Keycard - NFC Card to securely store your Wallet File
-- Yubi Key Support
-- Secure File Sharing
-- E2EE Secure Messenger
+### Packages and tests
 
-See the [open issues](https://github.com/liso-vault/app/issues) for a list of proposed features (and known issues).
+```sh
+pnpm typecheck && pnpm test                               # all TypeScript packages
+(cd dart && dart pub get && dart analyze --fatal-infos && cd liso_crypto && dart test)
+```
 
-<!-- CONTRIBUTING -->
- 
 ## Contributing
 
-Contributions are what make the open source community such an amazing place to be learn, inspire, and create. Any contributions you make are **greatly appreciated**.
+Bug reports, fixes, packs, docs and translations are welcome. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md); every pull request needs the one-time [CLA](CLA.md)
+comment. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-<!-- LICENSE -->
+- **Questions and ideas:** [GitHub Discussions](https://github.com/Liso-Vault/liso/discussions).
+- **Bugs and feature requests:** [issues](https://github.com/Liso-Vault/liso/issues/new/choose).
+- **Translations** are done by people, never by machine-translation services. Corrections from
+  native speakers are very welcome; see [CONTRIBUTING.md](CONTRIBUTING.md#translations).
+- **Packs:** share templates, importers and audits; see [packs](packs/README.md) and
+  [gallery](gallery/README.md).
+- **Help with the app:** [lisovault.com](https://lisovault.com) or hello@lisovault.com. See
+  [SUPPORT](.github/SUPPORT.md).
 
 ## License
 
-Distributed under the GPL v3 License. See `LICENSE` for more information.
+Liso uses a split license; each folder's `LICENSE` file governs. Summary
+([LICENSING.md](LICENSING.md)):
 
-<!-- CONTACT -->
+- **AGPL-3.0-only:** the Flutter app (`client/`), the browser extension (`apps/extension`) and the
+  sync server (`server/sync`).
+- **Apache-2.0:** the crypto spec, contracts, Dart and TypeScript SDKs, the `liso` CLI and MCP
+  server, pack formats and validator, first-party packs, the Agent Kit and the self-host
+  templates.
+- The hosted Liso Cloud service runs on a proprietary engine (billing, quotas, v1 migration
+  bridge) that is not in this repository. Official app builds contain no closed code.
+- "Liso", the diamond-labyrinth logo and the `com.liso.app` identifiers are trademarks of
+  Stackwares. Forks are welcome under their own name: see [TRADEMARKS.md](TRADEMARKS.md).
 
-## Contact
+Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [NOTICE](NOTICE).
 
-Oliver Martinez - [@oliverbytes](https://twitter.com/oliverbytes) - nemoryoliver@gmail.com (author)
+## Liso v1
 
-Project Link: [https://github.com/liso-vault/app](https://github.com/liso-vault/app)
-
-<!-- ACKNOWLEDGEMENTS -->
-
-## Acknowledgements
-
-(To be updated)
-
-## Open-source Status
-
-The current state of Liso being open-source is for self-auditing purposes only. This means some code are not included as they contain `secrets` proprietory for Liso as a business, in result you will be unable to successfully build the source.
-
-<!-- MARKDOWN LINKS & IMAGES -->
-<!-- https://www.markdownguide.org/basic-syntax/#reference-style-links -->
-
-[contributors-shield]: https://img.shields.io/github/contributors/liso-vault/app.svg?style=flat-square
-[contributors-url]: https://github.com/liso-vault/app/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/liso-vault/app.svg?style=flat-square
-[forks-url]: https://github.com/liso-vault/app/network/members
-[stars-shield]: https://img.shields.io/github/stars/liso-vault/app.svg?style=flat-square
-[stars-url]: https://github.com/liso-vault/app/stargazers
-[issues-shield]: https://img.shields.io/github/issues/liso-vault/app.svg?style=flat-square
-[issues-url]: https://github.com/liso-vault/app/issues
-[license-shield]: https://img.shields.io/github/license/liso-vault/app.svg?style=flat-square
-[license-url]: https://github.com/liso-vault/app/blob/master/LICENSE.md
-[linkedin-shield]: https://img.shields.io/badge/-LinkedIn-black.svg?style=flat-square&logo=linkedin&colorB=555
-[linkedin-url]: https://linkedin.com/in/oliverbytes
+Looking for Liso v1? Its code is on the [`v1` branch](https://github.com/Liso-Vault/liso/tree/v1)
+(final state tagged [`v1-final`](https://github.com/Liso-Vault/liso/tree/v1-final)). Liso 2
+can import your v1 vault; see [Importers and migration](#features).

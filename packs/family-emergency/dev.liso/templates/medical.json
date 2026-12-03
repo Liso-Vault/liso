@@ -1,0 +1,124 @@
+{
+  "id": "liso.family.medical",
+  "version": 1,
+  "title": "Medical Profile",
+  "description": "Health details someone may need in an emergency.",
+  "icon": "heart-pulse",
+  "category": "family",
+  "primaryField": "person",
+  "fields": [
+    {
+      "key": "person",
+      "type": "textField",
+      "label": "Person",
+      "copyable": true
+    },
+    {
+      "key": "birth_date",
+      "type": "date",
+      "label": "Birth date",
+      "copyable": true
+    },
+    {
+      "key": "blood_type",
+      "type": "choices",
+      "label": "Blood type",
+      "copyable": true,
+      "choices": [
+        {
+          "label": "O-",
+          "value": "o_neg"
+        },
+        {
+          "label": "O+",
+          "value": "o_pos"
+        },
+        {
+          "label": "A-",
+          "value": "a_neg"
+        },
+        {
+          "label": "A+",
+          "value": "a_pos"
+        },
+        {
+          "label": "B-",
+          "value": "b_neg"
+        },
+        {
+          "label": "B+",
+          "value": "b_pos"
+        },
+        {
+          "label": "AB-",
+          "value": "ab_neg"
+        },
+        {
+          "label": "AB+",
+          "value": "ab_pos"
+        },
+        {
+          "label": "Unknown",
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "key": "allergies",
+      "type": "textArea",
+      "label": "Allergies",
+      "copyable": true
+    },
+    {
+      "key": "conditions",
+      "type": "textArea",
+      "label": "Conditions",
+      "copyable": true
+    },
+    {
+      "key": "medications",
+      "type": "textArea",
+      "label": "Medications and doses",
+      "copyable": true
+    },
+    {
+      "type": "section",
+      "label": "Care"
+    },
+    {
+      "key": "doctor_name",
+      "type": "textField",
+      "label": "Primary doctor",
+      "copyable": true
+    },
+    {
+      "key": "doctor_phone",
+      "type": "phone",
+      "label": "Doctor's phone",
+      "copyable": true
+    },
+    {
+      "key": "hospital",
+      "type": "textField",
+      "label": "Preferred hospital",
+      "copyable": true
+    },
+    {
+      "key": "insurance",
+      "type": "textField",
+      "label": "Insurance (see the policy item)",
+      "copyable": true
+    },
+    {
+      "key": "organ_donor",
+      "type": "toggle",
+      "label": "Organ donor"
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

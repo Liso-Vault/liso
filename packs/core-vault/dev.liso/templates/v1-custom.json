@@ -1,0 +1,33 @@
+{
+  "id": "liso.v1.custom",
+  "version": 1,
+  "title": "Custom",
+  "description": "The Liso v1 \"Custom\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "shapes",
+  "category": "legacy",
+  "primaryField": "note",
+  "fields": [
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "custom",
+    "reserved": true
+  }
+}

@@ -1,0 +1,21 @@
+name: liso_dart_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - liso_crypto
+  - liso_contracts
+  - liso_packs
+  - liso_legacy_v1
+  - cli
+  - liso_sdk
+
+# The workspace root depends on sodium (and sqlite3, used by liso_sdk) so
+# `dart test <member>` run from this directory builds libsodium and bundles
+# SQLite through their build hooks (hooks only run for the root package's
+# dependency graph).
+dev_dependencies:
+  sodium: ^4.1.5
+  sqlite3: ^3.1.6

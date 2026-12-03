@@ -1,0 +1,11 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "com.example.audit-code",
+  "title": "Fixture",
+  "summary": "A test fixture.",
+  "icon": "box",
+  "kinds": {
+    "audits": 1
+  }
+}

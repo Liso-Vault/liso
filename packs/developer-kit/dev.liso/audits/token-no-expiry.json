@@ -1,0 +1,16 @@
+{
+  "id": "liso.dev.audit.token-no-expiry",
+  "version": 1,
+  "title": "Token without an expiry date",
+  "description": "The token has no recorded expiry; tokens that never expire are risky if leaked.",
+  "severity": "low",
+  "fix": "Recreate the token with an expiry and record it here.",
+  "templates": ["liso.dev.github-token", "liso.dev.cloudflare-api-token", "liso.dev.npm-token"],
+  "where": {
+    "not": {
+      "exists": {
+        "field": "expiration_date"
+      }
+    }
+  }
+}

@@ -1,0 +1,2297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://liso.dev/schemas/records/v1.json",
+  "title": "Liso v2 decrypted record payloads",
+  "$ref": "#/$defs/RecordPayload",
+  "x-schema-versions": {
+    "item": 1,
+    "folder": 1,
+    "template": 1,
+    "file_manifest": 2,
+    "vault_meta": 1,
+    "installed_pack": 1,
+    "generator_history": 1,
+    "settings": 1
+  },
+  "x-singleton-record-ids": {
+    "vault_meta": "00000000-0000-0000-0000-000000000001",
+    "settings": "00000000-0000-0000-0000-000000000002",
+    "generator_history": "00000000-0000-0000-0000-000000000003"
+  },
+  "x-max-plaintext-bytes": 262103,
+  "$defs": {
+    "AddressValue": {
+      "type": "object",
+      "properties": {
+        "street1": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "street2": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "zip": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 100
+        }
+      }
+    },
+    "AutofillRole": {
+      "type": "string",
+      "enum": [
+        "username",
+        "email",
+        "password",
+        "newPassword",
+        "totp",
+        "url",
+        "name",
+        "givenName",
+        "familyName",
+        "phone",
+        "address",
+        "postalCode",
+        "country",
+        "cardholder",
+        "cardNumber",
+        "cardExpiry",
+        "cardCvc",
+        "birthDate"
+      ]
+    },
+    "CoordinatesValue": {
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lng": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "required": ["lat", "lng"]
+    },
+    "FieldType": {
+      "type": "string",
+      "enum": [
+        "section",
+        "mnemonicSeed",
+        "textField",
+        "textArea",
+        "richText",
+        "address",
+        "date",
+        "time",
+        "datetime",
+        "phone",
+        "email",
+        "url",
+        "password",
+        "totp",
+        "pin",
+        "choices",
+        "coordinates",
+        "divider",
+        "spacer",
+        "tags",
+        "number",
+        "passport",
+        "toggle",
+        "slider",
+        "passkey",
+        "sshKey",
+        "file",
+        "hotp",
+        "cardNumber",
+        "monthYear",
+        "secretText"
+      ]
+    },
+    "FileManifestRecord": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "file_manifest"
+        },
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "file_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "folder_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "chunk_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        },
+        "sealed_dek": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "sha256_plaintext": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "created_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "conflicts": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecordConflict"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "schema",
+        "file_id",
+        "name",
+        "mime",
+        "size",
+        "chunk_size",
+        "sealed_dek",
+        "sha256_plaintext",
+        "created_at"
+      ]
+    },
+    "FolderRecord": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "folder"
+        },
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "updated_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "conflicts": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecordConflict"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "schema",
+        "id",
+        "name",
+        "parent_id",
+        "icon",
+        "color",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "GeneratorHistoryEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "mode": {
+          "$ref": "#/$defs/GeneratorMode"
+        },
+        "created_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "used_for": {
+          "type": "string",
+          "maxLength": 255
+        }
+      },
+      "required": ["id", "value", "mode", "created_at"]
+    },
+    "GeneratorHistoryRecord": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "generator_history"
+        },
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "entries": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GeneratorHistoryEntry"
+          }
+        },
+        "updated_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "conflicts": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecordConflict"
+          }
+        }
+      },
+      "required": ["type", "schema", "entries", "updated_at"]
+    },
+    "GeneratorMode": {
+      "type": "string",
+      "enum": ["password", "passphrase", "pin"]
+    },
+    "GeneratorSettings": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/GeneratorMode"
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 128
+        },
+        "uppercase": {
+          "type": "boolean"
+        },
+        "lowercase": {
+          "type": "boolean"
+        },
+        "digits": {
+          "type": "boolean"
+        },
+        "symbols": {
+          "type": "boolean"
+        },
+        "avoid_ambiguous": {
+          "type": "boolean"
+        },
+        "words": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 20
+        },
+        "separator": {
+          "type": "string",
+          "maxLength": 3
+        }
+      },
+      "required": [
+        "mode",
+        "length",
+        "uppercase",
+        "lowercase",
+        "digits",
+        "symbols",
+        "avoid_ambiguous",
+        "words",
+        "separator"
+      ]
+    },
+    "HotpValue": {
+      "type": "object",
+      "properties": {
+        "secret": {
+          "type": "string",
+          "maxLength": 1024,
+          "pattern": "^[A-Z2-7]+=*$"
+        },
+        "algorithm": {
+          "$ref": "#/$defs/OtpAlgorithm"
+        },
+        "digits": {
+          "type": "integer",
+          "minimum": 6,
+          "maximum": 10
+        },
+        "counter": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["secret", "algorithm", "digits", "counter"]
+    },
+    "InstalledPackRecord": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "installed_pack"
+        },
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "pack_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,95}$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$"
+        },
+        "commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "source": {
+          "$ref": "#/$defs/PackSource"
+        },
+        "source_url": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "user_modified_templates": {
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)+$"
+          }
+        },
+        "installed_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "updated_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "conflicts": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecordConflict"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "schema",
+        "pack_id",
+        "version",
+        "source",
+        "enabled",
+        "user_modified_templates",
+        "installed_at",
+        "updated_at"
+      ]
+    },
+    "ItemField": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ItemFieldSection"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldMnemonicSeed"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldTextField"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldTextArea"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldRichText"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldAddress"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldDate"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldTime"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldDatetime"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldPhone"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldEmail"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldUrl"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldPassword"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldTotp"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldPin"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldChoices"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldCoordinates"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldDivider"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldSpacer"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldTags"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldNumber"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldPassport"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldToggle"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldSlider"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldPasskey"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldSshKey"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldFile"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldHotp"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldCardNumber"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldMonthYear"
+        },
+        {
+          "$ref": "#/$defs/ItemFieldSecretText"
+        }
+      ]
+    },
+    "ItemFieldAddress": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "address"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AddressValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldCardNumber": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "cardNumber"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldChoices": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "choices"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldCoordinates": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "coordinates"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CoordinatesValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldDate": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "date"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldDatetime": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "datetime"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2}))$"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldDivider": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "divider"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        }
+      },
+      "required": ["type", "id", "sensitive"]
+    },
+    "ItemFieldEmail": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "email"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldFile": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "file"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldHotp": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "hotp"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HotpValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldMnemonicSeed": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "mnemonicSeed"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldMonthYear": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "monthYear"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^(|\\d{4}-(0[1-9]|1[0-2]))$"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldNumber": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "number"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldPasskey": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "passkey"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PasskeyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldPassport": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "passport"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldPassword": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "password"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldPhone": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "phone"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldPin": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "pin"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldRichText": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "richText"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldSecretText": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "secretText"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldSection": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "section"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        }
+      },
+      "required": ["type", "id", "sensitive"]
+    },
+    "ItemFieldSlider": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "slider"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": ["number", "null"]
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldSpacer": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "spacer"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        }
+      },
+      "required": ["type", "id", "sensitive"]
+    },
+    "ItemFieldSshKey": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "sshKey"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SshKeyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldTags": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "tags"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldTextArea": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "textArea"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldTextField": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "textField"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldTime": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "time"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^(|([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?)$"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldToggle": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "toggle"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldTotp": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "totp"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TotpValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemFieldUrl": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "url"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "id", "sensitive", "value"]
+    },
+    "ItemLegacy": {
+      "type": "object",
+      "properties": {
+        "v1_identifier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "v1_category": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "v1_group_id": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "rich_text_delta": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "attachment_refs": {
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "raw_fields": {
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        }
+      },
+      "required": ["v1_identifier", "v1_category"]
+    },
+    "ItemRecord": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "item"
+        },
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "template": {
+          "$ref": "#/$defs/ItemTemplateRef"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "fields": {
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ItemField"
+          }
+        },
+        "urls": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ItemUrl"
+          }
+        },
+        "app_ids": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        },
+        "tags": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "folder_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "favorite": {
+          "type": "boolean"
+        },
+        "protected": {
+          "type": "boolean"
+        },
+        "trashed_at": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "type": "string"
+        },
+        "attachments": {
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "password_history": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PasswordHistoryEntry"
+          }
+        },
+        "created_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "updated_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "legacy": {
+          "$ref": "#/$defs/ItemLegacy"
+        },
+        "conflicts": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecordConflict"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "schema",
+        "id",
+        "template",
+        "title",
+        "fields",
+        "urls",
+        "app_ids",
+        "tags",
+        "folder_id",
+        "favorite",
+        "protected",
+        "trashed_at",
+        "notes",
+        "attachments",
+        "password_history",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "ItemTemplateRef": {
+      "type": "object",
+      "properties": {
+        "pack_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,95}$"
+        },
+        "template_id": {
+          "type": "string",
+          "maxLength": 96,
+          "pattern": "^[a-z0-9][a-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)+$"
+        },
+        "template_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["pack_id", "template_id", "template_version"]
+    },
+    "ItemUrl": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "match": {
+          "$ref": "#/$defs/UrlMatch"
+        }
+      },
+      "required": ["url", "match"]
+    },
+    "OtpAlgorithm": {
+      "type": "string",
+      "enum": ["sha1", "sha256", "sha512"]
+    },
+    "PackSource": {
+      "type": "string",
+      "enum": ["builtin", "gallery", "url", "file"]
+    },
+    "PasskeyValue": {
+      "type": "object",
+      "properties": {
+        "credential_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1400,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "rp_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253
+        },
+        "rp_name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "user_handle": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "user_name": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "user_display_name": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "private_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "algorithm": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "sign_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "discoverable": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "credential_id",
+        "rp_id",
+        "user_handle",
+        "user_name",
+        "private_key",
+        "algorithm",
+        "sign_count",
+        "discoverable",
+        "created_at"
+      ]
+    },
+    "PasswordHistoryEntry": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "changed_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "field_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        }
+      },
+      "required": ["value", "changed_at"]
+    },
+    "RecordConflict": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "base": {},
+        "local": {},
+        "remote": {}
+      },
+      "required": ["path"]
+    },
+    "RecordPayload": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ItemRecord"
+        },
+        {
+          "$ref": "#/$defs/FolderRecord"
+        },
+        {
+          "$ref": "#/$defs/TemplateRecord"
+        },
+        {
+          "$ref": "#/$defs/FileManifestRecord"
+        },
+        {
+          "$ref": "#/$defs/VaultMetaRecord"
+        },
+        {
+          "$ref": "#/$defs/InstalledPackRecord"
+        },
+        {
+          "$ref": "#/$defs/GeneratorHistoryRecord"
+        },
+        {
+          "$ref": "#/$defs/SettingsRecord"
+        }
+      ]
+    },
+    "SettingsRecord": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "settings"
+        },
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "generator": {
+          "$ref": "#/$defs/GeneratorSettings"
+        },
+        "autolock_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "clipboard_clear_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "prefs": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "additionalProperties": {}
+        },
+        "updated_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "conflicts": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecordConflict"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "schema",
+        "generator",
+        "autolock_seconds",
+        "clipboard_clear_seconds",
+        "prefs",
+        "updated_at"
+      ]
+    },
+    "SshKeyValue": {
+      "type": "object",
+      "properties": {
+        "private_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32768
+        },
+        "public_key": {
+          "type": "string",
+          "maxLength": 16384
+        },
+        "fingerprint": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "key_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": ["private_key", "public_key", "fingerprint", "key_type"]
+    },
+    "TemplateDefinition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 96,
+          "pattern": "^[a-z0-9][a-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)+$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "primaryField": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+        },
+        "fields": {
+          "minItems": 1,
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TemplateDefinitionField"
+          }
+        },
+        "legacy": {
+          "$ref": "#/$defs/TemplateLegacy"
+        },
+        "schemaOnly": {
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "version", "title", "fields"]
+    },
+    "TemplateDefinitionField": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+        },
+        "type": {
+          "$ref": "#/$defs/FieldType"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "hint": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "masked": {
+          "type": "boolean"
+        },
+        "copyable": {
+          "type": "boolean"
+        },
+        "default": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "choices": {
+          "maxItems": 300,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TemplateFieldChoice"
+          }
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "validation": {
+          "$ref": "#/$defs/TemplateFieldValidation"
+        },
+        "generator": {
+          "type": "string",
+          "maxLength": 96,
+          "pattern": "^[a-z0-9][a-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)+$"
+        },
+        "autofill": {
+          "$ref": "#/$defs/AutofillRole"
+        },
+        "legacy": {
+          "$ref": "#/$defs/TemplateFieldLegacy"
+        }
+      },
+      "required": ["type"]
+    },
+    "TemplateFieldChoice": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 80
+        }
+      },
+      "required": ["label", "value"]
+    },
+    "TemplateFieldLegacy": {
+      "type": "object",
+      "properties": {
+        "identifier": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "reserved": {
+          "type": "boolean"
+        }
+      },
+      "required": ["identifier"]
+    },
+    "TemplateFieldValidation": {
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": ["pattern"]
+    },
+    "TemplateLegacy": {
+      "type": "object",
+      "properties": {
+        "v1Category": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "reserved": {
+          "type": "boolean"
+        }
+      },
+      "required": ["v1Category"]
+    },
+    "TemplateRecord": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "template"
+        },
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "definition": {
+          "$ref": "#/$defs/TemplateDefinition"
+        },
+        "source": {
+          "$ref": "#/$defs/ItemTemplateRef"
+        },
+        "created_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "updated_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "conflicts": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecordConflict"
+          }
+        }
+      },
+      "required": ["type", "schema", "id", "definition", "created_at", "updated_at"]
+    },
+    "TotpValue": {
+      "type": "object",
+      "properties": {
+        "secret": {
+          "type": "string",
+          "maxLength": 1024,
+          "pattern": "^[A-Z2-7]+=*$"
+        },
+        "algorithm": {
+          "$ref": "#/$defs/OtpAlgorithm"
+        },
+        "digits": {
+          "type": "integer",
+          "minimum": 6,
+          "maximum": 10
+        },
+        "period": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "issuer": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": ["secret", "algorithm", "digits", "period"]
+    },
+    "UrlMatch": {
+      "type": "string",
+      "enum": ["domain", "host", "exact", "never"]
+    },
+    "VaultMetaRecord": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "vault_meta"
+        },
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "updated_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "conflicts": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecordConflict"
+          }
+        }
+      },
+      "required": ["type", "schema", "name", "icon", "color", "description", "updated_at"]
+    },
+    "VaultRecordType": {
+      "type": "string",
+      "enum": [
+        "item",
+        "folder",
+        "template",
+        "file_manifest",
+        "vault_meta",
+        "installed_pack",
+        "generator_history",
+        "settings"
+      ]
+    }
+  }
+}

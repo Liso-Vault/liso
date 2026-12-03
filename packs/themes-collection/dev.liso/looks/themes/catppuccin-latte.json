@@ -1,0 +1,23 @@
+{
+  "id": "liso.theme.catppuccin-latte",
+  "version": 1,
+  "title": "Catppuccin Latte",
+  "brightness": "light",
+  "description": "Catppuccin's light flavor (MIT).",
+  "pair": "liso.theme.catppuccin-mocha",
+  "tokens": {
+    "background": "#EFF1F5",
+    "surface": "#E6E9EF",
+    "surfaceVariant": "#CCD0DA",
+    "primary": "#8839EF",
+    "primaryVariant": "#7287FD",
+    "onPrimary": "#EFF1F5",
+    "secondary": "#179299",
+    "text": "#4C4F69",
+    "textMuted": "#5C5F77",
+    "border": "#BCC0CC",
+    "danger": "#D20F39",
+    "warning": "#DF8E1D",
+    "success": "#40A02B"
+  }
+}

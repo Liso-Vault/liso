@@ -1,0 +1,27 @@
+[
+  {
+    "template": "liso.login",
+    "title": "Example Git",
+    "folder": "Internet",
+    "createdAt": "2023-01-15T08:30:00.000Z",
+    "updatedAt": "2024-03-01T10:00:00.000Z",
+    "fields": {
+      "username": "alice",
+      "password": "kp-pass-1",
+      "website": "https://git.example.com",
+      "totp": "otpauth://totp/git:alice?secret=JBSWY3DPEHPK3PXP"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Router",
+    "createdAt": "2023-01-15T08:30:00.000Z",
+    "updatedAt": "2024-03-01T10:00:00.000Z",
+    "fields": {
+      "username": "admin",
+      "password": "kp-pass-2",
+      "website": "http://192.168.1.1",
+      "note": "Living room"
+    }
+  }
+]

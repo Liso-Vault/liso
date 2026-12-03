@@ -1,0 +1,277 @@
+{
+  "valid/minimal": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": true,
+    "codes": []
+  },
+  "valid/plain-plugin": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": true,
+    "codes": []
+  },
+  "valid/full": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": true,
+    "codes": [],
+    "notices": [
+      "domain.suggestion-only"
+    ]
+  },
+  "invalid/domain-hijack": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "domain.hijack"
+    ]
+  },
+  "invalid/svg-script": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "svg.unsafe"
+    ]
+  },
+  "invalid/svg-foreign-object": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "svg.unsafe"
+    ]
+  },
+  "invalid/svg-external-ref": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "svg.unsafe"
+    ]
+  },
+  "invalid/svg-doctype": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "svg.unsafe"
+    ]
+  },
+  "invalid/secret-literal": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "secret.literal"
+    ]
+  },
+  "invalid/secret-mnemonic": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "secret.literal"
+    ]
+  },
+  "invalid/traversal-ref": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "pack.schema",
+      "schema.invalid"
+    ]
+  },
+  "invalid/password-change-mismatch": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "domain.change-url-mismatch"
+    ]
+  },
+  "invalid/form-hint-redirect": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "schema.invalid"
+    ]
+  },
+  "invalid/reserved-namespace": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "id.reserved"
+    ]
+  },
+  "invalid/blueprint-values": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "schema.invalid"
+    ]
+  },
+  "invalid/audit-code": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "schema.invalid"
+    ]
+  },
+  "invalid/importer-bad-transform": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "schema.invalid"
+    ]
+  },
+  "invalid/importer-config": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "importer.config",
+      "ref.unresolved"
+    ]
+  },
+  "invalid/cli-blocked-env": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "cli.env-blocked"
+    ]
+  },
+  "invalid/cli-shell-command": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "schema.invalid"
+    ]
+  },
+  "invalid/missing-extension": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "plugin.extension-missing"
+    ]
+  },
+  "invalid/kinds-mismatch": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "pack.kinds-mismatch"
+    ]
+  },
+  "invalid/unknown-file": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "path.unknown"
+    ]
+  },
+  "invalid/regex-redos": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "regex.invalid",
+      "regex.unsafe"
+    ]
+  },
+  "invalid/duplicate-ids": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "id.duplicate"
+    ]
+  },
+  "invalid/template-structure": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "range.invalid",
+      "template.choices-missing",
+      "template.key-duplicate",
+      "template.key-missing",
+      "template.primary-field"
+    ]
+  },
+  "invalid/public-suffix-equivalence": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "domain.duplicate",
+      "domain.not-registrable"
+    ],
+    "notices": [
+      "domain.suggestion-only"
+    ]
+  },
+  "invalid/bad-wordlist": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "wordlist.invalid"
+    ]
+  },
+  "invalid/unresolved-refs": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "ref.unresolved"
+    ]
+  },
+  "invalid/strict-warning": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "path.unknown",
+      "plugin.unknown-field",
+      "theme.contrast"
+    ]
+  },
+  "invalid/bad-json": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "json.invalid"
+    ]
+  },
+  "invalid/no-plugin": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "plugin.missing"
+    ]
+  },
+  "invalid/bad-skill": {
+    "trust": "third-party",
+    "strict": true,
+    "ok": false,
+    "codes": [
+      "mcp.schema",
+      "skill.invalid"
+    ]
+  }
+}

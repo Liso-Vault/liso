@@ -1,0 +1,166 @@
+{
+  "id": "liso.v1.database",
+  "version": 1,
+  "title": "Database",
+  "description": "The Liso v1 \"Database\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "database",
+  "category": "legacy",
+  "primaryField": "database",
+  "fields": [
+    {
+      "key": "type",
+      "type": "choices",
+      "label": "Type",
+      "choices": [
+        {
+          "label": "DB2",
+          "value": "db2"
+        },
+        {
+          "label": "File Maker",
+          "value": "file_maker"
+        },
+        {
+          "label": "Microsoft Access",
+          "value": "ms_access"
+        },
+        {
+          "label": "MS SQL Server",
+          "value": "ms_sql"
+        },
+        {
+          "label": "MySQL",
+          "value": "mysql"
+        },
+        {
+          "label": "Oracle",
+          "value": "oracle"
+        },
+        {
+          "label": "PostgreSQL",
+          "value": "postgresql"
+        },
+        {
+          "label": "SQLite",
+          "value": "sqlite"
+        },
+        {
+          "label": "Other",
+          "value": "other"
+        }
+      ],
+      "legacy": {
+        "identifier": "type",
+        "reserved": true
+      }
+    },
+    {
+      "key": "server",
+      "type": "url",
+      "label": "Server",
+      "hint": "https://server.com",
+      "copyable": true,
+      "legacy": {
+        "identifier": "server",
+        "reserved": true
+      }
+    },
+    {
+      "key": "port",
+      "type": "textField",
+      "label": "Port",
+      "hint": "8080",
+      "copyable": true,
+      "legacy": {
+        "identifier": "port",
+        "reserved": true
+      }
+    },
+    {
+      "key": "database",
+      "type": "textField",
+      "label": "Database",
+      "copyable": true,
+      "legacy": {
+        "identifier": "database",
+        "reserved": true
+      }
+    },
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true,
+      "autofill": "username",
+      "legacy": {
+        "identifier": "username",
+        "reserved": true
+      }
+    },
+    {
+      "key": "password",
+      "type": "password",
+      "label": "Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password",
+      "autofill": "password",
+      "legacy": {
+        "identifier": "password",
+        "reserved": true
+      }
+    },
+    {
+      "key": "sid",
+      "type": "textField",
+      "label": "SID",
+      "copyable": true,
+      "legacy": {
+        "identifier": "sid",
+        "reserved": true
+      }
+    },
+    {
+      "key": "alias",
+      "type": "textField",
+      "label": "Alias",
+      "copyable": true,
+      "legacy": {
+        "identifier": "alias",
+        "reserved": true
+      }
+    },
+    {
+      "key": "connection_options",
+      "type": "textField",
+      "label": "Connection Options",
+      "copyable": true,
+      "legacy": {
+        "identifier": "connection_options",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "database",
+    "reserved": true
+  }
+}

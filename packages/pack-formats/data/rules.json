@@ -1,0 +1,294 @@
+{
+  "$comment": "Shared rules for @liso/pack-check (TypeScript) and liso_packs (Dart). Both read these exact values; change them here and run `pnpm --filter @liso/pack-formats gen`.",
+  "limits": {
+    "maxFiles": 400,
+    "maxBytes": 10485760,
+    "maxFileBytes": 2097152,
+    "maxWordlistBytes": 1048576,
+    "maxSvgBytes": 65536,
+    "maxRegexLength": 200,
+    "maxPredicateDepth": 16,
+    "maxPredicateNodes": 256,
+    "minWordlistWords": 1024
+  },
+  "reservedPackIdPrefix": "dev.liso.",
+  "reservedItemIdPrefix": "liso.",
+  "topLevelAllowed": [
+    "plugin.json",
+    "mcp.json",
+    "README.md",
+    "LICENSE",
+    "LICENSE.md",
+    "LICENSE.txt",
+    "NOTICE",
+    "CHANGELOG.md",
+    ".claude-plugin/plugin.json"
+  ],
+  "topLevelDirsAllowed": ["skills", "dev.liso", "tests", ".claude-plugin"],
+  "kindDirs": {
+    "templates": {
+      "ext": [".json"]
+    },
+    "blueprints": {
+      "ext": [".json"]
+    },
+    "domains": {
+      "ext": [".json"]
+    },
+    "policies": {
+      "ext": [".json"]
+    },
+    "wordlists": {
+      "ext": [".txt"]
+    },
+    "importers": {
+      "ext": [".json"]
+    },
+    "audits": {
+      "ext": [".json"]
+    },
+    "looks/themes": {
+      "ext": [".json"]
+    },
+    "looks/icons": {
+      "ext": [".svg"]
+    },
+    "cli-plugins": {
+      "ext": [".json"]
+    }
+  },
+  "blockedEnv": [
+    "PATH",
+    "HOME",
+    "SHELL",
+    "IFS",
+    "ENV",
+    "BASH_ENV",
+    "PROMPT_COMMAND",
+    "LD_PRELOAD",
+    "LD_LIBRARY_PATH",
+    "LD_AUDIT",
+    "DYLD_INSERT_LIBRARIES",
+    "DYLD_LIBRARY_PATH",
+    "DYLD_FRAMEWORK_PATH",
+    "NODE_OPTIONS",
+    "NODE_PATH",
+    "PYTHONPATH",
+    "PYTHONSTARTUP",
+    "PYTHONHOME",
+    "PERL5OPT",
+    "PERL5LIB",
+    "RUBYOPT",
+    "RUBYLIB",
+    "JAVA_TOOL_OPTIONS",
+    "_JAVA_OPTIONS",
+    "GIT_SSH_COMMAND",
+    "GIT_EXEC_PATH",
+    "GIT_CONFIG_GLOBAL",
+    "SSH_AUTH_SOCK",
+    "EDITOR",
+    "VISUAL",
+    "PAGER",
+    "LISO_SESSION"
+  ],
+  "blockedEnvPrefixes": ["DYLD_", "LD_", "LISO_"],
+  "svg": {
+    "elements": [
+      "svg",
+      "g",
+      "path",
+      "circle",
+      "ellipse",
+      "line",
+      "polyline",
+      "polygon",
+      "rect",
+      "defs",
+      "lineargradient",
+      "radialgradient",
+      "stop",
+      "title",
+      "desc",
+      "clippath",
+      "mask",
+      "use",
+      "symbol"
+    ],
+    "attributes": [
+      "xmlns",
+      "xmlns:xlink",
+      "version",
+      "id",
+      "class",
+      "viewbox",
+      "width",
+      "height",
+      "x",
+      "y",
+      "x1",
+      "y1",
+      "x2",
+      "y2",
+      "cx",
+      "cy",
+      "r",
+      "rx",
+      "ry",
+      "d",
+      "points",
+      "fill",
+      "fill-rule",
+      "fill-opacity",
+      "clip-rule",
+      "clip-path",
+      "mask",
+      "stroke",
+      "stroke-width",
+      "stroke-linecap",
+      "stroke-linejoin",
+      "stroke-miterlimit",
+      "stroke-dasharray",
+      "stroke-dashoffset",
+      "stroke-opacity",
+      "opacity",
+      "transform",
+      "offset",
+      "stop-color",
+      "stop-opacity",
+      "gradientunits",
+      "gradienttransform",
+      "spreadmethod",
+      "fx",
+      "fy",
+      "preserveaspectratio",
+      "href",
+      "xlink:href",
+      "style",
+      "color",
+      "vector-effect",
+      "aria-hidden",
+      "role",
+      "focusable"
+    ],
+    "dropWithContent": [
+      "script",
+      "foreignobject",
+      "style",
+      "iframe",
+      "object",
+      "embed",
+      "image",
+      "a",
+      "animate",
+      "set",
+      "animatetransform",
+      "animatemotion",
+      "handler",
+      "listener"
+    ]
+  },
+  "secretPatterns": [
+    {
+      "code": "aws-access-key",
+      "pattern": "\\b(AKIA|ASIA)[0-9A-Z]{16}\\b"
+    },
+    {
+      "code": "github-token",
+      "pattern": "\\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}\\b"
+    },
+    {
+      "code": "github-pat",
+      "pattern": "\\bgithub_pat_[A-Za-z0-9_]{40,}\\b"
+    },
+    {
+      "code": "gitlab-token",
+      "pattern": "\\bglpat-[A-Za-z0-9_-]{20,}\\b"
+    },
+    {
+      "code": "slack-token",
+      "pattern": "\\bxox[abprs]-[A-Za-z0-9-]{10,}\\b"
+    },
+    {
+      "code": "stripe-key",
+      "pattern": "\\b(sk|rk)_(live|test)_[A-Za-z0-9]{16,}\\b"
+    },
+    {
+      "code": "google-api-key",
+      "pattern": "\\bAIza[0-9A-Za-z_-]{35}\\b"
+    },
+    {
+      "code": "openai-key",
+      "pattern": "\\bsk-(proj-)?[A-Za-z0-9_-]{32,}\\b"
+    },
+    {
+      "code": "anthropic-key",
+      "pattern": "\\bsk-ant-[A-Za-z0-9_-]{32,}\\b"
+    },
+    {
+      "code": "private-key-block",
+      "pattern": "-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    },
+    {
+      "code": "pgp-private-block",
+      "pattern": "-----BEGIN PGP PRIVATE KEY BLOCK-----"
+    },
+    {
+      "code": "jwt",
+      "pattern": "\\beyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}"
+    },
+    {
+      "code": "otpauth-secret",
+      "pattern": "otpauth://[^\\s]*[?&]secret=[A-Za-z2-7]{8,}"
+    },
+    {
+      "code": "url-credentials",
+      "pattern": "[a-z][a-z0-9+.-]*://[^\\s/:@]+:[^\\s/@]+@"
+    },
+    {
+      "code": "mnemonic-phrase",
+      "pattern": "^\\s*([a-z]{3,8} ){11}[a-z]{3,8}( [a-z]{3,8}){0,12}\\s*$"
+    }
+  ],
+  "entropy": {
+    "minLength": 24,
+    "minBits": 4.0,
+    "charset": "^[A-Za-z0-9+/=_-]+$",
+    "hexMinLength": 32
+  },
+  "secretScanSkipKeys": [
+    "$schema",
+    "id",
+    "pattern",
+    "template",
+    "ref",
+    "icon",
+    "generator",
+    "wordlist"
+  ],
+  "transforms": [
+    "trim",
+    "lower",
+    "upper",
+    "firstLine",
+    "nullIfEmpty",
+    "boolean",
+    "number",
+    "epochSecondsToIso",
+    "epochMillisToIso",
+    "isoDate",
+    "first",
+    "join",
+    "split",
+    "host",
+    "httpsIfMissing",
+    "otpauthSecret",
+    "stripPrefix",
+    "lines",
+    "monthYear"
+  ],
+  "transformsWithArg": ["join", "split", "stripPrefix"],
+  "contrast": {
+    "minText": 4.5,
+    "minLarge": 3.0
+  }
+}

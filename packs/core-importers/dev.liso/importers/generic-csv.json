@@ -1,0 +1,56 @@
+{
+  "id": "liso.import.generic-csv",
+  "version": 1,
+  "title": "Generic CSV",
+  "source": "Any CSV",
+  "format": "csv",
+  "csv": {
+    "caseInsensitive": true
+  },
+  "description": "Any CSV with a header row. Common column names are recognized; other columns become custom fields.",
+  "detect": {
+    "columns": ["password"]
+  },
+  "rules": [
+    {
+      "template": "liso.login",
+      "title": {
+        "from": ["title", "name", "url", "website"]
+      },
+      "folder": {
+        "from": ["folder", "group", "grouping", "vault", "category"]
+      },
+      "tags": {
+        "from": ["tags", "labels"],
+        "transforms": [
+          {
+            "name": "split",
+            "arg": ","
+          }
+        ]
+      },
+      "favorite": {
+        "from": ["favorite", "fav"],
+        "transforms": ["boolean"]
+      },
+      "fields": {
+        "username": {
+          "from": ["username", "user", "login", "email"]
+        },
+        "password": {
+          "from": ["password", "pass"]
+        },
+        "website": {
+          "from": ["url", "website", "uri", "login_uri"],
+          "transforms": ["httpsIfMissing"]
+        },
+        "totp": {
+          "from": ["totp", "otp", "otpauth", "2fa"]
+        },
+        "note": {
+          "from": ["notes", "note", "comments", "extra"]
+        }
+      }
+    }
+  ]
+}

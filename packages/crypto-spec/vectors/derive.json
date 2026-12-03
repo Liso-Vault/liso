@@ -1,0 +1,58 @@
+{
+  "spec": "liso-crypto-v2",
+  "op": "derive",
+  "description": "HKDF-SHA256 and the versioned derivations (SPEC §2).",
+  "encoding": "binary values are lowercase hex unless the field name says otherwise",
+  "hkdf": [
+    {
+      "name": "RFC 5869 A.1",
+      "ikm": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+      "salt": "000102030405060708090a0b0c",
+      "info": "f0f1f2f3f4f5f6f7f8f9",
+      "length": 42,
+      "okm": "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"
+    },
+    {
+      "name": "RFC 5869 A.3 (empty salt and info)",
+      "ikm": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+      "salt": "",
+      "info": "",
+      "length": 42,
+      "okm": "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8"
+    }
+  ],
+  "seed": [
+    {
+      "mnemonic": "tube ride movie vintage come census wrist guard memory surface season twenty",
+      "seed": "c31580e228169249603ca3aea82679101c3507c66b4d354c41b30341aa04f6050572bb7870e0bd6f9d9a74753122165a4884f7e97ba9425ef4ff7c64235936ef",
+      "recovery_kek": "6fa780787b3c284ce244460a1b5ef764c4f7e8ae68bd2bee664fa0bc4bbee5b6",
+      "recovery_auth_seed": "8c6a4ac3ec564e2a1ed59fa569eee9ffd4779cfce62ee6bb08f272379a0d346a",
+      "recovery_auth_public_key": "5f95643085f1e971dc035bd66a1e908957e90ca0269c92ec55ca5c6c65ed4812"
+    },
+    {
+      "mnemonic": "news zoo balcony tattoo snack magic tube panda burden avocado enact turkey cause panther camera school chimney juice spike lonely siren trip bargain oval",
+      "seed": "7d61776beae59333b078929d89c93670183989b6a9a9914b861de00c691baa8a3a574a3c580f3860d8c61df4537206d18523f4e56f64475817d8f2c920f9fe62",
+      "recovery_kek": "dd3570123b66251b4812a7da4cb71b9d652eacb44f44bd818774a451921600df",
+      "recovery_auth_seed": "ade96fee5a17e97d64d66f2a6b18e1eef3f62b4e7cb099215c88108840c6ff45",
+      "recovery_auth_public_key": "23c2082bd3f2a8b065e973463d6176939361f8a571cbc68bdf9fe5df4a0a57ed"
+    }
+  ],
+  "vault_key": [
+    {
+      "vault_key": "cc18bcbe73bfe2b948e215731764f65621dbfc9e729899f364201655ef639e57",
+      "record_key": "63e320c5ebe0e96efb2ed2e15488259d4de8e651cad5417b4925bec75180426a",
+      "file_wrap_key": "2638d4b443aa1904add8549cd588dda3ae4b84dec3fb3b1f442f033b2ebee837"
+    },
+    {
+      "vault_key": "b42c2d8f2eb8022237df481b3c5497b915643dafe5bf542808e60e926e0fb0ef",
+      "record_key": "54b9d05d970d554e479e2c2fb6f67736115f32bf40e4376f2f91598ec27241c8",
+      "file_wrap_key": "d4e2958b60ff8893a520ed3d2853294cc6b3fe70a6a2a35b518bd0390abb11fe"
+    }
+  ],
+  "amk": [
+    {
+      "amk": "45d29db45c4b840e42e27dd15236ca2d0af21e355c6ebc1f4f880ed29bd19b41",
+      "cipher_tool_key": "9584d8fefc2ef63fd1a123915eb0bad3368dc936fc85eabe584f370611b96008"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "com.example.bad",
+  "version": 1,
+  "title": "Bad",
+  "source": "Bad",
+  "format": "csv",
+  "rules": [
+    {
+      "template": "com.example.note",
+      "title": {
+        "from": "name"
+      },
+      "fields": {
+        "note": {
+          "from": "notes",
+          "transforms": [
+            "eval"
+          ]
+        }
+      }
+    }
+  ]
+}

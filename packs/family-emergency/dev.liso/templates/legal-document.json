@@ -1,0 +1,92 @@
+{
+  "id": "liso.family.legal-document",
+  "version": 1,
+  "title": "Legal Document",
+  "description": "A will, trust, power of attorney or other legal paper, and where the original is.",
+  "icon": "scale",
+  "category": "family",
+  "primaryField": "document_type",
+  "fields": [
+    {
+      "key": "document_type",
+      "type": "choices",
+      "label": "Type",
+      "copyable": true,
+      "choices": [
+        {
+          "label": "Will",
+          "value": "will"
+        },
+        {
+          "label": "Trust",
+          "value": "trust"
+        },
+        {
+          "label": "Power of attorney",
+          "value": "power_of_attorney"
+        },
+        {
+          "label": "Healthcare directive",
+          "value": "healthcare_directive"
+        },
+        {
+          "label": "Property deed",
+          "value": "deed"
+        },
+        {
+          "label": "Marriage certificate",
+          "value": "marriage_certificate"
+        },
+        {
+          "label": "Birth certificate",
+          "value": "birth_certificate"
+        },
+        {
+          "label": "Other",
+          "value": "other"
+        }
+      ]
+    },
+    {
+      "key": "location",
+      "type": "textField",
+      "label": "Where the original is kept",
+      "copyable": true
+    },
+    {
+      "key": "signed_on",
+      "type": "date",
+      "label": "Signed on",
+      "copyable": true
+    },
+    {
+      "key": "executor",
+      "type": "textField",
+      "label": "Executor or agent",
+      "copyable": true
+    },
+    {
+      "key": "lawyer_name",
+      "type": "textField",
+      "label": "Lawyer",
+      "copyable": true
+    },
+    {
+      "key": "lawyer_phone",
+      "type": "phone",
+      "label": "Lawyer's phone",
+      "copyable": true
+    },
+    {
+      "key": "scan",
+      "type": "file",
+      "label": "Scan"
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

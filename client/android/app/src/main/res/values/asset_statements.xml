@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Digital Asset Links: the app trusts https://lisovault.com, which serves the reverse
+         statement in /.well-known/assetlinks.json (passkey unlock, SPEC §4.6). -->
+    <string name="asset_statements" translatable="false">[{\"include\": \"https://lisovault.com/.well-known/assetlinks.json\"}]</string>
+</resources>

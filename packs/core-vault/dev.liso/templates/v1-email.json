@@ -1,0 +1,329 @@
+{
+  "id": "liso.v1.email",
+  "version": 1,
+  "title": "Email Account",
+  "description": "The Liso v1 \"Email Account\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "mail",
+  "category": "legacy",
+  "primaryField": "username",
+  "fields": [
+    {
+      "key": "type",
+      "type": "choices",
+      "label": "Type",
+      "choices": [
+        {
+          "label": "POP3",
+          "value": "pop3"
+        },
+        {
+          "label": "IMAP",
+          "value": "imap"
+        },
+        {
+          "label": "POP3/IMAP",
+          "value": "pop3imap"
+        }
+      ],
+      "legacy": {
+        "identifier": "type",
+        "reserved": true
+      }
+    },
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true,
+      "autofill": "username",
+      "legacy": {
+        "identifier": "username",
+        "reserved": true
+      }
+    },
+    {
+      "key": "server",
+      "type": "url",
+      "label": "Server",
+      "hint": "https://server.com",
+      "copyable": true,
+      "legacy": {
+        "identifier": "server",
+        "reserved": true
+      }
+    },
+    {
+      "key": "port_number",
+      "type": "number",
+      "label": "Port Number",
+      "hint": "8080",
+      "copyable": true,
+      "legacy": {
+        "identifier": "port_number",
+        "reserved": true
+      }
+    },
+    {
+      "key": "password",
+      "type": "password",
+      "label": "Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password",
+      "autofill": "password",
+      "legacy": {
+        "identifier": "password",
+        "reserved": true
+      }
+    },
+    {
+      "key": "security",
+      "type": "choices",
+      "label": "Security",
+      "choices": [
+        {
+          "label": "None",
+          "value": "none"
+        },
+        {
+          "label": "SSL",
+          "value": "ssl"
+        },
+        {
+          "label": "TLS",
+          "value": "tls"
+        }
+      ],
+      "legacy": {
+        "identifier": "security",
+        "reserved": true
+      }
+    },
+    {
+      "key": "auth_method",
+      "type": "choices",
+      "label": "Auth Method",
+      "choices": [
+        {
+          "label": "None",
+          "value": "none"
+        },
+        {
+          "label": "Password",
+          "value": "password"
+        },
+        {
+          "label": "MD5 Challenge Response",
+          "value": "md5_challenge"
+        },
+        {
+          "label": "Kerberized POP (KPOP)",
+          "value": "kpop"
+        },
+        {
+          "label": "Kerberos Version 4",
+          "value": "kerberos4"
+        },
+        {
+          "label": "Kerberos Version 5",
+          "value": "kerberos5"
+        },
+        {
+          "label": "NTLM",
+          "value": "ntlm"
+        }
+      ],
+      "legacy": {
+        "identifier": "auth_method",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "SMTP",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "smtp_server",
+      "type": "url",
+      "label": "SMTP Server",
+      "hint": "https://server.com",
+      "copyable": true,
+      "legacy": {
+        "identifier": "smtp_server",
+        "reserved": true
+      }
+    },
+    {
+      "key": "smtp_port_number",
+      "type": "number",
+      "label": "Port Number",
+      "hint": "8080",
+      "copyable": true,
+      "legacy": {
+        "identifier": "smtp_port_number",
+        "reserved": true
+      }
+    },
+    {
+      "key": "smtp_username",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true,
+      "legacy": {
+        "identifier": "smtp_username",
+        "reserved": true
+      }
+    },
+    {
+      "key": "smtp_password",
+      "type": "password",
+      "label": "Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password",
+      "legacy": {
+        "identifier": "smtp_password",
+        "reserved": true
+      }
+    },
+    {
+      "key": "smtp_security",
+      "type": "choices",
+      "label": "Security",
+      "choices": [
+        {
+          "label": "None",
+          "value": "none"
+        },
+        {
+          "label": "SSL",
+          "value": "ssl"
+        },
+        {
+          "label": "TLS",
+          "value": "tls"
+        }
+      ],
+      "legacy": {
+        "identifier": "smtp_security",
+        "reserved": true
+      }
+    },
+    {
+      "key": "smtp_auth_method",
+      "type": "choices",
+      "label": "Auth Method",
+      "choices": [
+        {
+          "label": "None",
+          "value": "none"
+        },
+        {
+          "label": "Password",
+          "value": "password"
+        },
+        {
+          "label": "MD5 Challenge Response",
+          "value": "md5_challenge"
+        },
+        {
+          "label": "Kerberized POP (KPOP)",
+          "value": "kpop"
+        },
+        {
+          "label": "Kerberos Version 4",
+          "value": "kerberos4"
+        },
+        {
+          "label": "Kerberos Version 5",
+          "value": "kerberos5"
+        },
+        {
+          "label": "NTLM",
+          "value": "ntlm"
+        }
+      ],
+      "legacy": {
+        "identifier": "smtp_auth_method",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Contact Information",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "provider",
+      "type": "textField",
+      "label": "Provider",
+      "copyable": true,
+      "legacy": {
+        "identifier": "provider",
+        "reserved": true
+      }
+    },
+    {
+      "key": "provider_website",
+      "type": "url",
+      "label": "Provider Website",
+      "hint": "https://provider.com",
+      "copyable": true,
+      "legacy": {
+        "identifier": "provider_website",
+        "reserved": true
+      }
+    },
+    {
+      "key": "local_phone",
+      "type": "phone",
+      "label": "Phone (Local)",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "legacy": {
+        "identifier": "local_phone",
+        "reserved": true
+      }
+    },
+    {
+      "key": "toll_free_phone",
+      "type": "phone",
+      "label": "Phone (Toll Free)",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "legacy": {
+        "identifier": "toll_free_phone",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "email",
+    "reserved": true
+  }
+}

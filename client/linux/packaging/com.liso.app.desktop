@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Desktop entry for Linux packages (install to share/applications/). The file name matches the
+# GTK application id (com.liso.app) so docks group the window with it. The "Quick Panel" action
+# opens the quick panel through the running Liso (single instance), which also covers desktops
+# without a system tray, such as stock GNOME. On Wayland, a custom keyboard shortcut that runs
+# `liso --quick-panel` works where global shortcuts are blocked.
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Liso
+GenericName=Password Manager
+Comment=Zero-knowledge, local-first password manager and encrypted file vault
+Exec=liso %U
+Icon=com.liso.app
+Terminal=false
+Categories=Utility;Security;
+Keywords=password;vault;2fa;totp;
+StartupWMClass=com.liso.app
+Actions=QuickPanel;
+
+[Desktop Action QuickPanel]
+Name=Quick Panel
+Exec=liso --quick-panel

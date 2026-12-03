@@ -1,0 +1,12 @@
+{
+  "id": "com.example.note",
+  "version": 1,
+  "title": "Note",
+  "fields": [
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Note"
+    }
+  ]
+}

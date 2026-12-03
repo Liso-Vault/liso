@@ -1,0 +1,713 @@
+# Builds the `liso` CLI (with `liso mcp`) for each OS when a `cli-v<version>` tag is pushed, signs
+# it, and drafts a GitHub release. A maintainer reviews and publishes the draft. Manual runs
+# (workflow_dispatch) build, sign when they can, and keep the files as workflow artifacts only:
+# they never create a release, a Sigstore signature or an attestation.
+#
+# Tag format: cli-v<version>, matching `version:` in dart/cli/pubspec.yaml (e.g. cli-v0.1.0).
+#
+# Pipeline
+#   build          5 runners, no secrets: `dart build cli`, stamp the commit into `liso --version`,
+#                  smoke test. Linux archives are final here; macOS and Windows bundles go on
+#                  unsigned to the signing jobs (build hooks never run where signing keys are).
+#   sign-macos     Developer ID Application signature (hardened runtime, secure timestamp, one
+#                  entitlement), notarized with notarytool, shipped as the exact notarized .zip.
+#   sign-windows   Authenticode through Azure Artifact Signing (formerly Trusted Signing) with
+#                  OIDC, RFC 3161 timestamp, for liso.exe and every DLL.
+#   provenance     SHA256SUMS, Sigstore cosign keyless bundles (<file>.sigstore.json) for every
+#                  archive and SHA256SUMS, GitHub build provenance attestations, and Homebrew and
+#                  Scoop templates (workflow artifact `packaging-templates`).
+#   release        Draft GitHub release with every file and the signing status of each platform.
+#
+# Signing is optional. Without the secrets below (forks, or before certificates exist) every job
+# still runs, the platform is packaged "UNSIGNED" (a warning in the log and in the release notes)
+# and the release stays a draft as always. Set the repository variable REQUIRE_SIGNING=true once
+# the secrets exist so a missing or partial configuration fails the run instead.
+#
+# Secrets and variables (environment "release"; the signing jobs use it only for tag runs; give it
+# a deployment rule for tags "cli-v*" and, if wanted, required reviewers):
+#   macOS signing (secrets)
+#     MACOS_CERT_P12_BASE64   base64 of a "Developer ID Application" certificate + private key
+#                             exported from Keychain Access as .p12
+#     MACOS_CERT_PASSWORD     password of that .p12
+#   macOS notarization (secrets; App Store Connect API key with the Developer role)
+#     ASC_KEY_ID              key ID
+#     ASC_ISSUER_ID           issuer ID
+#     ASC_KEY_P8_BASE64       base64 of the AuthKey_<id>.p8 file
+#   macOS (variable, optional)
+#     APPLE_TEAM_ID           10-character team ID; the job refuses a certificate of another team
+#   Windows signing (OIDC: no client secret)
+#     AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID   (secrets) Entra app registration
+#         with a federated credential: issuer https://token.actions.githubusercontent.com,
+#         subject repo:Liso-Vault/liso:environment:release, audience api://AzureADTokenExchange;
+#         role "Artifact Signing Certificate Profile Signer" on the signing account
+#     AZURE_SIGNING_ENDPOINT  (variable) e.g. https://eus.codesigning.azure.net/
+#     AZURE_SIGNING_ACCOUNT   (variable) Artifact Signing account name
+#     AZURE_CERT_PROFILE      (variable) certificate profile name
+#   REQUIRE_SIGNING          (variable) "true" to fail when signing is not fully configured
+# Sigstore signatures and GitHub attestations need no secrets (OIDC).
+#
+# Verify a download (see dart/cli/README.md, "Verify a download"):
+#   cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+#     --certificate-identity "https://github.com/Liso-Vault/liso/.github/workflows/release-cli.yml@refs/tags/cli-v<version>" \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+#   sha256sum --check --ignore-missing SHA256SUMS
+#   gh attestation verify <archive> --repo Liso-Vault/liso
+name: Release CLI
+
+on:
+  push:
+    tags: ["cli-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-cli-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DART_VERSION: "3.14.0"
+  REQUIRE_SIGNING: ${{ vars.REQUIRE_SIGNING }}
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x64, os: ubuntu-24.04 }
+          - { target: linux-arm64, os: ubuntu-24.04-arm }
+          - { target: macos-arm64, os: macos-15 }
+          - { target: macos-x64, os: macos-15-intel }
+          - { target: windows-x64, os: windows-2025 }
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: ${{ env.DART_VERSION }}
+      - name: Read and check the version
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version=$(sed -n 's/^version:[[:space:]]*//p' dart/cli/pubspec.yaml | tr -d '\r')
+          if [[ "$REF_TYPE" == tag && "$REF_NAME" != "cli-v$version" ]]; then
+            echo "::error::tag $REF_NAME does not match dart/cli/pubspec.yaml version $version"
+            exit 1
+          fi
+          code=$(sed -n "s/^const String lisoCliVersion = '\(.*\)';/\1/p" dart/cli/lib/src/version.dart)
+          if [[ "$code" != "$version" ]]; then
+            echo "::error::dart/cli/lib/src/version.dart says $code, pubspec.yaml says $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Stamp the commit into liso --version
+        run: |
+          short=${GITHUB_SHA:0:12}
+          file=dart/cli/lib/src/version.dart
+          sed -i.bak "s/^const String lisoCliCommit = .*/const String lisoCliCommit = '${short}';/" "$file"
+          rm -f "$file.bak"
+          grep -q "^const String lisoCliCommit = '${short}';" "$file" || { echo "::error::could not stamp $file"; exit 1; }
+      - name: Resolve dependencies
+        working-directory: dart
+        run: dart pub get
+      - name: Build
+        working-directory: dart/cli
+        run: dart build cli -o build/liso
+      - name: Smoke test
+        working-directory: dart/cli
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          out=$(./build/liso/bundle/bin/liso --version | tr -d '\r')
+          echo "liso --version: $out"
+          [[ "$out" == "${VERSION} (${GITHUB_SHA:0:12})" ]] || { echo "::error::unexpected --version output"; exit 1; }
+          ./build/liso/bundle/bin/liso generate --length 20 >/dev/null
+      - name: Stage
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          name="liso-${VERSION}-${TARGET}"
+          mkdir -p dist "stage/${name}"
+          cp -R dart/cli/build/liso/bundle/. "stage/${name}/"
+          cp dart/cli/README.md dart/cli/LICENSE "stage/${name}/"
+          case "$TARGET" in
+            linux-*)
+              # Final archive: Linux has no platform code signing; cosign covers it later.
+              tar -C stage -czf "dist/${name}.tar.gz" "${name}"
+              echo "Linux ${TARGET#linux-}: no OS code signing (Sigstore and SHA256SUMS)" > "dist/signing-${TARGET}.txt" ;;
+            *)
+              # Hand the unsigned bundle to a signing job; tar keeps the executable bits.
+              tar -C stage -cf "dist/unsigned-${TARGET}.tar" "${name}" ;;
+          esac
+          ls -l dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ startsWith(matrix.target, 'linux-') && 'dist' || 'unsigned' }}-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  sign-macos:
+    name: Sign and notarize (${{ matrix.target }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    # Secrets live in the "release" environment, which only tag runs enter.
+    environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Native runners so the signed binary can be smoke-tested under the hardened runtime.
+          - { target: macos-arm64, os: macos-15 }
+          - { target: macos-x64, os: macos-15-intel }
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-${{ matrix.target }}
+          path: in
+      - name: Signing configuration
+        id: cfg
+        env:
+          HAS_CERT: ${{ secrets.MACOS_CERT_P12_BASE64 != '' && secrets.MACOS_CERT_PASSWORD != '' }}
+          HAS_CERT_ANY: ${{ secrets.MACOS_CERT_P12_BASE64 != '' || secrets.MACOS_CERT_PASSWORD != '' }}
+          HAS_NOTARY: ${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8_BASE64 != '' }}
+          HAS_NOTARY_ANY: ${{ secrets.ASC_KEY_ID != '' || secrets.ASC_ISSUER_ID != '' || secrets.ASC_KEY_P8_BASE64 != '' }}
+        run: |
+          if [[ "$HAS_CERT" == true && "$HAS_NOTARY" == true ]]; then
+            echo "sign=true" >> "$GITHUB_OUTPUT"
+            echo "macOS: signing with Developer ID and notarizing"
+            exit 0
+          fi
+          if [[ "$HAS_CERT_ANY" == true || "$HAS_NOTARY_ANY" == true ]]; then
+            # Half a configuration is a mistake, not a fork: never ship signed-but-not-notarized.
+            echo "::error::macOS signing is partly configured: need MACOS_CERT_P12_BASE64, MACOS_CERT_PASSWORD, ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8_BASE64"
+            exit 1
+          fi
+          if [[ "$REQUIRE_SIGNING" == true ]]; then
+            echo "::error::REQUIRE_SIGNING=true but the macOS signing secrets are missing"
+            exit 1
+          fi
+          echo "sign=false" >> "$GITHUB_OUTPUT"
+          echo "::warning title=UNSIGNED::macOS ${TARGET}: no signing secrets, packaging UNSIGNED (not notarized)"
+      - name: Unpack
+        id: unpack
+        run: |
+          mkdir stage
+          tar -C stage -xf "in/unsigned-${TARGET}.tar"
+          name="liso-${VERSION}-${TARGET}"
+          [[ -x "stage/${name}/bin/liso" ]] || { echo "::error::stage/${name}/bin/liso missing"; exit 1; }
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
+      - name: Import the certificate into a temporary keychain
+        if: steps.cfg.outputs.sign == 'true'
+        id: keychain
+        env:
+          CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          umask 077
+          kc="$RUNNER_TEMP/liso-signing.keychain-db"
+          kc_pass=$(openssl rand -hex 24)
+          echo "::add-mask::$kc_pass"
+          printf '%s' "$CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$kc_pass" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$kc_pass" "$kc"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$CERT_PASSWORD" -f pkcs12 \
+            -T /usr/bin/codesign >/dev/null
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kc_pass" "$kc" >/dev/null
+          # Add to the search list so codesign can build the certificate chain.
+          existing=$(security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"$//')
+          # shellcheck disable=SC2086 # one keychain path per line, no spaces on runners
+          security list-keychains -d user -s "$kc" $existing
+          line=$(security find-identity -v -p codesigning "$kc" | grep '"Developer ID Application: ' | head -n 1 || true)
+          [[ -n "$line" ]] || { echo "::error::no valid Developer ID Application identity in MACOS_CERT_P12_BASE64"; exit 1; }
+          if [[ -n "$APPLE_TEAM_ID" && "$line" != *"($APPLE_TEAM_ID)\""* ]]; then
+            echo "::error::the certificate is not for team $APPLE_TEAM_ID"
+            exit 1
+          fi
+          identity=$(awk '{print $2}' <<<"$line")
+          echo "Signing identity: ${line#*\"}" | sed 's/"$//'
+          echo "keychain=$kc" >> "$GITHUB_OUTPUT"
+          echo "identity=$identity" >> "$GITHUB_OUTPUT"
+      - name: Sign
+        if: steps.cfg.outputs.sign == 'true'
+        env:
+          KC: ${{ steps.keychain.outputs.keychain }}
+          IDENTITY: ${{ steps.keychain.outputs.identity }}
+          NAME: ${{ steps.unpack.outputs.name }}
+        run: |
+          dir="stage/${NAME}"
+          # Dart AOT maps its compiled code as executable pages it did not sign itself; under the
+          # hardened runtime the process is killed at start without this entitlement (tested:
+          # allow-jit and disable-library-validation are not needed; the bundled libsodium and
+          # sqlite3 dylibs carry the same Team ID, so library validation passes).
+          ent="$RUNNER_TEMP/liso.entitlements"
+          cat > "$ent" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+          plutil -lint "$ent"
+          sign() { codesign --force --timestamp --options runtime --keychain "$KC" --sign "$IDENTITY" "$@"; }
+          # Libraries first, then the executable (inside-out).
+          while IFS= read -r -d '' f; do
+            if [[ "$(file -b "$f")" == *Mach-O* ]]; then sign "$f"; fi
+          done < <(find "$dir" -type f ! -path "$dir/bin/liso" -print0)
+          sign --identifier com.lisovault.cli --entitlements "$ent" "$dir/bin/liso"
+      - name: Verify the signature
+        if: steps.cfg.outputs.sign == 'true'
+        env:
+          NAME: ${{ steps.unpack.outputs.name }}
+        run: |
+          dir="stage/${NAME}"
+          while IFS= read -r -d '' f; do
+            [[ "$(file -b "$f")" == *Mach-O* ]] || continue
+            codesign --verify --strict --verbose=2 "$f"
+            info=$(codesign -dv --verbose=4 "$f" 2>&1)
+            grep -q 'flags=0x10000(runtime)' <<<"$info" || { echo "::error::$f lacks the hardened runtime"; exit 1; }
+            grep -q '^Timestamp=' <<<"$info" || { echo "::error::$f has no secure timestamp"; exit 1; }
+            grep -q '^Authority=Developer ID Application: ' <<<"$info" || { echo "::error::$f is not Developer ID signed"; exit 1; }
+          done < <(find "$dir" -type f -print0)
+          codesign -d --entitlements - "$dir/bin/liso"
+          # The bundled libraries must load under the hardened runtime (sodium + sqlite3).
+          "$dir/bin/liso" --version
+          cfg=$(mktemp -d)
+          LISO_SMOKE_PASSWORD=$(openssl rand -hex 16) "$dir/bin/liso" --config-dir "$cfg" \
+            --nointeraction init --local-only --passwordenv LISO_SMOKE_PASSWORD --raw >/dev/null 2>&1 \
+            || { echo "::error::signed liso failed to create a local vault (entitlements?)"; exit 1; }
+          rm -rf "$cfg"
+      - name: Package
+        env:
+          NAME: ${{ steps.unpack.outputs.name }}
+        run: |
+          mkdir -p dist
+          # notarytool takes .zip, not .tar.gz; the shipped file is the one Apple notarized.
+          ditto -c -k --norsrc --noextattr --noqtn --keepParent "stage/${NAME}" "dist/${NAME}.zip"
+          ls -l dist
+      - name: Notarize
+        if: steps.cfg.outputs.sign == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          NAME: ${{ steps.unpack.outputs.name }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/AuthKey.p8"
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$key"
+          set +e
+          xcrun notarytool submit "dist/${NAME}.zip" --key "$key" --key-id "$ASC_KEY_ID" \
+            --issuer "$ASC_ISSUER_ID" --wait --timeout 45m --output-format json > "$RUNNER_TEMP/notary.json"
+          rc=$?
+          set -e
+          read_json() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2], ""))' "$RUNNER_TEMP/notary.json" "$1" 2>/dev/null || true; }
+          id=$(read_json id)
+          status=$(read_json status)
+          echo "notarytool: rc=$rc id=${id:-?} status=${status:-?}"
+          if [[ -n "$id" ]]; then
+            xcrun notarytool log "$id" --key "$key" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" || true
+          fi
+          rm -f "$key"
+          [[ $rc -eq 0 && "$status" == Accepted ]] || { echo "::error::notarization failed (${status:-no status})"; exit 1; }
+          # A bare executable cannot be stapled; Gatekeeper looks the ticket up online.
+          for _ in 1 2 3 4 5 6; do
+            spctl --assess -vvv --type install "stage/${NAME}/bin/liso" > "$RUNNER_TEMP/spctl.txt" 2>&1 || true
+            if grep -q 'source=Notarized Developer ID' "$RUNNER_TEMP/spctl.txt"; then
+              cat "$RUNNER_TEMP/spctl.txt"
+              exit 0
+            fi
+            sleep 20
+          done
+          cat "$RUNNER_TEMP/spctl.txt"
+          echo "::warning::notarized, but Gatekeeper has not seen the ticket yet; check with spctl later"
+      - name: Record signing status
+        env:
+          SIGN: ${{ steps.cfg.outputs.sign }}
+        run: |
+          if [[ "$SIGN" == true ]]; then
+            echo "macOS ${TARGET#macos-}: Developer ID signed and notarized" > "dist/signing-${TARGET}.txt"
+          else
+            echo "macOS ${TARGET#macos-}: UNSIGNED (not notarized)" > "dist/signing-${TARGET}.txt"
+          fi
+          cat "dist/signing-${TARGET}.txt"
+      - name: Delete the temporary keychain
+        if: always()
+        env:
+          KC: ${{ steps.keychain.outputs.keychain }}
+        run: |
+          if [[ -n "$KC" && -e "$KC" ]]; then security delete-keychain "$KC"; fi
+          rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/AuthKey.p8"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  sign-windows:
+    name: Sign (windows-x64)
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 30
+    environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
+    permissions:
+      contents: read
+      id-token: write # OIDC token for azure/login (federated credential, no client secret)
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      TARGET: windows-x64
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-windows-x64
+          path: in
+      - name: Signing configuration
+        id: cfg
+        env:
+          HAS_ALL: ${{ secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_TENANT_ID != '' && secrets.AZURE_SUBSCRIPTION_ID != '' && vars.AZURE_SIGNING_ENDPOINT != '' && vars.AZURE_SIGNING_ACCOUNT != '' && vars.AZURE_CERT_PROFILE != '' }}
+          HAS_ANY: ${{ secrets.AZURE_CLIENT_ID != '' || secrets.AZURE_TENANT_ID != '' || secrets.AZURE_SUBSCRIPTION_ID != '' || vars.AZURE_SIGNING_ENDPOINT != '' || vars.AZURE_SIGNING_ACCOUNT != '' || vars.AZURE_CERT_PROFILE != '' }}
+        run: |
+          if [[ "$HAS_ALL" == true ]]; then
+            echo "sign=true" >> "$GITHUB_OUTPUT"
+            echo "Windows: signing with Azure Artifact Signing"
+            exit 0
+          fi
+          if [[ "$HAS_ANY" == true ]]; then
+            echo "::error::Windows signing is partly configured: need secrets AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID and variables AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT, AZURE_CERT_PROFILE"
+            exit 1
+          fi
+          if [[ "$REQUIRE_SIGNING" == true ]]; then
+            echo "::error::REQUIRE_SIGNING=true but the Windows signing configuration is missing"
+            exit 1
+          fi
+          echo "sign=false" >> "$GITHUB_OUTPUT"
+          echo "::warning title=UNSIGNED::Windows: no signing configuration, packaging UNSIGNED"
+      - name: Unpack
+        id: unpack
+        run: |
+          mkdir stage
+          tar -C stage -xf "in/unsigned-${TARGET}.tar"
+          name="liso-${VERSION}-${TARGET}"
+          [[ -f "stage/${name}/bin/liso.exe" ]] || { echo "::error::stage/${name}/bin/liso.exe missing"; exit 1; }
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
+          echo "dir=$(cygpath -w "$PWD/stage/${name}")" >> "$GITHUB_OUTPUT"
+      - name: Azure login (OIDC)
+        if: steps.cfg.outputs.sign == 'true'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Authenticode sign (Azure Artifact Signing)
+        if: steps.cfg.outputs.sign == 'true'
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_CERT_PROFILE }}
+          files-folder: ${{ steps.unpack.outputs.dir }}
+          files-folder-filter: exe,dll
+          files-folder-recurse: true
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: Liso CLI
+          description-url: https://github.com/Liso-Vault/liso
+          # Use only the azure/login session (OIDC); never fall back to other credential sources.
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-cli-credential: false
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+      - name: Verify the signatures
+        if: steps.cfg.outputs.sign == 'true'
+        shell: pwsh
+        env:
+          DIR: ${{ steps.unpack.outputs.dir }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = Get-ChildItem -Path $env:DIR -Recurse -File -Include *.exe, *.dll
+          if ($files.Count -eq 0) { throw 'nothing to verify' }
+          foreach ($f in $files) {
+            $sig = Get-AuthenticodeSignature -FilePath $f.FullName
+            if ($sig.Status -ne 'Valid') { throw "$($f.Name): signature status $($sig.Status)" }
+            if ($null -eq $sig.TimeStamperCertificate) { throw "$($f.Name): no timestamp" }
+            Write-Host "$($f.Name): $($sig.SignerCertificate.Subject) (timestamp $($sig.TimeStamperCertificate.Subject))"
+          }
+      - name: Smoke test
+        env:
+          NAME: ${{ steps.unpack.outputs.name }}
+        run: ./stage/"${NAME}"/bin/liso.exe --version
+      - name: Package
+        env:
+          NAME: ${{ steps.unpack.outputs.name }}
+          SIGN: ${{ steps.cfg.outputs.sign }}
+        run: |
+          mkdir -p dist
+          (cd stage && 7z a -tzip "../dist/${NAME}.zip" "${NAME}" >/dev/null)
+          if [[ "$SIGN" == true ]]; then
+            echo "Windows x64: Authenticode signed (Azure Artifact Signing, timestamped)" > "dist/signing-${TARGET}.txt"
+          else
+            echo "Windows x64: UNSIGNED" > "dist/signing-${TARGET}.txt"
+          fi
+          cat "dist/signing-${TARGET}.txt"
+          ls -l dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-windows-x64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  provenance:
+    name: Checksums, Sigstore and attestations
+    needs: [build, sign-macos, sign-windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # Sigstore keyless signing and build provenance
+      attestations: write # store build provenance
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: |
+          mkdir ../status
+          mv signing-*.txt ../status/
+          expected=5 # linux-x64, linux-arm64, macos-arm64, macos-x64, windows-x64
+          count=$(find . -maxdepth 1 -name "liso-${VERSION}-*" -type f | wc -l)
+          [[ $count -eq $expected ]] || { echo "::error::expected $expected archives, found $count"; ls -l; exit 1; }
+          sha256sum "liso-${VERSION}-"* > SHA256SUMS
+          cat SHA256SUMS
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        if: github.ref_type == 'tag'
+      - name: Sigstore keyless signatures
+        if: github.ref_type == 'tag'
+        working-directory: dist
+        env:
+          IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/release-cli.yml@${{ github.ref }}
+        run: |
+          for f in "liso-${VERSION}-"* SHA256SUMS; do
+            cosign sign-blob --yes --bundle "${f}.sigstore.json" "$f" >/dev/null
+            cosign verify-blob --bundle "${f}.sigstore.json" \
+              --certificate-identity "$IDENTITY" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com "$f"
+          done
+          ls -l
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: github.ref_type == 'tag'
+        with:
+          subject-path: |
+            dist/liso-${{ needs.build.outputs.version }}-*.tar.gz
+            dist/liso-${{ needs.build.outputs.version }}-*.zip
+            dist/SHA256SUMS
+      - name: Homebrew and Scoop templates
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir templates
+          python3 - "$VERSION" "$REPO" dist/SHA256SUMS templates <<'PY'
+          import json, sys
+          version, repo, sums_path, out = sys.argv[1:5]
+          sums = {}
+          for line in open(sums_path):
+              digest, name = line.split()
+              sums[name.lstrip("*")] = digest
+          base = f"https://github.com/{repo}/releases/download/cli-v{version}"
+          def asset(target, ext):
+              name = f"liso-{version}-{target}.{ext}"
+              return f"{base}/{name}", sums[name]
+          blocks = {}
+          for target, ext in [("macos-arm64", "zip"), ("macos-x64", "zip"),
+                              ("linux-arm64", "tar.gz"), ("linux-x64", "tar.gz")]:
+              url, sha = asset(target, ext)
+              blocks[target] = f'      url "{url}"\n      sha256 "{sha}"\n'
+          formula = f'''# Template generated by release-cli.yml for liso {version}. Copy to the tap repository
+          # (Liso-Vault/homebrew-tap) as Formula/liso.rb after the release is published.
+          # Homebrew may rewrite dylib IDs and ad-hoc re-sign libraries it relocates; after the first
+          # install, check `codesign -dv $(brew --prefix)/opt/liso/libexec/lib/*` and switch macOS to a
+          # cask if the Developer ID signature is gone.
+          class Liso < Formula
+            desc "Liso password manager CLI and MCP server (end-to-end encrypted vault)"
+            homepage "https://github.com/{repo}"
+            version "{version}"
+            license "Apache-2.0"
+
+            on_macos do
+              on_arm do
+          {blocks["macos-arm64"]}    end
+              on_intel do
+          {blocks["macos-x64"]}    end
+            end
+
+            on_linux do
+              on_arm do
+          {blocks["linux-arm64"]}    end
+              on_intel do
+          {blocks["linux-x64"]}    end
+            end
+
+            def install
+              libexec.install "bin", "lib"
+              bin.install_symlink libexec/"bin/liso"
+              doc.install "README.md"
+            end
+
+            test do
+              assert_match version.to_s, shell_output("#{{bin}}/liso --version")
+            end
+          end
+          '''
+          open(f"{out}/liso.rb", "w").write(formula)
+          url, sha = asset("windows-x64", "zip")
+          scoop = {
+              "version": version,
+              "description": "Liso password manager CLI and MCP server (end-to-end encrypted vault)",
+              "homepage": f"https://github.com/{repo}",
+              "license": "Apache-2.0",
+              "architecture": {"64bit": {"url": url, "hash": sha,
+                                         "extract_dir": f"liso-{version}-windows-x64"}},
+              "bin": "bin\\liso.exe",
+              "checkver": {"url": f"https://api.github.com/repos/{repo}/releases", "regex": "\"tag_name\":\\s*\"cli-v([\\d.]+)\""},
+              "autoupdate": {"architecture": {"64bit": {
+                  "url": f"https://github.com/{repo}/releases/download/cli-v$version/liso-$version-windows-x64.zip",
+                  "extract_dir": "liso-$version-windows-x64"}},
+                  "hash": {"url": "$baseurl/SHA256SUMS"}},
+          }
+          open(f"{out}/liso.json", "w").write(json.dumps(scoop, indent=2) + "\n")
+          PY
+          cat templates/liso.rb templates/liso.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packaging-templates
+          path: templates/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Signing summary
+        run: |
+          {
+            echo "### liso ${VERSION} signing status"
+            echo
+            for f in status/signing-*.txt; do echo "- $(cat "$f")"; done
+            if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+              echo "- All archives and SHA256SUMS: Sigstore keyless bundle (.sigstore.json) and GitHub build provenance"
+            else
+              echo "- Manual run: no Sigstore signatures or attestations (tag runs only)"
+            fi
+          } | tee status/summary.md >> "$GITHUB_STEP_SUMMARY"
+          if grep -q UNSIGNED status/summary.md; then
+            echo "::warning title=UNSIGNED::some platforms are UNSIGNED; see the job summary"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: |
+            dist/*
+            status/summary.md
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Draft release
+    needs: [build, provenance]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the draft release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: files
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          status=$(grep '^- ' files/status/summary.md)
+          unsigned_note=""
+          if grep -q UNSIGNED files/status/summary.md; then
+            unsigned_note="
+          **Some builds are UNSIGNED.** macOS may refuse an unsigned build until you remove the quarantine attribute (\`xattr -d com.apple.quarantine\`), and Windows may show a SmartScreen prompt. The checksums and Sigstore signatures still apply."
+          fi
+          cat > notes.md <<EOF
+          The \`liso\` command-line client and \`liso mcp\` server, version ${VERSION}.
+
+          Install with the script, which checks SHA256SUMS and, when \`cosign\` is installed, its Sigstore signature:
+          \`\`\`sh
+          curl -fsSLO https://raw.githubusercontent.com/${REPO}/main/dart/cli/install/install.sh
+          less install.sh && bash install.sh --version ${VERSION}
+          \`\`\`
+          Or extract the archive, keep \`bin/\` and \`lib/\` together and put \`bin/\` on your PATH.
+
+          ### Signing
+          ${status}
+          ${unsigned_note}
+
+          ### Verify
+          \`\`\`sh
+          cosign verify-blob --bundle SHA256SUMS.sigstore.json \\
+            --certificate-identity "https://github.com/${REPO}/.github/workflows/release-cli.yml@refs/tags/${TAG}" \\
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+          sha256sum --check --ignore-missing SHA256SUMS
+          gh attestation verify <archive> --repo ${REPO}
+          \`\`\`
+          Docs: https://github.com/${REPO}/blob/main/dart/cli/README.md#verify-a-download
+          EOF
+          cat notes.md
+          gh release create "$TAG" files/dist/* \
+            --repo "$REPO" \
+            --draft \
+            --verify-tag \
+            --title "liso CLI ${VERSION}" \
+            --notes-file notes.md

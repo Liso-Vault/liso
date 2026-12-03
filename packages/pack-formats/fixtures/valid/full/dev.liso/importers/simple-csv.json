@@ -1,0 +1,67 @@
+{
+  "id": "com.example.import-csv",
+  "version": 1,
+  "title": "Simple CSV",
+  "source": "Example",
+  "format": "csv",
+  "csv": {
+    "delimiter": ",",
+    "caseInsensitive": true
+  },
+  "detect": {
+    "columns": [
+      "name",
+      "login",
+      "secret"
+    ]
+  },
+  "rules": [
+    {
+      "template": "com.example.login",
+      "title": {
+        "from": [
+          "name",
+          "title"
+        ],
+        "transforms": [
+          "trim"
+        ]
+      },
+      "fields": {
+        "username": {
+          "from": "login"
+        },
+        "password": {
+          "from": "secret"
+        },
+        "website": {
+          "from": "url",
+          "transforms": [
+            "firstLine",
+            "httpsIfMissing"
+          ]
+        },
+        "note": {
+          "concat": [
+            {
+              "from": "notes"
+            },
+            {
+              "const": "Imported"
+            }
+          ],
+          "sep": "\n"
+        }
+      },
+      "tags": {
+        "from": "tags",
+        "transforms": [
+          {
+            "name": "split",
+            "arg": ";"
+          }
+        ]
+      }
+    }
+  ]
+}

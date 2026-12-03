@@ -1,0 +1,711 @@
+{
+  "records": [
+    {
+      "name": "item: every field type",
+      "record_type": "item",
+      "record_id": "0193a5c0-0000-7abc-8def-000000000001",
+      "payload": {
+        "type": "item",
+        "schema": 1,
+        "id": "0193a5c0-0000-7abc-8def-000000000001",
+        "template": {
+          "pack_id": "dev.liso.core-vault",
+          "template_id": "liso.v1.login",
+          "template_version": 1
+        },
+        "title": "Example account",
+        "fields": [
+          {
+            "type": "section",
+            "id": "s_login",
+            "label": "Login",
+            "sensitive": false
+          },
+          {
+            "type": "textField",
+            "id": "username",
+            "label": "Username",
+            "sensitive": false,
+            "section": "s_login",
+            "value": "ada"
+          },
+          {
+            "type": "password",
+            "id": "password",
+            "label": "Password",
+            "sensitive": true,
+            "section": "s_login",
+            "value": "correct horse"
+          },
+          {
+            "type": "totp",
+            "id": "otp",
+            "sensitive": true,
+            "value": {
+              "secret": "JBSWY3DPEHPK3PXP",
+              "algorithm": "sha1",
+              "digits": 6,
+              "period": 30,
+              "issuer": "Example",
+              "label": "ada@example.com"
+            }
+          },
+          {
+            "type": "hotp",
+            "id": "hotp",
+            "sensitive": true,
+            "value": {
+              "secret": "GEZDGNBVGY3TQOJQ",
+              "algorithm": "sha256",
+              "digits": 8,
+              "counter": 7
+            }
+          },
+          {
+            "type": "divider",
+            "id": "d1",
+            "sensitive": false
+          },
+          {
+            "type": "mnemonicSeed",
+            "id": "seed",
+            "sensitive": true,
+            "value": "abandon ability able"
+          },
+          {
+            "type": "textArea",
+            "id": "memo",
+            "sensitive": false,
+            "value": "line 1\nline 2"
+          },
+          {
+            "type": "richText",
+            "id": "rich",
+            "sensitive": false,
+            "value": "**bold** text"
+          },
+          {
+            "type": "address",
+            "id": "addr",
+            "sensitive": false,
+            "value": {
+              "street1": "1 Infinite Loop",
+              "street2": "Suite 2",
+              "city": "Cupertino",
+              "state": "CA",
+              "zip": "95014",
+              "country": "US"
+            }
+          },
+          {
+            "type": "date",
+            "id": "dob",
+            "sensitive": false,
+            "value": "1815-12-10"
+          },
+          {
+            "type": "time",
+            "id": "alarm",
+            "sensitive": false,
+            "value": "07:30"
+          },
+          {
+            "type": "datetime",
+            "id": "met",
+            "sensitive": false,
+            "value": "2026-12-02T09:15:00+08:00"
+          },
+          {
+            "type": "phone",
+            "id": "phone",
+            "sensitive": false,
+            "value": "+639171234567"
+          },
+          {
+            "type": "email",
+            "id": "email",
+            "sensitive": false,
+            "value": "ada@example.com"
+          },
+          {
+            "type": "url",
+            "id": "homepage",
+            "sensitive": false,
+            "value": "https://example.com"
+          },
+          {
+            "type": "pin",
+            "id": "pin",
+            "sensitive": true,
+            "value": "0420"
+          },
+          {
+            "type": "choices",
+            "id": "plan",
+            "sensitive": false,
+            "value": "pro"
+          },
+          {
+            "type": "coordinates",
+            "id": "where",
+            "sensitive": false,
+            "value": {
+              "lat": 14.5995,
+              "lng": 120.9842
+            }
+          },
+          {
+            "type": "spacer",
+            "id": "sp1",
+            "sensitive": false
+          },
+          {
+            "type": "tags",
+            "id": "labels",
+            "sensitive": false,
+            "value": ["red", "blue"]
+          },
+          {
+            "type": "number",
+            "id": "acct",
+            "sensitive": false,
+            "value": "007"
+          },
+          {
+            "type": "passport",
+            "id": "passport",
+            "sensitive": true,
+            "value": "P1234567"
+          },
+          {
+            "type": "toggle",
+            "id": "two_fa",
+            "sensitive": false,
+            "value": true
+          },
+          {
+            "type": "slider",
+            "id": "volume",
+            "sensitive": false,
+            "value": 30.5
+          },
+          {
+            "type": "passkey",
+            "id": "pk",
+            "sensitive": true,
+            "value": {
+              "credential_id": "AQIDBAUGBwgJCgsMDQ4PEA",
+              "rp_id": "example.com",
+              "rp_name": "Example",
+              "user_handle": "dXNlci0x",
+              "user_name": "ada@example.com",
+              "user_display_name": "Ada",
+              "private_key": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg",
+              "algorithm": -7,
+              "sign_count": 0,
+              "discoverable": true,
+              "created_at": 1764662400000
+            }
+          },
+          {
+            "type": "sshKey",
+            "id": "ssh",
+            "sensitive": true,
+            "value": {
+              "private_key": "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n-----END OPENSSH PRIVATE KEY-----\n",
+              "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample ada@laptop",
+              "fingerprint": "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU",
+              "key_type": "ed25519",
+              "comment": "ada@laptop"
+            }
+          },
+          {
+            "type": "file",
+            "id": "scan",
+            "sensitive": false,
+            "value": "0193a5b4-1111-7abc-8def-0123456789ab"
+          },
+          {
+            "type": "cardNumber",
+            "id": "card",
+            "sensitive": true,
+            "value": "4111111111111111"
+          },
+          {
+            "type": "monthYear",
+            "id": "expiry",
+            "sensitive": false,
+            "value": "2029-08"
+          },
+          {
+            "type": "secretText",
+            "id": "note_secret",
+            "sensitive": true,
+            "value": "shh"
+          }
+        ],
+        "urls": [
+          {
+            "url": "https://example.com/login",
+            "match": "domain"
+          },
+          {
+            "url": "https://accounts.example.com",
+            "match": "host"
+          }
+        ],
+        "app_ids": ["com.example.app"],
+        "tags": ["work", "shared"],
+        "folder_id": "0193a5c1-0000-7abc-8def-000000000001",
+        "favorite": true,
+        "protected": false,
+        "trashed_at": null,
+        "notes": "# Notes\n\nRecovery codes are in the safe.",
+        "attachments": ["0193a5b4-1111-7abc-8def-0123456789ab"],
+        "password_history": [
+          {
+            "value": "old-2",
+            "changed_at": 1764662399000,
+            "field_id": "password"
+          },
+          {
+            "value": "old-1",
+            "changed_at": 1764662398000,
+            "field_id": "password"
+          }
+        ],
+        "created_at": 1764662390000,
+        "updated_at": 1764662400000,
+        "legacy": {
+          "v1_identifier": "a1b2c3",
+          "v1_category": "login",
+          "v1_group_id": "personal",
+          "rich_text_delta": {
+            "rich": "[{\"insert\":\"bold\",\"attributes\":{\"bold\":true}},{\"insert\":\" text\\n\"}]"
+          },
+          "attachment_refs": ["\"9b2cf535f27731c974343645a3985328\""],
+          "raw_fields": [
+            {
+              "identifier": "x",
+              "type": "unknownType",
+              "data": {
+                "value": "kept"
+              }
+            }
+          ]
+        },
+        "conflicts": [
+          {
+            "path": ["title"],
+            "base": "Example",
+            "local": "Example account",
+            "remote": "Ex"
+          }
+        ]
+      },
+      "canonical": "{\"app_ids\":[\"com.example.app\"],\"attachments\":[\"0193a5b4-1111-7abc-8def-0123456789ab\"],\"conflicts\":[{\"base\":\"Example\",\"local\":\"Example account\",\"path\":[\"title\"],\"remote\":\"Ex\"}],\"created_at\":1764662390000,\"favorite\":true,\"fields\":[{\"id\":\"s_login\",\"label\":\"Login\",\"sensitive\":false,\"type\":\"section\"},{\"id\":\"username\",\"label\":\"Username\",\"section\":\"s_login\",\"sensitive\":false,\"type\":\"textField\",\"value\":\"ada\"},{\"id\":\"password\",\"label\":\"Password\",\"section\":\"s_login\",\"sensitive\":true,\"type\":\"password\",\"value\":\"correct horse\"},{\"id\":\"otp\",\"sensitive\":true,\"type\":\"totp\",\"value\":{\"algorithm\":\"sha1\",\"digits\":6,\"issuer\":\"Example\",\"label\":\"ada@example.com\",\"period\":30,\"secret\":\"JBSWY3DPEHPK3PXP\"}},{\"id\":\"hotp\",\"sensitive\":true,\"type\":\"hotp\",\"value\":{\"algorithm\":\"sha256\",\"counter\":7,\"digits\":8,\"secret\":\"GEZDGNBVGY3TQOJQ\"}},{\"id\":\"d1\",\"sensitive\":false,\"type\":\"divider\"},{\"id\":\"seed\",\"sensitive\":true,\"type\":\"mnemonicSeed\",\"value\":\"abandon ability able\"},{\"id\":\"memo\",\"sensitive\":false,\"type\":\"textArea\",\"value\":\"line 1\\nline 2\"},{\"id\":\"rich\",\"sensitive\":false,\"type\":\"richText\",\"value\":\"**bold** text\"},{\"id\":\"addr\",\"sensitive\":false,\"type\":\"address\",\"value\":{\"city\":\"Cupertino\",\"country\":\"US\",\"state\":\"CA\",\"street1\":\"1 Infinite Loop\",\"street2\":\"Suite 2\",\"zip\":\"95014\"}},{\"id\":\"dob\",\"sensitive\":false,\"type\":\"date\",\"value\":\"1815-12-10\"},{\"id\":\"alarm\",\"sensitive\":false,\"type\":\"time\",\"value\":\"07:30\"},{\"id\":\"met\",\"sensitive\":false,\"type\":\"datetime\",\"value\":\"2026-12-02T09:15:00+08:00\"},{\"id\":\"phone\",\"sensitive\":false,\"type\":\"phone\",\"value\":\"+639171234567\"},{\"id\":\"email\",\"sensitive\":false,\"type\":\"email\",\"value\":\"ada@example.com\"},{\"id\":\"homepage\",\"sensitive\":false,\"type\":\"url\",\"value\":\"https://example.com\"},{\"id\":\"pin\",\"sensitive\":true,\"type\":\"pin\",\"value\":\"0420\"},{\"id\":\"plan\",\"sensitive\":false,\"type\":\"choices\",\"value\":\"pro\"},{\"id\":\"where\",\"sensitive\":false,\"type\":\"coordinates\",\"value\":{\"lat\":14.5995,\"lng\":120.9842}},{\"id\":\"sp1\",\"sensitive\":false,\"type\":\"spacer\"},{\"id\":\"labels\",\"sensitive\":false,\"type\":\"tags\",\"value\":[\"red\",\"blue\"]},{\"id\":\"acct\",\"sensitive\":false,\"type\":\"number\",\"value\":\"007\"},{\"id\":\"passport\",\"sensitive\":true,\"type\":\"passport\",\"value\":\"P1234567\"},{\"id\":\"two_fa\",\"sensitive\":false,\"type\":\"toggle\",\"value\":true},{\"id\":\"volume\",\"sensitive\":false,\"type\":\"slider\",\"value\":30.5},{\"id\":\"pk\",\"sensitive\":true,\"type\":\"passkey\",\"value\":{\"algorithm\":-7,\"created_at\":1764662400000,\"credential_id\":\"AQIDBAUGBwgJCgsMDQ4PEA\",\"discoverable\":true,\"private_key\":\"MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg\",\"rp_id\":\"example.com\",\"rp_name\":\"Example\",\"sign_count\":0,\"user_display_name\":\"Ada\",\"user_handle\":\"dXNlci0x\",\"user_name\":\"ada@example.com\"}},{\"id\":\"ssh\",\"sensitive\":true,\"type\":\"sshKey\",\"value\":{\"comment\":\"ada@laptop\",\"fingerprint\":\"SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU\",\"key_type\":\"ed25519\",\"private_key\":\"-----BEGIN OPENSSH PRIVATE KEY-----\\nb3BlbnNzaC1rZXktdjEAAAAA\\n-----END OPENSSH PRIVATE KEY-----\\n\",\"public_key\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample ada@laptop\"}},{\"id\":\"scan\",\"sensitive\":false,\"type\":\"file\",\"value\":\"0193a5b4-1111-7abc-8def-0123456789ab\"},{\"id\":\"card\",\"sensitive\":true,\"type\":\"cardNumber\",\"value\":\"4111111111111111\"},{\"id\":\"expiry\",\"sensitive\":false,\"type\":\"monthYear\",\"value\":\"2029-08\"},{\"id\":\"note_secret\",\"sensitive\":true,\"type\":\"secretText\",\"value\":\"shh\"}],\"folder_id\":\"0193a5c1-0000-7abc-8def-000000000001\",\"id\":\"0193a5c0-0000-7abc-8def-000000000001\",\"legacy\":{\"attachment_refs\":[\"\\\"9b2cf535f27731c974343645a3985328\\\"\"],\"raw_fields\":[{\"data\":{\"value\":\"kept\"},\"identifier\":\"x\",\"type\":\"unknownType\"}],\"rich_text_delta\":{\"rich\":\"[{\\\"insert\\\":\\\"bold\\\",\\\"attributes\\\":{\\\"bold\\\":true}},{\\\"insert\\\":\\\" text\\\\n\\\"}]\"},\"v1_category\":\"login\",\"v1_group_id\":\"personal\",\"v1_identifier\":\"a1b2c3\"},\"notes\":\"# Notes\\n\\nRecovery codes are in the safe.\",\"password_history\":[{\"changed_at\":1764662399000,\"field_id\":\"password\",\"value\":\"old-2\"},{\"changed_at\":1764662398000,\"field_id\":\"password\",\"value\":\"old-1\"}],\"protected\":false,\"schema\":1,\"tags\":[\"work\",\"shared\"],\"template\":{\"pack_id\":\"dev.liso.core-vault\",\"template_id\":\"liso.v1.login\",\"template_version\":1},\"title\":\"Example account\",\"trashed_at\":null,\"type\":\"item\",\"updated_at\":1764662400000,\"urls\":[{\"match\":\"domain\",\"url\":\"https://example.com/login\"},{\"match\":\"host\",\"url\":\"https://accounts.example.com\"}]}"
+    },
+    {
+      "name": "item: minimal, trashed, user template",
+      "record_type": "item",
+      "record_id": "0193a5c0-0000-7abc-8def-000000000002",
+      "payload": {
+        "type": "item",
+        "schema": 1,
+        "id": "0193a5c0-0000-7abc-8def-000000000002",
+        "template": {
+          "pack_id": "user",
+          "template_id": "user.0193a5c2-0000-7abc-8def-000000000001",
+          "template_version": 2
+        },
+        "title": "",
+        "fields": [],
+        "urls": [],
+        "app_ids": [],
+        "tags": [],
+        "folder_id": null,
+        "favorite": false,
+        "protected": true,
+        "trashed_at": 1764662400000,
+        "notes": "",
+        "attachments": [],
+        "password_history": [],
+        "created_at": 1764662400000,
+        "updated_at": 1764662400000
+      },
+      "canonical": "{\"app_ids\":[],\"attachments\":[],\"created_at\":1764662400000,\"favorite\":false,\"fields\":[],\"folder_id\":null,\"id\":\"0193a5c0-0000-7abc-8def-000000000002\",\"notes\":\"\",\"password_history\":[],\"protected\":true,\"schema\":1,\"tags\":[],\"template\":{\"pack_id\":\"user\",\"template_id\":\"user.0193a5c2-0000-7abc-8def-000000000001\",\"template_version\":2},\"title\":\"\",\"trashed_at\":1764662400000,\"type\":\"item\",\"updated_at\":1764662400000,\"urls\":[]}"
+    },
+    {
+      "name": "folder",
+      "record_type": "folder",
+      "record_id": "0193a5c1-0000-7abc-8def-000000000001",
+      "payload": {
+        "type": "folder",
+        "schema": 1,
+        "id": "0193a5c1-0000-7abc-8def-000000000001",
+        "name": "Personal",
+        "parent_id": null,
+        "icon": "folder",
+        "color": "#3366FF",
+        "created_at": 1764662400000,
+        "updated_at": 1764662400000
+      },
+      "canonical": "{\"color\":\"#3366FF\",\"created_at\":1764662400000,\"icon\":\"folder\",\"id\":\"0193a5c1-0000-7abc-8def-000000000001\",\"name\":\"Personal\",\"parent_id\":null,\"schema\":1,\"type\":\"folder\",\"updated_at\":1764662400000}"
+    },
+    {
+      "name": "folder: nested, no look",
+      "record_type": "folder",
+      "record_id": "0193a5c1-0000-7abc-8def-000000000002",
+      "payload": {
+        "type": "folder",
+        "schema": 1,
+        "id": "0193a5c1-0000-7abc-8def-000000000002",
+        "name": "Banking",
+        "parent_id": "0193a5c1-0000-7abc-8def-000000000001",
+        "icon": null,
+        "color": null,
+        "created_at": 1764662400000,
+        "updated_at": 1764662400000
+      },
+      "canonical": "{\"color\":null,\"created_at\":1764662400000,\"icon\":null,\"id\":\"0193a5c1-0000-7abc-8def-000000000002\",\"name\":\"Banking\",\"parent_id\":\"0193a5c1-0000-7abc-8def-000000000001\",\"schema\":1,\"type\":\"folder\",\"updated_at\":1764662400000}"
+    },
+    {
+      "name": "template",
+      "record_type": "template",
+      "record_id": "0193a5c2-0000-7abc-8def-000000000001",
+      "payload": {
+        "type": "template",
+        "schema": 1,
+        "id": "0193a5c2-0000-7abc-8def-000000000001",
+        "definition": {
+          "id": "user.0193a5c2-0000-7abc-8def-000000000001",
+          "version": 2,
+          "title": "Gym membership",
+          "description": "Member card and door PIN",
+          "icon": "dumbbell",
+          "category": "membership",
+          "primaryField": "member_no",
+          "fields": [
+            {
+              "type": "section",
+              "label": "Card"
+            },
+            {
+              "key": "member_no",
+              "type": "textField",
+              "label": "Member number",
+              "required": true,
+              "copyable": true
+            },
+            {
+              "key": "door_pin",
+              "type": "pin",
+              "label": "Door PIN",
+              "sensitive": true,
+              "masked": true
+            },
+            {
+              "key": "tier",
+              "type": "choices",
+              "label": "Tier",
+              "default": "basic",
+              "choices": [
+                {
+                  "label": "Basic",
+                  "value": "basic"
+                },
+                {
+                  "label": "Gold",
+                  "value": "gold"
+                }
+              ]
+            },
+            {
+              "key": "visits",
+              "type": "slider",
+              "min": 0,
+              "max": 10,
+              "step": 0.5
+            },
+            {
+              "key": "email",
+              "type": "email",
+              "autofill": "email",
+              "validation": {
+                "pattern": "^.+@.+$",
+                "message": "Enter an email"
+              },
+              "hint": "Login email",
+              "legacy": {
+                "identifier": "email",
+                "reserved": true
+              }
+            },
+            {
+              "key": "password",
+              "type": "password",
+              "generator": "liso.strong"
+            }
+          ],
+          "legacy": {
+            "v1Category": "membership",
+            "reserved": false
+          },
+          "schemaOnly": false
+        },
+        "source": {
+          "pack_id": "dev.liso.core-vault",
+          "template_id": "liso.v1.membership",
+          "template_version": 1
+        },
+        "created_at": 1764662400000,
+        "updated_at": 1764662400000
+      },
+      "canonical": "{\"created_at\":1764662400000,\"definition\":{\"category\":\"membership\",\"description\":\"Member card and door PIN\",\"fields\":[{\"label\":\"Card\",\"type\":\"section\"},{\"copyable\":true,\"key\":\"member_no\",\"label\":\"Member number\",\"required\":true,\"type\":\"textField\"},{\"key\":\"door_pin\",\"label\":\"Door PIN\",\"masked\":true,\"sensitive\":true,\"type\":\"pin\"},{\"choices\":[{\"label\":\"Basic\",\"value\":\"basic\"},{\"label\":\"Gold\",\"value\":\"gold\"}],\"default\":\"basic\",\"key\":\"tier\",\"label\":\"Tier\",\"type\":\"choices\"},{\"key\":\"visits\",\"max\":10,\"min\":0,\"step\":0.5,\"type\":\"slider\"},{\"autofill\":\"email\",\"hint\":\"Login email\",\"key\":\"email\",\"legacy\":{\"identifier\":\"email\",\"reserved\":true},\"type\":\"email\",\"validation\":{\"message\":\"Enter an email\",\"pattern\":\"^.+@.+$\"}},{\"generator\":\"liso.strong\",\"key\":\"password\",\"type\":\"password\"}],\"icon\":\"dumbbell\",\"id\":\"user.0193a5c2-0000-7abc-8def-000000000001\",\"legacy\":{\"reserved\":false,\"v1Category\":\"membership\"},\"primaryField\":\"member_no\",\"schemaOnly\":false,\"title\":\"Gym membership\",\"version\":2},\"id\":\"0193a5c2-0000-7abc-8def-000000000001\",\"schema\":1,\"source\":{\"pack_id\":\"dev.liso.core-vault\",\"template_id\":\"liso.v1.membership\",\"template_version\":1},\"type\":\"template\",\"updated_at\":1764662400000}"
+    },
+    {
+      "name": "file_manifest",
+      "record_type": "file_manifest",
+      "record_id": "0193a5b4-1111-7abc-8def-0123456789ab",
+      "payload": {
+        "type": "file_manifest",
+        "schema": 2,
+        "file_id": "0193a5b4-1111-7abc-8def-0123456789ab",
+        "name": "passport-scan.pdf",
+        "folder_id": "0193a5c1-0000-7abc-8def-000000000001",
+        "mime": "application/pdf",
+        "size": 482133,
+        "chunk_size": 65536,
+        "sealed_dek": "AQEEdms6MQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "sha256_plaintext": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "created_at": 1764662400000
+      },
+      "canonical": "{\"chunk_size\":65536,\"created_at\":1764662400000,\"file_id\":\"0193a5b4-1111-7abc-8def-0123456789ab\",\"folder_id\":\"0193a5c1-0000-7abc-8def-000000000001\",\"mime\":\"application/pdf\",\"name\":\"passport-scan.pdf\",\"schema\":2,\"sealed_dek\":\"AQEEdms6MQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"sha256_plaintext\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"size\":482133,\"type\":\"file_manifest\"}"
+    },
+    {
+      "name": "file_manifest: schema 1, no folder",
+      "record_type": "file_manifest",
+      "record_id": "0193a5b4-1111-7abc-8def-0123456789ab",
+      "payload": {
+        "type": "file_manifest",
+        "schema": 1,
+        "file_id": "0193a5b4-1111-7abc-8def-0123456789ab",
+        "name": "passport-scan.pdf",
+        "mime": "application/pdf",
+        "size": 482133,
+        "chunk_size": 65536,
+        "sealed_dek": "AQEEdms6MQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "sha256_plaintext": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "created_at": 1764662400000
+      },
+      "canonical": "{\"chunk_size\":65536,\"created_at\":1764662400000,\"file_id\":\"0193a5b4-1111-7abc-8def-0123456789ab\",\"mime\":\"application/pdf\",\"name\":\"passport-scan.pdf\",\"schema\":1,\"sealed_dek\":\"AQEEdms6MQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"sha256_plaintext\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"size\":482133,\"type\":\"file_manifest\"}"
+    },
+    {
+      "name": "vault_meta",
+      "record_type": "vault_meta",
+      "record_id": "00000000-0000-0000-0000-000000000001",
+      "payload": {
+        "type": "vault_meta",
+        "schema": 1,
+        "name": "Family",
+        "icon": "home",
+        "color": "#22AA66",
+        "description": "Shared household logins",
+        "updated_at": 1764662400000
+      },
+      "canonical": "{\"color\":\"#22AA66\",\"description\":\"Shared household logins\",\"icon\":\"home\",\"name\":\"Family\",\"schema\":1,\"type\":\"vault_meta\",\"updated_at\":1764662400000}"
+    },
+    {
+      "name": "installed_pack: gallery",
+      "record_type": "installed_pack",
+      "record_id": "0193a5c4-0000-7abc-8def-000000000001",
+      "payload": {
+        "type": "installed_pack",
+        "schema": 1,
+        "pack_id": "dev.liso.core-vault",
+        "version": "1.2.0",
+        "commit_sha": "0123456789abcdef0123456789abcdef01234567",
+        "source": "gallery",
+        "enabled": true,
+        "user_modified_templates": ["liso.v1.login"],
+        "installed_at": 1764662395000,
+        "updated_at": 1764662400000
+      },
+      "canonical": "{\"commit_sha\":\"0123456789abcdef0123456789abcdef01234567\",\"enabled\":true,\"installed_at\":1764662395000,\"pack_id\":\"dev.liso.core-vault\",\"schema\":1,\"source\":\"gallery\",\"type\":\"installed_pack\",\"updated_at\":1764662400000,\"user_modified_templates\":[\"liso.v1.login\"],\"version\":\"1.2.0\"}"
+    },
+    {
+      "name": "installed_pack: url",
+      "record_type": "installed_pack",
+      "record_id": "0193a5c4-0000-7abc-8def-000000000002",
+      "payload": {
+        "type": "installed_pack",
+        "schema": 1,
+        "pack_id": "com.example.devtools",
+        "version": "0.1.0-beta.1",
+        "source": "url",
+        "source_url": "https://example.com/devtools.zip",
+        "enabled": false,
+        "user_modified_templates": [],
+        "installed_at": 1764662400000,
+        "updated_at": 1764662400000
+      },
+      "canonical": "{\"enabled\":false,\"installed_at\":1764662400000,\"pack_id\":\"com.example.devtools\",\"schema\":1,\"source\":\"url\",\"source_url\":\"https://example.com/devtools.zip\",\"type\":\"installed_pack\",\"updated_at\":1764662400000,\"user_modified_templates\":[],\"version\":\"0.1.0-beta.1\"}"
+    },
+    {
+      "name": "generator_history",
+      "record_type": "generator_history",
+      "record_id": "00000000-0000-0000-0000-000000000003",
+      "payload": {
+        "type": "generator_history",
+        "schema": 1,
+        "entries": [
+          {
+            "id": "0193a5c3-0000-7abc-8def-000000000002",
+            "value": "tidy-otter-canal-41",
+            "mode": "passphrase",
+            "created_at": 1764662400000,
+            "used_for": "example.com"
+          },
+          {
+            "id": "0193a5c3-0000-7abc-8def-000000000001",
+            "value": "x9$Kq!2mZ",
+            "mode": "password",
+            "created_at": 1764662399000
+          }
+        ],
+        "updated_at": 1764662400000
+      },
+      "canonical": "{\"entries\":[{\"created_at\":1764662400000,\"id\":\"0193a5c3-0000-7abc-8def-000000000002\",\"mode\":\"passphrase\",\"used_for\":\"example.com\",\"value\":\"tidy-otter-canal-41\"},{\"created_at\":1764662399000,\"id\":\"0193a5c3-0000-7abc-8def-000000000001\",\"mode\":\"password\",\"value\":\"x9$Kq!2mZ\"}],\"schema\":1,\"type\":\"generator_history\",\"updated_at\":1764662400000}"
+    },
+    {
+      "name": "settings",
+      "record_type": "settings",
+      "record_id": "00000000-0000-0000-0000-000000000002",
+      "payload": {
+        "type": "settings",
+        "schema": 1,
+        "generator": {
+          "mode": "password",
+          "length": 20,
+          "uppercase": true,
+          "lowercase": true,
+          "digits": true,
+          "symbols": true,
+          "avoid_ambiguous": false,
+          "words": 4,
+          "separator": "-"
+        },
+        "autolock_seconds": 300,
+        "clipboard_clear_seconds": 30,
+        "prefs": {
+          "ui.theme": "dark",
+          "autofill.inline": true,
+          "security.watchtower": {
+            "breach": true
+          }
+        },
+        "updated_at": 1764662400000
+      },
+      "canonical": "{\"autolock_seconds\":300,\"clipboard_clear_seconds\":30,\"generator\":{\"avoid_ambiguous\":false,\"digits\":true,\"length\":20,\"lowercase\":true,\"mode\":\"password\",\"separator\":\"-\",\"symbols\":true,\"uppercase\":true,\"words\":4},\"prefs\":{\"autofill.inline\":true,\"security.watchtower\":{\"breach\":true},\"ui.theme\":\"dark\"},\"schema\":1,\"type\":\"settings\",\"updated_at\":1764662400000}"
+    }
+  ],
+  "numbers": [
+    {
+      "value": 0,
+      "expected": "0"
+    },
+    {
+      "value": 1,
+      "expected": "1"
+    },
+    {
+      "value": -1,
+      "expected": "-1"
+    },
+    {
+      "value": 30,
+      "expected": "30"
+    },
+    {
+      "value": 0.5,
+      "expected": "0.5"
+    },
+    {
+      "value": 1.25,
+      "expected": "1.25"
+    },
+    {
+      "value": -3.75,
+      "expected": "-3.75"
+    },
+    {
+      "value": 0.1,
+      "expected": "0.1"
+    },
+    {
+      "value": 30.5,
+      "expected": "30.5"
+    },
+    {
+      "value": 123456.789,
+      "expected": "123456.789"
+    },
+    {
+      "value": 0.000001,
+      "expected": "0.000001"
+    },
+    {
+      "value": 1e-7,
+      "expected": "1e-7"
+    },
+    {
+      "value": 2.5e-7,
+      "expected": "2.5e-7"
+    },
+    {
+      "value": 5e-324,
+      "expected": "5e-324"
+    },
+    {
+      "value": 4503599627370495.5,
+      "expected": "4503599627370495.5"
+    },
+    {
+      "value": 1.0000000000000002,
+      "expected": "1.0000000000000002"
+    },
+    {
+      "value": 9007199254740991,
+      "expected": "9007199254740991"
+    },
+    {
+      "value": -9007199254740991,
+      "expected": "-9007199254740991"
+    },
+    {
+      "value": 14.5995,
+      "expected": "14.5995"
+    }
+  ],
+  "rejected_numbers": [9007199254740992, 1e21, -1e300],
+  "key_order": {
+    "value": {
+      "9": 2,
+      "10": 1,
+      "b": 1,
+      "a": {
+        "d": [
+          3,
+          {
+            "z": null,
+            "y": "é"
+          }
+        ],
+        "c": "\u0001\n\""
+      },
+      "B": true,
+      "é": 0
+    },
+    "expected": "{\"10\":1,\"9\":2,\"B\":true,\"a\":{\"c\":\"\\u0001\\n\\\"\",\"d\":[3,{\"y\":\"é\",\"z\":null}]},\"b\":1,\"é\":0}"
+  }
+}

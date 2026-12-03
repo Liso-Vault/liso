@@ -1,0 +1,23 @@
+{
+  "id": "com.example.ssh",
+  "version": 1,
+  "title": "SSH key",
+  "fields": [
+    {
+      "key": "private_key",
+      "type": "sshKey",
+      "label": "Private key",
+      "sensitive": true
+    },
+    {
+      "key": "host",
+      "type": "textField",
+      "label": "Host"
+    },
+    {
+      "key": "user",
+      "type": "textField",
+      "label": "User"
+    }
+  ]
+}

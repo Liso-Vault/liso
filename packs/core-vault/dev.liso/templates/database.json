@@ -1,0 +1,128 @@
+{
+  "id": "liso.database",
+  "version": 1,
+  "title": "Database",
+  "description": "Database connection details.",
+  "icon": "database",
+  "category": "developer",
+  "primaryField": "database",
+  "fields": [
+    {
+      "key": "type",
+      "type": "choices",
+      "label": "Engine",
+      "copyable": true,
+      "choices": [
+        {
+          "label": "PostgreSQL",
+          "value": "postgresql"
+        },
+        {
+          "label": "MySQL",
+          "value": "mysql"
+        },
+        {
+          "label": "MariaDB",
+          "value": "mariadb"
+        },
+        {
+          "label": "SQLite",
+          "value": "sqlite"
+        },
+        {
+          "label": "SQL Server",
+          "value": "sqlserver"
+        },
+        {
+          "label": "Oracle",
+          "value": "oracle"
+        },
+        {
+          "label": "MongoDB",
+          "value": "mongodb"
+        },
+        {
+          "label": "Redis",
+          "value": "redis"
+        },
+        {
+          "label": "Other",
+          "value": "other"
+        }
+      ]
+    },
+    {
+      "key": "host",
+      "type": "textField",
+      "label": "Host",
+      "copyable": true
+    },
+    {
+      "key": "port",
+      "type": "number",
+      "label": "Port",
+      "copyable": true,
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "database",
+      "type": "textField",
+      "label": "Database",
+      "copyable": true
+    },
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true,
+      "autofill": "username"
+    },
+    {
+      "key": "password",
+      "type": "password",
+      "label": "Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password",
+      "autofill": "password"
+    },
+    {
+      "key": "connection_string",
+      "type": "secretText",
+      "label": "Connection string",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "ssl_mode",
+      "type": "choices",
+      "label": "SSL mode",
+      "copyable": true,
+      "choices": [
+        {
+          "label": "Disable",
+          "value": "disable"
+        },
+        {
+          "label": "Require",
+          "value": "require"
+        },
+        {
+          "label": "Verify CA",
+          "value": "verify-ca"
+        },
+        {
+          "label": "Verify full",
+          "value": "verify-full"
+        }
+      ]
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

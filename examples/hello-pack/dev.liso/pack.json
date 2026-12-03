@@ -1,0 +1,14 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "com.example.hello",
+  "title": "Hello pack",
+  "summary": "A library card template to copy from.",
+  "icon": "looks/icons/hello.svg",
+  "kinds": {
+    "templates": 1,
+    "policies": 1,
+    "audits": 1,
+    "icons": 1
+  }
+}

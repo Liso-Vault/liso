@@ -1,0 +1,19 @@
+{
+  "id": "com.example.hello.card-not-renewed",
+  "version": 1,
+  "title": "Library card not updated in a year",
+  "description": "Library cards usually need renewing every year.",
+  "severity": "info",
+  "fix": "Check the expiry date with your library.",
+  "templates": ["com.example.hello.library-card"],
+  "where": {
+    "gt": [
+      {
+        "age": "updatedAt"
+      },
+      {
+        "value": 365
+      }
+    ]
+  }
+}

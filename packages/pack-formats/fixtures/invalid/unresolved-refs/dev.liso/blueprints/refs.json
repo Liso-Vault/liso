@@ -1,0 +1,18 @@
+{
+  "id": "com.example.refs",
+  "version": 1,
+  "title": "Refs",
+  "icon": "looks/icons/missing.svg",
+  "folders": [
+    {
+      "name": "A"
+    }
+  ],
+  "items": [
+    {
+      "title": "X",
+      "template": "com.other.missing",
+      "folder": "B"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "name": "@liso/pack-check",
+  "version": "0.1.0",
+  "description": "Validate a Liso Content Pack the way the Liso app, CLI and gallery do.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "bin": {
+    "pack-check": "./dist/src/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "scripts"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && chmod +x dist/src/cli.js",
+    "prepare": "tsc -p tsconfig.build.json && chmod +x dist/src/cli.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@liso/pack-formats": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Liso-Vault/liso.git",
+    "directory": "packages/pack-check"
+  }
+}

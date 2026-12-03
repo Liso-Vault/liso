@@ -1,0 +1,52 @@
+[
+  {
+    "template": "liso.login",
+    "title": "Example Mail",
+    "folder": "Work",
+    "favorite": true,
+    "fields": {
+      "username": "alice@example.com",
+      "password": "battery-staple-2",
+      "website": "https://mail.example.com"
+    },
+    "customFields": [
+      {
+        "name": "Recovery email",
+        "value": "backup@example.org"
+      }
+    ]
+  },
+  {
+    "template": "liso.card",
+    "title": "Visa",
+    "fields": {
+      "cardholder": "Alice Example",
+      "number": "4111111111111111",
+      "expiry": "07/2029",
+      "cvc": "123",
+      "brand": "visa",
+      "note": "Travel card"
+    }
+  },
+  {
+    "template": "liso.identity",
+    "title": "Me",
+    "fields": {
+      "first_name": "Alice",
+      "last_name": "Example",
+      "email": "alice@example.com",
+      "phone": "+1 555 0100",
+      "company": "Example Co",
+      "username": "alice",
+      "address": "1 Main St, Springfield, IL, 62701, US"
+    }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Wifi notes",
+    "folder": "Work",
+    "fields": {
+      "note": "Guest network: Example-Guest"
+    }
+  }
+]

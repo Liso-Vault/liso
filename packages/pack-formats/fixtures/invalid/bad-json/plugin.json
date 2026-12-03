@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bad-json",
+  "version": "1.0.0",
+  "description": "Fixture bad-json.",
+  "author": {
+    "name": "Fixture Author"
+  },
+  "license": "Apache-2.0",
+  "extensions": {
+    "dev.liso": {
+      "pack": "dev.liso/pack.json"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+# Liso Web App — allow indexing the app entry point while excluding in-app authenticated routes.
+User-agent: *
+Allow: /$
+Disallow: /vault
+Disallow: /items
+Disallow: /files
+Disallow: /otp
+Disallow: /health
+Disallow: /packs
+Disallow: /cipher
+Disallow: /settings
+Disallow: /account
+Disallow: /unlock
+Disallow: /onboarding
+Disallow: /pair
+Disallow: /migrate

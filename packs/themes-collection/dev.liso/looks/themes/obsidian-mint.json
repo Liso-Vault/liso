@@ -1,0 +1,27 @@
+{
+  "id": "liso.theme.obsidian-mint",
+  "version": 1,
+  "title": "Obsidian Mint",
+  "brightness": "dark",
+  "description": "Liso's default: emerald on near-black.",
+  "default": true,
+  "pair": "liso.theme.obsidian-mint-light",
+  "radius": 12,
+  "tokens": {
+    "background": "#141414",
+    "surface": "#1C1C1C",
+    "surfaceVariant": "#252525",
+    "primary": "#02F297",
+    "primaryVariant": "#00A465",
+    "onPrimary": "#062A1C",
+    "secondary": "#00FFD5",
+    "text": "#F2F2F2",
+    "textMuted": "#A3A3A3",
+    "border": "#2E2E2E",
+    "danger": "#FF6B6B",
+    "warning": "#FFC857",
+    "success": "#02F297",
+    "gradientStart": "#00AB69",
+    "gradientEnd": "#00FFD5"
+  }
+}

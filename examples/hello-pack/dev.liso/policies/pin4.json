@@ -1,0 +1,11 @@
+{
+  "id": "com.example.hello.pin4",
+  "version": 1,
+  "title": "4-digit PIN",
+  "kind": "pin",
+  "length": {
+    "min": 4,
+    "max": 4,
+    "default": 4
+  }
+}

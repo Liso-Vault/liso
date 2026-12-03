@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bad-wordlist",
+  "version": "1.0.0",
+  "description": "Fixture bad-wordlist.",
+  "author": {
+    "name": "Fixture Author"
+  },
+  "license": "Apache-2.0",
+  "extensions": {
+    "dev.liso": {
+      "pack": "dev.liso/pack.json"
+    }
+  }
+}

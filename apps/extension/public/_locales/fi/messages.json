@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Lisää pääsyavain"
+  },
+  "actionBack": {
+    "message": "Takaisin"
+  },
+  "actionCancel": {
+    "message": "Peruuta"
+  },
+  "actionClearList": {
+    "message": "Tyhjennä luettelo"
+  },
+  "actionConfirmCode": {
+    "message": "Vahvista koodi"
+  },
+  "actionContinue": {
+    "message": "Jatka"
+  },
+  "actionCopy": {
+    "message": "Kopioi"
+  },
+  "actionCopyPassword": {
+    "message": "Salasana",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Koodi",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Käyttäjä",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Täytä"
+  },
+  "actionFillAnyway": {
+    "message": "Täytä silti"
+  },
+  "actionHide": {
+    "message": "Piilota"
+  },
+  "actionLock": {
+    "message": "Lukitse"
+  },
+  "actionNeverForSite": {
+    "message": "Ei koskaan tälle sivustolle"
+  },
+  "actionNotNow": {
+    "message": "Ei nyt"
+  },
+  "actionOpenDetails": {
+    "message": "Avaa tiedot"
+  },
+  "actionPair": {
+    "message": "Muodosta pari laitteen kanssa"
+  },
+  "actionRecover": {
+    "message": "Käytä palautuslausetta"
+  },
+  "actionRegenerate": {
+    "message": "Luo uudelleen"
+  },
+  "actionRemove": {
+    "message": "Poista"
+  },
+  "actionReveal": {
+    "message": "Näytä"
+  },
+  "actionSave": {
+    "message": "Tallenna"
+  },
+  "actionSettings": {
+    "message": "Asetukset"
+  },
+  "actionSignIn": {
+    "message": "Kirjaudu sisään"
+  },
+  "actionSignOut": {
+    "message": "Kirjaudu ulos tästä selaimesta"
+  },
+  "actionUnlock": {
+    "message": "Avaa lukitus"
+  },
+  "actionUnlockPasskey": {
+    "message": "Avaa pääsyavaimella"
+  },
+  "actionUpdate": {
+    "message": "Päivitä"
+  },
+  "actionUseOnSite": {
+    "message": "Käytä tässä",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Käytä pääsalasanaa"
+  },
+  "autoLockBrowserClose": {
+    "message": "Kun selain suljetaan"
+  },
+  "clipboardNever": {
+    "message": "Ei koskaan"
+  },
+  "commandFillLogin": {
+    "message": "Täytä tämän sivuston kirjautumistiedot",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "Tämä osoite käyttää samannäköisiä merkkejä ja voi olla tietojenkalastelusivusto. Täytetäänkö silti?"
+  },
+  "confirmInsecureFill": {
+    "message": "Tämä sivu ei ole suojattu (http). Kuka tahansa verkossa voi lukea lähetetyt tiedot. Täytetäänkö silti?"
+  },
+  "confirmRemovePasskey": {
+    "message": "Poistetaanko tämä pääsyavain? Voit silti avata Lison pääsalasanallasi."
+  },
+  "confirmSignOut": {
+    "message": "Kirjaudutaanko ulos ja poistetaanko tämän selaimen holvikopio? Tiliisi ja muihin laitteisiin tämä ei vaikuta."
+  },
+  "confirmSuggestion": {
+    "message": "Käytetäänkö kohdetta \"$1\" sivustolla $2? Liso lisää tämän sivuston kohteeseen ja täyttää sen tässä jatkossa.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Jokin meni pieleen. Yritä uudelleen."
+  },
+  "error_already_enrolled": {
+    "message": "Tähän selaimeen on jo kirjauduttu."
+  },
+  "error_auth_failed": {
+    "message": "Palautuslause ei kelpaa tälle palvelimelle."
+  },
+  "error_bad_code": {
+    "message": "Anna toisella laitteellasi näkyvä 6-numeroinen koodi."
+  },
+  "error_bad_phrase": {
+    "message": "Anna 12 tai 24 palautussanaasi."
+  },
+  "error_bad_server_url": {
+    "message": "Anna kelvollinen palvelimen osoite (https tai http localhostissa)."
+  },
+  "error_device_revoked": {
+    "message": "Tämä selain poistettiin tililtäsi."
+  },
+  "error_empty": {
+    "message": "Ei kopioitavaa."
+  },
+  "error_invalid_mnemonic": {
+    "message": "Palautuslause ei kelpaa."
+  },
+  "error_locked": {
+    "message": "Liso on lukittu."
+  },
+  "error_network": {
+    "message": "Palvelimeen ei saada yhteyttä. Tarkista yhteytesi."
+  },
+  "error_no_pairing": {
+    "message": "Laiteparin muodostus ei ole käynnissä."
+  },
+  "error_no_tab": {
+    "message": "Ei täytettävää sivua."
+  },
+  "error_no_totp": {
+    "message": "Tällä kohteella ei ole kertakäyttökoodia."
+  },
+  "error_not_a_suggestion": {
+    "message": "Tätä kohdetta ei ehdoteta tälle sivustolle."
+  },
+  "error_not_enrolled": {
+    "message": "Määritä tämä selain ensin."
+  },
+  "error_not_found": {
+    "message": "Ei löytynyt."
+  },
+  "error_pairing_failed": {
+    "message": "Laiteparin muodostus ei onnistunut. Aloita alusta."
+  },
+  "error_passkey_cancelled": {
+    "message": "Pääsyavainpyyntö peruttiin tai se aikakatkaistiin."
+  },
+  "error_passkey_exists": {
+    "message": "Tämä pääsyavain on jo määritetty Lisolle tällä laitteella."
+  },
+  "error_passkey_expired": {
+    "message": "Anna pääsalasanasi. Pääsyavaimella avaaminen keskeytyy, kun pääsalasanaa ei ole käytetty tällä laitteella 14 päivään."
+  },
+  "error_passkey_failed": {
+    "message": "Tämä pääsyavain ei avannut Lisoa. Yritä uudelleen tai käytä pääsalasanaasi."
+  },
+  "error_passkey_no_prf": {
+    "message": "Tämä pääsyavain ei voi avata Lisoa. Kokeile toista pääsyavainta tai suojausavainta."
+  },
+  "error_passkey_none": {
+    "message": "Lisolle ei ole määritetty pääsyavainta tällä laitteella."
+  },
+  "error_passkey_ticket": {
+    "message": "Pyyntö vanheni. Yritä uudelleen."
+  },
+  "error_passkey_unsupported": {
+    "message": "Tämä selain ei voi käyttää pääsyavaimia tämän Liso-palvelimen kanssa."
+  },
+  "error_password_mismatch": {
+    "message": "Salasanat eivät täsmää."
+  },
+  "error_permission_denied": {
+    "message": "Liso tarvitsee luvan yhteyteen tähän palvelimeen."
+  },
+  "error_premium_required": {
+    "message": "2FA-koodit kuuluvat Liso Cloud Premiumiin. Päivitä Liso-sovelluksessa nähdäksesi ne täällä."
+  },
+  "error_rate_limited": {
+    "message": "Liian monta yritystä. Odota hetki ja yritä uudelleen."
+  },
+  "error_wrong_password": {
+    "message": "Väärä pääsalasana."
+  },
+  "extDescription": {
+    "message": "Avoimen lähdekoodin päästä päähän salattu salasanahallinta: automaattitäyttö, generaattori ja reaaliaikainen synkronointi.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Käyttää Lison generaattoriasetuksiasi."
+  },
+  "inlineLocked": {
+    "message": "Liso on lukittu."
+  },
+  "inlineNoCards": {
+    "message": "Ei tallennettuja kortteja."
+  },
+  "inlineNoIdentities": {
+    "message": "Ei tallennettuja henkilöllisyyksiä."
+  },
+  "inlineNoMatches": {
+    "message": "Ei kirjautumistietoja tälle sivustolle."
+  },
+  "inlineSectionCards": {
+    "message": "Kortit"
+  },
+  "inlineSectionIdentities": {
+    "message": "Henkilöllisyydet"
+  },
+  "inlineSectionLogins": {
+    "message": "Kirjautumistiedot"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Ehdotukset"
+  },
+  "inlineSuggestionHint": {
+    "message": "Vahvista Lisossa käyttääksesi tässä"
+  },
+  "labelAutoLock": {
+    "message": "Lukitse käyttämättömänä"
+  },
+  "labelClipboardClear": {
+    "message": "Tyhjennä kopioidut salaisuudet viiveellä"
+  },
+  "labelConfirmPassword": {
+    "message": "Vahvista uusi pääsalasana"
+  },
+  "labelInlineMenu": {
+    "message": "Näytä ehdotukset kirjautumiskentissä"
+  },
+  "labelLisoId": {
+    "message": "Liso ID: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Pääsalasana"
+  },
+  "labelNeverSave": {
+    "message": "Älä koskaan tarjoa tallennusta sivustolla"
+  },
+  "labelNewMasterPassword": {
+    "message": "Uusi pääsalasana (valinnainen)"
+  },
+  "labelNotes": {
+    "message": "Muistiinpanot"
+  },
+  "labelOfferSave": {
+    "message": "Tarjoa kirjautumistietojen tallennusta ja päivitystä"
+  },
+  "labelPairCode": {
+    "message": "6-numeroinen koodi"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Palautuslause"
+  },
+  "labelServer": {
+    "message": "Palvelin"
+  },
+  "labelServerMode": {
+    "message": "Synkronointipalvelin"
+  },
+  "labelServerUrl": {
+    "message": "Palvelimen osoite"
+  },
+  "labelTheme": {
+    "message": "Teema"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Kopioi kertakäyttökoodi kirjautumistietojen täytön jälkeen"
+  },
+  "listEmpty": {
+    "message": "Ei kohteita."
+  },
+  "menuFillLogin": {
+    "message": "Täytä kirjautuminen Lisolla",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Luo salasana ja täytä",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Lukitse Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 minuuttia",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Ei sivustoja."
+  },
+  "pairCodeRejected": {
+    "message": "Väärä koodi. Yrityksiä jäljellä: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "Koodi vanhenee $1 s kuluttua",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "Laiteparin QR-koodi"
+  },
+  "pairStepChecking": {
+    "message": "Tarkistetaan koodia…"
+  },
+  "pairStepCode": {
+    "message": "Anna toisella laitteellasi näkyvä 6-numeroinen koodi."
+  },
+  "pairStepScan": {
+    "message": "Avaa kirjautuneella Liso-laitteella Laitteet, valitse Lisää laite ja skannaa tämä koodi. Jatka vain, jos aloitit tämän itse."
+  },
+  "passkeyAdded": {
+    "message": "lisätty $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Pääsyavain lisätty."
+  },
+  "passkeyGeneric": {
+    "message": "Pääsyavain"
+  },
+  "passkeyIntro": {
+    "message": "Avaa Liso pääsyavaimella (sormenjälki, kasvot, laitteen PIN tai suojausavain) pääsalasanan kirjoittamisen sijaan. Pääsyavaimet säilytetään vain tällä laitteella. Pääsalasanasi toimii aina, ja Liso kysyy sitä uudelleen 14 päivän jälkeen, jos sitä ei ole käytetty."
+  },
+  "passkeyLockedHint": {
+    "message": "Avaa Liso lisätäksesi tai poistaaksesi pääsyavaimia."
+  },
+  "passkeyNeedsDomain": {
+    "message": "Pääsyavaimet vaativat Liso-palvelimen, jolla on verkkotunnus, ei IP-osoitetta."
+  },
+  "passkeyNone": {
+    "message": "Tällä laitteella ei ole vielä pääsyavaimia."
+  },
+  "passkeyPageIntro": {
+    "message": "Vahvista pääsyavaimellasi avataksesi Lison."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Anna pääsalasanasi lisätäksesi pääsyavaimen."
+  },
+  "passkeyPlatform": {
+    "message": "Pääsyavain tällä laitteella"
+  },
+  "passkeyRoaming": {
+    "message": "Suojausavain tai puhelin"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso on avattu. Voit sulkea tämän välilehden."
+  },
+  "passkeyWaiting": {
+    "message": "Odotetaan pääsyavaintasi…"
+  },
+  "recoverPasswordHint": {
+    "message": "Jätä uusi salasana tyhjäksi säilyttääksesi nykyisen pääsalasanasi."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso ei täytä toisesta sivustosta upotettuja lomakkeita."
+  },
+  "refusal_homograph": {
+    "message": "Tämä osoite käyttää samannäköisiä merkkejä."
+  },
+  "refusal_insecure_http": {
+    "message": "Tämä sivu ei ole suojattu."
+  },
+  "refusal_invisible_field": {
+    "message": "Tässä lomakkeessa on piilotettuja kenttiä. Liso ei täyttänyt sitä."
+  },
+  "refusal_locked": {
+    "message": "Avaa Lison lukitus ensin."
+  },
+  "refusal_not_http": {
+    "message": "Liso täyttää vain verkkosivuilla."
+  },
+  "refusal_site_mismatch": {
+    "message": "Tämä kohde ei kuulu tälle sivustolle."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Vahvista tämä kohde tälle sivustolle ensin Lisossa."
+  },
+  "saveBarSave": {
+    "message": "Tallennetaanko kirjautuminen sivustolle $1?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "Päivitetäänkö kohteen \"$1\" salasana?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Hae holvista"
+  },
+  "secondsN": {
+    "message": "$1 sekuntia",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Tili"
+  },
+  "sectionAppearance": {
+    "message": "Ulkoasu"
+  },
+  "sectionAutofill": {
+    "message": "Automaattitäyttö"
+  },
+  "sectionPasskey": {
+    "message": "Avaa pääsyavaimella"
+  },
+  "sectionResults": {
+    "message": "Tulokset"
+  },
+  "sectionSecurity": {
+    "message": "Turvallisuus"
+  },
+  "sectionSuggestions": {
+    "message": "Ehdotukset"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Kirjaudu ensin ulos tästä selaimesta käyttääksesi toista palvelinta."
+  },
+  "serverSelf": {
+    "message": "Itse ylläpidetty"
+  },
+  "setupIntro": {
+    "message": "Kirjaudu sisään palautuslauseellasi tai muodosta pari jo kirjautuneen laitteen kanssa."
+  },
+  "setupNoAccount": {
+    "message": "Ei vielä tiliä? Luo sellainen ensin Liso-sovelluksessa."
+  },
+  "shortcutHint": {
+    "message": "Täytä nykyisen sivuston kirjautuminen painamalla Ctrl+Shift+L (Macissa Cmd+Shift+L)."
+  },
+  "signOutHint": {
+    "message": "Poistaa salatun holvikopion ja tämän selaimen laiteavaimen."
+  },
+  "siteNoMatches": {
+    "message": "Ei tallennettuja kirjautumistietoja tälle sivustolle."
+  },
+  "siteNone": {
+    "message": "Avaa verkkosivusto nähdäksesi sen kirjautumistiedot."
+  },
+  "statusCopied": {
+    "message": "Kopioitu"
+  },
+  "statusSaved": {
+    "message": "Tallennettu"
+  },
+  "statusUnlocking": {
+    "message": "Avataan lukitusta…"
+  },
+  "statusWorking": {
+    "message": "Työstetään…"
+  },
+  "suggestionExplain": {
+    "message": "Nämä kohteet kuuluvat samankaltaiselle sivustolle. Liso täyttää ne vasta vahvistettuasi."
+  },
+  "syncLive": {
+    "message": "Reaaliaikainen synkronointi päällä"
+  },
+  "syncPeriodic": {
+    "message": "Synkronoidaan minuutin välein"
+  },
+  "tabAll": {
+    "message": "Kaikki kohteet"
+  },
+  "tabGenerator": {
+    "message": "Generaattori"
+  },
+  "tabSite": {
+    "message": "Tämä sivusto"
+  },
+  "themeDark": {
+    "message": "Tumma"
+  },
+  "themeLight": {
+    "message": "Vaalea"
+  },
+  "themeSystem": {
+    "message": "Järjestelmä"
+  },
+  "titlePair": {
+    "message": "Muodosta pari laitteen kanssa"
+  },
+  "titleRecover": {
+    "message": "Palautuslause"
+  },
+  "totpLocked": {
+    "message": "Premium: päivitä Liso-sovelluksessa nähdäksesi koodit"
+  },
+  "unlockIntro": {
+    "message": "Avaa lukitus antamalla pääsalasanasi."
+  },
+  "warnHomograph": {
+    "message": "Varo: \"$1\" käyttää samannäköisiä merkkejä. Liso ei täytä tässä automaattisesti.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Tämä osoite näytetään muodossa $1 (koodattuna $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Tämä sivu ei ole suojattu (http). Liso kysyy ennen salasanojen täyttöä."
+  },
+  "warnLookalike": {
+    "message": "Varo: \"$1\" muistuttaa sivustoa $2, mutta on eri sivusto. Se voi olla tietojenkalastelua.",
+    "description": "$1 host, $2 known site"
+  }
+}

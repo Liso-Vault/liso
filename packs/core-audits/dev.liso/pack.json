@@ -1,0 +1,12 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "dev.liso.core-audits",
+  "title": "Core audits",
+  "summary": "The checks behind Vault Health.",
+  "icon": "heart-pulse",
+  "kinds": {
+    "audits": 5
+  },
+  "requires": ["dev.liso.core-vault", "dev.liso.core-domains"]
+}

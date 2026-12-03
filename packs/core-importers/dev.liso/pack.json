@@ -1,0 +1,17 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "dev.liso.core-importers",
+  "title": "Core importers",
+  "summary": "Bring your passwords from another manager or browser.",
+  "icon": "download",
+  "kinds": {
+    "importers": 14
+  },
+  "requires": ["dev.liso.core-vault"],
+  "highlights": [
+    "liso.import.bitwarden-json",
+    "liso.import.onepassword-1pux",
+    "liso.import.chrome-csv"
+  ]
+}

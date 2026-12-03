@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 96,
+      "pattern": "^[a-z0-9][a-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)+$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "command": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "template": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 96,
+      "pattern": "^[a-z0-9][a-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)+$"
+    },
+    "env": {
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[A-Z_][A-Z0-9_]*$"
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "optional": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "field"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "flags": {
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "flag": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^--?[A-Za-z0-9][A-Za-z0-9-]*$"
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "optional": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "flag",
+          "field"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "docs": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^https:\\/\\/[a-z0-9.-]+(:[0-9]{1,5})?(\\/[^\\s]*)?$"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "title",
+    "command",
+    "template"
+  ],
+  "additionalProperties": false,
+  "$id": "https://liso.dev/schemas/packs/v1/cli-plugin.schema.json",
+  "title": "cli-plugin"
+}

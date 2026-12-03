@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "パスキーを追加"
+  },
+  "actionBack": {
+    "message": "戻る"
+  },
+  "actionCancel": {
+    "message": "キャンセル"
+  },
+  "actionClearList": {
+    "message": "リストをクリア"
+  },
+  "actionConfirmCode": {
+    "message": "コードを確認"
+  },
+  "actionContinue": {
+    "message": "続ける"
+  },
+  "actionCopy": {
+    "message": "コピー"
+  },
+  "actionCopyPassword": {
+    "message": "パスワード",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "コード",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "ユーザー",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "入力"
+  },
+  "actionFillAnyway": {
+    "message": "それでも入力"
+  },
+  "actionHide": {
+    "message": "非表示"
+  },
+  "actionLock": {
+    "message": "ロック"
+  },
+  "actionNeverForSite": {
+    "message": "このサイトでは常に無効"
+  },
+  "actionNotNow": {
+    "message": "後で"
+  },
+  "actionOpenDetails": {
+    "message": "詳細を開く"
+  },
+  "actionPair": {
+    "message": "デバイスとペアリング"
+  },
+  "actionRecover": {
+    "message": "リカバリーフレーズを使用"
+  },
+  "actionRegenerate": {
+    "message": "再生成"
+  },
+  "actionRemove": {
+    "message": "削除"
+  },
+  "actionReveal": {
+    "message": "表示"
+  },
+  "actionSave": {
+    "message": "保存"
+  },
+  "actionSettings": {
+    "message": "設定"
+  },
+  "actionSignIn": {
+    "message": "サインイン"
+  },
+  "actionSignOut": {
+    "message": "このブラウザからサインアウト"
+  },
+  "actionUnlock": {
+    "message": "ロック解除"
+  },
+  "actionUnlockPasskey": {
+    "message": "パスキーでロック解除"
+  },
+  "actionUpdate": {
+    "message": "更新"
+  },
+  "actionUseOnSite": {
+    "message": "ここで使用",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "マスターパスワードを使う"
+  },
+  "autoLockBrowserClose": {
+    "message": "ブラウザを閉じたとき"
+  },
+  "clipboardNever": {
+    "message": "しない"
+  },
+  "commandFillLogin": {
+    "message": "このサイトのログイン情報を入力",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "このアドレスには紛らわしい文字が使われており、フィッシングサイトの可能性があります。それでも入力しますか？"
+  },
+  "confirmInsecureFill": {
+    "message": "このページは安全ではありません（http）。ネットワーク上の第三者が送信内容を読み取れる可能性があります。それでも入力しますか？"
+  },
+  "confirmRemovePasskey": {
+    "message": "このパスキーを削除しますか？マスターパスワードでは引き続きLisoのロックを解除できます。"
+  },
+  "confirmSignOut": {
+    "message": "サインアウトして、このブラウザにある金庫のコピーを削除しますか？アカウントと他のデバイスには影響しません。"
+  },
+  "confirmSuggestion": {
+    "message": "$2で「$1」を使用しますか？Lisoはこのサイトをアイテムに追加し、今後ここで入力します。",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "問題が発生しました。もう一度お試しください。"
+  },
+  "error_already_enrolled": {
+    "message": "このブラウザはすでにサインイン済みです。"
+  },
+  "error_auth_failed": {
+    "message": "このリカバリーフレーズはこのサーバーでは無効です。"
+  },
+  "error_bad_code": {
+    "message": "もう一方のデバイスに表示された6桁のコードを入力してください。"
+  },
+  "error_bad_phrase": {
+    "message": "12語または24語のリカバリーワードを入力してください。"
+  },
+  "error_bad_server_url": {
+    "message": "有効なサーバーアドレスを入力してください（https、またはlocalhostのhttp）。"
+  },
+  "error_device_revoked": {
+    "message": "このブラウザはアカウントから削除されました。"
+  },
+  "error_empty": {
+    "message": "コピーする内容がありません。"
+  },
+  "error_invalid_mnemonic": {
+    "message": "リカバリーフレーズが無効です。"
+  },
+  "error_locked": {
+    "message": "Lisoがロックされています。"
+  },
+  "error_network": {
+    "message": "サーバーに接続できません。接続を確認してください。"
+  },
+  "error_no_pairing": {
+    "message": "進行中のペアリングはありません。"
+  },
+  "error_no_tab": {
+    "message": "入力できるページがありません。"
+  },
+  "error_no_totp": {
+    "message": "このアイテムにはワンタイムコードがありません。"
+  },
+  "error_not_a_suggestion": {
+    "message": "このアイテムはこのサイトの候補ではありません。"
+  },
+  "error_not_enrolled": {
+    "message": "先にこのブラウザをセットアップしてください。"
+  },
+  "error_not_found": {
+    "message": "見つかりません。"
+  },
+  "error_pairing_failed": {
+    "message": "ペアリングが完了しませんでした。最初からやり直してください。"
+  },
+  "error_passkey_cancelled": {
+    "message": "パスキーのリクエストがキャンセルされたか、タイムアウトしました。"
+  },
+  "error_passkey_exists": {
+    "message": "このパスキーは、このデバイスですでにLiso用に設定されています。"
+  },
+  "error_passkey_expired": {
+    "message": "マスターパスワードを入力してください。このデバイスで14日間マスターパスワードを使用しないと、パスキーによるロック解除は一時停止されます。"
+  },
+  "error_passkey_failed": {
+    "message": "そのパスキーではLisoのロックを解除できませんでした。もう一度試すか、マスターパスワードを使用してください。"
+  },
+  "error_passkey_no_prf": {
+    "message": "このパスキーではLisoのロックを解除できません。別のパスキーまたはセキュリティキーをお試しください。"
+  },
+  "error_passkey_none": {
+    "message": "このデバイスには、Liso用のパスキーが設定されていません。"
+  },
+  "error_passkey_ticket": {
+    "message": "リクエストの有効期限が切れました。もう一度お試しください。"
+  },
+  "error_passkey_unsupported": {
+    "message": "このブラウザでは、このLisoサーバーでパスキーを使用できません。"
+  },
+  "error_password_mismatch": {
+    "message": "パスワードが一致しません。"
+  },
+  "error_permission_denied": {
+    "message": "Lisoがこのサーバーに接続するには許可が必要です。"
+  },
+  "error_premium_required": {
+    "message": "2FAコードはLiso Cloud Premiumの機能です。ここで表示するには、Lisoアプリでアップグレードしてください。"
+  },
+  "error_rate_limited": {
+    "message": "試行回数が多すぎます。しばらくしてからもう一度お試しください。"
+  },
+  "error_wrong_password": {
+    "message": "マスターパスワードが違います。"
+  },
+  "extDescription": {
+    "message": "オープンソースのエンドツーエンド暗号化パスワードマネージャー。自動入力、パスワード生成、リアルタイム同期に対応。",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Lisoのジェネレーター設定を使用します。"
+  },
+  "inlineLocked": {
+    "message": "Lisoがロックされています。"
+  },
+  "inlineNoCards": {
+    "message": "保存されたカードはありません。"
+  },
+  "inlineNoIdentities": {
+    "message": "保存されたIDはありません。"
+  },
+  "inlineNoMatches": {
+    "message": "このサイトのログイン情報はありません。"
+  },
+  "inlineSectionCards": {
+    "message": "カード"
+  },
+  "inlineSectionIdentities": {
+    "message": "ID"
+  },
+  "inlineSectionLogins": {
+    "message": "ログイン"
+  },
+  "inlineSectionSuggestions": {
+    "message": "候補"
+  },
+  "inlineSuggestionHint": {
+    "message": "ここで使用するにはLisoで確認してください"
+  },
+  "labelAutoLock": {
+    "message": "操作がない場合にロックするまでの時間"
+  },
+  "labelClipboardClear": {
+    "message": "コピーしたシークレットを消去するまでの時間"
+  },
+  "labelConfirmPassword": {
+    "message": "新しいマスターパスワードの確認"
+  },
+  "labelInlineMenu": {
+    "message": "ログイン欄に候補を表示"
+  },
+  "labelLisoId": {
+    "message": "Liso ID：$1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "マスターパスワード"
+  },
+  "labelNeverSave": {
+    "message": "保存を提案しないサイト"
+  },
+  "labelNewMasterPassword": {
+    "message": "新しいマスターパスワード（任意）"
+  },
+  "labelNotes": {
+    "message": "メモ"
+  },
+  "labelOfferSave": {
+    "message": "ログイン情報の保存と更新を提案"
+  },
+  "labelPairCode": {
+    "message": "6桁のコード"
+  },
+  "labelRecoveryPhrase": {
+    "message": "リカバリーフレーズ"
+  },
+  "labelServer": {
+    "message": "サーバー"
+  },
+  "labelServerMode": {
+    "message": "同期サーバー"
+  },
+  "labelServerUrl": {
+    "message": "サーバーアドレス"
+  },
+  "labelTheme": {
+    "message": "テーマ"
+  },
+  "labelTotpAutoCopy": {
+    "message": "ログイン入力後にワンタイムコードをコピー"
+  },
+  "listEmpty": {
+    "message": "アイテムなし。"
+  },
+  "menuFillLogin": {
+    "message": "Lisoでログイン情報を入力",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "パスワードを生成して入力",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Lisoをロック",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1分",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "サイトなし。"
+  },
+  "pairCodeRejected": {
+    "message": "コードが違います。残り回数：$1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "コードの有効期限まで$1秒",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "ペアリング用QRコード"
+  },
+  "pairStepChecking": {
+    "message": "コードを確認中…"
+  },
+  "pairStepCode": {
+    "message": "もう一方のデバイスに表示された6桁のコードを入力してください。"
+  },
+  "pairStepScan": {
+    "message": "サインイン済みのLisoデバイスで「デバイス」を開き、「デバイスを追加」を選択して、このコードをスキャンしてください。ご自身で開始した場合のみ続行してください。"
+  },
+  "passkeyAdded": {
+    "message": "$1に追加",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "パスキーを追加しました。"
+  },
+  "passkeyGeneric": {
+    "message": "パスキー"
+  },
+  "passkeyIntro": {
+    "message": "マスターパスワードを入力する代わりに、パスキー（指紋、顔、デバイスのPIN、またはセキュリティキー）でLisoのロックを解除できます。パスキーはこのデバイスにのみ保存されます。マスターパスワードはいつでも使え、使わずに14日が過ぎるとLisoが再度入力を求めます。"
+  },
+  "passkeyLockedHint": {
+    "message": "パスキーを追加または削除するには、Lisoのロックを解除してください。"
+  },
+  "passkeyNeedsDomain": {
+    "message": "パスキーには、IPアドレスではなく、ドメイン名を持つLisoサーバーが必要です。"
+  },
+  "passkeyNone": {
+    "message": "このデバイスにはまだパスキーがありません。"
+  },
+  "passkeyPageIntro": {
+    "message": "パスキーで確認して、Lisoのロックを解除します。"
+  },
+  "passkeyPasswordPrompt": {
+    "message": "パスキーを追加するには、マスターパスワードを入力してください。"
+  },
+  "passkeyPlatform": {
+    "message": "このデバイスのパスキー"
+  },
+  "passkeyRoaming": {
+    "message": "セキュリティキーまたはスマートフォン"
+  },
+  "passkeyUnlocked": {
+    "message": "Lisoのロックが解除されました。このタブは閉じて構いません。"
+  },
+  "passkeyWaiting": {
+    "message": "パスキーを待っています…"
+  },
+  "recoverPasswordHint": {
+    "message": "新しいパスワードを空にすると、現在のマスターパスワードが維持されます。"
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Lisoは、他のサイトから埋め込まれたフォームには入力しません。"
+  },
+  "refusal_homograph": {
+    "message": "このアドレスには紛らわしい文字が使われています。"
+  },
+  "refusal_insecure_http": {
+    "message": "このページは安全ではありません。"
+  },
+  "refusal_invisible_field": {
+    "message": "このフォームには非表示のフィールドがあります。Lisoは入力しませんでした。"
+  },
+  "refusal_locked": {
+    "message": "先にLisoのロックを解除してください。"
+  },
+  "refusal_not_http": {
+    "message": "Lisoはウェブページでのみ入力します。"
+  },
+  "refusal_site_mismatch": {
+    "message": "このアイテムはこのサイト用ではありません。"
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "先にLisoで、このサイトに対するこのアイテムを確認してください。"
+  },
+  "saveBarSave": {
+    "message": "$1のこのログイン情報を保存しますか？",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "「$1」のパスワードを更新しますか？",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "金庫を検索"
+  },
+  "secondsN": {
+    "message": "$1秒",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "アカウント"
+  },
+  "sectionAppearance": {
+    "message": "外観"
+  },
+  "sectionAutofill": {
+    "message": "自動入力"
+  },
+  "sectionPasskey": {
+    "message": "パスキーでロック解除"
+  },
+  "sectionResults": {
+    "message": "結果"
+  },
+  "sectionSecurity": {
+    "message": "セキュリティ"
+  },
+  "sectionSuggestions": {
+    "message": "候補"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "別のサーバーを使うには、先にこのブラウザからサインアウトしてください。"
+  },
+  "serverSelf": {
+    "message": "セルフホスト"
+  },
+  "setupIntro": {
+    "message": "リカバリーフレーズでサインインするか、サインイン済みのデバイスとペアリングしてください。"
+  },
+  "setupNoAccount": {
+    "message": "アカウントをお持ちでない場合は、先にLisoアプリで作成してください。"
+  },
+  "shortcutHint": {
+    "message": "Ctrl+Shift+L（MacではCmd+Shift+L）を押すと、現在のサイトのログイン情報を入力します。"
+  },
+  "signOutHint": {
+    "message": "暗号化された金庫のコピーと、このブラウザのデバイスキーを削除します。"
+  },
+  "siteNoMatches": {
+    "message": "このサイトの保存済みログイン情報はありません。"
+  },
+  "siteNone": {
+    "message": "ウェブサイトを開くと、そのログイン情報が表示されます。"
+  },
+  "statusCopied": {
+    "message": "コピーしました"
+  },
+  "statusSaved": {
+    "message": "保存しました"
+  },
+  "statusUnlocking": {
+    "message": "ロック解除中…"
+  },
+  "statusWorking": {
+    "message": "処理中…"
+  },
+  "suggestionExplain": {
+    "message": "これらのアイテムは関連するサイトのものです。Lisoは、確認後にのみ入力します。"
+  },
+  "syncLive": {
+    "message": "ライブ同期オン"
+  },
+  "syncPeriodic": {
+    "message": "1分ごとに同期中"
+  },
+  "tabAll": {
+    "message": "すべてのアイテム"
+  },
+  "tabGenerator": {
+    "message": "ジェネレーター"
+  },
+  "tabSite": {
+    "message": "このサイト"
+  },
+  "themeDark": {
+    "message": "ダーク"
+  },
+  "themeLight": {
+    "message": "ライト"
+  },
+  "themeSystem": {
+    "message": "システム"
+  },
+  "titlePair": {
+    "message": "デバイスとペアリング"
+  },
+  "titleRecover": {
+    "message": "リカバリーフレーズ"
+  },
+  "totpLocked": {
+    "message": "Premium：コードを表示するにはLisoアプリでアップグレード"
+  },
+  "unlockIntro": {
+    "message": "ロックを解除するには、マスターパスワードを入力してください。"
+  },
+  "warnHomograph": {
+    "message": "ご注意：「$1」には紛らわしい文字が使われています。Lisoはここでは自動入力しません。",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "このアドレスは$1と表示されます（エンコード：$2）。",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "このページは安全ではありません（http）。Lisoはパスワードを入力する前に確認します。"
+  },
+  "warnLookalike": {
+    "message": "ご注意：「$1」は$2に似ていますが、別のサイトです。フィッシングの可能性があります。",
+    "description": "$1 host, $2 known site"
+  }
+}

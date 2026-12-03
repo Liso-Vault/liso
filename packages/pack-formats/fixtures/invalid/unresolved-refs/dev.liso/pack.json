@@ -1,0 +1,13 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "com.example.unresolved-refs",
+  "title": "Fixture",
+  "summary": "A test fixture.",
+  "icon": "box",
+  "kinds": {
+    "blueprints": 1,
+    "policies": 1,
+    "themes": 1
+  }
+}

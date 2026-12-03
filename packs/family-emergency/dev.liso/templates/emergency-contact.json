@@ -1,0 +1,59 @@
+{
+  "id": "liso.family.emergency-contact",
+  "version": 1,
+  "title": "Emergency Contact",
+  "description": "Someone to call, and what they can help with.",
+  "icon": "phone",
+  "category": "family",
+  "primaryField": "name",
+  "fields": [
+    {
+      "key": "name",
+      "type": "textField",
+      "label": "Name",
+      "copyable": true
+    },
+    {
+      "key": "relationship",
+      "type": "textField",
+      "label": "Relationship",
+      "copyable": true
+    },
+    {
+      "key": "phone",
+      "type": "phone",
+      "label": "Phone",
+      "copyable": true
+    },
+    {
+      "key": "alt_phone",
+      "type": "phone",
+      "label": "Other phone",
+      "copyable": true
+    },
+    {
+      "key": "email",
+      "type": "email",
+      "label": "Email",
+      "copyable": true
+    },
+    {
+      "key": "address",
+      "type": "address",
+      "label": "Address",
+      "copyable": true
+    },
+    {
+      "key": "can_help_with",
+      "type": "textArea",
+      "label": "Can help with",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

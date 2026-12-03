@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "إضافة مفتاح مرور"
+  },
+  "actionBack": {
+    "message": "رجوع"
+  },
+  "actionCancel": {
+    "message": "إلغاء"
+  },
+  "actionClearList": {
+    "message": "مسح القائمة"
+  },
+  "actionConfirmCode": {
+    "message": "تأكيد الرمز"
+  },
+  "actionContinue": {
+    "message": "متابعة"
+  },
+  "actionCopy": {
+    "message": "نسخ"
+  },
+  "actionCopyPassword": {
+    "message": "كلمة المرور",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "الرمز",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "المستخدم",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "تعبئة"
+  },
+  "actionFillAnyway": {
+    "message": "تعبئة على أي حال"
+  },
+  "actionHide": {
+    "message": "إخفاء"
+  },
+  "actionLock": {
+    "message": "قفل"
+  },
+  "actionNeverForSite": {
+    "message": "أبدًا لهذا الموقع"
+  },
+  "actionNotNow": {
+    "message": "ليس الآن"
+  },
+  "actionOpenDetails": {
+    "message": "فتح التفاصيل"
+  },
+  "actionPair": {
+    "message": "الاقتران بجهاز"
+  },
+  "actionRecover": {
+    "message": "استخدام عبارة الاسترداد"
+  },
+  "actionRegenerate": {
+    "message": "إعادة الإنشاء"
+  },
+  "actionRemove": {
+    "message": "إزالة"
+  },
+  "actionReveal": {
+    "message": "إظهار"
+  },
+  "actionSave": {
+    "message": "حفظ"
+  },
+  "actionSettings": {
+    "message": "الإعدادات"
+  },
+  "actionSignIn": {
+    "message": "تسجيل الدخول"
+  },
+  "actionSignOut": {
+    "message": "تسجيل الخروج من هذا المتصفح"
+  },
+  "actionUnlock": {
+    "message": "فتح القفل"
+  },
+  "actionUnlockPasskey": {
+    "message": "الفتح بمفتاح المرور"
+  },
+  "actionUpdate": {
+    "message": "تحديث"
+  },
+  "actionUseOnSite": {
+    "message": "استخدام هنا",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "استخدام كلمة المرور الرئيسية"
+  },
+  "autoLockBrowserClose": {
+    "message": "عند إغلاق المتصفح"
+  },
+  "clipboardNever": {
+    "message": "أبدًا"
+  },
+  "commandFillLogin": {
+    "message": "تعبئة بيانات الدخول لهذا الموقع",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "يستخدم هذا العنوان أحرفًا مشابهة وقد يكون موقع تصيّد. هل تريد التعبئة على أي حال؟"
+  },
+  "confirmInsecureFill": {
+    "message": "هذه الصفحة غير آمنة (http). يمكن لأي شخص على الشبكة قراءة ما يُرسَل. هل تريد التعبئة على أي حال؟"
+  },
+  "confirmRemovePasskey": {
+    "message": "هل تريد إزالة مفتاح المرور هذا؟ يمكنك مع ذلك فتح قفل Liso بكلمة المرور الرئيسية."
+  },
+  "confirmSignOut": {
+    "message": "هل تريد تسجيل الخروج وحذف نسخة هذا المتصفح من الخزنة؟ لن يتأثر حسابك ولا أجهزتك الأخرى."
+  },
+  "confirmSuggestion": {
+    "message": "استخدام \"$1\" على $2؟ سيضيف Liso هذا الموقع إلى العنصر ويعبّئه هنا من الآن فصاعدًا.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "حدث خطأ ما. حاول مرة أخرى."
+  },
+  "error_already_enrolled": {
+    "message": "تم تسجيل الدخول في هذا المتصفح بالفعل."
+  },
+  "error_auth_failed": {
+    "message": "عبارة الاسترداد غير صالحة لهذا الخادم."
+  },
+  "error_bad_code": {
+    "message": "أدخل الرمز المكوّن من 6 أرقام المعروض على جهازك الآخر."
+  },
+  "error_bad_phrase": {
+    "message": "أدخل كلمات الاسترداد الـ 12 أو الـ 24."
+  },
+  "error_bad_server_url": {
+    "message": "أدخل عنوان خادم صالحًا (https، أو http على localhost)."
+  },
+  "error_device_revoked": {
+    "message": "تمت إزالة هذا المتصفح من حسابك."
+  },
+  "error_empty": {
+    "message": "لا يوجد ما يمكن نسخه."
+  },
+  "error_invalid_mnemonic": {
+    "message": "عبارة الاسترداد غير صالحة."
+  },
+  "error_locked": {
+    "message": "Liso مقفل."
+  },
+  "error_network": {
+    "message": "تعذر الوصول إلى الخادم. تحقق من اتصالك."
+  },
+  "error_no_pairing": {
+    "message": "لا يوجد اقتران قيد التقدم."
+  },
+  "error_no_tab": {
+    "message": "لا توجد صفحة للتعبئة."
+  },
+  "error_no_totp": {
+    "message": "لا يحتوي هذا العنصر على رمز لمرة واحدة."
+  },
+  "error_not_a_suggestion": {
+    "message": "هذا العنصر غير مقترح لهذا الموقع."
+  },
+  "error_not_enrolled": {
+    "message": "أعدّ هذا المتصفح أولًا."
+  },
+  "error_not_found": {
+    "message": "غير موجود."
+  },
+  "error_pairing_failed": {
+    "message": "لم يكتمل الاقتران. ابدأ من جديد."
+  },
+  "error_passkey_cancelled": {
+    "message": "أُلغي طلب مفتاح المرور أو انتهت مهلته."
+  },
+  "error_passkey_exists": {
+    "message": "مفتاح المرور هذا مُعدّ بالفعل لـ Liso على هذا الجهاز."
+  },
+  "error_passkey_expired": {
+    "message": "أدخل كلمة المرور الرئيسية. يتوقف الفتح بمفتاح المرور مؤقتًا عندما لا تُستخدم كلمة المرور الرئيسية على هذا الجهاز لمدة 14 يومًا."
+  },
+  "error_passkey_failed": {
+    "message": "لم يفتح مفتاح المرور هذا قفل Liso. حاول مرة أخرى أو استخدم كلمة المرور الرئيسية."
+  },
+  "error_passkey_no_prf": {
+    "message": "لا يمكن لمفتاح المرور هذا فتح قفل Liso. جرّب مفتاح مرور أو مفتاح أمان آخر."
+  },
+  "error_passkey_none": {
+    "message": "لا يوجد مفتاح مرور مُعدّ لـ Liso على هذا الجهاز."
+  },
+  "error_passkey_ticket": {
+    "message": "انتهت صلاحية الطلب. حاول مرة أخرى."
+  },
+  "error_passkey_unsupported": {
+    "message": "لا يمكن لهذا المتصفح استخدام مفاتيح المرور مع خادم Liso هذا."
+  },
+  "error_password_mismatch": {
+    "message": "كلمتا المرور غير متطابقتين."
+  },
+  "error_permission_denied": {
+    "message": "يحتاج Liso إلى إذن للوصول إلى هذا الخادم."
+  },
+  "error_premium_required": {
+    "message": "رموز 2FA جزء من Liso Cloud Premium. قم بالترقية في تطبيق Liso لرؤيتها هنا."
+  },
+  "error_rate_limited": {
+    "message": "محاولات كثيرة جدًا. انتظر قليلًا وحاول مرة أخرى."
+  },
+  "error_wrong_password": {
+    "message": "كلمة المرور الرئيسية غير صحيحة."
+  },
+  "extDescription": {
+    "message": "مدير كلمات مرور مفتوح المصدر ومشفر من طرف إلى طرف: تعبئة تلقائية ومولّد ومزامنة فورية.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "يستخدم إعدادات المولّد من Liso."
+  },
+  "inlineLocked": {
+    "message": "Liso مقفل."
+  },
+  "inlineNoCards": {
+    "message": "لا توجد بطاقات محفوظة."
+  },
+  "inlineNoIdentities": {
+    "message": "لا توجد هويات محفوظة."
+  },
+  "inlineNoMatches": {
+    "message": "لا توجد بيانات دخول لهذا الموقع."
+  },
+  "inlineSectionCards": {
+    "message": "البطاقات"
+  },
+  "inlineSectionIdentities": {
+    "message": "الهويات"
+  },
+  "inlineSectionLogins": {
+    "message": "بيانات الدخول"
+  },
+  "inlineSectionSuggestions": {
+    "message": "الاقتراحات"
+  },
+  "inlineSuggestionHint": {
+    "message": "أكّد في Liso للاستخدام هنا"
+  },
+  "labelAutoLock": {
+    "message": "القفل بعد عدم النشاط"
+  },
+  "labelClipboardClear": {
+    "message": "مسح الأسرار المنسوخة بعد"
+  },
+  "labelConfirmPassword": {
+    "message": "تأكيد كلمة المرور الرئيسية الجديدة"
+  },
+  "labelInlineMenu": {
+    "message": "عرض الاقتراحات في حقول تسجيل الدخول"
+  },
+  "labelLisoId": {
+    "message": "معرّف Liso: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "كلمة المرور الرئيسية"
+  },
+  "labelNeverSave": {
+    "message": "عدم عرض الحفظ على"
+  },
+  "labelNewMasterPassword": {
+    "message": "كلمة مرور رئيسية جديدة (اختياري)"
+  },
+  "labelNotes": {
+    "message": "ملاحظات"
+  },
+  "labelOfferSave": {
+    "message": "عرض حفظ وتحديث بيانات الدخول"
+  },
+  "labelPairCode": {
+    "message": "رمز من 6 أرقام"
+  },
+  "labelRecoveryPhrase": {
+    "message": "عبارة الاسترداد"
+  },
+  "labelServer": {
+    "message": "الخادم"
+  },
+  "labelServerMode": {
+    "message": "خادم المزامنة"
+  },
+  "labelServerUrl": {
+    "message": "عنوان الخادم"
+  },
+  "labelTheme": {
+    "message": "السمة"
+  },
+  "labelTotpAutoCopy": {
+    "message": "نسخ الرمز لمرة واحدة بعد تعبئة بيانات الدخول"
+  },
+  "listEmpty": {
+    "message": "لا توجد عناصر."
+  },
+  "menuFillLogin": {
+    "message": "تعبئة الدخول بواسطة Liso",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "إنشاء كلمة مرور وتعبئتها",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "قفل Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 دقيقة",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "لا توجد مواقع."
+  },
+  "pairCodeRejected": {
+    "message": "الرمز غير صحيح. المحاولات المتبقية: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "ينتهي الرمز خلال $1 ث",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "رمز QR للاقتران"
+  },
+  "pairStepChecking": {
+    "message": "جارٍ التحقق من الرمز…"
+  },
+  "pairStepCode": {
+    "message": "أدخل الرمز المكوّن من 6 أرقام المعروض على جهازك الآخر."
+  },
+  "pairStepScan": {
+    "message": "على جهاز Liso مسجّل الدخول، افتح الأجهزة، واختر إضافة جهاز وامسح هذا الرمز. تابع فقط إذا بدأت هذا بنفسك."
+  },
+  "passkeyAdded": {
+    "message": "أُضيف $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "تمت إضافة مفتاح المرور."
+  },
+  "passkeyGeneric": {
+    "message": "مفتاح المرور"
+  },
+  "passkeyIntro": {
+    "message": "افتح قفل Liso بمفتاح مرور (بصمة الإصبع أو الوجه أو رمز PIN للجهاز أو مفتاح أمان) بدلًا من كتابة كلمة المرور الرئيسية. تُحفظ مفاتيح المرور على هذا الجهاز فقط. تعمل كلمة المرور الرئيسية دائمًا، ويطلبها Liso مجددًا بعد 14 يومًا من عدم استخدامها."
+  },
+  "passkeyLockedHint": {
+    "message": "افتح قفل Liso لإضافة مفاتيح المرور أو إزالتها."
+  },
+  "passkeyNeedsDomain": {
+    "message": "تتطلب مفاتيح المرور خادم Liso باسم نطاق، وليس عنوان IP."
+  },
+  "passkeyNone": {
+    "message": "لا توجد مفاتيح مرور على هذا الجهاز بعد."
+  },
+  "passkeyPageIntro": {
+    "message": "أكّد بمفتاح المرور لفتح قفل Liso."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "أدخل كلمة المرور الرئيسية لإضافة مفتاح مرور."
+  },
+  "passkeyPlatform": {
+    "message": "مفتاح مرور على هذا الجهاز"
+  },
+  "passkeyRoaming": {
+    "message": "مفتاح أمان أو هاتف"
+  },
+  "passkeyUnlocked": {
+    "message": "تم فتح قفل Liso. يمكنك إغلاق هذا التبويب."
+  },
+  "passkeyWaiting": {
+    "message": "في انتظار مفتاح المرور…"
+  },
+  "recoverPasswordHint": {
+    "message": "اترك كلمة المرور الجديدة فارغة للاحتفاظ بكلمة المرور الرئيسية الحالية."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "لا يعبّئ Liso النماذج المضمّنة من موقع آخر."
+  },
+  "refusal_homograph": {
+    "message": "يستخدم هذا العنوان أحرفًا مشابهة."
+  },
+  "refusal_insecure_http": {
+    "message": "هذه الصفحة غير آمنة."
+  },
+  "refusal_invisible_field": {
+    "message": "يحتوي هذا النموذج على حقول مخفية. لم يعبّئه Liso."
+  },
+  "refusal_locked": {
+    "message": "افتح قفل Liso أولًا."
+  },
+  "refusal_not_http": {
+    "message": "يعبّئ Liso صفحات الويب فقط."
+  },
+  "refusal_site_mismatch": {
+    "message": "هذا العنصر ليس لهذا الموقع."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "أكّد هذا العنصر لهذا الموقع في Liso أولًا."
+  },
+  "saveBarSave": {
+    "message": "حفظ بيانات الدخول هذه لـ $1؟",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "تحديث كلمة المرور لـ \"$1\"؟",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "البحث في الخزنة"
+  },
+  "secondsN": {
+    "message": "$1 ثانية",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "الحساب"
+  },
+  "sectionAppearance": {
+    "message": "المظهر"
+  },
+  "sectionAutofill": {
+    "message": "التعبئة التلقائية"
+  },
+  "sectionPasskey": {
+    "message": "الفتح بمفتاح المرور"
+  },
+  "sectionResults": {
+    "message": "النتائج"
+  },
+  "sectionSecurity": {
+    "message": "الأمان"
+  },
+  "sectionSuggestions": {
+    "message": "الاقتراحات"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "لاستخدام خادم آخر، سجّل الخروج من هذا المتصفح أولًا."
+  },
+  "serverSelf": {
+    "message": "مستضاف ذاتيًا"
+  },
+  "setupIntro": {
+    "message": "سجّل الدخول بعبارة الاسترداد، أو اقترن بجهاز مسجّل الدخول بالفعل."
+  },
+  "setupNoAccount": {
+    "message": "ليس لديك حساب؟ أنشئ واحدًا في تطبيق Liso أولًا."
+  },
+  "shortcutHint": {
+    "message": "اضغط Ctrl+Shift+L (أو Cmd+Shift+L على Mac) لتعبئة بيانات الدخول للموقع الحالي."
+  },
+  "signOutHint": {
+    "message": "يزيل النسخة المشفرة من الخزنة ومفتاح جهاز هذا المتصفح."
+  },
+  "siteNoMatches": {
+    "message": "لا توجد بيانات دخول محفوظة لهذا الموقع."
+  },
+  "siteNone": {
+    "message": "افتح موقعًا لعرض بيانات الدخول الخاصة به."
+  },
+  "statusCopied": {
+    "message": "تم النسخ"
+  },
+  "statusSaved": {
+    "message": "تم الحفظ"
+  },
+  "statusUnlocking": {
+    "message": "جارٍ فتح القفل…"
+  },
+  "statusWorking": {
+    "message": "جارٍ العمل…"
+  },
+  "suggestionExplain": {
+    "message": "هذه العناصر تخص موقعًا مرتبطًا. لا يعبّئها Liso إلا بعد تأكيدك."
+  },
+  "syncLive": {
+    "message": "المزامنة المباشرة قيد التشغيل"
+  },
+  "syncPeriodic": {
+    "message": "المزامنة كل دقيقة"
+  },
+  "tabAll": {
+    "message": "كل العناصر"
+  },
+  "tabGenerator": {
+    "message": "المولّد"
+  },
+  "tabSite": {
+    "message": "هذا الموقع"
+  },
+  "themeDark": {
+    "message": "داكن"
+  },
+  "themeLight": {
+    "message": "فاتح"
+  },
+  "themeSystem": {
+    "message": "النظام"
+  },
+  "titlePair": {
+    "message": "الاقتران بجهاز"
+  },
+  "titleRecover": {
+    "message": "عبارة الاسترداد"
+  },
+  "totpLocked": {
+    "message": "Premium: قم بالترقية في تطبيق Liso لرؤية الرموز"
+  },
+  "unlockIntro": {
+    "message": "أدخل كلمة المرور الرئيسية لفتح القفل."
+  },
+  "warnHomograph": {
+    "message": "تنبيه: \"$1\" يستخدم أحرفًا مشابهة. لن يعبّئ Liso هنا تلقائيًا.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "يظهر هذا العنوان بالشكل $1 (مشفّر $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "هذه الصفحة غير آمنة (http). يسأل Liso قبل تعبئة كلمات المرور."
+  },
+  "warnLookalike": {
+    "message": "تنبيه: \"$1\" يشبه $2 لكنه موقع مختلف. قد يكون تصيّدًا.",
+    "description": "$1 host, $2 known site"
+  }
+}

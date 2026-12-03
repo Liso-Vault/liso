@@ -1,0 +1,54 @@
+{
+  "id": "liso.dev.cloudflare-api-token",
+  "version": 1,
+  "title": "Cloudflare API Token",
+  "description": "A scoped Cloudflare API token for Wrangler and the API.",
+  "icon": "cloud",
+  "category": "developer",
+  "primaryField": "token_name",
+  "fields": [
+    {
+      "key": "token_name",
+      "type": "textField",
+      "label": "Token name",
+      "copyable": true
+    },
+    {
+      "key": "api_token",
+      "type": "secretText",
+      "label": "API token",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "account_id",
+      "type": "textField",
+      "label": "Account ID",
+      "copyable": true
+    },
+    {
+      "key": "zone_id",
+      "type": "textField",
+      "label": "Zone ID",
+      "copyable": true
+    },
+    {
+      "key": "permissions",
+      "type": "tags",
+      "label": "Permissions",
+      "copyable": true
+    },
+    {
+      "key": "expiration_date",
+      "type": "date",
+      "label": "Expires",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "liso-core-audits",
+  "version": "2.0.0",
+  "description": "Vault health checks: weak, reused and old passwords, missing 2FA and insecure URLs.",
+  "author": {
+    "name": "Stackwares",
+    "url": "https://lisovault.com"
+  },
+  "homepage": "https://lisovault.com",
+  "repository": "https://github.com/Liso-Vault/liso",
+  "license": "Apache-2.0",
+  "keywords": ["liso", "liso-pack", "health", "audit"],
+  "extensions": {
+    "dev.liso": {
+      "pack": "dev.liso/pack.json",
+      "minAppVersion": "2.0.0"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+[
+  {
+    "template": "liso.login",
+    "title": "Example Docs",
+    "favorite": true,
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2023-11-20T17:06:40.000Z",
+    "fields": {
+      "username": "alice@example.com",
+      "email": "alice@example.com",
+      "password": "pp-pass-1",
+      "website": "https://docs.example.com"
+    },
+    "customFields": [
+      {
+        "name": "Security answer",
+        "value": "blue"
+      }
+    ]
+  },
+  {
+    "template": "liso.card",
+    "title": "Prepaid",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "fields": {
+      "cardholder": "Alice Example",
+      "number": "6011111111111117",
+      "cvc": "456",
+      "expiry": "03/2027",
+      "note": "Gift card"
+    }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Thoughts",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "fields": {
+      "note": "Plain note"
+    }
+  }
+]

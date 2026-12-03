@@ -1,0 +1,56 @@
+{
+  "id": "com.example.domains",
+  "version": 1,
+  "equivalences": [
+    {
+      "id": "example",
+      "owner": "Example Org",
+      "domains": [
+        "example.com",
+        "example.net",
+        "example.co.uk"
+      ]
+    }
+  ],
+  "apps": [
+    {
+      "platform": "android",
+      "id": "com.example.app",
+      "domain": "example.com"
+    }
+  ],
+  "formHints": [
+    {
+      "domain": "example.com",
+      "path": "/login",
+      "fields": [
+        {
+          "selector": "#user",
+          "action": "select",
+          "role": "username"
+        },
+        {
+          "selector": "input[name='pw']",
+          "action": "label",
+          "label": "Password"
+        }
+      ]
+    }
+  ],
+  "passwordChange": [
+    {
+      "domain": "example.com",
+      "url": "https://accounts.example.com/change-password"
+    }
+  ],
+  "twoFactor": [
+    {
+      "domain": "example.com",
+      "methods": [
+        "totp",
+        "webauthn"
+      ],
+      "docs": "https://example.com/help/2fa"
+    }
+  ]
+}

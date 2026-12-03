@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!--
+    The base href is replaced by `flutter build web --base-href` (default "/"). It has to start
+    and end with a slash.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Liso Web App: open-source, zero-knowledge, local-first password manager and encrypted file vault built on XChaCha20-Poly1305 and Argon2id via libsodium WASM.">
+  <meta name="robots" content="index, follow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#141414">
+
+  <!-- Open Graph & social metadata -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Liso">
+  <meta property="og:title" content="Liso Web App — Zero-Knowledge Password Manager &amp; Encrypted File Vault">
+  <meta property="og:description" content="Client-side encrypted password manager, 2FA authenticator, and encrypted file vault in your browser. Zero tracking, no email sign-in, Liso Cloud or self-hosted sync.">
+  <meta property="og:image" content="https://lisovault.com/opengraph.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Liso Web App — Zero-Knowledge Password Manager &amp; Encrypted File Vault">
+  <meta name="twitter:description" content="Client-side encrypted password manager, 2FA authenticator, and encrypted file vault in your browser. Zero tracking and no email sign-in.">
+  <meta name="twitter:image" content="https://lisovault.com/opengraph.jpg">
+
+  <!-- Discovery links -->
+  <link rel="describedby" type="text/markdown" href="https://lisovault.com/llms.txt">
+  <link rel="help" href="https://lisovault.com/support">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Liso">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Liso Web App — Zero-Knowledge Password Manager &amp; Encrypted File Vault</title>
+  <link rel="manifest" href="manifest.json">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Liso Web App",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Web (Chrome, Edge, Firefox, Safari 18.2+)",
+    "browserRequirements": "Requires JavaScript and WebAssembly",
+    "softwareVersion": "2.0",
+    "url": "https://app.lisovault.com/",
+    "isAccessibleForFree": true,
+    "description": "Open-source, zero-knowledge password manager and encrypted file vault running client-side libsodium encryption in your browser.",
+    "license": "https://github.com/Liso-Vault/liso/blob/main/LICENSING.md",
+    "publisher": {
+      "@type": "Organization",
+      "name": "Stackwares",
+      "url": "https://lisovault.com/"
+    },
+    "sameAs": [
+      "https://lisovault.com/",
+      "https://github.com/Liso-Vault/liso"
+    ]
+  }
+  </script>
+</head>
+<body>
+  <noscript>
+    <main>
+      <h1>Liso Web App — Zero-Knowledge Password Manager &amp; Encrypted File Vault</h1>
+      <p>
+        Liso encrypts your passwords, 2FA codes, notes, and files directly in your browser using
+        XChaCha20-Poly1305 and Argon2id via libsodium WebAssembly. JavaScript and WebAssembly are
+        required to run the web vault.
+      </p>
+      <p>
+        Learn more at <a href="https://lisovault.com/">lisovault.com</a>, review
+        <a href="https://lisovault.com/pricing">pricing</a>, read the
+        <a href="https://lisovault.com/cryptography">Vault v2 cryptography architecture</a>, or
+        inspect the open-source code on <a href="https://github.com/Liso-Vault/liso">GitHub</a>.
+      </p>
+    </main>
+  </noscript>
+  <!--
+    libsodium.js (Sumo build, ISC, pinned and hash-checked by tool/fetch_web_assets.sh).
+    The sodium package waits for it, so it can load in parallel with the Dart code.
+  -->
+  <script src="sodium-sumo-0.8.4.js" async></script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

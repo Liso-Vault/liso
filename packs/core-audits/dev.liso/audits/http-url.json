@@ -1,0 +1,18 @@
+{
+  "id": "liso.audit.http-url",
+  "version": 1,
+  "title": "Insecure website address",
+  "description": "A website address uses http:// instead of https://.",
+  "severity": "medium",
+  "fix": "Change the address to https:// if the site supports it.",
+  "where": {
+    "startsWith": [
+      {
+        "meta": "urls"
+      },
+      {
+        "value": "http://"
+      }
+    ]
+  }
+}

@@ -1,0 +1,60 @@
+# Weekly dependency updates. Accepted updates are imported and published like any other pull
+# request (see CONTRIBUTING.md).
+version: 2
+updates:
+  - package-ecosystem: npm # pnpm workspace: packages/*, apps/extension, server/sync
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    labels: ["dependencies", "javascript"]
+    commit-message:
+      prefix: deps
+    groups:
+      cloudflare:
+        patterns: ["wrangler", "@cloudflare/*", "workerd"]
+      tooling:
+        patterns: ["@biomejs/*", "typescript", "vitest", "turbo", "@types/*", "wxt"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: pub # Dart workspace: liso_crypto, liso_contracts, liso_packs, liso_sdk, liso_legacy_v1, cli
+    directory: /dart
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "dart"]
+    commit-message:
+      prefix: deps
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: pub # Flutter app
+    directory: /client
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "dart"]
+    commit-message:
+      prefix: deps
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/pack-check
+    schedule:
+      interval: weekly
+      day: monday
+    labels: ["dependencies", "ci"]
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]

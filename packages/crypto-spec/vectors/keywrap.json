@@ -1,0 +1,421 @@
+{
+  "spec": "liso-crypto-v2",
+  "op": "keywrap",
+  "description": "Key wrap, password slot, recovery slot, PIN slot, passkey slot and Account Keyset (SPEC §4, §5).",
+  "encoding": "binary values are lowercase hex unless the field name says otherwise",
+  "wrap": [
+    {
+      "name": "AMK under recovery KEK",
+      "wrapping_key": "f1a9629a0a15be35b99bcad56b63e6b58f558fd5a14468a79dc6c048827c590f",
+      "key": "8d5c8938395d150fa5dce469b1ba7f54c33921c948b455ab46aed79ec425c8f2",
+      "kid": "rkek",
+      "slot_type": "recovery",
+      "scope_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "nonce": "c2ec4503aa9636d36ec39779066f037495ce5773bb03eafa",
+      "aad": "000000106c69736f2f76322f6b65792d7772617000000007010104726b656b000000087265636f76657279000000100192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "wrapped": "010104726b656bc2ec4503aa9636d36ec39779066f037495ce5773bb03eafa4180403d16d98ccc0c661815fd5269f41337fac4bcb57ba0aef16dfef591b65de794dfade35b9c7bf4d864835c4e12ea"
+    },
+    {
+      "name": "vault key under AMK",
+      "wrapping_key": "8d5c8938395d150fa5dce469b1ba7f54c33921c948b455ab46aed79ec425c8f2",
+      "key": "21f28a2b4b52954071021d47e1582c28d5858f6b8840a67c52afdd1dc421c362",
+      "kid": "amk",
+      "slot_type": "vault-key",
+      "scope_id": "0192f7a8400070008000000000000001",
+      "nonce": "816060d92f03404b429778ad12affcdb22fb9f56d5b28bd3",
+      "aad": "000000106c69736f2f76322f6b65792d7772617000000006010103616d6b000000097661756c742d6b6579000000100192f7a8400070008000000000000001",
+      "wrapped": "010103616d6b816060d92f03404b429778ad12affcdb22fb9f56d5b28bd35eec39a53b47f41a254ad8d631112636e4f53db76eb7aab255541c311b77b73f390aad18031e0b2e419287c12dec25bf"
+    },
+    {
+      "name": "65-byte keyset under AMK",
+      "wrapping_key": "8d5c8938395d150fa5dce469b1ba7f54c33921c948b455ab46aed79ec425c8f2",
+      "key": "4ea9bd61e2dff685c98487449c21a0a1bbc9690f4e4aa571a09c620f69ff0d4e0e7d87b815362e4b5faf5921161add82935fa595d363ccabebec877ccb614c64ca",
+      "kid": "amk",
+      "slot_type": "keyset",
+      "scope_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "nonce": "4b013fc23ebc9aef753cb4a0bd640b07a01462ca0df1e2be",
+      "aad": "000000106c69736f2f76322f6b65792d7772617000000006010103616d6b000000066b6579736574000000100192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "wrapped": "010103616d6b4b013fc23ebc9aef753cb4a0bd640b07a01462ca0df1e2beda5ca4337f03effecb4c1ae812bde290f7077a21f0fb942f24fece7370a8ac1c196f39d584ff2f72db4d165314d631d0aac0c4bb4d262c84d9c07a65a5956e3693d1b92d19d1f7144d99ef4d2c247068ae"
+    },
+    {
+      "name": "long kid",
+      "wrapping_key": "f1a9629a0a15be35b99bcad56b63e6b58f558fd5a14468a79dc6c048827c590f",
+      "key": "8d5c8938395d150fa5dce469b1ba7f54c33921c948b455ab46aed79ec425c8f2",
+      "kid": "bkek:device:0192f7a8-3c4d-7e5f-8a9b-0c1d2e3f4a5b",
+      "slot_type": "biometric",
+      "scope_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "nonce": "a2f655abeefa5e485f6bddf92e7ad027a3c1659f868763f1",
+      "aad": "000000106c69736f2f76322f6b65792d7772617000000033010130626b656b3a6465766963653a30313932663761382d336334642d376535662d386139622d3063316432653366346135620000000962696f6d6574726963000000100192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "wrapped": "010130626b656b3a6465766963653a30313932663761382d336334642d376535662d386139622d306331643265336634613562a2f655abeefa5e485f6bddf92e7ad027a3c1659f868763f17c2763ec47e4810d621971a9985a4a4c0af5662dd0a7060ab8ab00e6972052725430f6c7fb8c29ddb37635dda4a13cf9"
+    }
+  ],
+  "wrap_invalid": [
+    {
+      "name": "wrong wrapping key",
+      "wrapping_key": "b7b0ca626bcfc8f0e59cda88ceb14fc2f6204a8be4b4ce850dbaf9cd6fbfa88d",
+      "wrapped": "010104726b656bc2ec4503aa9636d36ec39779066f037495ce5773bb03eafa4180403d16d98ccc0c661815fd5269f41337fac4bcb57ba0aef16dfef591b65de794dfade35b9c7bf4d864835c4e12ea",
+      "slot_type": "recovery",
+      "scope_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "auth_failed"
+    },
+    {
+      "name": "wrong slot type",
+      "wrapping_key": "f1a9629a0a15be35b99bcad56b63e6b58f558fd5a14468a79dc6c048827c590f",
+      "wrapped": "010104726b656bc2ec4503aa9636d36ec39779066f037495ce5773bb03eafa4180403d16d98ccc0c661815fd5269f41337fac4bcb57ba0aef16dfef591b65de794dfade35b9c7bf4d864835c4e12ea",
+      "slot_type": "password",
+      "scope_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "auth_failed"
+    },
+    {
+      "name": "wrong scope id",
+      "wrapping_key": "f1a9629a0a15be35b99bcad56b63e6b58f558fd5a14468a79dc6c048827c590f",
+      "wrapped": "010104726b656bc2ec4503aa9636d36ec39779066f037495ce5773bb03eafa4180403d16d98ccc0c661815fd5269f41337fac4bcb57ba0aef16dfef591b65de794dfade35b9c7bf4d864835c4e12ea",
+      "slot_type": "recovery",
+      "scope_id": "0192f7a8400070008000000000000001",
+      "error": "auth_failed"
+    },
+    {
+      "name": "kid changed in header",
+      "wrapping_key": "f1a9629a0a15be35b99bcad56b63e6b58f558fd5a14468a79dc6c048827c590f",
+      "wrapped": "010104706b656bc2ec4503aa9636d36ec39779066f037495ce5773bb03eafa4180403d16d98ccc0c661815fd5269f41337fac4bcb57ba0aef16dfef591b65de794dfade35b9c7bf4d864835c4e12ea",
+      "slot_type": "recovery",
+      "scope_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "auth_failed"
+    },
+    {
+      "name": "ciphertext bit flip",
+      "wrapping_key": "f1a9629a0a15be35b99bcad56b63e6b58f558fd5a14468a79dc6c048827c590f",
+      "wrapped": "010104726b656bc2ec4503aa9636d36ec39779066f037495ce5773bb03eafa4180403d16d98ccc0c661815fd5269f41337fac4bcb57ba0aef16dfef591b65de794dfade35b9c7bf4d864835c4e12eb",
+      "slot_type": "recovery",
+      "scope_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "auth_failed"
+    },
+    {
+      "name": "nonce bit flip",
+      "wrapping_key": "f1a9629a0a15be35b99bcad56b63e6b58f558fd5a14468a79dc6c048827c590f",
+      "wrapped": "010104726b656bc2ed4503aa9636d36ec39779066f037495ce5773bb03eafa4180403d16d98ccc0c661815fd5269f41337fac4bcb57ba0aef16dfef591b65de794dfade35b9c7bf4d864835c4e12ea",
+      "slot_type": "recovery",
+      "scope_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "auth_failed"
+    },
+    {
+      "name": "unknown version",
+      "wrapping_key": "f1a9629a0a15be35b99bcad56b63e6b58f558fd5a14468a79dc6c048827c590f",
+      "wrapped": "020104726b656bc2ec4503aa9636d36ec39779066f037495ce5773bb03eafa4180403d16d98ccc0c661815fd5269f41337fac4bcb57ba0aef16dfef591b65de794dfade35b9c7bf4d864835c4e12ea",
+      "slot_type": "recovery",
+      "scope_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "unsupported"
+    },
+    {
+      "name": "unknown alg",
+      "wrapping_key": "f1a9629a0a15be35b99bcad56b63e6b58f558fd5a14468a79dc6c048827c590f",
+      "wrapped": "010204726b656bc2ec4503aa9636d36ec39779066f037495ce5773bb03eafa4180403d16d98ccc0c661815fd5269f41337fac4bcb57ba0aef16dfef591b65de794dfade35b9c7bf4d864835c4e12ea",
+      "slot_type": "recovery",
+      "scope_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "unsupported"
+    },
+    {
+      "name": "truncated",
+      "wrapping_key": "f1a9629a0a15be35b99bcad56b63e6b58f558fd5a14468a79dc6c048827c590f",
+      "wrapped": "010104726b656bc2ec4503aa9636d36ec39779066f037495ce5773bb03ea",
+      "slot_type": "recovery",
+      "scope_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "malformed"
+    },
+    {
+      "name": "kid length past end",
+      "wrapping_key": "f1a9629a0a15be35b99bcad56b63e6b58f558fd5a14468a79dc6c048827c590f",
+      "wrapped": "01013c61",
+      "slot_type": "recovery",
+      "scope_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "malformed"
+    }
+  ],
+  "password_slot": [
+    {
+      "name": "password slot",
+      "password": "hunter2 ✓",
+      "amk": "8d5c8938395d150fa5dce469b1ba7f54c33921c948b455ab46aed79ec425c8f2",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "mem_kib": 256,
+      "iterations": 2,
+      "parallelism": 1,
+      "salt": "c96a403c2d23731d4a295f53a24e589f",
+      "nonce": "5997a204e20fcbf6b3bd63d5a7fb6240a4410b1c60f5100b",
+      "slot": "0101000001000000000201c96a403c2d23731d4a295f53a24e589f010104706b656b5997a204e20fcbf6b3bd63d5a7fb6240a4410b1c60f5100b7ea3dc9f072b3fbce291ce7b469d80799bed2868883430f752f1ebcc6274c9439b909b82116f3e75e9571ea5f4a1f640"
+    }
+  ],
+  "password_slot_invalid": [
+    {
+      "name": "wrong password",
+      "password": "hunter3 ✓",
+      "slot": "0101000001000000000201c96a403c2d23731d4a295f53a24e589f010104706b656b5997a204e20fcbf6b3bd63d5a7fb6240a4410b1c60f5100b7ea3dc9f072b3fbce291ce7b469d80799bed2868883430f752f1ebcc6274c9439b909b82116f3e75e9571ea5f4a1f640",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "auth_failed"
+    },
+    {
+      "name": "wrong account",
+      "password": "hunter2 ✓",
+      "slot": "0101000001000000000201c96a403c2d23731d4a295f53a24e589f010104706b656b5997a204e20fcbf6b3bd63d5a7fb6240a4410b1c60f5100b7ea3dc9f072b3fbce291ce7b469d80799bed2868883430f752f1ebcc6274c9439b909b82116f3e75e9571ea5f4a1f640",
+      "account_id": "0192f7a8400070008000000000000001",
+      "error": "auth_failed"
+    },
+    {
+      "name": "salt changed",
+      "password": "hunter2 ✓",
+      "slot": "0101000001000000000201c86a403c2d23731d4a295f53a24e589f010104706b656b5997a204e20fcbf6b3bd63d5a7fb6240a4410b1c60f5100b7ea3dc9f072b3fbce291ce7b469d80799bed2868883430f752f1ebcc6274c9439b909b82116f3e75e9571ea5f4a1f640",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "auth_failed"
+    },
+    {
+      "name": "unknown slot version",
+      "password": "hunter2 ✓",
+      "slot": "0201000001000000000201c96a403c2d23731d4a295f53a24e589f010104706b656b5997a204e20fcbf6b3bd63d5a7fb6240a4410b1c60f5100b7ea3dc9f072b3fbce291ce7b469d80799bed2868883430f752f1ebcc6274c9439b909b82116f3e75e9571ea5f4a1f640",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "unsupported"
+    },
+    {
+      "name": "too short",
+      "password": "hunter2 ✓",
+      "slot": "0101000001000000000201c96a403c2d23731d4a",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "malformed"
+    }
+  ],
+  "recovery_slot": [
+    {
+      "name": "recovery slot from phrase",
+      "mnemonic": "trouble vessel limit evoke south word rate season absent stand salute private",
+      "recovery_kek": "a691f468c7c646a2cff68bb3497edcb8abe1102351a4c79e975a813839d0446f",
+      "amk": "8d5c8938395d150fa5dce469b1ba7f54c33921c948b455ab46aed79ec425c8f2",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "nonce": "097980c2be802ad85756210508cb8d7aa0a831ef92ac4b7d",
+      "slot": "010104726b656b097980c2be802ad85756210508cb8d7aa0a831ef92ac4b7d87ff66181d4fe481daaa0394fd7bf9db5968aa956c7edd12cd21243d7bbf31bea416fe46a55ebf1dd28b4c579c84dc9a"
+    }
+  ],
+  "pin_slot": [
+    {
+      "name": "pin slot",
+      "pin": "480613",
+      "amk": "8d5c8938395d150fa5dce469b1ba7f54c33921c948b455ab46aed79ec425c8f2",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "mem_kib": 256,
+      "iterations": 2,
+      "parallelism": 1,
+      "salt": "ad4b14ec145f8e9ec6afbaa0e0f35a00",
+      "nonce": "fbe1b4fe838bdafdeae4247d908529366a8e20e27b789bbb",
+      "slot": "0101000001000000000201ad4b14ec145f8e9ec6afbaa0e0f35a0001010670696e6b656bfbe1b4fe838bdafdeae4247d908529366a8e20e27b789bbb8f028f7c6ed4a9a938e447cdec679b9e0dc9d3a53494e3a2d18cd14774e1678562d3a4f77561fff33694aec86a3fcb65"
+    }
+  ],
+  "pin_slot_invalid": [
+    {
+      "name": "wrong pin",
+      "pin": "480614",
+      "slot": "0101000001000000000201ad4b14ec145f8e9ec6afbaa0e0f35a0001010670696e6b656bfbe1b4fe838bdafdeae4247d908529366a8e20e27b789bbb8f028f7c6ed4a9a938e447cdec679b9e0dc9d3a53494e3a2d18cd14774e1678562d3a4f77561fff33694aec86a3fcb65",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "auth_failed"
+    },
+    {
+      "name": "wrong account",
+      "pin": "480613",
+      "slot": "0101000001000000000201ad4b14ec145f8e9ec6afbaa0e0f35a0001010670696e6b656bfbe1b4fe838bdafdeae4247d908529366a8e20e27b789bbb8f028f7c6ed4a9a938e447cdec679b9e0dc9d3a53494e3a2d18cd14774e1678562d3a4f77561fff33694aec86a3fcb65",
+      "account_id": "0192f7a8400070008000000000000001",
+      "error": "auth_failed"
+    },
+    {
+      "name": "salt changed",
+      "pin": "480613",
+      "slot": "0101000001000000000201ac4b14ec145f8e9ec6afbaa0e0f35a0001010670696e6b656bfbe1b4fe838bdafdeae4247d908529366a8e20e27b789bbb8f028f7c6ed4a9a938e447cdec679b9e0dc9d3a53494e3a2d18cd14774e1678562d3a4f77561fff33694aec86a3fcb65",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "auth_failed"
+    },
+    {
+      "name": "password slot opened as pin slot",
+      "pin": "480613",
+      "slot": "0101000001000000000201ad4b14ec145f8e9ec6afbaa0e0f35a00010104706b656bfbe1b4fe838bdafdeae4247d908529366a8e20e27b789bbb8f028f7c6ed4a9a938e447cdec679b9e0dc9d3a53494e3a2d18cd14774e1678594b0e0869a702929ad3e2c2aa27b41ef",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "auth_failed"
+    },
+    {
+      "name": "unknown slot version",
+      "pin": "480613",
+      "slot": "0201000001000000000201ad4b14ec145f8e9ec6afbaa0e0f35a0001010670696e6b656bfbe1b4fe838bdafdeae4247d908529366a8e20e27b789bbb8f028f7c6ed4a9a938e447cdec679b9e0dc9d3a53494e3a2d18cd14774e1678562d3a4f77561fff33694aec86a3fcb65",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "unsupported"
+    },
+    {
+      "name": "too short",
+      "pin": "480613",
+      "slot": "0101000001000000000201ad4b14ec145f8e9ec6",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "malformed"
+    },
+    {
+      "name": "pin too short",
+      "pin": "48061",
+      "slot": "0101000001000000000201ad4b14ec145f8e9ec6afbaa0e0f35a0001010670696e6b656bfbe1b4fe838bdafdeae4247d908529366a8e20e27b789bbb8f028f7c6ed4a9a938e447cdec679b9e0dc9d3a53494e3a2d18cd14774e1678562d3a4f77561fff33694aec86a3fcb65",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "invalid_argument"
+    },
+    {
+      "name": "pin not digits",
+      "pin": "48061a",
+      "slot": "0101000001000000000201ad4b14ec145f8e9ec6afbaa0e0f35a0001010670696e6b656bfbe1b4fe838bdafdeae4247d908529366a8e20e27b789bbb8f028f7c6ed4a9a938e447cdec679b9e0dc9d3a53494e3a2d18cd14774e1678562d3a4f77561fff33694aec86a3fcb65",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "invalid_argument"
+    }
+  ],
+  "passkey_slot": [
+    {
+      "name": "passkey slot",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7bafe9",
+      "kek": "77bda3120e7b1f5ae9373363b43ee2dd3b01a5eae3762789bb917e19099d8969",
+      "prf_salt": "f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d4",
+      "rp_id": "lisovault.com",
+      "credential_id": "86c85f206c09532747bf5b1badc106b4527fd382",
+      "amk": "8d5c8938395d150fa5dce469b1ba7f54c33921c948b455ab46aed79ec425c8f2",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "nonce": "d11cde6411e3631f6d4de2aee3556999256126688bc6ed83",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d40d6c69736f7661756c742e636f6d001486c85f206c09532747bf5b1badc106b4527fd382010105706b6b656bd11cde6411e3631f6d4de2aee3556999256126688bc6ed836e93e19d1f7f7cc6260a7b9fcf64720079082065167fd7435cd0208da4f75122ccf480ad67e053bc7c55fde52c7b0c41"
+    },
+    {
+      "name": "passkey slot, 1023-byte credential id, self-hosted rp id",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7bafe9",
+      "kek": "77bda3120e7b1f5ae9373363b43ee2dd3b01a5eae3762789bb917e19099d8969",
+      "prf_salt": "f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d4",
+      "rp_id": "vault.example-host.org",
+      "credential_id": "6c98c0b7febd3ac5467bb6c9a709bed9a67a8ec880f032e29b8bdcc822ccf44360380619c04ab73db0c33f427b4d7f55c114e0f9060a1716fec3426f0d9fefa80fbc19b082ef5f909b70d40b150fdcff6c842a8838bbd6567e3ebe482902b82ea3711cbcaab62707f542f8685c7e01c7909ac190ffb8147f60a1a9702b89ac8d9e74127320d1ca280de5a4fc6c7e31cb74190530b78231d55ee998c26cac6b7f7f15b4cc6b72fa296126860a7b600fead9b0874e8e89a412ac9f57af5cc5b9ac82c683a85f0c018b3065224de7a2b126a4f94f82c3ebf2652f0672a8c4bdb3f9a72167d5588064a3f383e4dd04e4237c39d5bce92f2617022fdde5f95cf53dfc4bc9e3afccebb608bbec169f0b799421eb457d369839ef00a7ed9f5f59307982101181954336689e26a31ff2b5f9704c4e5ff0380bc7e7c447639c35631b0fb086af93dc9932b5e3a0d03832f2ee4ee9c656225e6e3c01145e48fe1db0a9df08c6597760ea68588192c4ad197dabcdd0d10829de896fec0625d8c8d6effd2ae31bd4c7f4d870985f92b17302d2f152da73fe05bff655061ee95f31fcc61149533c7112ffa4fbb90d0c79ed6c8d25a83037b02918a4408a9b701a3428df545ab5064d38bda24bd7cfce03eb68d22455e57887674e2d5a8036b23db8bb39b50e25d57c3063996f03ab3472ef61b4f0d79b94d8d8721311c7391f6d31d5cdd08f9ec1251c7bdc95e2b9eee0b1d376ea511e53fbe9797f2a98654d7b52df08ea88925759df288f3a48cf3dfcec5d30b6ebf647e40a6ef5a76b3343101df8a069eb008039af443b18f39ed02f0e55babff66f1a0510d68cfde4bb3ec5291c9012e92705665b33895ce4d2bf193032496d5ac1deb83f3b1efd8c753b8d71e51d63638b93a730ae1f72972db8e8be19afb429d09e7d11bf0fd12f4b00b96532ed5820bb837918410d9d738b2d7062b53ffe5987045551c3a8eb8ee3de2dc940664e09c8a8e6f4f26ae61690bea886a4398493bc5338a81f84822b12ab88cc268a19c5971623804833fe77c72f66fb94af3d6646450ad16265e759ea3e16c9345e14741c9873a5c6168f35db4930310b125f4ca50456b9d8679390b6ca354a8c76e9d5c6e87c0c7b49b12035490049e6de1a6fbd7b423e48c0d4634e5ae76cc3265d983fc290639c73f40e391227f06b508e65306bb8336555e745749e69934620fa0273df97e271fd25adad548a8a63682181d169eb37b13193751e0ff09610919b53388aaeb765e4d81cb987a2ca43bfc6e341ffef9419cd13de75a2ebc9c346b5a4309e710f14e04d50b1ce703e6c451a532925ecd3f110b0d496a44099a329031c073b22a78a55160cc1d2ef320bbc4db23f106106632399b0035d9a2d0e88c15e27dccaf51c82b6f0335ad14db86a6ab3058c279ee19c914f7f29cd7db0e10761",
+      "amk": "8d5c8938395d150fa5dce469b1ba7f54c33921c948b455ab46aed79ec425c8f2",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "nonce": "ecb8227b835b136e50f3cd4df15296fffa89b40207e41d1f",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d4167661756c742e6578616d706c652d686f73742e6f726703ff6c98c0b7febd3ac5467bb6c9a709bed9a67a8ec880f032e29b8bdcc822ccf44360380619c04ab73db0c33f427b4d7f55c114e0f9060a1716fec3426f0d9fefa80fbc19b082ef5f909b70d40b150fdcff6c842a8838bbd6567e3ebe482902b82ea3711cbcaab62707f542f8685c7e01c7909ac190ffb8147f60a1a9702b89ac8d9e74127320d1ca280de5a4fc6c7e31cb74190530b78231d55ee998c26cac6b7f7f15b4cc6b72fa296126860a7b600fead9b0874e8e89a412ac9f57af5cc5b9ac82c683a85f0c018b3065224de7a2b126a4f94f82c3ebf2652f0672a8c4bdb3f9a72167d5588064a3f383e4dd04e4237c39d5bce92f2617022fdde5f95cf53dfc4bc9e3afccebb608bbec169f0b799421eb457d369839ef00a7ed9f5f59307982101181954336689e26a31ff2b5f9704c4e5ff0380bc7e7c447639c35631b0fb086af93dc9932b5e3a0d03832f2ee4ee9c656225e6e3c01145e48fe1db0a9df08c6597760ea68588192c4ad197dabcdd0d10829de896fec0625d8c8d6effd2ae31bd4c7f4d870985f92b17302d2f152da73fe05bff655061ee95f31fcc61149533c7112ffa4fbb90d0c79ed6c8d25a83037b02918a4408a9b701a3428df545ab5064d38bda24bd7cfce03eb68d22455e57887674e2d5a8036b23db8bb39b50e25d57c3063996f03ab3472ef61b4f0d79b94d8d8721311c7391f6d31d5cdd08f9ec1251c7bdc95e2b9eee0b1d376ea511e53fbe9797f2a98654d7b52df08ea88925759df288f3a48cf3dfcec5d30b6ebf647e40a6ef5a76b3343101df8a069eb008039af443b18f39ed02f0e55babff66f1a0510d68cfde4bb3ec5291c9012e92705665b33895ce4d2bf193032496d5ac1deb83f3b1efd8c753b8d71e51d63638b93a730ae1f72972db8e8be19afb429d09e7d11bf0fd12f4b00b96532ed5820bb837918410d9d738b2d7062b53ffe5987045551c3a8eb8ee3de2dc940664e09c8a8e6f4f26ae61690bea886a4398493bc5338a81f84822b12ab88cc268a19c5971623804833fe77c72f66fb94af3d6646450ad16265e759ea3e16c9345e14741c9873a5c6168f35db4930310b125f4ca50456b9d8679390b6ca354a8c76e9d5c6e87c0c7b49b12035490049e6de1a6fbd7b423e48c0d4634e5ae76cc3265d983fc290639c73f40e391227f06b508e65306bb8336555e745749e69934620fa0273df97e271fd25adad548a8a63682181d169eb37b13193751e0ff09610919b53388aaeb765e4d81cb987a2ca43bfc6e341ffef9419cd13de75a2ebc9c346b5a4309e710f14e04d50b1ce703e6c451a532925ecd3f110b0d496a44099a329031c073b22a78a55160cc1d2ef320bbc4db23f106106632399b0035d9a2d0e88c15e27dccaf51c82b6f0335ad14db86a6ab3058c279ee19c914f7f29cd7db0e10761010105706b6b656becb8227b835b136e50f3cd4df15296fffa89b40207e41d1f13a835d17586f4b69bf616f2fabe59a130cf95264751bcc9786795fa2474dc1a5a8117e4c0d35c0ed070bdb9b5e87cf3"
+    }
+  ],
+  "passkey_slot_invalid": [
+    {
+      "name": "wrong prf output",
+      "prf_output": "076dba85f580385c4b634bee40b4e5b6b60e74d054f155fa6c6a6f8deffba2c5",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d40d6c69736f7661756c742e636f6d001486c85f206c09532747bf5b1badc106b4527fd382010105706b6b656bd11cde6411e3631f6d4de2aee3556999256126688bc6ed836e93e19d1f7f7cc6260a7b9fcf64720079082065167fd7435cd0208da4f75122ccf480ad67e053bc7c55fde52c7b0c41",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "auth_failed"
+    },
+    {
+      "name": "wrong account",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7bafe9",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d40d6c69736f7661756c742e636f6d001486c85f206c09532747bf5b1badc106b4527fd382010105706b6b656bd11cde6411e3631f6d4de2aee3556999256126688bc6ed836e93e19d1f7f7cc6260a7b9fcf64720079082065167fd7435cd0208da4f75122ccf480ad67e053bc7c55fde52c7b0c41",
+      "account_id": "0192f7a8400070008000000000000001",
+      "error": "auth_failed"
+    },
+    {
+      "name": "wrapped key bit flip",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7bafe9",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d40d6c69736f7661756c742e636f6d001486c85f206c09532747bf5b1badc106b4527fd382010105706b6b656bd11cde6411e3631f6d4de2aee3556999256126688bc6ed836e93e19d1f7f7cc6260a7b9fcf64720079082065167fd7435cd0208da4f75122ccf480ad67e053bc7c55fde52c7b0c40",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "auth_failed"
+    },
+    {
+      "name": "wrapped under another slot type",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7bafe9",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d40d6c69736f7661756c742e636f6d001486c85f206c09532747bf5b1badc106b4527fd382010105706b6b656bd11cde6411e3631f6d4de2aee3556999256126688bc6ed836e93e19d1f7f7cc6260a7b9fcf64720079082065167fd7435cd0208da4f75122f722b0434c6d10adc686e1d1eef65c7f",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "auth_failed"
+    },
+    {
+      "name": "unknown slot version",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7bafe9",
+      "slot": "02f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d40d6c69736f7661756c742e636f6d001486c85f206c09532747bf5b1badc106b4527fd382010105706b6b656bd11cde6411e3631f6d4de2aee3556999256126688bc6ed836e93e19d1f7f7cc6260a7b9fcf64720079082065167fd7435cd0208da4f75122ccf480ad67e053bc7c55fde52c7b0c41",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "unsupported"
+    },
+    {
+      "name": "too short",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7bafe9",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d4",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "malformed"
+    },
+    {
+      "name": "rp id length zero",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7bafe9",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d4006c69736f7661756c742e636f6d001486c85f206c09532747bf5b1badc106b4527fd382010105706b6b656bd11cde6411e3631f6d4de2aee3556999256126688bc6ed836e93e19d1f7f7cc6260a7b9fcf64720079082065167fd7435cd0208da4f75122ccf480ad67e053bc7c55fde52c7b0c41",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "malformed"
+    },
+    {
+      "name": "rp id length past end",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7bafe9",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d4ff6c69736f7661756c742e636f6d001486c85f206c09532747bf5b1badc106b4527fd382010105706b6b656bd11cde6411e3631f6d4de2aee3556999256126688bc6ed836e93e19d1f7f7cc6260a7b9fcf64720079082065167fd7435cd0208da4f75122ccf480ad67e053bc7c55fde52c7b0c41",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "malformed"
+    },
+    {
+      "name": "rp id uppercase",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7bafe9",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d40d4c69736f7661756c742e636f6d001486c85f206c09532747bf5b1badc106b4527fd382010105706b6b656bd11cde6411e3631f6d4de2aee3556999256126688bc6ed836e93e19d1f7f7cc6260a7b9fcf64720079082065167fd7435cd0208da4f75122ccf480ad67e053bc7c55fde52c7b0c41",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "malformed"
+    },
+    {
+      "name": "credential id length zero",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7bafe9",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d40d6c69736f7661756c742e636f6d000086c85f206c09532747bf5b1badc106b4527fd382010105706b6b656bd11cde6411e3631f6d4de2aee3556999256126688bc6ed836e93e19d1f7f7cc6260a7b9fcf64720079082065167fd7435cd0208da4f75122ccf480ad67e053bc7c55fde52c7b0c41",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "malformed"
+    },
+    {
+      "name": "credential id length over 1023",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7bafe9",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d40d6c69736f7661756c742e636f6d040086c85f206c09532747bf5b1badc106b4527fd382010105706b6b656bd11cde6411e3631f6d4de2aee3556999256126688bc6ed836e93e19d1f7f7cc6260a7b9fcf64720079082065167fd7435cd0208da4f75122ccf480ad67e053bc7c55fde52c7b0c41",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "malformed"
+    },
+    {
+      "name": "cut inside credential id",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7bafe9",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d40d6c69736f7661756c742e636f6d001486c85f206c09",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "malformed"
+    },
+    {
+      "name": "no wrapped key",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7bafe9",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d40d6c69736f7661756c742e636f6d001486c85f206c09532747bf5b1badc106b4527fd382",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "malformed"
+    },
+    {
+      "name": "prf output 31 bytes",
+      "prf_output": "2d965d8c38528ca2320dda2bfe6ec83091fd2ed3dabca253c9d8b0c91a7baf",
+      "slot": "01f69812aade346ae4043fa721c74b2e34173d600332022b0d859e35088aeec3d40d6c69736f7661756c742e636f6d001486c85f206c09532747bf5b1badc106b4527fd382010105706b6b656bd11cde6411e3631f6d4de2aee3556999256126688bc6ed836e93e19d1f7f7cc6260a7b9fcf64720079082065167fd7435cd0208da4f75122ccf480ad67e053bc7c55fde52c7b0c41",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "error": "invalid_argument"
+    }
+  ],
+  "keyset": [
+    {
+      "name": "account keyset",
+      "identity_seed": "517faae8bb03a1d3a04523830de7278fccf0613aaef9e43b7294d3e26c86629e",
+      "sharing_secret_key": "cd2a70107c71516cbe77d8065ba5763f6beea4d69570e77705335ea07e669bd3",
+      "identity_public_key": "40cbe8139e2ddfbcbf69a354ec456b887ffb57de2586fe677650ac1220574b48",
+      "identity_secret_key": "517faae8bb03a1d3a04523830de7278fccf0613aaef9e43b7294d3e26c86629e40cbe8139e2ddfbcbf69a354ec456b887ffb57de2586fe677650ac1220574b48",
+      "sharing_public_key": "eb319f8532ff8c6d5523199c699f78c024d74d64edb2ff3c0d4a4be6b2a0bd13",
+      "encoded": "01517faae8bb03a1d3a04523830de7278fccf0613aaef9e43b7294d3e26c86629ecd2a70107c71516cbe77d8065ba5763f6beea4d69570e77705335ea07e669bd3",
+      "amk": "8d5c8938395d150fa5dce469b1ba7f54c33921c948b455ab46aed79ec425c8f2",
+      "account_id": "0192f7a83c4d7e5f8a9b0c1d2e3f4a5b",
+      "nonce": "0efa7f06b89be547fa9b3b91c1b362431f990ef554a22fca",
+      "wrapped": "010103616d6b0efa7f06b89be547fa9b3b91c1b362431f990ef554a22fcaa5bcb557113d3cb1d443347edc8167bb538c82c5c12138e7797618274fa4f5c85441b0b41d2c9d55185115d8850807c48a9dad31c12cf2dcc7c0637a570be876d89e9de1e2ad2acd1cb0964c6c37469a4e"
+    }
+  ],
+  "keyset_invalid": [
+    {
+      "name": "unknown version",
+      "encoded": "02517faae8bb03a1d3a04523830de7278fccf0613aaef9e43b7294d3e26c86629ecd2a70107c71516cbe77d8065ba5763f6beea4d69570e77705335ea07e669bd3",
+      "error": "unsupported"
+    },
+    {
+      "name": "wrong length",
+      "encoded": "01517faae8bb03a1d3a04523830de7278fccf0613aaef9e43b7294d3e26c86629ecd2a70107c71516cbe77d8065ba5763f6beea4d69570e77705335ea07e669b",
+      "error": "malformed"
+    }
+  ]
+}

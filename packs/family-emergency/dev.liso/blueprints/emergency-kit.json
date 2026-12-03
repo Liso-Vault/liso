@@ -1,0 +1,115 @@
+{
+  "id": "liso.family.emergency-kit",
+  "version": 1,
+  "title": "Family emergency kit",
+  "description": "Folders and empty placeholders for what your family would need if something happened to you. Nothing is filled in for you.",
+  "icon": "life-buoy",
+  "folders": [
+    {
+      "name": "Emergency",
+      "icon": "life-buoy",
+      "children": [
+        {
+          "name": "Medical"
+        },
+        {
+          "name": "Insurance"
+        },
+        {
+          "name": "Legal"
+        },
+        {
+          "name": "Contacts"
+        },
+        {
+          "name": "Accounts"
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "title": "Medical profile",
+      "template": "liso.family.medical",
+      "folder": "Emergency/Medical",
+      "tags": ["emergency"],
+      "checklist": [
+        "Add one item per family member",
+        "List allergies and daily medications",
+        "Add the primary doctor's phone number"
+      ]
+    },
+    {
+      "title": "Health insurance",
+      "template": "liso.family.insurance-policy",
+      "folder": "Emergency/Insurance",
+      "tags": ["emergency"],
+      "checklist": [
+        "Add the policy number and claims phone",
+        "Attach a photo of the insurance card"
+      ]
+    },
+    {
+      "title": "Life insurance",
+      "template": "liso.family.insurance-policy",
+      "folder": "Emergency/Insurance",
+      "tags": ["emergency"],
+      "checklist": ["List the beneficiaries", "Note how to file a claim"]
+    },
+    {
+      "title": "Will",
+      "template": "liso.family.legal-document",
+      "folder": "Emergency/Legal",
+      "tags": ["emergency"],
+      "checklist": ["Write where the signed original is kept", "Add the executor and lawyer"]
+    },
+    {
+      "title": "Power of attorney",
+      "template": "liso.family.legal-document",
+      "folder": "Emergency/Legal",
+      "tags": ["emergency"],
+      "checklist": ["Note who holds it and when it applies"]
+    },
+    {
+      "title": "Emergency contact",
+      "template": "liso.family.emergency-contact",
+      "folder": "Emergency/Contacts",
+      "tags": ["emergency"],
+      "checklist": ["Add at least two people", "Say what each one can help with"]
+    },
+    {
+      "title": "Main email account",
+      "template": "liso.login",
+      "folder": "Emergency/Accounts",
+      "tags": ["emergency"],
+      "checklist": [
+        "Save the recovery codes in this item",
+        "Most other accounts can be recovered through this email"
+      ]
+    },
+    {
+      "title": "Main bank account",
+      "template": "liso.v1.bankAccount",
+      "folder": "Emergency/Accounts",
+      "tags": ["emergency"],
+      "checklist": ["Add the bank's phone number", "Note any joint account holders"]
+    },
+    {
+      "title": "Phone and computer unlock",
+      "template": "liso.secure-note",
+      "folder": "Emergency/Accounts",
+      "tags": ["emergency"],
+      "checklist": ["Write how to unlock your phone and computer"]
+    }
+  ],
+  "smartViews": [
+    {
+      "id": "emergency",
+      "title": "Emergency",
+      "icon": "life-buoy",
+      "where": {
+        "hasTag": "emergency"
+      }
+    }
+  ]
+}

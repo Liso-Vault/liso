@@ -1,0 +1,76 @@
+{
+  "id": "liso.software-license",
+  "version": 1,
+  "title": "Software License",
+  "description": "A license key and where it came from.",
+  "icon": "badge",
+  "category": "personal",
+  "primaryField": "product",
+  "fields": [
+    {
+      "key": "product",
+      "type": "textField",
+      "label": "Product",
+      "copyable": true
+    },
+    {
+      "key": "version",
+      "type": "textField",
+      "label": "Version",
+      "copyable": true
+    },
+    {
+      "key": "license_key",
+      "type": "secretText",
+      "label": "License key",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "licensed_to",
+      "type": "textField",
+      "label": "Licensed to",
+      "copyable": true
+    },
+    {
+      "key": "registered_email",
+      "type": "email",
+      "label": "Registered email",
+      "copyable": true
+    },
+    {
+      "type": "section",
+      "label": "Purchase"
+    },
+    {
+      "key": "publisher",
+      "type": "textField",
+      "label": "Publisher",
+      "copyable": true
+    },
+    {
+      "key": "download_page",
+      "type": "url",
+      "label": "Download page",
+      "copyable": true
+    },
+    {
+      "key": "purchase_date",
+      "type": "date",
+      "label": "Purchase date",
+      "copyable": true
+    },
+    {
+      "key": "order_number",
+      "type": "textField",
+      "label": "Order number",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

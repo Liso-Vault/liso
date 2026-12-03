@@ -1,0 +1,11 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "com.example.domain-hijack",
+  "title": "Fixture",
+  "summary": "A test fixture.",
+  "icon": "box",
+  "kinds": {
+    "domains": 1
+  }
+}

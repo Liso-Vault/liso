@@ -1,0 +1,100 @@
+{
+  "id": "liso.import.bitwarden-csv",
+  "version": 1,
+  "title": "Bitwarden (CSV)",
+  "source": "Bitwarden",
+  "format": "csv",
+  "description": "Bitwarden's CSV export (logins and secure notes; cards and identities need the JSON export).",
+  "detect": {
+    "columns": [
+      "folder",
+      "favorite",
+      "type",
+      "name",
+      "login_uri",
+      "login_username",
+      "login_password"
+    ]
+  },
+  "rules": [
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "note"
+        }
+      },
+      "template": "liso.secure-note",
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "from": "folder"
+      },
+      "favorite": {
+        "from": "favorite",
+        "transforms": ["boolean"]
+      },
+      "fields": {
+        "note": {
+          "concat": [
+            {
+              "from": "notes"
+            },
+            {
+              "from": "fields"
+            }
+          ],
+          "sep": "\n\n"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "template": "liso.login",
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "from": "folder"
+      },
+      "favorite": {
+        "from": "favorite",
+        "transforms": ["boolean"]
+      },
+      "fields": {
+        "username": {
+          "from": "login_username"
+        },
+        "password": {
+          "from": "login_password"
+        },
+        "website": {
+          "from": "login_uri",
+          "transforms": [
+            {
+              "name": "split",
+              "arg": ","
+            },
+            "first"
+          ]
+        },
+        "totp": {
+          "from": "login_totp"
+        },
+        "note": {
+          "concat": [
+            {
+              "from": "notes"
+            },
+            {
+              "from": "fields"
+            }
+          ],
+          "sep": "\n\n"
+        }
+      },
+      "unmapped": "drop"
+    }
+  ]
+}

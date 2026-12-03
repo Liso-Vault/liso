@@ -1,0 +1,60 @@
+{
+  "id": "liso.login",
+  "version": 1,
+  "title": "Login",
+  "description": "A website or app sign-in.",
+  "icon": "key",
+  "category": "login",
+  "primaryField": "username",
+  "fields": [
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true,
+      "autofill": "username"
+    },
+    {
+      "key": "password",
+      "type": "password",
+      "label": "Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password",
+      "autofill": "password"
+    },
+    {
+      "key": "website",
+      "type": "url",
+      "label": "Website",
+      "copyable": true,
+      "autofill": "url",
+      "hint": "https://example.com"
+    },
+    {
+      "key": "totp",
+      "type": "totp",
+      "label": "One-time code (TOTP)",
+      "sensitive": true,
+      "copyable": true,
+      "autofill": "totp"
+    },
+    {
+      "type": "section",
+      "label": "More"
+    },
+    {
+      "key": "email",
+      "type": "email",
+      "label": "Email",
+      "copyable": true,
+      "autofill": "email"
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "com.example.values",
+  "version": 1,
+  "title": "Values",
+  "items": [
+    {
+      "title": "Email",
+      "template": "liso.login",
+      "fields": {
+        "password": "hunter2"
+      }
+    }
+  ]
+}

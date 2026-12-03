@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Liso pack-check
+description: Validate Liso Content Packs with @liso/pack-check (the same rules the Liso app, CLI and gallery apply).
+author: Stackwares
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  path:
+    description: Pack folder(s) to check, separated by spaces or new lines; globs such as packs/* work.
+    required: false
+    default: "."
+  strict:
+    description: Treat warnings as errors.
+    required: false
+    default: "true"
+  trust:
+    description: "first-party, reviewed or third-party (default). Only the Liso repository uses first-party."
+    required: false
+    default: third-party
+  version:
+    description: "@liso/pack-check version to run."
+    required: false
+    default: latest
+  node-version:
+    description: Node.js version.
+    required: false
+    default: "24"
+
+outputs:
+  result:
+    description: Path of the JSON report.
+    value: ${{ steps.check.outputs.result }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+    - id: check
+      shell: bash
+      env:
+        PACK_PATHS: ${{ inputs.path }}
+        PACK_STRICT: ${{ inputs.strict }}
+        PACK_TRUST: ${{ inputs.trust }}
+        PACK_CHECK_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        args=(--trust "$PACK_TRUST")
+        if [ "$PACK_STRICT" = "true" ]; then args+=(--strict); fi
+        # Word-split and glob-expand the paths on purpose (e.g. "packs/*").
+        # shellcheck disable=SC2206
+        paths=( $PACK_PATHS )
+        report="$RUNNER_TEMP/pack-check.json"
+        status=0
+        npx --yes "@liso/pack-check@${PACK_CHECK_VERSION}" "${args[@]}" "${paths[@]}" || status=$?
+        npx --yes "@liso/pack-check@${PACK_CHECK_VERSION}" "${args[@]}" --json "${paths[@]}" > "$report" || true
+        echo "result=$report" >> "$GITHUB_OUTPUT"
+        exit "$status"

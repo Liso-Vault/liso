@@ -1,0 +1,12 @@
+{
+  "id": "liso.policy.pin",
+  "version": 1,
+  "title": "PIN",
+  "description": "Random digits.",
+  "kind": "pin",
+  "length": {
+    "min": 4,
+    "max": 12,
+    "default": 6
+  }
+}

@@ -1,0 +1,22 @@
+name: liso_passkeys_darwin
+description: "Passkey unlock for Liso on iOS 18+ and macOS 15+: ASAuthorization platform passkeys with the WebAuthn PRF extension."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.41.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      ios:
+        pluginClass: LisoPasskeysPlugin
+        sharedDarwinSource: true
+      macos:
+        pluginClass: LisoPasskeysPlugin
+        sharedDarwinSource: true

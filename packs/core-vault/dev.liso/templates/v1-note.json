@@ -1,0 +1,42 @@
+{
+  "id": "liso.v1.note",
+  "version": 1,
+  "title": "Secure Note",
+  "description": "The Liso v1 \"Secure Note\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "note",
+  "category": "legacy",
+  "primaryField": "note",
+  "fields": [
+    {
+      "key": "secure_note",
+      "type": "richText",
+      "label": "Note",
+      "legacy": {
+        "identifier": "secure_note",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "note",
+    "reserved": true
+  }
+}

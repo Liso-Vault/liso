@@ -1,0 +1,180 @@
+{
+  "id": "liso.import.nordpass-csv",
+  "version": 1,
+  "title": "NordPass (CSV)",
+  "source": "NordPass",
+  "format": "csv",
+  "description": "NordPass's CSV export: passwords, notes, cards and identities.",
+  "detect": {
+    "columns": [
+      "name",
+      "url",
+      "additional_urls",
+      "username",
+      "password",
+      "note",
+      "cardholdername",
+      "cardnumber",
+      "type"
+    ]
+  },
+  "rules": [
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "folder"
+        }
+      },
+      "template": "liso.secure-note",
+      "title": {
+        "from": "name"
+      },
+      "fields": {},
+      "skip": true
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "note"
+        }
+      },
+      "template": "liso.secure-note",
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "from": "folder"
+      },
+      "fields": {
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "credit_card"
+        }
+      },
+      "template": "liso.card",
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "from": "folder"
+      },
+      "fields": {
+        "cardholder": {
+          "from": "cardholdername"
+        },
+        "number": {
+          "from": "cardnumber"
+        },
+        "cvc": {
+          "from": "cvc"
+        },
+        "pin": {
+          "from": "pin"
+        },
+        "expiry": {
+          "from": "expirydate",
+          "transforms": ["monthYear"]
+        },
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "identity"
+        }
+      },
+      "template": "liso.identity",
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "from": "folder"
+      },
+      "fields": {
+        "first_name": {
+          "from": "full_name"
+        },
+        "email": {
+          "from": "email"
+        },
+        "phone": {
+          "from": "phone_number"
+        },
+        "address": {
+          "concat": [
+            {
+              "from": "address1"
+            },
+            {
+              "from": "address2"
+            },
+            {
+              "from": "city"
+            },
+            {
+              "from": "state"
+            },
+            {
+              "from": "zipcode"
+            },
+            {
+              "from": "country"
+            }
+          ],
+          "sep": ", "
+        },
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "template": "liso.login",
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "from": "folder"
+      },
+      "fields": {
+        "username": {
+          "from": "username"
+        },
+        "password": {
+          "from": "password"
+        },
+        "website": {
+          "from": "url"
+        },
+        "note": {
+          "concat": [
+            {
+              "from": "note"
+            },
+            {
+              "from": "additional_urls"
+            }
+          ],
+          "sep": "\n"
+        }
+      },
+      "unmapped": "drop"
+    }
+  ]
+}

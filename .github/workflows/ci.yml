@@ -1,0 +1,234 @@
+# CI for the public Liso repository. Each job runs only when its part of the tree changed (on pull
+# requests); pushes to main, the weekly schedule and manual runs check everything. Branch
+# protection should require the single "CI result" job, which passes when every job that ran
+# passed and the rest were skipped.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1" # Mondays 04:17 UTC: catches toolchain and dependency drift
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+  DART_VERSION: "3.14.0"
+
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      typescript: ${{ steps.filter.outputs.typescript }}
+      sync: ${{ steps.filter.outputs.sync }}
+      dart: ${{ steps.filter.outputs.dart }}
+      flutter: ${{ steps.filter.outputs.flutter }}
+      packs: ${{ steps.filter.outputs.packs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            workspace: &workspace
+              - package.json
+              - pnpm-lock.yaml
+              - pnpm-workspace.yaml
+              - tsconfig.base.json
+              - biome.json
+              - turbo.json
+              - .nvmrc
+              - .github/workflows/ci.yml
+            typescript:
+              - *workspace
+              - packages/**
+              - apps/extension/**
+            sync:
+              - *workspace
+              - server/sync/**
+              - packages/contracts/**
+            dart:
+              - .github/workflows/ci.yml
+              - dart/**
+              - packs/**
+              - packages/crypto-spec/vectors/**
+              - packages/contracts/fixtures/**
+              - packages/pack-formats/**
+            flutter:
+              - .github/workflows/ci.yml
+              - client/**
+              - dart/**
+              - packs/**
+              - packages/crypto-spec/vectors/**
+            packs:
+              - *workspace
+              - packs/**
+              - agent-kit/**
+              - examples/**
+              - gallery/**
+              - packages/pack-check/**
+              - packages/pack-formats/**
+              - .github/actions/pack-check/**
+
+  typescript:
+    name: TypeScript
+    needs: changes
+    if: needs.changes.outputs.typescript == 'true' || github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint (Biome; formatting is checked when changes are imported)
+        run: pnpm exec biome ci --formatter-enabled=false --reporter=github .
+      - name: Build the libraries (dist/ that other packages import)
+        run: pnpm -r --filter './packages/**' run build
+      - name: Typecheck
+        run: pnpm -r --workspace-concurrency=2 --filter '!@liso/sync-server' run typecheck
+      - name: Test
+        run: pnpm -r --workspace-concurrency=2 --filter '!@liso/sync-server' run test
+      - name: Build the extension (Chrome and Firefox)
+        run: pnpm --filter @liso/extension run build
+
+  sync:
+    name: Sync server
+    needs: changes
+    if: needs.changes.outputs.sync == 'true' || github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm --filter @liso/sync-server run typecheck
+      - name: Test (Vitest in the Workers runtime)
+        run: pnpm --filter @liso/sync-server run test
+
+  dart:
+    name: Dart
+    needs: changes
+    if: needs.changes.outputs.dart == 'true' || github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: dart
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: ${{ env.DART_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # pub packages, plus the libsodium/SQLite builds from Dart build hooks
+          path: |
+            ~/.pub-cache
+            dart/.dart_tool/hooks_runner
+          key: dart-${{ runner.os }}-${{ env.DART_VERSION }}-${{ hashFiles('dart/pubspec.lock') }}
+          restore-keys: dart-${{ runner.os }}-${{ env.DART_VERSION }}-
+      - run: dart pub get
+      - name: Analyze
+        run: dart analyze --fatal-infos
+      - name: Test
+        # Each package runs from its own folder: some tests read fixtures by relative path.
+        run: |
+          status=0
+          for pkg in liso_crypto liso_contracts liso_packs liso_legacy_v1 liso_sdk cli; do
+            echo "::group::dart test $pkg"
+            (cd "$pkg" && dart test) || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
+
+  flutter:
+    name: Flutter
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true' || github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: client
+    env:
+      LISO_SKIP_INTEGRATION: "1" # the two-client test needs wrangler and server/sync/.dev.vars
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Test
+        run: flutter test
+
+  packs:
+    name: Packs
+    needs: changes
+    if: needs.changes.outputs.packs == 'true' || github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @liso/pack-check...
+      - run: pnpm --filter @liso/pack-check run build
+      - name: pack-check --strict on every pack (packs/, agent-kit/, examples/)
+        run: node packages/pack-check/scripts/check-repo.mjs
+
+  result:
+    name: CI result
+    if: always()
+    needs: [changes, typescript, sync, dart, flutter, packs]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail if any job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          for r in $RESULTS; do
+            case "$r" in success|skipped) ;; *) exit 1 ;; esac
+          done

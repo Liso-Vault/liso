@@ -1,0 +1,170 @@
+{
+  "$comment": "Liso pack gallery index. First-party packs ship inside the app (bundled: true). Community entries are added by pull request, pinned to a reviewed commit; see README.md.",
+  "format": "liso.gallery",
+  "version": 1,
+  "packs": [
+    {
+      "id": "dev.liso.core-audits",
+      "plugin": "liso-core-audits",
+      "version": "2.0.0",
+      "title": "Core audits",
+      "summary": "The checks behind Vault Health.",
+      "icon": "heart-pulse",
+      "kinds": {
+        "audits": 5
+      },
+      "requires": ["dev.liso.core-vault", "dev.liso.core-domains"],
+      "trust": "first-party",
+      "bundled": true,
+      "source": {
+        "repository": "https://github.com/Liso-Vault/liso",
+        "path": "packs/core-audits",
+        "commit": null
+      },
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "dev.liso.core-domains",
+      "plugin": "liso-core-domains",
+      "version": "2.0.0",
+      "title": "Core domains",
+      "summary": "Which sites share a sign-in, where to change passwords and which sites offer 2FA.",
+      "icon": "globe",
+      "kinds": {
+        "domains": 4
+      },
+      "trust": "first-party",
+      "bundled": true,
+      "source": {
+        "repository": "https://github.com/Liso-Vault/liso",
+        "path": "packs/core-domains",
+        "commit": null
+      },
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "dev.liso.core-importers",
+      "plugin": "liso-core-importers",
+      "version": "2.0.0",
+      "title": "Core importers",
+      "summary": "Bring your passwords from another manager or browser.",
+      "icon": "download",
+      "kinds": {
+        "importers": 14
+      },
+      "requires": ["dev.liso.core-vault"],
+      "trust": "first-party",
+      "bundled": true,
+      "source": {
+        "repository": "https://github.com/Liso-Vault/liso",
+        "path": "packs/core-importers",
+        "commit": null
+      },
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "dev.liso.core-vault",
+      "plugin": "liso-core-vault",
+      "version": "2.0.0",
+      "title": "Core vault",
+      "summary": "Every Liso v1 category as a template, modern templates for 2.0, and the default folders and smart views.",
+      "icon": "vault",
+      "kinds": {
+        "templates": 39,
+        "blueprints": 1
+      },
+      "requires": ["dev.liso.core-wordlists"],
+      "trust": "first-party",
+      "bundled": true,
+      "source": {
+        "repository": "https://github.com/Liso-Vault/liso",
+        "path": "packs/core-vault",
+        "commit": null
+      },
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "dev.liso.core-wordlists",
+      "plugin": "liso-core-wordlists",
+      "version": "2.0.0",
+      "title": "Generator policies",
+      "summary": "Strong passwords, EFF passphrases and PINs.",
+      "icon": "dice",
+      "kinds": {
+        "policies": 4,
+        "wordlists": 1
+      },
+      "trust": "first-party",
+      "bundled": true,
+      "source": {
+        "repository": "https://github.com/Liso-Vault/liso",
+        "path": "packs/core-wordlists",
+        "commit": null
+      },
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "dev.liso.developer-kit",
+      "plugin": "liso-developer-kit",
+      "version": "2.0.0",
+      "title": "Developer kit",
+      "summary": "Cloud keys, tokens, clusters and CI secrets, with `liso run` bindings and rotation audits.",
+      "icon": "code",
+      "kinds": {
+        "templates": 10,
+        "cliPlugins": 7,
+        "audits": 5
+      },
+      "requires": ["dev.liso.core-vault"],
+      "trust": "first-party",
+      "bundled": true,
+      "source": {
+        "repository": "https://github.com/Liso-Vault/liso",
+        "path": "packs/developer-kit",
+        "commit": null
+      },
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "dev.liso.family-emergency",
+      "plugin": "liso-family-emergency",
+      "version": "2.0.0",
+      "title": "Family emergency kit",
+      "summary": "Medical profiles, insurance, legal papers and contacts, organized for the people who would need them.",
+      "icon": "life-buoy",
+      "kinds": {
+        "templates": 4,
+        "blueprints": 1
+      },
+      "requires": ["dev.liso.core-vault"],
+      "trust": "first-party",
+      "bundled": true,
+      "source": {
+        "repository": "https://github.com/Liso-Vault/liso",
+        "path": "packs/family-emergency",
+        "commit": null
+      },
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "dev.liso.themes-collection",
+      "plugin": "liso-themes-collection",
+      "version": "2.0.0",
+      "title": "Themes collection",
+      "summary": "Obsidian Mint, Nord, Catppuccin, OLED Black and Paper Light.",
+      "icon": "looks/icons/liso-mark.svg",
+      "kinds": {
+        "themes": 7,
+        "icons": 1
+      },
+      "trust": "first-party",
+      "bundled": true,
+      "source": {
+        "repository": "https://github.com/Liso-Vault/liso",
+        "path": "packs/themes-collection",
+        "commit": null
+      },
+      "license": "Apache-2.0"
+    }
+  ]
+}

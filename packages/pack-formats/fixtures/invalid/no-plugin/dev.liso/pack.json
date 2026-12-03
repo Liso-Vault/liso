@@ -1,0 +1,9 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "com.example.no-plugin",
+  "title": "Fixture",
+  "summary": "A test fixture.",
+  "icon": "box",
+  "kinds": {}
+}

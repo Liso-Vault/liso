@@ -1,0 +1,15 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "dev.liso.developer-kit",
+  "title": "Developer kit",
+  "summary": "Cloud keys, tokens, clusters and CI secrets, with `liso run` bindings and rotation audits.",
+  "icon": "code",
+  "kinds": {
+    "templates": 10,
+    "cliPlugins": 7,
+    "audits": 5
+  },
+  "requires": ["dev.liso.core-vault"],
+  "highlights": ["liso.dev.aws-access-key", "liso.cli.aws", "liso.dev.github-token"]
+}

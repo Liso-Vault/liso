@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cli-blocked-env",
+  "version": "1.0.0",
+  "description": "Fixture cli-blocked-env.",
+  "author": {
+    "name": "Fixture Author"
+  },
+  "license": "Apache-2.0",
+  "extensions": {
+    "dev.liso": {
+      "pack": "dev.liso/pack.json"
+    }
+  }
+}

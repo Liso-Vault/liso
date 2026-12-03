@@ -1,0 +1,41 @@
+{
+  "name": "@liso/pack-formats",
+  "version": "0.1.0",
+  "description": "The Liso Content Pack format: zod schemas, JSON Schemas and shared rule data.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    },
+    "./schemas/*": "./schemas/*",
+    "./data/*": "./data/*"
+  },
+  "files": [
+    "dist",
+    "schemas",
+    "data",
+    "FORMAT.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
+    "gen": "tsc -p tsconfig.build.json && node scripts/gen.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Liso-Vault/liso.git",
+    "directory": "packages/pack-formats"
+  }
+}

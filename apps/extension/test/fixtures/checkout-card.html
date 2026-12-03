@@ -1,0 +1,18 @@
+<!doctype html>
+<html><body>
+<form id="checkout">
+  <input autocomplete="cc-name" name="ccname" placeholder="Name on card">
+  <input autocomplete="cc-number" name="cardnumber" inputmode="numeric" placeholder="Card number">
+  <select name="exp-month" autocomplete="cc-exp-month">
+    <option value="">MM</option><option value="01">01</option><option value="02">02</option>
+    <option value="03">03</option><option value="04">04</option><option value="05">05</option>
+    <option value="06">06</option><option value="07">07</option><option value="08">08</option>
+    <option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option>
+  </select>
+  <select name="exp-year" autocomplete="cc-exp-year">
+    <option value="">YYYY</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option>
+  </select>
+  <input name="cvc" placeholder="CVC" inputmode="numeric">
+  <button type="submit">Pay</button>
+</form>
+</body></html>

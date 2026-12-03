@@ -1,0 +1,282 @@
+{
+  "id": "liso.v1.identity",
+  "version": 1,
+  "title": "Identity",
+  "description": "The Liso v1 \"Identity\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "id-card",
+  "category": "legacy",
+  "primaryField": "first_name",
+  "fields": [
+    {
+      "key": "first_name",
+      "type": "textField",
+      "label": "First Name",
+      "copyable": true,
+      "autofill": "givenName",
+      "legacy": {
+        "identifier": "first_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "middle_name",
+      "type": "textField",
+      "label": "Middle Name",
+      "copyable": true,
+      "legacy": {
+        "identifier": "middle_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "last_name",
+      "type": "textField",
+      "label": "Last Name",
+      "copyable": true,
+      "autofill": "familyName",
+      "legacy": {
+        "identifier": "last_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "gender",
+      "type": "choices",
+      "label": "Gender",
+      "choices": [
+        {
+          "label": "Male",
+          "value": "male"
+        },
+        {
+          "label": "Female",
+          "value": "female"
+        },
+        {
+          "label": "Transgender",
+          "value": "transgender"
+        },
+        {
+          "label": "Non-binary",
+          "value": "nonbinary"
+        },
+        {
+          "label": "Intersex",
+          "value": "intersex"
+        }
+      ],
+      "legacy": {
+        "identifier": "gender",
+        "reserved": true
+      }
+    },
+    {
+      "key": "birth_date",
+      "type": "date",
+      "label": "Birth Date",
+      "autofill": "birthDate",
+      "legacy": {
+        "identifier": "birth_date",
+        "reserved": true
+      }
+    },
+    {
+      "key": "occupation",
+      "type": "textField",
+      "label": "Occupation",
+      "copyable": true,
+      "legacy": {
+        "identifier": "occupation",
+        "reserved": true
+      }
+    },
+    {
+      "key": "company",
+      "type": "textField",
+      "label": "Company",
+      "copyable": true,
+      "legacy": {
+        "identifier": "company",
+        "reserved": true
+      }
+    },
+    {
+      "key": "department",
+      "type": "textField",
+      "label": "Department",
+      "copyable": true,
+      "legacy": {
+        "identifier": "department",
+        "reserved": true
+      }
+    },
+    {
+      "key": "job_title",
+      "type": "textField",
+      "label": "Job Title",
+      "copyable": true,
+      "legacy": {
+        "identifier": "job_title",
+        "reserved": true
+      }
+    },
+    {
+      "key": "phone_number",
+      "type": "phone",
+      "label": "Phone Number",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "autofill": "phone",
+      "legacy": {
+        "identifier": "phone_number",
+        "reserved": true
+      }
+    },
+    {
+      "key": "home_number",
+      "type": "phone",
+      "label": "Home Phone Number",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "legacy": {
+        "identifier": "home_number",
+        "reserved": true
+      }
+    },
+    {
+      "key": "cell_number",
+      "type": "phone",
+      "label": "Cell Phone Number",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "legacy": {
+        "identifier": "cell_number",
+        "reserved": true
+      }
+    },
+    {
+      "key": "business_number",
+      "type": "phone",
+      "label": "Business Phone Number",
+      "hint": "+1-123-456-7890",
+      "copyable": true,
+      "legacy": {
+        "identifier": "business_number",
+        "reserved": true
+      }
+    },
+    {
+      "key": "address",
+      "type": "address",
+      "label": "Address",
+      "autofill": "address",
+      "legacy": {
+        "identifier": "address",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Internet Details",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true,
+      "autofill": "username",
+      "legacy": {
+        "identifier": "username",
+        "reserved": true
+      }
+    },
+    {
+      "key": "email",
+      "type": "email",
+      "label": "Email",
+      "copyable": true,
+      "autofill": "email",
+      "legacy": {
+        "identifier": "email",
+        "reserved": true
+      }
+    },
+    {
+      "key": "website",
+      "type": "url",
+      "label": "Website",
+      "hint": "https://website.com",
+      "copyable": true,
+      "legacy": {
+        "identifier": "website",
+        "reserved": true
+      }
+    },
+    {
+      "key": "twitter",
+      "type": "textField",
+      "label": "Twitter",
+      "copyable": true,
+      "legacy": {
+        "identifier": "twitter",
+        "reserved": true
+      }
+    },
+    {
+      "key": "facebook",
+      "type": "textField",
+      "label": "Facebook",
+      "copyable": true,
+      "legacy": {
+        "identifier": "facebook",
+        "reserved": true
+      }
+    },
+    {
+      "key": "instagram",
+      "type": "textField",
+      "label": "Instagram",
+      "copyable": true,
+      "legacy": {
+        "identifier": "instagram",
+        "reserved": true
+      }
+    },
+    {
+      "key": "tiktok",
+      "type": "textField",
+      "label": "TikTok",
+      "copyable": true,
+      "legacy": {
+        "identifier": "tiktok",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "identity",
+    "reserved": true
+  }
+}

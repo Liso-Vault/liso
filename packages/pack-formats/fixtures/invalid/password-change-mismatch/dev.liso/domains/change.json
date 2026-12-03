@@ -1,0 +1,14 @@
+{
+  "id": "com.example.change",
+  "version": 1,
+  "passwordChange": [
+    {
+      "domain": "example.com",
+      "url": "https://example.com.evil.net/change"
+    },
+    {
+      "domain": "example.org",
+      "url": "https://example.org/.well-known/change-password"
+    }
+  ]
+}

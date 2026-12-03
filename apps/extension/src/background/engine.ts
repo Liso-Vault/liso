@@ -1,0 +1,1290 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * The background engine: owns the one `LisoVault` (encrypted cache in IndexedDB, keys in RAM and
+ * `storage.session` only), realtime policy, auto-lock, clipboard and every decision about what a
+ * content script may receive. Runs in the Chrome service worker or the Firefox event page, and in
+ * Node for tests (with fake-browser, fake-indexeddb and a real sync server).
+ */
+import type { GeneratorSettings, ItemRecord, SettingsRecord } from "@liso/contracts";
+import {
+  createPasskeySlot,
+  openPasskeySlot,
+  openPasswordSlot,
+  parsePasskeySlot,
+  randomBytes,
+  uuidToBytes,
+} from "@liso/crypto-ts";
+import {
+  b64,
+  type FetchLike,
+  findSlot,
+  generateFromSettings,
+  IndexedDbStorage,
+  type ItemEntry,
+  LisoVault,
+  type NewDevicePairing,
+  type PackRegistry,
+  passwordSlotFromJson,
+  planCredentialSave,
+  saveLogin,
+  totp,
+  unb64,
+  type WebSocketFactory,
+} from "@liso/sync-ts";
+import { browser } from "wxt/browser";
+import { CLIPBOARD_ALARM, ClipboardService, type ClipboardWriter } from "../lib/clipboard.ts";
+import { decideFill, TOP_FRAME_ONLY_SLOTS } from "../lib/fill-policy.ts";
+import {
+  cardValues,
+  type FillValues,
+  type ItemSummary,
+  identityValues,
+  kindOf,
+  loginValues,
+  rolesOf,
+  summarize,
+  totpOf,
+} from "../lib/items.ts";
+import { matchSite } from "../lib/matching.ts";
+import type {
+  ContentMatches,
+  ContentRequest,
+  CopyWhat,
+  FillResult,
+  ItemDetail,
+  PairStatus,
+  PendingSaveView,
+  StatusData,
+  TabMessage,
+} from "../lib/messages.ts";
+import { bundledPacks } from "../lib/packs.ts";
+import {
+  CLOCK_SKEW_MS,
+  ENROLL_TTL_MS,
+  type EnrollBeginData,
+  isLisoVaultHost,
+  LISOVAULT_ORIGIN_PATTERN,
+  LISOVAULT_RP_ID,
+  type PasskeyAttachment,
+  type PasskeyListData,
+  passwordFresh,
+  rpIdCandidates,
+  rpIdForServer,
+  type UnlockBeginData,
+} from "../lib/passkeys.ts";
+import {
+  AUTOLOCK_ALARM,
+  CATCHUP_ALARM,
+  KeepAlive,
+  shouldCatchUp,
+  wantSocket,
+} from "../lib/realtime.ts";
+import { decideSave, effectivePassword } from "../lib/save-decision.ts";
+import { isExpired, lockDeadline, SessionKeyStore } from "../lib/session.ts";
+import {
+  loadSettings,
+  normalizeServerInput,
+  type Settings,
+  saveSettings,
+} from "../lib/settings.ts";
+import { parsePage } from "../lib/url.ts";
+import { type MetaStore, PasskeyStore } from "./passkeys.ts";
+
+export interface Sender {
+  url?: string | undefined;
+  frameId?: number | undefined;
+  tab?: { id?: number | undefined; url?: string | undefined } | undefined;
+}
+
+export interface EngineDeps {
+  clipboard: ClipboardWriter;
+  /** Defaults to IndexedDB (`liso-vault`). */
+  openVault?: (serverUrl: string | undefined) => Promise<LisoVault>;
+  fetch?: FetchLike;
+  webSocket?: WebSocketFactory;
+  now?: () => number;
+  /** Chrome only: keep the worker alive while realtime is wanted. */
+  keepAlive?: boolean;
+  /** Argon2id parameters for password slots this device writes. */
+  kdf?: { memKib?: number; iterations?: number };
+  clientVersion?: string;
+  packs?: PackRegistry;
+  /** Device-local passkey slots (SPEC §4.6). Defaults to IndexedDB (`liso-passkeys`). */
+  passkeyStore?: MetaStore;
+  /** `GET /cloud/v1/entitlements` (tests pass a fake). Defaults to the vault's API client. */
+  cloudPlan?: (vault: LisoVault) => Promise<{ premium?: unknown }>;
+}
+
+export class EngineError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+    this.name = "EngineError";
+  }
+}
+
+const PENDING_SAVE_KEY = "liso.pendingSave";
+/** Last Premium state the server reported, per account (storage.local), for offline use. */
+const CLOUD_PLAN_KEY = "liso.cloudPlan";
+const PENDING_SAVE_TTL_MS = 3 * 60_000;
+/** A passkey enrolment started with the master password (storage.session, memory-only). */
+const PASSKEY_ENROLL_KEY = "liso.passkeyEnroll";
+
+interface PendingEnroll {
+  v: 1;
+  ticket: string;
+  accountId: string;
+  rpId: string;
+  prfSalt: string;
+  at: number;
+}
+
+/** base64url → bytes, or a `bad_request` error. */
+function decodeB64(text: string): Uint8Array {
+  try {
+    return unb64(text);
+  } catch {
+    throw new EngineError("bad_request");
+  }
+}
+
+interface PendingSave {
+  tabId: number;
+  pageUrl: string;
+  site: string;
+  host: string;
+  username: string;
+  password: string;
+  mode: "save" | "update";
+  title: string;
+  at: number;
+}
+
+const DEFAULT_GENERATOR: GeneratorSettings = {
+  mode: "password",
+  length: 20,
+  uppercase: true,
+  lowercase: true,
+  digits: true,
+  symbols: true,
+  avoid_ambiguous: false,
+  words: 5,
+  separator: "-",
+};
+
+export class BackgroundEngine {
+  private vault: LisoVault | null = null;
+  private readonly sessions = new SessionKeyStore();
+  private readonly passkeys: PasskeyStore;
+  readonly clipboard: ClipboardService;
+  readonly packs: PackRegistry;
+  private readonly keepAlive: KeepAlive;
+  private readonly now: () => number;
+  private settings: Settings | null = null;
+  private lastActivity = 0;
+  private lastSyncAt = 0;
+  private syncing = false;
+  private pairing: NewDevicePairing | null = null;
+  private pairStatus: PairStatus = { state: "idle" };
+  private ready: Promise<void> | null = null;
+  /**
+   * Liso Cloud Premium (2FA codes). null = unknown, which allows codes: nobody gets locked out
+   * of a login because the plan couldn't be checked. Servers without `/cloud/v1/entitlements`
+   * (self-hosted) are never gated. A client-side gate in open-source code can be patched out;
+   * the owner accepts that (as with Bitwarden's clients).
+   */
+  private premium: boolean | null = null;
+
+  constructor(private readonly deps: EngineDeps) {
+    this.now = deps.now ?? Date.now;
+    this.clipboard = new ClipboardService(deps.clipboard, { now: this.now });
+    this.packs = deps.packs ?? bundledPacks();
+    this.passkeys = new PasskeyStore(
+      deps.passkeyStore ?? new IndexedDbStorage({ name: "liso-passkeys" }),
+    );
+    this.keepAlive = new KeepAlive(
+      () => browser.runtime.getPlatformInfo(),
+      deps.keepAlive ?? false,
+    );
+  }
+
+  // ------------------------------------------------------------------------------- lifecycle
+
+  /** Opens the vault and resumes an unexpired session (idempotent). */
+  init(): Promise<void> {
+    this.ready ??= this.doInit();
+    return this.ready;
+  }
+
+  private async doInit(): Promise<void> {
+    await this.sessions.restrict();
+    this.settings = await loadSettings();
+    this.vault = await this.open(undefined);
+    await browser.alarms.create(CATCHUP_ALARM, { periodInMinutes: 1 });
+    if (!this.vault.isEnrolled) {
+      await this.sessions.clear();
+      await this.wipePasskeys();
+      return;
+    }
+    const blob = await this.sessions.load();
+    if (!blob || blob.accountId !== this.vault.accountId) {
+      await this.sessions.clear();
+      return;
+    }
+    if (isExpired(blob, this.now(), this.settings.autoLockMinutes)) {
+      await this.lock();
+      return;
+    }
+    try {
+      await this.vault.unlockWithAmk(SessionKeyStore.amkOf(blob));
+      this.lastActivity = blob.lastActivity;
+      await this.scheduleAutoLock(blob.lastActivity);
+      this.applyRealtime();
+      void this.refreshPlan();
+    } catch {
+      await this.lock();
+    }
+  }
+
+  private async open(serverUrl: string | undefined): Promise<LisoVault> {
+    const v = this.deps.openVault
+      ? await this.deps.openVault(serverUrl)
+      : await LisoVault.open({
+          storage: new IndexedDbStorage({ name: "liso-vault" }),
+          ...(serverUrl ? { serverUrl } : {}),
+          ...(this.deps.fetch ? { fetch: this.deps.fetch } : {}),
+          ...(this.deps.webSocket ? { webSocket: this.deps.webSocket } : {}),
+          ...(this.deps.kdf ? { kdf: this.deps.kdf } : {}),
+          platform: "extension",
+          deviceName: "Browser extension",
+          clientVersion: this.deps.clientVersion ?? "2.0.0",
+        });
+    this.wire(v);
+    return v;
+  }
+
+  private wire(v: LisoVault): void {
+    v.on("change", (e) => {
+      if (e.source !== "local") this.broadcast({ type: "bg.changed" });
+    });
+    v.on("realtime", () => this.broadcast({ type: "bg.changed" }));
+    v.on("revoked", () => {
+      void this.sessions.clear();
+      void this.wipePasskeys();
+      this.broadcast({ type: "bg.changed" });
+    });
+    v.on("locked", () => this.keepAlive.set(this.pairing !== null));
+  }
+
+  private broadcast(msg: { type: "bg.changed" }): void {
+    try {
+      browser.runtime.sendMessage(msg)?.catch?.(() => undefined);
+    } catch {}
+  }
+
+  get current(): LisoVault {
+    return (
+      this.vault ??
+      (() => {
+        throw new EngineError("not_ready");
+      })()
+    );
+  }
+
+  private requireUnlocked(): LisoVault {
+    const v = this.current;
+    if (!v.isUnlocked) throw new EngineError("locked");
+    return v;
+  }
+
+  private async prefs(): Promise<Settings> {
+    this.settings ??= await loadSettings();
+    return this.settings;
+  }
+
+  // ------------------------------------------------------------------------------- status / activity
+
+  async status(): Promise<StatusData> {
+    const v = this.current;
+    return {
+      enrolled: v.isEnrolled,
+      unlocked: v.isUnlocked,
+      lisoId: v.lisoId,
+      serverUrl: v.account?.server_url ?? null,
+      realtime: v.realtimeConnected,
+      pending: v.isEnrolled ? await v.pendingCount() : 0,
+      lastSyncAt: this.lastSyncAt,
+      pairing: this.pairing !== null,
+      totpCodes: this.codesAllowed(),
+    };
+  }
+
+  /** Records user activity: extends auto-lock and (re)opens the socket. */
+  async activity(): Promise<void> {
+    const v = this.current;
+    if (!v.isUnlocked) return;
+    this.lastActivity = this.now();
+    const blob = await this.sessions.touch(this.lastActivity);
+    if (blob) await this.scheduleAutoLock(blob.lastActivity);
+    this.applyRealtime();
+  }
+
+  /** Opens or closes the socket (and the Chrome keepalive) per `wantSocket`. */
+  applyRealtime(): void {
+    const v = this.vault;
+    if (!v) return;
+    const want = wantSocket({
+      enrolled: v.isEnrolled,
+      unlocked: v.isUnlocked,
+      lastActivity: this.lastActivity,
+      now: this.now(),
+    });
+    if (want) v.startRealtime();
+    else v.stopRealtime();
+    this.keepAlive.set(want || this.pairing !== null);
+  }
+
+  get keepAliveRunning(): boolean {
+    return this.keepAlive.running;
+  }
+
+  private async scheduleAutoLock(lastActivity: number): Promise<void> {
+    const s = await this.prefs();
+    const when = lockDeadline(
+      { v: 1, accountId: "", amk: "", unlockedAt: 0, lastActivity },
+      s.autoLockMinutes,
+    );
+    if (when === null) await browser.alarms.clear(AUTOLOCK_ALARM);
+    else await browser.alarms.create(AUTOLOCK_ALARM, { when: Math.max(when, this.now() + 30_000) });
+  }
+
+  async handleAlarm(name: string): Promise<void> {
+    await this.init();
+    switch (name) {
+      case AUTOLOCK_ALARM: {
+        const blob = await this.sessions.load();
+        const s = await this.prefs();
+        if (!blob || isExpired(blob, this.now(), s.autoLockMinutes)) await this.lock();
+        else await this.scheduleAutoLock(blob.lastActivity);
+        return;
+      }
+      case CATCHUP_ALARM:
+        this.applyRealtime();
+        await this.catchUp("alarm");
+        return;
+      case CLIPBOARD_ALARM:
+        await this.clipboard.clearIfDue();
+        return;
+    }
+  }
+
+  /** `/changes` catch-up (works while locked: ciphertext only). */
+  async catchUp(trigger: "alarm" | "popup" | "startup" | "manual"): Promise<boolean> {
+    const v = this.current;
+    if (
+      !shouldCatchUp({
+        enrolled: v.isEnrolled,
+        socketConnected: v.realtimeConnected,
+        syncing: this.syncing,
+        lastSyncAt: this.lastSyncAt,
+        now: this.now(),
+        trigger,
+      })
+    )
+      return false;
+    this.syncing = true;
+    try {
+      await v.syncOnce();
+      this.lastSyncAt = this.now();
+      return true;
+    } catch {
+      return false;
+    } finally {
+      this.syncing = false;
+    }
+  }
+
+  // ------------------------------------------------------------------------------- unlock / lock
+
+  async unlock(password: string): Promise<StatusData> {
+    const v = this.current;
+    if (!v.isEnrolled) throw new EngineError("not_enrolled");
+    try {
+      // Argon2id runs here, in the background context, never in the popup or a page.
+      await v.unlock(password);
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      throw new EngineError(code === "auth_failed" ? "wrong_password" : (code ?? "unlock_failed"));
+    }
+    await this.markPasswordUsed();
+    await this.afterUnlock();
+    void this.catchUp("manual");
+    void this.refreshPlan();
+    return this.status();
+  }
+
+  /** Whether 2FA codes may be generated (false only for a known Liso Cloud Free account). */
+  codesAllowed(): boolean {
+    return this.premium !== false;
+  }
+
+  /**
+   * Reads the Liso Cloud plan (`premium`), falling back to the last cached answer when the
+   * server can't be reached. A 404 means a server without Liso Cloud billing: ungated.
+   */
+  async refreshPlan(): Promise<void> {
+    const v = this.vault;
+    const accountId = v?.accountId;
+    if (!v || !accountId || !v.isUnlocked) return;
+    let premium: boolean | null = null;
+    try {
+      const r = this.deps.cloudPlan
+        ? await this.deps.cloudPlan(v)
+        : await v.api.request<{ premium?: unknown }>("GET", "/cloud/v1/entitlements", {
+            auth: true,
+            schema: null,
+          });
+      premium = r.premium !== false;
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      if (status === 404 || status === 501) premium = true;
+    }
+    if (premium === null) {
+      const got = await browser.storage.local.get(CLOUD_PLAN_KEY).catch(() => ({}));
+      const c = (got as Record<string, unknown>)[CLOUD_PLAN_KEY] as
+        | { accountId?: string; premium?: boolean }
+        | undefined;
+      this.premium =
+        c?.accountId === accountId && typeof c.premium === "boolean" ? c.premium : null;
+      return;
+    }
+    this.premium = premium;
+    await browser.storage.local
+      .set({ [CLOUD_PLAN_KEY]: { accountId, premium } })
+      .catch(() => undefined);
+  }
+
+  private requireCodes(): void {
+    if (!this.codesAllowed()) throw new EngineError("premium_required");
+  }
+
+  private async afterUnlock(): Promise<void> {
+    const v = this.current;
+    const accountId = v.accountId;
+    if (!accountId) return;
+    const amk = v.exportAmk();
+    try {
+      await this.sessions.save(accountId, amk, this.now());
+    } finally {
+      amk.fill(0);
+    }
+    this.lastActivity = this.now();
+    await this.scheduleAutoLock(this.lastActivity);
+    this.applyRealtime();
+  }
+
+  async lock(): Promise<void> {
+    this.vault?.lock();
+    await this.sessions.clear();
+    await browser.alarms.clear(AUTOLOCK_ALARM);
+    await browser.storage.session.remove(PENDING_SAVE_KEY);
+    await browser.storage.session.remove(PASSKEY_ENROLL_KEY);
+    this.keepAlive.set(this.pairing !== null);
+  }
+
+  async signOut(): Promise<void> {
+    await this.lock();
+    await this.wipePasskeys();
+    await this.current.signOut();
+  }
+
+  // ------------------------------------------------------------------------------- passkeys
+
+  /** Deletes every passkey slot and the last-password time (best effort, never throws). */
+  private async wipePasskeys(): Promise<void> {
+    try {
+      await this.passkeys.wipe();
+    } catch {}
+  }
+
+  /** SPEC §4.5: records a master-password (or recovery-phrase) use on this device. */
+  private async markPasswordUsed(): Promise<void> {
+    const accountId = this.vault?.accountId;
+    if (!accountId) return;
+    try {
+      await this.passkeys.markPasswordUsed(accountId, this.now());
+    } catch {}
+  }
+
+  private enrolledAccount(): {
+    v: LisoVault;
+    accountId: string;
+    host: string | null;
+    candidates: string[];
+  } {
+    const v = this.current;
+    const accountId = v.accountId;
+    if (!v.isEnrolled || !accountId) throw new EngineError("not_enrolled");
+    const url = v.account?.server_url;
+    return { v, accountId, host: rpIdForServer(url), candidates: rpIdCandidates(url) };
+  }
+
+  /**
+   * The rp id new passkeys get: the server host, or `lisovault.com` for a server under it when
+   * the extension already holds `https://lisovault.com/*` (never requested for this).
+   */
+  private async enrolRpId(host: string | null): Promise<string | null> {
+    if (!host || host === LISOVAULT_RP_ID || !isLisoVaultHost(host)) return host;
+    try {
+      if (await browser.permissions.contains({ origins: [LISOVAULT_ORIGIN_PATTERN] }))
+        return LISOVAULT_RP_ID;
+    } catch {}
+    return host;
+  }
+
+  async passkeyList(): Promise<PasskeyListData> {
+    const { accountId, host, candidates } = this.enrolledAccount();
+    return {
+      rpId: await this.enrolRpId(host),
+      passwordFresh: passwordFresh(await this.passkeys.lastPasswordAt(accountId), this.now()),
+      passkeys: await this.passkeys.info(accountId, candidates),
+    };
+  }
+
+  /** Checks the master password against the cached password slot (Argon2id, here). */
+  private verifyPassword(v: LisoVault, password: string): void {
+    const st = v.account;
+    const slot = st ? findSlot(st.bundle, "password") : null;
+    if (!st || !slot) throw new EngineError("no_password_slot");
+    let amk: Uint8Array;
+    try {
+      amk = openPasswordSlot({
+        password,
+        slot: passwordSlotFromJson(slot),
+        accountId: uuidToBytes(st.account_id),
+      });
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      throw new EngineError(code === "auth_failed" ? "wrong_password" : (code ?? "unlock_failed"));
+    }
+    amk.fill(0);
+  }
+
+  /** Step 1 of adding a passkey: re-check the master password and hand out a fresh PRF salt. */
+  async passkeyEnrollBegin(password: string): Promise<EnrollBeginData> {
+    const { v, accountId, host } = this.enrolledAccount();
+    if (!v.isUnlocked) throw new EngineError("locked");
+    const rpId = await this.enrolRpId(host);
+    if (!rpId) throw new EngineError("passkey_unsupported");
+    this.verifyPassword(v, password);
+    await this.markPasswordUsed();
+    const pending: PendingEnroll = {
+      v: 1,
+      ticket: b64(randomBytes(16)),
+      accountId,
+      rpId,
+      prfSalt: b64(randomBytes(32)),
+      at: this.now(),
+    };
+    await browser.storage.session.set({ [PASSKEY_ENROLL_KEY]: pending });
+    return {
+      ticket: pending.ticket,
+      rpId,
+      prfSalt: pending.prfSalt,
+      userId: b64(randomBytes(32)),
+      userName: v.lisoId ?? "Liso",
+      excludeCredentials: (await this.passkeys.slots(accountId))
+        .filter((s) => s.rpId === rpId)
+        .map((s) => s.id),
+    };
+  }
+
+  /** Step 2: wrap the AMK under the PRF output of the new credential and store the slot. */
+  async passkeyEnrollFinish(
+    ticket: string,
+    credentialId: string,
+    prfOutput: string,
+    attachment: PasskeyAttachment,
+  ): Promise<PasskeyListData> {
+    const { v, accountId } = this.enrolledAccount();
+    if (!v.isUnlocked) throw new EngineError("locked");
+    const got = (await browser.storage.session.get(PASSKEY_ENROLL_KEY))[PASSKEY_ENROLL_KEY] as
+      | PendingEnroll
+      | undefined;
+    await browser.storage.session.remove(PASSKEY_ENROLL_KEY);
+    const now = this.now();
+    if (
+      got?.v !== 1 ||
+      got.ticket !== ticket ||
+      got.accountId !== accountId ||
+      now - got.at > ENROLL_TTL_MS ||
+      got.at > now + CLOCK_SKEW_MS
+    )
+      throw new EngineError("passkey_ticket");
+    const cid = decodeB64(credentialId);
+    const prf = decodeB64(prfOutput);
+    const salt = decodeB64(got.prfSalt);
+    if (prf.length !== 32) {
+      prf.fill(0);
+      throw new EngineError("passkey_no_prf");
+    }
+    if (cid.length < 1 || cid.length > 1023) throw new EngineError("bad_request");
+    const amk = v.exportAmk();
+    let slot: Uint8Array;
+    try {
+      slot = createPasskeySlot({
+        prfOutput: prf,
+        prfSalt: salt,
+        rpId: got.rpId,
+        credentialId: cid,
+        amk,
+        accountId: uuidToBytes(accountId),
+      });
+    } finally {
+      amk.fill(0);
+      prf.fill(0);
+    }
+    await this.passkeys.add(accountId, {
+      id: b64(cid),
+      slot: b64(slot),
+      rpId: got.rpId,
+      createdAt: now,
+      attachment,
+    });
+    return this.passkeyList();
+  }
+
+  async passkeyEnrollCancel(): Promise<void> {
+    await browser.storage.session.remove(PASSKEY_ENROLL_KEY);
+  }
+
+  async passkeyRemove(id: string): Promise<PasskeyListData> {
+    const { v, accountId } = this.enrolledAccount();
+    if (!v.isUnlocked) throw new EngineError("locked");
+    await this.passkeys.remove(accountId, id);
+    return this.passkeyList();
+  }
+
+  /** The slots usable now, or why passkey unlock is refused. */
+  private async usableSlots(): Promise<{
+    v: LisoVault;
+    accountId: string;
+    rpId: string;
+    slots: { id: string; slot: Uint8Array }[];
+  }> {
+    const { v, accountId, candidates } = this.enrolledAccount();
+    if (candidates.length === 0) throw new EngineError("passkey_unsupported");
+    const allowed = (await this.passkeys.slots(accountId)).filter((s) =>
+      candidates.includes(s.rpId),
+    );
+    if (allowed.length === 0) throw new EngineError("passkey_none");
+    // One get() has one rp id: use the rp id of the newest slot (normally all slots share one).
+    const newest = allowed.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
+    const rpId = newest.rpId;
+    const stored = allowed.filter((s) => s.rpId === rpId);
+    if (!passwordFresh(await this.passkeys.lastPasswordAt(accountId), this.now()))
+      throw new EngineError("passkey_expired");
+    const slots: { id: string; slot: Uint8Array }[] = [];
+    for (const s of stored) {
+      try {
+        const bytes = unb64(s.slot);
+        if (parsePasskeySlot(bytes).rpId === rpId) slots.push({ id: s.id, slot: bytes });
+      } catch {}
+    }
+    if (slots.length === 0) throw new EngineError("passkey_none");
+    return { v, accountId, rpId, slots };
+  }
+
+  async passkeyUnlockBegin(): Promise<UnlockBeginData> {
+    const { rpId, slots } = await this.usableSlots();
+    return {
+      rpId,
+      credentials: slots.map((s) => ({
+        id: s.id,
+        prfSalt: b64(parsePasskeySlot(s.slot).prfSalt),
+      })),
+    };
+  }
+
+  /** Opens the passkey slot of `credentialId` and unlocks through the AMK path. */
+  async passkeyUnlock(credentialId: string, prfOutput: string): Promise<StatusData> {
+    if (this.current.isUnlocked) return this.status();
+    const { v, accountId, slots } = await this.usableSlots();
+    const prf = decodeB64(prfOutput);
+    let amk: Uint8Array;
+    try {
+      if (prf.length !== 32) throw new EngineError("passkey_no_prf");
+      const id = b64(decodeB64(credentialId));
+      const hit = slots.find((s) => s.id === id);
+      if (!hit) throw new EngineError("passkey_failed");
+      try {
+        amk = openPasskeySlot({
+          prfOutput: prf,
+          slot: hit.slot,
+          accountId: uuidToBytes(accountId),
+        });
+      } catch {
+        throw new EngineError("passkey_failed");
+      }
+    } finally {
+      prf.fill(0);
+    }
+    try {
+      // Takes ownership of `amk` (wiped by lock()).
+      await v.unlockWithAmk(amk);
+    } catch {
+      amk.fill(0);
+      throw new EngineError("passkey_failed");
+    }
+    await this.afterUnlock();
+    void this.catchUp("manual");
+    return this.status();
+  }
+
+  // ------------------------------------------------------------------------------- account setup
+
+  private async freshVault(serverUrl: string): Promise<LisoVault> {
+    const url = normalizeServerInput(serverUrl);
+    if (!url) throw new EngineError("bad_server_url");
+    const cur = this.current;
+    if (cur.isEnrolled) throw new EngineError("already_enrolled");
+    cur.lock();
+    // A new account on this device starts with no passkey slots (SPEC §4.6).
+    await this.wipePasskeys();
+    const v = await this.open(url);
+    return v;
+  }
+
+  async recover(serverUrl: string, phrase: string, password?: string): Promise<StatusData> {
+    const v = await this.freshVault(serverUrl);
+    try {
+      await v.recoverAccount({
+        phrase: phrase.trim().toLowerCase().split(/\s+/).join(" "),
+        ...(password ? { password } : {}),
+      });
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      throw new EngineError(code ?? "recover_failed");
+    }
+    this.vault = v;
+    await this.markPasswordUsed();
+    await this.afterUnlock();
+    this.lastSyncAt = this.now();
+    return this.status();
+  }
+
+  async startPairing(serverUrl: string): Promise<PairStatus> {
+    this.cancelPairing();
+    const v = await this.freshVault(serverUrl);
+    const p = await v.startPairing();
+    this.pairing = p;
+    this.pairStatus = { state: "waiting", qrText: p.qrText, expiresAt: p.expiresAt };
+    this.keepAlive.set(true);
+    p.on("approverJoined", () => {
+      this.pairStatus = { ...this.pairStatus, state: "approver_joined" };
+      this.broadcast({ type: "bg.changed" });
+    });
+    p.on("verdict", (e) => {
+      this.pairStatus = {
+        ...this.pairStatus,
+        state: e.ok ? "granted" : "code_rejected",
+        attemptsLeft: e.attemptsLeft,
+      };
+      this.broadcast({ type: "bg.changed" });
+    });
+    p.grant
+      .then(async () => {
+        await v.finishPairing(p);
+        this.vault = v;
+        await this.markPasswordUsed();
+        await this.afterUnlock();
+        this.lastSyncAt = this.now();
+        this.pairStatus = { state: "done" };
+      })
+      .catch((err: unknown) => {
+        this.pairStatus = {
+          state: "failed",
+          error: (err as { code?: string }).code ?? "pairing_failed",
+        };
+      })
+      .finally(() => {
+        this.pairing = null;
+        this.applyRealtime();
+        this.broadcast({ type: "bg.changed" });
+      });
+    return this.pairStatus;
+  }
+
+  pairingStatus(): PairStatus {
+    return this.pairStatus;
+  }
+
+  submitPairingCode(code: string): void {
+    if (!this.pairing) throw new EngineError("no_pairing");
+    if (!/^\d{6}$/.test(code.trim())) throw new EngineError("bad_code");
+    this.pairing.submitCode(code.trim());
+  }
+
+  cancelPairing(): void {
+    this.pairing?.cancel();
+    this.pairing = null;
+    this.pairStatus = { state: "idle" };
+  }
+
+  // ------------------------------------------------------------------------------- reading items
+
+  private templates = (id: string) => this.packs.template(id);
+
+  private entry(vaultId: string, recordId: string): ItemEntry {
+    const r = this.requireUnlocked().get(vaultId, recordId);
+    if (r?.payload?.type !== "item" || r.payload.trashed_at !== null)
+      throw new EngineError("not_found");
+    return r as ItemEntry;
+  }
+
+  search(query: string): ItemSummary[] {
+    const v = this.requireUnlocked();
+    const q = query.trim();
+    if (!q) {
+      return v
+        .items()
+        .map((e) => summarize(e, this.templates))
+        .sort((a, b) => Number(b.favorite) - Number(a.favorite) || a.title.localeCompare(b.title))
+        .slice(0, 300);
+    }
+    return v.search(q, { limit: 50 }).map((h) => summarize(h.record, this.templates));
+  }
+
+  /** Matches for a page URL (the popup passes the active tab's URL). */
+  siteMatches(pageUrl: string | undefined) {
+    const v = this.requireUnlocked();
+    const res = matchSite(v.items(), pageUrl, this.packs.domains, { templates: this.templates });
+    return {
+      host: res.page?.host ?? null,
+      unicodeHost: res.assessment?.unicodeHost ?? null,
+      risk: res.assessment?.risk ?? "none",
+      lookalikeOf: res.assessment?.lookalikeOf ?? null,
+      insecure: res.page?.scheme === "http",
+      matches: res.matches,
+      suggestions: res.suggestions,
+    };
+  }
+
+  /** The user confirmed an unreviewed equivalence for this item: add the page's site to it. */
+  async confirmSuggestion(
+    vaultId: string,
+    recordId: string,
+    pageUrl: string | undefined,
+  ): Promise<void> {
+    const v = this.requireUnlocked();
+    const e = this.entry(vaultId, recordId);
+    const res = matchSite([e], pageUrl, this.packs.domains, { templates: this.templates });
+    if (!res.page || !res.suggestions.some((s) => s.recordId === recordId))
+      throw new EngineError("not_a_suggestion");
+    const next: ItemRecord = structuredClone(e.payload);
+    next.urls = [...next.urls, { url: res.page.origin, match: "domain" }];
+    next.updated_at = Math.max(this.now(), e.payload.updated_at);
+    await v.put(vaultId, next);
+  }
+
+  /** Adds the page's origin to a card or identity item after the user confirmed the site. */
+  private async associateSite(e: ItemEntry, pageUrl: string | undefined): Promise<void> {
+    const page = parsePage(pageUrl);
+    if (!page) return;
+    const v = this.requireUnlocked();
+    const next: ItemRecord = structuredClone(e.payload);
+    if (next.urls.some((u) => parsePage(u.url)?.origin === page.origin)) return;
+    next.urls = [...next.urls, { url: page.origin, match: "domain" }];
+    next.updated_at = Math.max(this.now(), e.payload.updated_at);
+    await v.put(e.vaultId, next);
+  }
+
+  itemDetail(vaultId: string, recordId: string): ItemDetail {
+    const e = this.entry(vaultId, recordId);
+    const item = e.payload;
+    const tpl = this.templates(item.template.template_id);
+    const labels = new Map<string, string>();
+    for (const f of tpl?.fields ?? []) if (f.key && f.label) labels.set(f.key, f.label);
+    const fields = item.fields
+      .filter((f) => "value" in f && f.value !== null && f.value !== "")
+      .map((f) => {
+        const raw = (f as { value: unknown }).value;
+        const plain =
+          typeof raw === "string"
+            ? raw
+            : f.type === "address"
+              ? addressText(raw)
+              : f.type === "totp"
+                ? ""
+                : null;
+        return {
+          id: f.id,
+          label: f.label ?? labels.get(f.id) ?? f.id,
+          type: f.type,
+          sensitive: f.sensitive || f.type === "totp",
+          value: f.sensitive || f.type === "totp" ? null : plain,
+        };
+      });
+    return {
+      ...summarize(e, this.templates),
+      kindLabel: kindOf(item, tpl),
+      urls: item.urls.map((u) => u.url),
+      notes: item.notes,
+      fields,
+    };
+  }
+
+  reveal(vaultId: string, recordId: string, fieldId: string): string {
+    const e = this.entry(vaultId, recordId);
+    const f = e.payload.fields.find((x) => x.id === fieldId);
+    if (!f || !("value" in f)) throw new EngineError("not_found");
+    if (f.type === "totp" && f.value) {
+      this.requireCodes();
+      return totp(f.value, this.now()).code;
+    }
+    if (typeof f.value === "string") return f.value;
+    throw new EngineError("not_text");
+  }
+
+  totpCode(vaultId: string, recordId: string): { code: string; remaining: number; period: number } {
+    const e = this.entry(vaultId, recordId);
+    const t = totpOf(e.payload, this.templates(e.payload.template.template_id));
+    if (!t) throw new EngineError("no_totp");
+    this.requireCodes();
+    return totp(t, this.now());
+  }
+
+  async copy(vaultId: string, recordId: string, what: CopyWhat): Promise<void> {
+    const e = this.entry(vaultId, recordId);
+    const tpl = this.templates(e.payload.template.template_id);
+    let value: string | undefined;
+    if (what === "username") value = loginValues(e.payload, tpl).username;
+    else if (what === "password") value = loginValues(e.payload, tpl).password;
+    else if (what === "totp") value = this.totpCode(vaultId, recordId).code;
+    else value = this.reveal(vaultId, recordId, what.fieldId);
+    if (!value) throw new EngineError("empty");
+    await this.copyText(value);
+    await this.activity();
+  }
+
+  async copyText(text: string): Promise<void> {
+    const s = await this.prefs();
+    await this.clipboard.copy(text, s.clipboardClearSeconds);
+  }
+
+  generate(): string {
+    const v = this.current;
+    let gen = DEFAULT_GENERATOR;
+    if (v.isUnlocked) {
+      for (const info of v.list()) {
+        if (info.payload?.type === "settings") {
+          gen = (info.payload as SettingsRecord).generator;
+          break;
+        }
+      }
+    }
+    return generateFromSettings(gen, this.packs.wordlist("eff-large"));
+  }
+
+  // ------------------------------------------------------------------------------- settings
+
+  async getSettings(): Promise<Settings> {
+    return this.prefs();
+  }
+
+  async setSettings(patch: Partial<Settings>): Promise<Settings> {
+    this.settings = await saveSettings(patch);
+    if (this.current.isUnlocked) await this.scheduleAutoLock(this.lastActivity || this.now());
+    return this.settings;
+  }
+
+  // ------------------------------------------------------------------------------- content scripts
+
+  private frameAllowed(sender: Sender): boolean {
+    const frame = parsePage(sender.url);
+    if (!frame) return false;
+    if ((sender.frameId ?? 0) === 0) return true;
+    const top = parsePage(sender.tab?.url);
+    return !!top && top.host === frame.host;
+  }
+
+  async contentMatches(sender: Sender): Promise<ContentMatches> {
+    const s = await this.prefs();
+    const v = this.current;
+    const base: ContentMatches = {
+      unlocked: v.isUnlocked,
+      allowed: this.frameAllowed(sender),
+      inlineMenu: s.inlineMenu,
+      risk: "none",
+      unicodeHost: null,
+      lookalikeOf: null,
+      insecure: parsePage(sender.url)?.scheme === "http",
+      logins: [],
+      suggestions: [],
+      cards: [],
+      identities: [],
+    };
+    if (!base.allowed || !v.isUnlocked) return base;
+    const res = matchSite(v.items(), sender.url, this.packs.domains, { templates: this.templates });
+    base.risk = res.assessment?.risk ?? "none";
+    base.unicodeHost = res.assessment?.unicodeHost ?? null;
+    base.lookalikeOf = res.assessment?.lookalikeOf ?? null;
+    base.logins = res.matches.map((m) => ({
+      vaultId: m.vaultId,
+      recordId: m.recordId,
+      title: m.title,
+      username: m.username,
+      kind: m.kind,
+      autofill: m.autofill,
+      insecure: m.insecure,
+      hasTotp: m.hasTotp,
+    }));
+    base.suggestions = res.suggestions.map((m) => ({
+      vaultId: m.vaultId,
+      recordId: m.recordId,
+      title: m.title,
+      username: m.username,
+    }));
+    for (const e of v.items()) {
+      const sum = summarize(e, this.templates);
+      const view = {
+        vaultId: sum.vaultId,
+        recordId: sum.recordId,
+        title: sum.title,
+        subtitle: sum.subtitle,
+      };
+      if (sum.kind === "card" && base.cards.length < 25) base.cards.push(view);
+      if (sum.kind === "identity" && base.identities.length < 25) base.identities.push(view);
+    }
+    return base;
+  }
+
+  async contentFill(
+    req: Extract<ContentRequest, { type: "cs.fill" }>,
+    sender: Sender,
+  ): Promise<FillResult> {
+    const v = this.current;
+    const frameId = sender.frameId ?? 0;
+    let entry: ItemEntry | null = null;
+    if (v.isUnlocked) {
+      const r = v.get(req.vaultId, req.recordId);
+      if (r?.payload?.type === "item" && r.payload.trashed_at === null) entry = r as ItemEntry;
+    }
+    const res = entry
+      ? matchSite([entry], sender.url, this.packs.domains, { templates: this.templates })
+      : null;
+    const m = res?.matches[0] ?? res?.suggestions[0] ?? null;
+    // Cards and identities: associated when one of the item's URLs matches the page for autofill.
+    const siteAssociated = !!res?.matches.some((x) => x.autofill);
+    const decision = decideFill({
+      kind: req.kind,
+      unlocked: v.isUnlocked && entry !== null,
+      frameUrl: sender.url,
+      topUrl: sender.tab?.url,
+      frameId,
+      match: m,
+      assessment: res?.assessment ?? null,
+      fieldsVisible: req.fieldsVisible,
+      siteAssociated,
+      ...(req.confirmInsecure !== undefined ? { confirmInsecure: req.confirmInsecure } : {}),
+      ...(req.confirmHomograph !== undefined ? { confirmHomograph: req.confirmHomograph } : {}),
+      ...(req.confirmSite !== undefined ? { confirmSite: req.confirmSite } : {}),
+    });
+    if (!decision.ok || !entry) {
+      const page = parsePage(sender.url);
+      return {
+        filled: false,
+        reason: decision.ok ? "locked" : decision.reason,
+        overridable: decision.ok ? false : decision.overridable,
+        ...(!decision.ok && decision.reason === "site_unconfirmed" && entry && page
+          ? { title: entry.payload.title, site: page.site ?? page.host }
+          : {}),
+      };
+    }
+    const tpl = this.templates(entry.payload.template.template_id);
+    const actual = kindOf(entry.payload, tpl);
+    let values: FillValues;
+    if (req.kind === "card" && actual === "card") values = cardValues(entry.payload, tpl);
+    else if (req.kind === "identity" && actual === "identity")
+      values = identityValues(entry.payload, tpl);
+    else if (req.kind === "login") values = loginValues(entry.payload, tpl);
+    else return { filled: false, reason: "site_mismatch", overridable: false };
+    // The security code never goes into a subframe, even a same-origin one.
+    if (frameId !== 0) for (const slot of TOP_FRAME_ONLY_SLOTS) delete values[slot];
+    if (req.kind !== "login" && !siteAssociated && req.confirmSite) {
+      // The user confirmed this site: remember it on the item (as for login suggestions).
+      await this.associateSite(entry, sender.url);
+    }
+    if (req.kind === "login") {
+      const t = totpOf(entry.payload, tpl);
+      const s = await this.prefs();
+      if (t && s.totpAutoCopy && this.codesAllowed()) {
+        await this.copyText(totp(t, this.now()).code);
+      }
+    }
+    await this.activity();
+    return { filled: true, values, kind: req.kind };
+  }
+
+  async contentSubmitted(
+    req: Extract<ContentRequest, { type: "cs.submitted" }>,
+    sender: Sender,
+  ): Promise<{ show: boolean }> {
+    const v = this.current;
+    const s = await this.prefs();
+    const submitted = {
+      username: req.username,
+      password: req.password,
+      ...(req.newPassword ? { newPassword: req.newPassword } : {}),
+    };
+    const pw = effectivePassword(submitted);
+    const plan =
+      v.isUnlocked && sender.url
+        ? planCredentialSave(
+            v.items(),
+            { pageUrl: sender.url, username: req.username, password: pw },
+            this.packs.domains,
+            { templates: this.templates },
+          )
+        : null;
+    const d = decideSave({
+      unlocked: v.isUnlocked,
+      offerSave: s.offerSave,
+      neverSave: s.neverSave,
+      frameUrl: sender.url,
+      topUrl: sender.tab?.url,
+      frameId: sender.frameId ?? 0,
+      submitted,
+      plan,
+    });
+    const tabId = sender.tab?.id;
+    const page = parsePage(sender.url);
+    if (!d.show || tabId === undefined || !page) return { show: false };
+    const pending: PendingSave = {
+      tabId,
+      pageUrl: page.url,
+      site: page.site ?? page.host,
+      host: page.host,
+      username: req.username,
+      password: pw,
+      mode: d.mode,
+      title: d.mode === "update" ? d.title : (page.site ?? page.host),
+      at: this.now(),
+    };
+    const all = await this.pendingSaves();
+    all[String(tabId)] = pending;
+    await browser.storage.session.set({ [PENDING_SAVE_KEY]: all });
+    return { show: true };
+  }
+
+  private async pendingSaves(): Promise<Record<string, PendingSave>> {
+    const got = (await browser.storage.session.get(PENDING_SAVE_KEY))[PENDING_SAVE_KEY];
+    const all = (got ?? {}) as Record<string, PendingSave>;
+    for (const [k, p] of Object.entries(all))
+      if (this.now() - p.at > PENDING_SAVE_TTL_MS) delete all[k];
+    return all;
+  }
+
+  private async pendingFor(sender: Sender): Promise<PendingSave | null> {
+    const tabId = sender.tab?.id;
+    if (tabId === undefined || (sender.frameId ?? 0) !== 0) return null;
+    const p = (await this.pendingSaves())[String(tabId)];
+    const page = parsePage(sender.url);
+    if (!p || !page || (page.site ?? page.host) !== p.site) return null;
+    return p;
+  }
+
+  async contentPendingSave(sender: Sender): Promise<PendingSaveView | null> {
+    if (!this.current.isUnlocked) return null;
+    const p = await this.pendingFor(sender);
+    return p ? { mode: p.mode, title: p.title, username: p.username, host: p.host } : null;
+  }
+
+  async contentSaveAction(
+    action: "save" | "update" | "never" | "dismiss",
+    sender: Sender,
+  ): Promise<{ recordId: string | null }> {
+    const p = await this.pendingFor(sender);
+    if (!p) return { recordId: null };
+    const all = await this.pendingSaves();
+    delete all[String(p.tabId)];
+    await browser.storage.session.set({ [PENDING_SAVE_KEY]: all });
+    if (action === "dismiss") return { recordId: null };
+    if (action === "never") {
+      const s = await this.prefs();
+      await this.setSettings({ neverSave: [...new Set([...s.neverSave, p.site])] });
+      return { recordId: null };
+    }
+    const v = this.requireUnlocked();
+    const vaultId =
+      (await v.personalVaultId()) ??
+      (() => {
+        throw new EngineError("no_vault");
+      })();
+    const { recordId } = await saveLogin(v, this.packs, {
+      vaultId,
+      pageUrl: p.pageUrl,
+      username: p.username,
+      password: p.password,
+    });
+    await this.activity();
+    return { recordId };
+  }
+
+  contentGenerate(sender: Sender): string {
+    if (!this.frameAllowed(sender)) throw new EngineError("cross_origin_iframe");
+    return this.generate();
+  }
+
+  // ------------------------------------------------------------------------------- tabs
+
+  private async activeTab(): Promise<
+    { id?: number | undefined; url?: string | undefined } | undefined
+  > {
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+    return tab;
+  }
+
+  async activeTabUrl(): Promise<string | undefined> {
+    return (await this.activeTab())?.url;
+  }
+
+  /** Popup "fill" button: asks the active tab's top frame to fill this item. */
+  async fillActiveTab(vaultId: string, recordId: string, confirmInsecure?: boolean): Promise<void> {
+    const tab = await this.activeTab();
+    if (tab?.id === undefined) throw new EngineError("no_tab");
+    const msg: TabMessage = {
+      type: "tab.fill",
+      vaultId,
+      recordId,
+      ...(confirmInsecure ? { confirmInsecure } : {}),
+    };
+    await browser.tabs.sendMessage(tab.id, msg, { frameId: 0 });
+  }
+
+  /** Keyboard command / context menu: the focused frame (or the top frame) fills its best match. */
+  async commandFill(tabId: number, frameId?: number): Promise<void> {
+    const msg: TabMessage = { type: "tab.fill" };
+    await browser.tabs
+      .sendMessage(tabId, msg, frameId !== undefined ? { frameId } : {})
+      .catch(() => undefined);
+  }
+
+  async commandGenerate(tabId: number, frameId?: number): Promise<void> {
+    const msg: TabMessage = { type: "tab.generateAndFill" };
+    await browser.tabs
+      .sendMessage(tabId, msg, frameId !== undefined ? { frameId } : {})
+      .catch(() => undefined);
+  }
+
+  /** Values for fields of a given role in an item (used by tests and the detail view). */
+  roles(vaultId: string, recordId: string): Map<string, string> {
+    const e = this.entry(vaultId, recordId);
+    return rolesOf(this.templates(e.payload.template.template_id));
+  }
+}
+
+function addressText(v: unknown): string | null {
+  if (!v || typeof v !== "object") return null;
+  const a = v as Record<string, string | undefined>;
+  return [a.street1, a.street2, a.city, a.state, a.zip, a.country].filter(Boolean).join(", ");
+}

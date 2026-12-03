@@ -1,0 +1,12 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "com.example.importer-bad-transform",
+  "title": "Fixture",
+  "summary": "A test fixture.",
+  "icon": "box",
+  "kinds": {
+    "importers": 1,
+    "templates": 1
+  }
+}

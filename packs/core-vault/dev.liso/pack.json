@@ -1,0 +1,14 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "dev.liso.core-vault",
+  "title": "Core vault",
+  "summary": "Every Liso v1 category as a template, modern templates for 2.0, and the default folders and smart views.",
+  "icon": "vault",
+  "kinds": {
+    "templates": 39,
+    "blueprints": 1
+  },
+  "requires": ["dev.liso.core-wordlists"],
+  "highlights": ["liso.login", "liso.card", "liso.identity", "liso.ssh-key"]
+}

@@ -1,0 +1,25 @@
+[
+  {
+    "template": "liso.login",
+    "title": "Example Cloud",
+    "folder": "Personal",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
+    "fields": {
+      "username": "alice@example.com",
+      "email": "alice@example.com",
+      "password": "proton-pass-1",
+      "website": "https://cloud.example.com"
+    }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Bike lock",
+    "folder": "Personal",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "fields": {
+      "note": "Code 0420"
+    }
+  }
+]

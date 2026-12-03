@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "Thêm passkey"
+  },
+  "actionBack": {
+    "message": "Quay lại"
+  },
+  "actionCancel": {
+    "message": "Hủy"
+  },
+  "actionClearList": {
+    "message": "Xóa danh sách"
+  },
+  "actionConfirmCode": {
+    "message": "Xác nhận mã"
+  },
+  "actionContinue": {
+    "message": "Tiếp tục"
+  },
+  "actionCopy": {
+    "message": "Sao chép"
+  },
+  "actionCopyPassword": {
+    "message": "Mật khẩu",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "Mã",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "Người dùng",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "Điền"
+  },
+  "actionFillAnyway": {
+    "message": "Vẫn điền"
+  },
+  "actionHide": {
+    "message": "Ẩn"
+  },
+  "actionLock": {
+    "message": "Khóa"
+  },
+  "actionNeverForSite": {
+    "message": "Không bao giờ cho trang này"
+  },
+  "actionNotNow": {
+    "message": "Để sau"
+  },
+  "actionOpenDetails": {
+    "message": "Mở chi tiết"
+  },
+  "actionPair": {
+    "message": "Ghép nối với thiết bị"
+  },
+  "actionRecover": {
+    "message": "Dùng cụm từ khôi phục"
+  },
+  "actionRegenerate": {
+    "message": "Tạo lại"
+  },
+  "actionRemove": {
+    "message": "Xóa"
+  },
+  "actionReveal": {
+    "message": "Hiện"
+  },
+  "actionSave": {
+    "message": "Lưu"
+  },
+  "actionSettings": {
+    "message": "Cài đặt"
+  },
+  "actionSignIn": {
+    "message": "Đăng nhập"
+  },
+  "actionSignOut": {
+    "message": "Đăng xuất khỏi trình duyệt này"
+  },
+  "actionUnlock": {
+    "message": "Mở khóa"
+  },
+  "actionUnlockPasskey": {
+    "message": "Mở khóa bằng passkey"
+  },
+  "actionUpdate": {
+    "message": "Cập nhật"
+  },
+  "actionUseOnSite": {
+    "message": "Dùng tại đây",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "Dùng mật khẩu chính"
+  },
+  "autoLockBrowserClose": {
+    "message": "Khi đóng trình duyệt"
+  },
+  "clipboardNever": {
+    "message": "Không bao giờ"
+  },
+  "commandFillLogin": {
+    "message": "Điền thông tin đăng nhập cho trang này",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "Địa chỉ này dùng các ký tự trông giống nhau và có thể là trang lừa đảo. Vẫn điền?"
+  },
+  "confirmInsecureFill": {
+    "message": "Trang này không an toàn (http). Bất kỳ ai trong mạng đều có thể đọc dữ liệu được gửi đi. Vẫn điền?"
+  },
+  "confirmRemovePasskey": {
+    "message": "Xóa passkey này? Bạn vẫn có thể mở khóa Liso bằng mật khẩu chính."
+  },
+  "confirmSignOut": {
+    "message": "Đăng xuất và xóa bản sao kho bảo mật của trình duyệt này? Tài khoản và các thiết bị khác của bạn không bị ảnh hưởng."
+  },
+  "confirmSuggestion": {
+    "message": "Dùng \"$1\" trên $2? Liso sẽ thêm trang này vào mục và tự động điền tại đây từ giờ.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "Đã xảy ra lỗi. Hãy thử lại."
+  },
+  "error_already_enrolled": {
+    "message": "Trình duyệt này đã đăng nhập."
+  },
+  "error_auth_failed": {
+    "message": "Cụm từ khôi phục không hợp lệ với máy chủ này."
+  },
+  "error_bad_code": {
+    "message": "Nhập mã 6 chữ số hiển thị trên thiết bị còn lại của bạn."
+  },
+  "error_bad_phrase": {
+    "message": "Nhập 12 hoặc 24 từ khôi phục của bạn."
+  },
+  "error_bad_server_url": {
+    "message": "Nhập địa chỉ máy chủ hợp lệ (https, hoặc http trên localhost)."
+  },
+  "error_device_revoked": {
+    "message": "Trình duyệt này đã bị gỡ khỏi tài khoản của bạn."
+  },
+  "error_empty": {
+    "message": "Không có gì để sao chép."
+  },
+  "error_invalid_mnemonic": {
+    "message": "Cụm từ khôi phục không hợp lệ."
+  },
+  "error_locked": {
+    "message": "Liso đang bị khóa."
+  },
+  "error_network": {
+    "message": "Không thể kết nối máy chủ. Hãy kiểm tra kết nối của bạn."
+  },
+  "error_no_pairing": {
+    "message": "Không có ghép nối nào đang diễn ra."
+  },
+  "error_no_tab": {
+    "message": "Không có trang để điền."
+  },
+  "error_no_totp": {
+    "message": "Mục này không có mã dùng một lần."
+  },
+  "error_not_a_suggestion": {
+    "message": "Mục này không được đề xuất cho trang này."
+  },
+  "error_not_enrolled": {
+    "message": "Hãy thiết lập trình duyệt này trước."
+  },
+  "error_not_found": {
+    "message": "Không tìm thấy."
+  },
+  "error_pairing_failed": {
+    "message": "Ghép nối chưa hoàn tất. Hãy bắt đầu lại."
+  },
+  "error_passkey_cancelled": {
+    "message": "Yêu cầu passkey đã bị hủy hoặc hết thời gian."
+  },
+  "error_passkey_exists": {
+    "message": "Passkey này đã được thiết lập cho Liso trên thiết bị này."
+  },
+  "error_passkey_expired": {
+    "message": "Hãy nhập mật khẩu chính. Mở khóa bằng passkey tạm dừng khi mật khẩu chính không được dùng trên thiết bị này trong 14 ngày."
+  },
+  "error_passkey_failed": {
+    "message": "Passkey đó không mở khóa được Liso. Hãy thử lại hoặc dùng mật khẩu chính."
+  },
+  "error_passkey_no_prf": {
+    "message": "Passkey này không thể mở khóa Liso. Hãy thử passkey hoặc khóa bảo mật khác."
+  },
+  "error_passkey_none": {
+    "message": "Chưa có passkey nào được thiết lập cho Liso trên thiết bị này."
+  },
+  "error_passkey_ticket": {
+    "message": "Yêu cầu đã hết hạn. Hãy thử lại."
+  },
+  "error_passkey_unsupported": {
+    "message": "Trình duyệt này không thể dùng passkey với máy chủ Liso này."
+  },
+  "error_password_mismatch": {
+    "message": "Mật khẩu không khớp."
+  },
+  "error_permission_denied": {
+    "message": "Liso cần quyền để truy cập máy chủ này."
+  },
+  "error_premium_required": {
+    "message": "Mã 2FA thuộc Liso Cloud Premium. Hãy nâng cấp trong ứng dụng Liso để xem tại đây."
+  },
+  "error_rate_limited": {
+    "message": "Quá nhiều lần thử. Hãy đợi một lát rồi thử lại."
+  },
+  "error_wrong_password": {
+    "message": "Sai mật khẩu chính."
+  },
+  "extDescription": {
+    "message": "Trình quản lý mật khẩu mã nguồn mở, mã hóa đầu cuối: tự động điền, trình tạo mật khẩu và đồng bộ thời gian thực.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Dùng cài đặt trình tạo của bạn từ Liso."
+  },
+  "inlineLocked": {
+    "message": "Liso đang bị khóa."
+  },
+  "inlineNoCards": {
+    "message": "Chưa lưu thẻ nào."
+  },
+  "inlineNoIdentities": {
+    "message": "Chưa lưu danh tính nào."
+  },
+  "inlineNoMatches": {
+    "message": "Không có thông tin đăng nhập cho trang này."
+  },
+  "inlineSectionCards": {
+    "message": "Thẻ"
+  },
+  "inlineSectionIdentities": {
+    "message": "Danh tính"
+  },
+  "inlineSectionLogins": {
+    "message": "Đăng nhập"
+  },
+  "inlineSectionSuggestions": {
+    "message": "Đề xuất"
+  },
+  "inlineSuggestionHint": {
+    "message": "Xác nhận trong Liso để dùng tại đây"
+  },
+  "labelAutoLock": {
+    "message": "Khóa sau khi không hoạt động"
+  },
+  "labelClipboardClear": {
+    "message": "Xóa dữ liệu bí mật đã sao chép sau"
+  },
+  "labelConfirmPassword": {
+    "message": "Xác nhận mật khẩu chính mới"
+  },
+  "labelInlineMenu": {
+    "message": "Hiện đề xuất trong ô đăng nhập"
+  },
+  "labelLisoId": {
+    "message": "Liso ID: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "Mật khẩu chính"
+  },
+  "labelNeverSave": {
+    "message": "Không bao giờ đề nghị lưu trên"
+  },
+  "labelNewMasterPassword": {
+    "message": "Mật khẩu chính mới (tùy chọn)"
+  },
+  "labelNotes": {
+    "message": "Ghi chú"
+  },
+  "labelOfferSave": {
+    "message": "Đề nghị lưu và cập nhật thông tin đăng nhập"
+  },
+  "labelPairCode": {
+    "message": "Mã 6 chữ số"
+  },
+  "labelRecoveryPhrase": {
+    "message": "Cụm từ khôi phục"
+  },
+  "labelServer": {
+    "message": "Máy chủ"
+  },
+  "labelServerMode": {
+    "message": "Máy chủ đồng bộ"
+  },
+  "labelServerUrl": {
+    "message": "Địa chỉ máy chủ"
+  },
+  "labelTheme": {
+    "message": "Chủ đề"
+  },
+  "labelTotpAutoCopy": {
+    "message": "Sao chép mã dùng một lần sau khi điền thông tin đăng nhập"
+  },
+  "listEmpty": {
+    "message": "Không có mục."
+  },
+  "menuFillLogin": {
+    "message": "Điền đăng nhập bằng Liso",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "Tạo mật khẩu và điền",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Khóa Liso",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1 phút",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "Không có trang nào."
+  },
+  "pairCodeRejected": {
+    "message": "Sai mã. Số lần thử còn lại: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "Mã hết hạn sau $1 giây",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "Mã QR ghép nối"
+  },
+  "pairStepChecking": {
+    "message": "Đang kiểm tra mã…"
+  },
+  "pairStepCode": {
+    "message": "Nhập mã 6 chữ số hiển thị trên thiết bị còn lại của bạn."
+  },
+  "pairStepScan": {
+    "message": "Trên thiết bị Liso đã đăng nhập, hãy mở Thiết bị, chọn Thêm thiết bị và quét mã này. Chỉ tiếp tục nếu chính bạn đã bắt đầu việc này."
+  },
+  "passkeyAdded": {
+    "message": "đã thêm $1",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "Đã thêm passkey."
+  },
+  "passkeyGeneric": {
+    "message": "Passkey"
+  },
+  "passkeyIntro": {
+    "message": "Mở khóa Liso bằng passkey (vân tay, khuôn mặt, mã PIN thiết bị hoặc khóa bảo mật) thay vì nhập mật khẩu chính. Passkey chỉ được giữ trên thiết bị này. Mật khẩu chính của bạn luôn dùng được, và Liso sẽ hỏi lại sau 14 ngày không dùng."
+  },
+  "passkeyLockedHint": {
+    "message": "Hãy mở khóa Liso để thêm hoặc xóa passkey."
+  },
+  "passkeyNeedsDomain": {
+    "message": "Passkey cần máy chủ Liso có tên miền, không phải địa chỉ IP."
+  },
+  "passkeyNone": {
+    "message": "Chưa có passkey nào trên thiết bị này."
+  },
+  "passkeyPageIntro": {
+    "message": "Xác nhận bằng passkey để mở khóa Liso."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "Nhập mật khẩu chính để thêm passkey."
+  },
+  "passkeyPlatform": {
+    "message": "Passkey trên thiết bị này"
+  },
+  "passkeyRoaming": {
+    "message": "Khóa bảo mật hoặc điện thoại"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso đã được mở khóa. Bạn có thể đóng thẻ này."
+  },
+  "passkeyWaiting": {
+    "message": "Đang chờ passkey của bạn…"
+  },
+  "recoverPasswordHint": {
+    "message": "Để trống mật khẩu mới để giữ mật khẩu chính hiện tại."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso không điền các biểu mẫu được nhúng từ trang khác."
+  },
+  "refusal_homograph": {
+    "message": "Địa chỉ này dùng các ký tự trông giống nhau."
+  },
+  "refusal_insecure_http": {
+    "message": "Trang này không an toàn."
+  },
+  "refusal_invisible_field": {
+    "message": "Biểu mẫu này có các trường ẩn. Liso đã không điền."
+  },
+  "refusal_locked": {
+    "message": "Hãy mở khóa Liso trước."
+  },
+  "refusal_not_http": {
+    "message": "Liso chỉ điền trên các trang web."
+  },
+  "refusal_site_mismatch": {
+    "message": "Mục này không dành cho trang này."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "Hãy xác nhận mục này cho trang này trong Liso trước."
+  },
+  "saveBarSave": {
+    "message": "Lưu thông tin đăng nhập này cho $1?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "Cập nhật mật khẩu cho \"$1\"?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "Tìm trong kho bảo mật"
+  },
+  "secondsN": {
+    "message": "$1 giây",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "Tài khoản"
+  },
+  "sectionAppearance": {
+    "message": "Giao diện"
+  },
+  "sectionAutofill": {
+    "message": "Tự động điền"
+  },
+  "sectionPasskey": {
+    "message": "Mở khóa bằng passkey"
+  },
+  "sectionResults": {
+    "message": "Kết quả"
+  },
+  "sectionSecurity": {
+    "message": "Bảo mật"
+  },
+  "sectionSuggestions": {
+    "message": "Đề xuất"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "Để dùng máy chủ khác, hãy đăng xuất khỏi trình duyệt này trước."
+  },
+  "serverSelf": {
+    "message": "Tự lưu trữ"
+  },
+  "setupIntro": {
+    "message": "Đăng nhập bằng cụm từ khôi phục, hoặc ghép nối với thiết bị đã đăng nhập."
+  },
+  "setupNoAccount": {
+    "message": "Chưa có tài khoản? Hãy tạo một tài khoản trong ứng dụng Liso trước."
+  },
+  "shortcutHint": {
+    "message": "Nhấn Ctrl+Shift+L (Cmd+Shift+L trên Mac) để điền thông tin đăng nhập cho trang hiện tại."
+  },
+  "signOutHint": {
+    "message": "Xóa bản sao kho bảo mật đã mã hóa và khóa thiết bị của trình duyệt này."
+  },
+  "siteNoMatches": {
+    "message": "Không có thông tin đăng nhập đã lưu cho trang này."
+  },
+  "siteNone": {
+    "message": "Mở một trang web để xem thông tin đăng nhập của nó."
+  },
+  "statusCopied": {
+    "message": "Đã sao chép"
+  },
+  "statusSaved": {
+    "message": "Đã lưu"
+  },
+  "statusUnlocking": {
+    "message": "Đang mở khóa…"
+  },
+  "statusWorking": {
+    "message": "Đang xử lý…"
+  },
+  "suggestionExplain": {
+    "message": "Các mục này thuộc về một trang liên quan. Liso chỉ điền chúng sau khi bạn xác nhận."
+  },
+  "syncLive": {
+    "message": "Đồng bộ trực tiếp đang bật"
+  },
+  "syncPeriodic": {
+    "message": "Đồng bộ mỗi phút"
+  },
+  "tabAll": {
+    "message": "Tất cả mục"
+  },
+  "tabGenerator": {
+    "message": "Trình tạo"
+  },
+  "tabSite": {
+    "message": "Trang này"
+  },
+  "themeDark": {
+    "message": "Tối"
+  },
+  "themeLight": {
+    "message": "Sáng"
+  },
+  "themeSystem": {
+    "message": "Hệ thống"
+  },
+  "titlePair": {
+    "message": "Ghép nối với thiết bị"
+  },
+  "titleRecover": {
+    "message": "Cụm từ khôi phục"
+  },
+  "totpLocked": {
+    "message": "Premium: nâng cấp trong ứng dụng Liso để xem mã"
+  },
+  "unlockIntro": {
+    "message": "Nhập mật khẩu chính để mở khóa."
+  },
+  "warnHomograph": {
+    "message": "Cẩn thận: \"$1\" dùng các ký tự trông giống nhau. Liso sẽ không tự động điền tại đây.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "Địa chỉ này được hiển thị là $1 (mã hóa $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "Trang này không an toàn (http). Liso sẽ hỏi trước khi điền mật khẩu."
+  },
+  "warnLookalike": {
+    "message": "Cẩn thận: \"$1\" trông giống $2 nhưng là một trang khác. Có thể là lừa đảo.",
+    "description": "$1 host, $2 known site"
+  }
+}

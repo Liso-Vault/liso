@@ -1,0 +1,17 @@
+name: liso_crypto
+description: Liso v2 vault cryptography (BIP-39, HKDF, Argon2id, XChaCha20-Poly1305 formats) on libsodium.
+version: 0.1.0
+publish_to: none
+repository: https://github.com/Liso-Vault/liso
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  crypto: ^3.0.8
+  sodium: ^4.1.5
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.32.0

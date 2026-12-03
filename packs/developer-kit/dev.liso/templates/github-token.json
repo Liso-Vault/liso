@@ -1,0 +1,48 @@
+{
+  "id": "liso.dev.github-token",
+  "version": 1,
+  "title": "GitHub Token",
+  "description": "A GitHub personal access token or app token.",
+  "icon": "code",
+  "category": "developer",
+  "primaryField": "token_name",
+  "fields": [
+    {
+      "key": "token_name",
+      "type": "textField",
+      "label": "Token name",
+      "copyable": true
+    },
+    {
+      "key": "token",
+      "type": "secretText",
+      "label": "Token",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "GitHub user",
+      "copyable": true
+    },
+    {
+      "key": "scopes",
+      "type": "tags",
+      "label": "Scopes / permissions",
+      "copyable": true
+    },
+    {
+      "key": "expiration_date",
+      "type": "date",
+      "label": "Expires",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

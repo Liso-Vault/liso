@@ -1,0 +1,22 @@
+Liso
+Copyright 2026 Stackwares
+
+This product includes software developed by Stackwares (https://lisovault.com).
+
+The Flutter apps (`client/`), browser extension (`apps/extension`), and self-hostable sync server
+(`server/sync`) are licensed under the GNU Affero General Public License, version 3
+(LICENSES/AGPL-3.0.txt).
+
+The crypto specification, wire contracts, SDKs, `liso` CLI, MCP server, pack formats & validator,
+first-party content packs, agent kit, self-host templates, and docs are licensed under the Apache
+License, Version 2.0 (LICENSES/Apache-2.0.txt). Each folder carries its own LICENSE file. See
+LICENSING.md.
+
+The proprietary Liso Cloud Engine (hosted billing, quotas, legacy v1 migration bridge, admin, and
+hosted marketing sites) is not part of this repository and is not open source.
+
+Third-party software included or used by Liso, and its licenses, is listed in
+THIRD_PARTY_NOTICES.md.
+
+"Liso" and the diamond-labyrinth logo are trademarks of Stackwares. Neither license grants
+permission to use them (AGPL-3.0 section 7(e), Apache-2.0 section 6); see TRADEMARKS.md.

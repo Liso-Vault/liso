@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hello-pack",
+  "version": "1.0.0",
+  "description": "A minimal example Liso Content Pack: one template, a PIN policy, an audit and an icon.",
+  "author": {
+    "name": "Example Author",
+    "url": "https://example.com"
+  },
+  "homepage": "https://example.com/hello-pack",
+  "repository": "https://github.com/example/hello-pack",
+  "license": "Apache-2.0",
+  "keywords": ["liso", "liso-pack"],
+  "extensions": {
+    "dev.liso": {
+      "pack": "dev.liso/pack.json",
+      "minAppVersion": "2.0.0"
+    }
+  }
+}

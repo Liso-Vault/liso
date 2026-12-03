@@ -1,0 +1,19 @@
+{
+  "id": "liso.dev.audit.cloud-key-age",
+  "version": 1,
+  "title": "Cloud key older than 90 days",
+  "description": "Long-lived cloud access keys should be rotated at least every 90 days.",
+  "severity": "medium",
+  "fix": "Create a new key, update its users, then delete the old one.",
+  "templates": ["liso.dev.aws-access-key", "liso.dev.gcp-service-account"],
+  "where": {
+    "gt": [
+      {
+        "age": "updatedAt"
+      },
+      {
+        "value": 90
+      }
+    ]
+  }
+}

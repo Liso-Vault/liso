@@ -1,0 +1,64 @@
+{
+  "id": "liso.dev.aws-access-key",
+  "version": 1,
+  "title": "AWS Access Key",
+  "description": "An IAM access key pair for the AWS CLI and SDKs.",
+  "icon": "cloud",
+  "category": "developer",
+  "primaryField": "access_key_id",
+  "fields": [
+    {
+      "key": "access_key_id",
+      "type": "textField",
+      "label": "Access key ID",
+      "copyable": true,
+      "validation": {
+        "pattern": "^(AKIA|ASIA)[A-Z0-9]{16}$",
+        "message": "20 characters starting with AKIA or ASIA"
+      }
+    },
+    {
+      "key": "secret_access_key",
+      "type": "secretText",
+      "label": "Secret access key",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "session_token",
+      "type": "secretText",
+      "label": "Session token (temporary keys)",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "region",
+      "type": "textField",
+      "label": "Default region",
+      "copyable": true,
+      "hint": "us-east-1"
+    },
+    {
+      "key": "account_id",
+      "type": "textField",
+      "label": "Account ID",
+      "copyable": true,
+      "validation": {
+        "pattern": "^[0-9]{12}$",
+        "message": "12 digits"
+      }
+    },
+    {
+      "key": "iam_user",
+      "type": "textField",
+      "label": "IAM user or role",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

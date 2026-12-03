@@ -1,0 +1,171 @@
+{
+  "id": "liso.domains.equivalences",
+  "version": 1,
+  "title": "Equivalent domains",
+  "equivalences": [
+    {
+      "id": "google",
+      "owner": "Google LLC",
+      "domains": [
+        "google.com",
+        "youtube.com",
+        "gmail.com",
+        "blogger.com",
+        "google.co.uk",
+        "google.de",
+        "google.fr",
+        "google.es",
+        "google.it",
+        "google.nl",
+        "google.ca",
+        "google.com.au",
+        "google.co.jp",
+        "google.co.in",
+        "google.com.br",
+        "google.com.mx",
+        "google.com.ph",
+        "google.co.id",
+        "google.com.sg"
+      ]
+    },
+    {
+      "id": "amazon",
+      "owner": "Amazon.com, Inc.",
+      "domains": [
+        "amazon.com",
+        "amazon.co.uk",
+        "amazon.de",
+        "amazon.fr",
+        "amazon.it",
+        "amazon.es",
+        "amazon.nl",
+        "amazon.se",
+        "amazon.pl",
+        "amazon.ca",
+        "amazon.com.mx",
+        "amazon.com.br",
+        "amazon.com.au",
+        "amazon.co.jp",
+        "amazon.in",
+        "amazon.sg",
+        "amazon.ae",
+        "amazon.sa",
+        "amazon.com.tr",
+        "amazon.eg"
+      ]
+    },
+    {
+      "id": "microsoft",
+      "owner": "Microsoft Corporation",
+      "domains": [
+        "microsoft.com",
+        "microsoftonline.com",
+        "live.com",
+        "outlook.com",
+        "hotmail.com",
+        "office.com",
+        "microsoft365.com",
+        "onedrive.com",
+        "xbox.com",
+        "skype.com",
+        "msn.com",
+        "bing.com",
+        "azure.com"
+      ]
+    },
+    {
+      "id": "apple",
+      "owner": "Apple Inc.",
+      "domains": ["apple.com", "icloud.com", "me.com"]
+    },
+    {
+      "id": "atlassian",
+      "owner": "Atlassian",
+      "domains": ["atlassian.com", "atlassian.net", "bitbucket.org", "trello.com", "jira.com"]
+    },
+    {
+      "id": "meta",
+      "owner": "Meta Platforms, Inc.",
+      "domains": ["facebook.com", "messenger.com"]
+    },
+    {
+      "id": "x",
+      "owner": "X Corp.",
+      "domains": ["x.com", "twitter.com"]
+    },
+    {
+      "id": "yahoo",
+      "owner": "Yahoo Inc.",
+      "domains": ["yahoo.com", "yahoo.co.uk", "yahoo.fr", "yahoo.de", "aol.com"]
+    },
+    {
+      "id": "ebay",
+      "owner": "eBay Inc.",
+      "domains": [
+        "ebay.com",
+        "ebay.co.uk",
+        "ebay.de",
+        "ebay.fr",
+        "ebay.it",
+        "ebay.es",
+        "ebay.ca",
+        "ebay.com.au"
+      ]
+    },
+    {
+      "id": "paypal",
+      "owner": "PayPal Holdings, Inc.",
+      "domains": ["paypal.com", "paypal.me"]
+    },
+    {
+      "id": "valve",
+      "owner": "Valve Corporation",
+      "domains": ["steampowered.com", "steamcommunity.com"]
+    },
+    {
+      "id": "sony",
+      "owner": "Sony Interactive Entertainment",
+      "domains": ["playstation.com", "sonyentertainmentnetwork.com"]
+    },
+    {
+      "id": "dropbox",
+      "owner": "Dropbox, Inc.",
+      "domains": ["dropbox.com", "getdropbox.com"]
+    },
+    {
+      "id": "proton",
+      "owner": "Proton AG",
+      "domains": ["proton.me", "protonmail.com", "protonmail.ch", "protonvpn.com"]
+    },
+    {
+      "id": "adobe",
+      "owner": "Adobe Inc.",
+      "domains": ["adobe.com", "behance.net"]
+    },
+    {
+      "id": "automattic",
+      "owner": "Automattic Inc.",
+      "domains": ["wordpress.com", "gravatar.com"]
+    },
+    {
+      "id": "epic",
+      "owner": "Epic Games, Inc.",
+      "domains": ["epicgames.com", "unrealengine.com", "fortnite.com"]
+    },
+    {
+      "id": "blizzard",
+      "owner": "Blizzard Entertainment",
+      "domains": ["battle.net", "blizzard.com"]
+    },
+    {
+      "id": "wise",
+      "owner": "Wise plc",
+      "domains": ["wise.com", "transferwise.com"]
+    },
+    {
+      "id": "mozilla",
+      "owner": "Mozilla",
+      "domains": ["mozilla.org", "firefox.com"]
+    }
+  ]
+}

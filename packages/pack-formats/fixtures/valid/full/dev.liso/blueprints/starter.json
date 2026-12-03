@@ -1,0 +1,51 @@
+{
+  "id": "com.example.starter",
+  "version": 1,
+  "title": "Starter",
+  "folders": [
+    {
+      "name": "Home",
+      "children": [
+        {
+          "name": "Wifi"
+        }
+      ]
+    },
+    {
+      "name": "Work"
+    }
+  ],
+  "items": [
+    {
+      "title": "Router admin",
+      "template": "com.example.login",
+      "folder": "Home/Wifi",
+      "checklist": [
+        "Write down the admin URL",
+        "Change the default password"
+      ]
+    },
+    {
+      "title": "Bank",
+      "template": "liso.login"
+    }
+  ],
+  "smartViews": [
+    {
+      "id": "weak",
+      "title": "Weak",
+      "where": {
+        "lt": [
+          {
+            "strength": {
+              "fieldType": "password"
+            }
+          },
+          {
+            "value": 3
+          }
+        ]
+      }
+    }
+  ]
+}

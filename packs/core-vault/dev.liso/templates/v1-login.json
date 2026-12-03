@@ -1,0 +1,81 @@
+{
+  "id": "liso.v1.login",
+  "version": 1,
+  "title": "Login",
+  "description": "The Liso v1 \"Login\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "key",
+  "category": "legacy",
+  "primaryField": "website",
+  "fields": [
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true,
+      "autofill": "username",
+      "legacy": {
+        "identifier": "username",
+        "reserved": true
+      }
+    },
+    {
+      "key": "password",
+      "type": "password",
+      "label": "Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password",
+      "autofill": "password",
+      "legacy": {
+        "identifier": "password",
+        "reserved": true
+      }
+    },
+    {
+      "key": "website",
+      "type": "url",
+      "label": "Website / URI",
+      "hint": "https://login.com or uri://liso?awesome=true",
+      "copyable": true,
+      "autofill": "url",
+      "legacy": {
+        "identifier": "website",
+        "reserved": true
+      }
+    },
+    {
+      "key": "totp",
+      "type": "totp",
+      "label": "TOTP Key",
+      "sensitive": true,
+      "copyable": true,
+      "autofill": "totp",
+      "legacy": {
+        "identifier": "totp",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "login",
+    "reserved": true
+  }
+}

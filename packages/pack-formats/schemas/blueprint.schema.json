@@ -1,0 +1,4450 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 96,
+      "pattern": "^[a-z0-9][a-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)+$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "icon": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^([a-z0-9][a-z0-9-]*|looks\\/icons\\/[A-Za-z0-9._-]+\\.svg)$"
+    },
+    "folders": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema0"
+      }
+    },
+    "items": {
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "template": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)+$"
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "tags": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "checklist": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        },
+        "required": [
+          "title",
+          "template"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "smartViews": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "icon": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^([a-z0-9][a-z0-9-]*|looks\\/icons\\/[A-Za-z0-9._-]+\\.svg)$"
+          },
+          "where": {
+            "$ref": "#/$defs/__schema1"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "where"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "title"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[^/\\\\]+$"
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^([a-z0-9][a-z0-9-]*|looks\\/icons\\/[A-Za-z0-9._-]+\\.svg)$"
+        },
+        "children": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "__schema1": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "and": {
+              "minItems": 1,
+              "maxItems": 32,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema1"
+              }
+            }
+          },
+          "required": [
+            "and"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "or": {
+              "minItems": 1,
+              "maxItems": 32,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema1"
+              }
+            }
+          },
+          "required": [
+            "or"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/__schema1"
+            }
+          },
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "eq": {
+              "minItems": 2,
+              "maxItems": 2,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[a-z][a-z0-9_]*$"
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "fieldType": {
+                        "type": "string",
+                        "enum": [
+                          "section",
+                          "mnemonicSeed",
+                          "textField",
+                          "textArea",
+                          "richText",
+                          "address",
+                          "date",
+                          "time",
+                          "datetime",
+                          "phone",
+                          "email",
+                          "url",
+                          "password",
+                          "totp",
+                          "pin",
+                          "choices",
+                          "coordinates",
+                          "divider",
+                          "spacer",
+                          "tags",
+                          "number",
+                          "passport",
+                          "toggle",
+                          "slider",
+                          "passkey",
+                          "sshKey",
+                          "file",
+                          "hotp",
+                          "cardNumber",
+                          "monthYear",
+                          "secretText"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "fieldType"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "meta": {
+                        "type": "string",
+                        "enum": [
+                          "title",
+                          "template",
+                          "folder",
+                          "tags",
+                          "urls",
+                          "favorite",
+                          "protected",
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "meta"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "age": {
+                        "type": "string",
+                        "enum": [
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "age"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "strength": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "strength"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "reuseCount": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "reuseCount"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "length": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "length"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "domainFlag": {
+                        "type": "string",
+                        "enum": [
+                          "twoFactor",
+                          "twoFactor.totp",
+                          "twoFactor.webauthn",
+                          "twoFactor.sms",
+                          "passwordChange"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "domainFlag"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "eq"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "neq": {
+              "minItems": 2,
+              "maxItems": 2,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[a-z][a-z0-9_]*$"
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "fieldType": {
+                        "type": "string",
+                        "enum": [
+                          "section",
+                          "mnemonicSeed",
+                          "textField",
+                          "textArea",
+                          "richText",
+                          "address",
+                          "date",
+                          "time",
+                          "datetime",
+                          "phone",
+                          "email",
+                          "url",
+                          "password",
+                          "totp",
+                          "pin",
+                          "choices",
+                          "coordinates",
+                          "divider",
+                          "spacer",
+                          "tags",
+                          "number",
+                          "passport",
+                          "toggle",
+                          "slider",
+                          "passkey",
+                          "sshKey",
+                          "file",
+                          "hotp",
+                          "cardNumber",
+                          "monthYear",
+                          "secretText"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "fieldType"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "meta": {
+                        "type": "string",
+                        "enum": [
+                          "title",
+                          "template",
+                          "folder",
+                          "tags",
+                          "urls",
+                          "favorite",
+                          "protected",
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "meta"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "age": {
+                        "type": "string",
+                        "enum": [
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "age"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "strength": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "strength"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "reuseCount": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "reuseCount"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "length": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "length"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "domainFlag": {
+                        "type": "string",
+                        "enum": [
+                          "twoFactor",
+                          "twoFactor.totp",
+                          "twoFactor.webauthn",
+                          "twoFactor.sms",
+                          "passwordChange"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "domainFlag"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "neq"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "lt": {
+              "minItems": 2,
+              "maxItems": 2,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[a-z][a-z0-9_]*$"
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "fieldType": {
+                        "type": "string",
+                        "enum": [
+                          "section",
+                          "mnemonicSeed",
+                          "textField",
+                          "textArea",
+                          "richText",
+                          "address",
+                          "date",
+                          "time",
+                          "datetime",
+                          "phone",
+                          "email",
+                          "url",
+                          "password",
+                          "totp",
+                          "pin",
+                          "choices",
+                          "coordinates",
+                          "divider",
+                          "spacer",
+                          "tags",
+                          "number",
+                          "passport",
+                          "toggle",
+                          "slider",
+                          "passkey",
+                          "sshKey",
+                          "file",
+                          "hotp",
+                          "cardNumber",
+                          "monthYear",
+                          "secretText"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "fieldType"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "meta": {
+                        "type": "string",
+                        "enum": [
+                          "title",
+                          "template",
+                          "folder",
+                          "tags",
+                          "urls",
+                          "favorite",
+                          "protected",
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "meta"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "age": {
+                        "type": "string",
+                        "enum": [
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "age"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "strength": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "strength"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "reuseCount": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "reuseCount"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "length": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "length"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "domainFlag": {
+                        "type": "string",
+                        "enum": [
+                          "twoFactor",
+                          "twoFactor.totp",
+                          "twoFactor.webauthn",
+                          "twoFactor.sms",
+                          "passwordChange"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "domainFlag"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "lt"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "lte": {
+              "minItems": 2,
+              "maxItems": 2,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[a-z][a-z0-9_]*$"
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "fieldType": {
+                        "type": "string",
+                        "enum": [
+                          "section",
+                          "mnemonicSeed",
+                          "textField",
+                          "textArea",
+                          "richText",
+                          "address",
+                          "date",
+                          "time",
+                          "datetime",
+                          "phone",
+                          "email",
+                          "url",
+                          "password",
+                          "totp",
+                          "pin",
+                          "choices",
+                          "coordinates",
+                          "divider",
+                          "spacer",
+                          "tags",
+                          "number",
+                          "passport",
+                          "toggle",
+                          "slider",
+                          "passkey",
+                          "sshKey",
+                          "file",
+                          "hotp",
+                          "cardNumber",
+                          "monthYear",
+                          "secretText"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "fieldType"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "meta": {
+                        "type": "string",
+                        "enum": [
+                          "title",
+                          "template",
+                          "folder",
+                          "tags",
+                          "urls",
+                          "favorite",
+                          "protected",
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "meta"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "age": {
+                        "type": "string",
+                        "enum": [
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "age"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "strength": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "strength"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "reuseCount": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "reuseCount"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "length": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "length"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "domainFlag": {
+                        "type": "string",
+                        "enum": [
+                          "twoFactor",
+                          "twoFactor.totp",
+                          "twoFactor.webauthn",
+                          "twoFactor.sms",
+                          "passwordChange"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "domainFlag"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "lte"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "gt": {
+              "minItems": 2,
+              "maxItems": 2,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[a-z][a-z0-9_]*$"
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "fieldType": {
+                        "type": "string",
+                        "enum": [
+                          "section",
+                          "mnemonicSeed",
+                          "textField",
+                          "textArea",
+                          "richText",
+                          "address",
+                          "date",
+                          "time",
+                          "datetime",
+                          "phone",
+                          "email",
+                          "url",
+                          "password",
+                          "totp",
+                          "pin",
+                          "choices",
+                          "coordinates",
+                          "divider",
+                          "spacer",
+                          "tags",
+                          "number",
+                          "passport",
+                          "toggle",
+                          "slider",
+                          "passkey",
+                          "sshKey",
+                          "file",
+                          "hotp",
+                          "cardNumber",
+                          "monthYear",
+                          "secretText"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "fieldType"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "meta": {
+                        "type": "string",
+                        "enum": [
+                          "title",
+                          "template",
+                          "folder",
+                          "tags",
+                          "urls",
+                          "favorite",
+                          "protected",
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "meta"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "age": {
+                        "type": "string",
+                        "enum": [
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "age"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "strength": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "strength"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "reuseCount": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "reuseCount"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "length": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "length"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "domainFlag": {
+                        "type": "string",
+                        "enum": [
+                          "twoFactor",
+                          "twoFactor.totp",
+                          "twoFactor.webauthn",
+                          "twoFactor.sms",
+                          "passwordChange"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "domainFlag"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "gt"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "gte": {
+              "minItems": 2,
+              "maxItems": 2,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[a-z][a-z0-9_]*$"
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "fieldType": {
+                        "type": "string",
+                        "enum": [
+                          "section",
+                          "mnemonicSeed",
+                          "textField",
+                          "textArea",
+                          "richText",
+                          "address",
+                          "date",
+                          "time",
+                          "datetime",
+                          "phone",
+                          "email",
+                          "url",
+                          "password",
+                          "totp",
+                          "pin",
+                          "choices",
+                          "coordinates",
+                          "divider",
+                          "spacer",
+                          "tags",
+                          "number",
+                          "passport",
+                          "toggle",
+                          "slider",
+                          "passkey",
+                          "sshKey",
+                          "file",
+                          "hotp",
+                          "cardNumber",
+                          "monthYear",
+                          "secretText"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "fieldType"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "meta": {
+                        "type": "string",
+                        "enum": [
+                          "title",
+                          "template",
+                          "folder",
+                          "tags",
+                          "urls",
+                          "favorite",
+                          "protected",
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "meta"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "age": {
+                        "type": "string",
+                        "enum": [
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "age"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "strength": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "strength"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "reuseCount": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "reuseCount"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "length": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "length"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "domainFlag": {
+                        "type": "string",
+                        "enum": [
+                          "twoFactor",
+                          "twoFactor.totp",
+                          "twoFactor.webauthn",
+                          "twoFactor.sms",
+                          "passwordChange"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "domainFlag"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "gte"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "startsWith": {
+              "minItems": 2,
+              "maxItems": 2,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[a-z][a-z0-9_]*$"
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "fieldType": {
+                        "type": "string",
+                        "enum": [
+                          "section",
+                          "mnemonicSeed",
+                          "textField",
+                          "textArea",
+                          "richText",
+                          "address",
+                          "date",
+                          "time",
+                          "datetime",
+                          "phone",
+                          "email",
+                          "url",
+                          "password",
+                          "totp",
+                          "pin",
+                          "choices",
+                          "coordinates",
+                          "divider",
+                          "spacer",
+                          "tags",
+                          "number",
+                          "passport",
+                          "toggle",
+                          "slider",
+                          "passkey",
+                          "sshKey",
+                          "file",
+                          "hotp",
+                          "cardNumber",
+                          "monthYear",
+                          "secretText"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "fieldType"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "meta": {
+                        "type": "string",
+                        "enum": [
+                          "title",
+                          "template",
+                          "folder",
+                          "tags",
+                          "urls",
+                          "favorite",
+                          "protected",
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "meta"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "age": {
+                        "type": "string",
+                        "enum": [
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "age"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "strength": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "strength"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "reuseCount": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "reuseCount"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "length": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "length"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "domainFlag": {
+                        "type": "string",
+                        "enum": [
+                          "twoFactor",
+                          "twoFactor.totp",
+                          "twoFactor.webauthn",
+                          "twoFactor.sms",
+                          "passwordChange"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "domainFlag"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "startsWith"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "endsWith": {
+              "minItems": 2,
+              "maxItems": 2,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[a-z][a-z0-9_]*$"
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "fieldType": {
+                        "type": "string",
+                        "enum": [
+                          "section",
+                          "mnemonicSeed",
+                          "textField",
+                          "textArea",
+                          "richText",
+                          "address",
+                          "date",
+                          "time",
+                          "datetime",
+                          "phone",
+                          "email",
+                          "url",
+                          "password",
+                          "totp",
+                          "pin",
+                          "choices",
+                          "coordinates",
+                          "divider",
+                          "spacer",
+                          "tags",
+                          "number",
+                          "passport",
+                          "toggle",
+                          "slider",
+                          "passkey",
+                          "sshKey",
+                          "file",
+                          "hotp",
+                          "cardNumber",
+                          "monthYear",
+                          "secretText"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "fieldType"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "meta": {
+                        "type": "string",
+                        "enum": [
+                          "title",
+                          "template",
+                          "folder",
+                          "tags",
+                          "urls",
+                          "favorite",
+                          "protected",
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "meta"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "age": {
+                        "type": "string",
+                        "enum": [
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "age"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "strength": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "strength"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "reuseCount": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "reuseCount"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "length": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "length"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "domainFlag": {
+                        "type": "string",
+                        "enum": [
+                          "twoFactor",
+                          "twoFactor.totp",
+                          "twoFactor.webauthn",
+                          "twoFactor.sms",
+                          "passwordChange"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "domainFlag"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "endsWith"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contains": {
+              "minItems": 2,
+              "maxItems": 2,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[a-z][a-z0-9_]*$"
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "fieldType": {
+                        "type": "string",
+                        "enum": [
+                          "section",
+                          "mnemonicSeed",
+                          "textField",
+                          "textArea",
+                          "richText",
+                          "address",
+                          "date",
+                          "time",
+                          "datetime",
+                          "phone",
+                          "email",
+                          "url",
+                          "password",
+                          "totp",
+                          "pin",
+                          "choices",
+                          "coordinates",
+                          "divider",
+                          "spacer",
+                          "tags",
+                          "number",
+                          "passport",
+                          "toggle",
+                          "slider",
+                          "passkey",
+                          "sshKey",
+                          "file",
+                          "hotp",
+                          "cardNumber",
+                          "monthYear",
+                          "secretText"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "fieldType"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "meta": {
+                        "type": "string",
+                        "enum": [
+                          "title",
+                          "template",
+                          "folder",
+                          "tags",
+                          "urls",
+                          "favorite",
+                          "protected",
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "meta"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "age": {
+                        "type": "string",
+                        "enum": [
+                          "createdAt",
+                          "updatedAt",
+                          "passwordUpdatedAt"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "age"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "strength": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "strength"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "reuseCount": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "reuseCount"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "length": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fieldType": {
+                                "type": "string",
+                                "enum": [
+                                  "section",
+                                  "mnemonicSeed",
+                                  "textField",
+                                  "textArea",
+                                  "richText",
+                                  "address",
+                                  "date",
+                                  "time",
+                                  "datetime",
+                                  "phone",
+                                  "email",
+                                  "url",
+                                  "password",
+                                  "totp",
+                                  "pin",
+                                  "choices",
+                                  "coordinates",
+                                  "divider",
+                                  "spacer",
+                                  "tags",
+                                  "number",
+                                  "passport",
+                                  "toggle",
+                                  "slider",
+                                  "passkey",
+                                  "sshKey",
+                                  "file",
+                                  "hotp",
+                                  "cardNumber",
+                                  "monthYear",
+                                  "secretText"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fieldType"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "length"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "domainFlag": {
+                        "type": "string",
+                        "enum": [
+                          "twoFactor",
+                          "twoFactor.totp",
+                          "twoFactor.webauthn",
+                          "twoFactor.sms",
+                          "passwordChange"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "domainFlag"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "contains"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "exists": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[a-z][a-z0-9_]*$"
+                    }
+                  },
+                  "required": [
+                    "field"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "fieldType": {
+                      "type": "string",
+                      "enum": [
+                        "section",
+                        "mnemonicSeed",
+                        "textField",
+                        "textArea",
+                        "richText",
+                        "address",
+                        "date",
+                        "time",
+                        "datetime",
+                        "phone",
+                        "email",
+                        "url",
+                        "password",
+                        "totp",
+                        "pin",
+                        "choices",
+                        "coordinates",
+                        "divider",
+                        "spacer",
+                        "tags",
+                        "number",
+                        "passport",
+                        "toggle",
+                        "slider",
+                        "passkey",
+                        "sshKey",
+                        "file",
+                        "hotp",
+                        "cardNumber",
+                        "monthYear",
+                        "secretText"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "fieldType"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "meta": {
+                      "type": "string",
+                      "enum": [
+                        "title",
+                        "template",
+                        "folder",
+                        "tags",
+                        "urls",
+                        "favorite",
+                        "protected",
+                        "createdAt",
+                        "updatedAt",
+                        "passwordUpdatedAt"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "age": {
+                      "type": "string",
+                      "enum": [
+                        "createdAt",
+                        "updatedAt",
+                        "passwordUpdatedAt"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "age"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "strength": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "pattern": "^[a-z][a-z0-9_]*$"
+                            }
+                          },
+                          "required": [
+                            "field"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "fieldType": {
+                              "type": "string",
+                              "enum": [
+                                "section",
+                                "mnemonicSeed",
+                                "textField",
+                                "textArea",
+                                "richText",
+                                "address",
+                                "date",
+                                "time",
+                                "datetime",
+                                "phone",
+                                "email",
+                                "url",
+                                "password",
+                                "totp",
+                                "pin",
+                                "choices",
+                                "coordinates",
+                                "divider",
+                                "spacer",
+                                "tags",
+                                "number",
+                                "passport",
+                                "toggle",
+                                "slider",
+                                "passkey",
+                                "sshKey",
+                                "file",
+                                "hotp",
+                                "cardNumber",
+                                "monthYear",
+                                "secretText"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "fieldType"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "strength"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "reuseCount": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "pattern": "^[a-z][a-z0-9_]*$"
+                            }
+                          },
+                          "required": [
+                            "field"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "fieldType": {
+                              "type": "string",
+                              "enum": [
+                                "section",
+                                "mnemonicSeed",
+                                "textField",
+                                "textArea",
+                                "richText",
+                                "address",
+                                "date",
+                                "time",
+                                "datetime",
+                                "phone",
+                                "email",
+                                "url",
+                                "password",
+                                "totp",
+                                "pin",
+                                "choices",
+                                "coordinates",
+                                "divider",
+                                "spacer",
+                                "tags",
+                                "number",
+                                "passport",
+                                "toggle",
+                                "slider",
+                                "passkey",
+                                "sshKey",
+                                "file",
+                                "hotp",
+                                "cardNumber",
+                                "monthYear",
+                                "secretText"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "fieldType"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "reuseCount"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "length": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "pattern": "^[a-z][a-z0-9_]*$"
+                            }
+                          },
+                          "required": [
+                            "field"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "fieldType": {
+                              "type": "string",
+                              "enum": [
+                                "section",
+                                "mnemonicSeed",
+                                "textField",
+                                "textArea",
+                                "richText",
+                                "address",
+                                "date",
+                                "time",
+                                "datetime",
+                                "phone",
+                                "email",
+                                "url",
+                                "password",
+                                "totp",
+                                "pin",
+                                "choices",
+                                "coordinates",
+                                "divider",
+                                "spacer",
+                                "tags",
+                                "number",
+                                "passport",
+                                "toggle",
+                                "slider",
+                                "passkey",
+                                "sshKey",
+                                "file",
+                                "hotp",
+                                "cardNumber",
+                                "monthYear",
+                                "secretText"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "fieldType"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "length"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "domainFlag": {
+                      "type": "string",
+                      "enum": [
+                        "twoFactor",
+                        "twoFactor.totp",
+                        "twoFactor.webauthn",
+                        "twoFactor.sms",
+                        "passwordChange"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "domainFlag"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": [
+            "exists"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "in": {
+              "type": "object",
+              "properties": {
+                "left": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "pattern": "^[a-z][a-z0-9_]*$"
+                        }
+                      },
+                      "required": [
+                        "field"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "fieldType": {
+                          "type": "string",
+                          "enum": [
+                            "section",
+                            "mnemonicSeed",
+                            "textField",
+                            "textArea",
+                            "richText",
+                            "address",
+                            "date",
+                            "time",
+                            "datetime",
+                            "phone",
+                            "email",
+                            "url",
+                            "password",
+                            "totp",
+                            "pin",
+                            "choices",
+                            "coordinates",
+                            "divider",
+                            "spacer",
+                            "tags",
+                            "number",
+                            "passport",
+                            "toggle",
+                            "slider",
+                            "passkey",
+                            "sshKey",
+                            "file",
+                            "hotp",
+                            "cardNumber",
+                            "monthYear",
+                            "secretText"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "fieldType"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "meta": {
+                          "type": "string",
+                          "enum": [
+                            "title",
+                            "template",
+                            "folder",
+                            "tags",
+                            "urls",
+                            "favorite",
+                            "protected",
+                            "createdAt",
+                            "updatedAt",
+                            "passwordUpdatedAt"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "meta"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "age": {
+                          "type": "string",
+                          "enum": [
+                            "createdAt",
+                            "updatedAt",
+                            "passwordUpdatedAt"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "age"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "strength": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "pattern": "^[a-z][a-z0-9_]*$"
+                                }
+                              },
+                              "required": [
+                                "field"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "fieldType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "section",
+                                    "mnemonicSeed",
+                                    "textField",
+                                    "textArea",
+                                    "richText",
+                                    "address",
+                                    "date",
+                                    "time",
+                                    "datetime",
+                                    "phone",
+                                    "email",
+                                    "url",
+                                    "password",
+                                    "totp",
+                                    "pin",
+                                    "choices",
+                                    "coordinates",
+                                    "divider",
+                                    "spacer",
+                                    "tags",
+                                    "number",
+                                    "passport",
+                                    "toggle",
+                                    "slider",
+                                    "passkey",
+                                    "sshKey",
+                                    "file",
+                                    "hotp",
+                                    "cardNumber",
+                                    "monthYear",
+                                    "secretText"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "fieldType"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "strength"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "reuseCount": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "pattern": "^[a-z][a-z0-9_]*$"
+                                }
+                              },
+                              "required": [
+                                "field"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "fieldType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "section",
+                                    "mnemonicSeed",
+                                    "textField",
+                                    "textArea",
+                                    "richText",
+                                    "address",
+                                    "date",
+                                    "time",
+                                    "datetime",
+                                    "phone",
+                                    "email",
+                                    "url",
+                                    "password",
+                                    "totp",
+                                    "pin",
+                                    "choices",
+                                    "coordinates",
+                                    "divider",
+                                    "spacer",
+                                    "tags",
+                                    "number",
+                                    "passport",
+                                    "toggle",
+                                    "slider",
+                                    "passkey",
+                                    "sshKey",
+                                    "file",
+                                    "hotp",
+                                    "cardNumber",
+                                    "monthYear",
+                                    "secretText"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "fieldType"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "reuseCount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "length": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "pattern": "^[a-z][a-z0-9_]*$"
+                                }
+                              },
+                              "required": [
+                                "field"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "fieldType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "section",
+                                    "mnemonicSeed",
+                                    "textField",
+                                    "textArea",
+                                    "richText",
+                                    "address",
+                                    "date",
+                                    "time",
+                                    "datetime",
+                                    "phone",
+                                    "email",
+                                    "url",
+                                    "password",
+                                    "totp",
+                                    "pin",
+                                    "choices",
+                                    "coordinates",
+                                    "divider",
+                                    "spacer",
+                                    "tags",
+                                    "number",
+                                    "passport",
+                                    "toggle",
+                                    "slider",
+                                    "passkey",
+                                    "sshKey",
+                                    "file",
+                                    "hotp",
+                                    "cardNumber",
+                                    "monthYear",
+                                    "secretText"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "fieldType"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "length"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "domainFlag": {
+                          "type": "string",
+                          "enum": [
+                            "twoFactor",
+                            "twoFactor.totp",
+                            "twoFactor.webauthn",
+                            "twoFactor.sms",
+                            "passwordChange"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "domainFlag"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "values": {
+                  "minItems": 1,
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "left",
+                "values"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "in"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "hasTag": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "hasTag"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "template": {
+              "minItems": 1,
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 96,
+                "pattern": "^[a-z0-9][a-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)+$"
+              }
+            }
+          },
+          "required": [
+            "template"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "const": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "const"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "$id": "https://liso.dev/schemas/packs/v1/blueprint.schema.json",
+  "title": "blueprint"
+}

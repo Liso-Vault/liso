@@ -1,0 +1,1615 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+import 'package:liso_contracts/liso_contracts.dart';
+import 'package:liso_crypto/liso_crypto.dart' as cr;
+import 'package:liso_packs/liso_packs.dart';
+
+import 'account/identity_directory.dart';
+import 'account/pairing.dart';
+import 'account/passkey_unlock.dart';
+import 'account/quick_unlock.dart';
+import 'account/stored_account.dart';
+import 'core/crypto_jobs.dart';
+import 'core/errors.dart';
+import 'core/ids.dart';
+import 'core/mutex.dart';
+import 'core/wire_formats.dart';
+import 'features/cipher_tool.dart';
+import 'features/devices.dart';
+import 'features/emergency.dart';
+import 'features/exports.dart';
+import 'features/files.dart';
+import 'features/folders.dart';
+import 'features/generator.dart';
+import 'features/health.dart';
+import 'features/importers.dart';
+import 'features/items.dart';
+import 'features/legacy_migration.dart';
+import 'features/sharing.dart';
+import 'keystore/secure_key_store.dart';
+import 'store/local_store.dart';
+import 'sync/sync_engine.dart';
+import 'transport/account_socket.dart';
+import 'transport/api_client.dart';
+import 'transport/session.dart';
+import 'vault/keyring.dart';
+import 'vault/vault_engine.dart';
+
+/// Argon2id cost for new password slots (PLAN §5.5). Contracts require `memKib >= 8192`.
+class LisoKdfConfig {
+  const LisoKdfConfig({
+    this.memKib = cr.defaultArgon2MemKib,
+    this.iterations = cr.defaultArgon2Iterations,
+    this.parallelism = 1,
+  });
+
+  /// Cheap parameters for tests only.
+  static const LisoKdfConfig testing = LisoKdfConfig(
+    memKib: 8192,
+    iterations: 1,
+  );
+
+  final int memKib;
+  final int iterations;
+  final int parallelism;
+
+  cr.KdfParams newParams() => cr.KdfParams(
+    memKib: memKib,
+    iterations: iterations,
+    parallelism: parallelism,
+    salt: cr.randomBytes(16),
+  );
+}
+
+/// Everything the app or CLI supplies to the engine.
+class LisoConfig {
+  LisoConfig({
+    required this.store,
+    required this.keyStore,
+    this.serverUrl,
+    this.platform = DevicePlatform.cli,
+    this.deviceName,
+    this.clock = const SystemClock(),
+    this.httpClient,
+    this.webSocketConnector,
+    this.kdf = const LisoKdfConfig(),
+    this.clientVersion = lisoSdkVersion,
+    this.connectSocket = true,
+    this.kdfInIsolate = true,
+    this.passkeyAuthenticator,
+    PackRegistry? packs,
+  }) : packs = packs ?? PackRegistry();
+
+  final LocalStore store;
+  final SecureKeyStore keyStore;
+
+  /// Sync server; null means local-only mode (same engine, no transport). An existing account
+  /// keeps the server it was created or enrolled with.
+  final Uri? serverUrl;
+  final DevicePlatform platform;
+  final String? deviceName;
+  final Clock clock;
+  final http.Client? httpClient;
+  final WebSocketConnector? webSocketConnector;
+  final LisoKdfConfig kdf;
+  final String clientVersion;
+
+  /// Keep the realtime account socket open while unlocked (the CLI may turn it off).
+  final bool connectSocket;
+
+  /// Run Argon2id and BIP-39 seed derivations on a worker isolate so the calling isolate (the
+  /// Flutter UI, the CLI event loop) keeps running. Set false to derive inline, for example in
+  /// widget tests under a fake clock, where a real isolate's result never arrives.
+  final bool kdfInIsolate;
+
+  /// Loaded content packs (templates, generator policies, wordlists, importers, audits).
+  final PackRegistry packs;
+
+  /// The platform WebAuthn API for passkey unlock (SPEC §4.6); null where there is none.
+  final PasskeyAuthenticator? passkeyAuthenticator;
+}
+
+enum LisoState { noAccount, locked, unlocked }
+
+/// The shared Liso engine used by the Flutter app and the `liso` CLI: account flows, unlock and
+/// lock, the vault engine, sync and feature services.
+class Liso {
+  Liso._(this.config);
+
+  /// Opens the local store and reads the saved account, if any.
+  static Future<Liso> open(LisoConfig config) async {
+    await cr.ready();
+    await config.store.open();
+    final l = Liso._(config);
+    l._account = await StoredAccount.load(config.store);
+    if (l._account != null) {
+      await (l._quick = QuickUnlockStore(
+        config.keyStore,
+        l._account!.accountId,
+      )).load();
+    }
+    l._setState(l._account == null ? LisoState.noAccount : LisoState.locked);
+    return l;
+  }
+
+  final LisoConfig config;
+  LocalStore get store => config.store;
+  Clock get clock => config.clock;
+  PackRegistry get packs => config.packs;
+
+  StoredAccount? _account;
+  QuickUnlockStore? _quick;
+  final Mutex _pinLock = Mutex();
+  LisoState _state = LisoState.noAccount;
+  final _stateCtl = StreamController<LisoState>.broadcast();
+  final _syncCtl = StreamController<SyncEvent>.broadcast();
+  final _changeCtl = StreamController<VaultChange>.broadcast();
+
+  ApiClient? _api;
+  SessionManager? _session;
+  AccountSocket? _socket;
+  SyncEngine? _sync;
+  KeyRing? _keyring;
+  VaultEngine? _engine;
+  IdentityDirectory? _identities;
+  final List<StreamSubscription<Object?>> _subs = [];
+
+  // ------------------------------------------------------------------ state
+
+  LisoState get state => _state;
+  Stream<LisoState> get stateChanges => _stateCtl.stream;
+
+  /// Sync and account events (merges, rejections, rollback warnings, revocation, invites).
+  Stream<SyncEvent> get syncEvents => _syncCtl.stream;
+
+  /// Record and vault changes from local writes and sync.
+  Stream<VaultChange> get changes => _changeCtl.stream;
+
+  void _setState(LisoState s) {
+    if (_state == s) return;
+    _state = s;
+    if (!_stateCtl.isClosed) _stateCtl.add(s);
+  }
+
+  StoredAccount? get account => _account;
+  bool get hasAccount => _account != null;
+  bool get isUnlocked => _state == LisoState.unlocked;
+  bool get isLocalOnly => _account?.localOnly ?? config.serverUrl == null;
+
+  StoredAccount get _acc =>
+      _account ?? (throw const LisoStateException('no account on this device'));
+
+  String get accountId => _acc.accountId;
+  String get deviceId => _acc.deviceId;
+  String get personalVaultId => _acc.personalVaultId;
+
+  /// Liso ID for sharing, formatted `XXXX-XXXX-XXXX-XXXX`.
+  String get lisoId => displayLisoId(_acc.info.lisoId);
+
+  /// The API client, or null in local-only mode.
+  ApiClient? get api => _api ?? _makeApi();
+
+  ApiClient get requireApi =>
+      api ?? (throw const LisoStateException('this account is local-only'));
+
+  ApiClient? _makeApi() {
+    final url = _account != null
+        ? (_account!.serverUrl == null ? null : Uri.parse(_account!.serverUrl!))
+        : config.serverUrl;
+    if (url == null) return null;
+    return _api = ApiClient(
+      serverUrl: url,
+      httpClient: config.httpClient,
+      clientVersion: config.clientVersion,
+    );
+  }
+
+  VaultEngine get engine => _engine ?? (throw const LisoLockedException());
+  AccountKeys get keys =>
+      _keyring?.account ?? (throw const LisoLockedException());
+  KeyRing get keyring => _keyring ?? (throw const LisoLockedException());
+  SyncEngine? get sync => _sync;
+  SessionManager? get session => _session;
+  IdentityDirectory get identities =>
+      _identities ??= IdentityDirectory(store: store, api: api);
+
+  // ------------------------------------------------------------------ services
+
+  late final ItemService items = ItemService(this);
+  late final FolderService folders = FolderService(this);
+  late final GeneratorService generator = GeneratorService(this);
+  late final HealthService health = HealthService(this);
+  late final SharingService sharing = SharingService(this);
+  late final EmergencyAccessService emergency = EmergencyAccessService(this);
+  late final DeviceService devices = DeviceService(this);
+  late final FileService files = FileService(this);
+  late final CipherToolService cipherTool = CipherToolService(this);
+  late final ExportService exports = ExportService(this);
+  late final ImportService importers = ImportService(this);
+  late final LegacyMigrationService legacy = LegacyMigrationService(this);
+
+  // ------------------------------------------------------------------ server info
+
+  /// `GET /v1/meta` (capabilities, registration mode, minimum client version).
+  Future<MetaResponse> serverMeta() => requireApi.meta();
+
+  /// Entitlements are not part of the open protocol: the open server reports capabilities only.
+  /// Hosted services expose plans through their own endpoints.
+  Future<LisoEntitlements> entitlements() async {
+    if (api == null) return LisoEntitlements.localOnly;
+    final m = await requireApi.meta();
+    return LisoEntitlements(
+      files: m.capabilities.files,
+      pairing: m.capabilities.pairing,
+      maxRecordBytes: m.capabilities.maxRecordBytes,
+      serverVersion: m.serverVersion,
+    );
+  }
+
+  // ------------------------------------------------------------------ recovery phrase
+
+  static String generateRecoveryPhrase({int words = 12}) =>
+      cr.generateMnemonic(words: words);
+
+  static bool validateRecoveryPhrase(String phrase) =>
+      cr.validateMnemonic(phrase);
+
+  // ------------------------------------------------------------------ create account
+
+  /// Creates a new account (PLAN §5.1): a fresh recovery phrase, random AMK and keyset, the
+  /// recovery and password slots, registration (with [setupCode] or [inviteCode] on self-hosted
+  /// servers), this device's enrollment and the personal vault. Local-only when
+  /// [LisoConfig.serverUrl] is null. Returns the recovery phrase to show once.
+  Future<String> createAccount({
+    required String password,
+    int words = 12,
+    String? setupCode,
+    String? inviteCode,
+    String vaultName = 'Personal',
+  }) async {
+    if (_account != null) {
+      throw const LisoStateException(
+        'an account already exists on this device',
+      );
+    }
+    final phrase = cr.generateMnemonic(words: words);
+    final amk = cr.generateKey();
+    final accountId = newUuidV7(clock: clock);
+    final scope = uuidBytes(accountId);
+    final Uint8List passwordSlot;
+    final Uint8List seed;
+    try {
+      passwordSlot = await createPasswordSlotOffloaded(
+        password: password,
+        amk: amk,
+        accountId: scope,
+        params: config.kdf.newParams(),
+        isolate: config.kdfInIsolate,
+      );
+      seed = await mnemonicToSeedOffloaded(
+        phrase,
+        isolate: config.kdfInIsolate,
+      );
+    } on Object {
+      cr.wipe(amk);
+      rethrow;
+    }
+    final rkek = cr.deriveRecoveryKek(seed);
+    final rauth = cr.deriveRecoveryAuthKeyPair(seed);
+    cr.wipe(seed);
+    final ks = cr.generateAccountKeyset();
+    final ksBytes = cr.encodeAccountKeyset(ks);
+    final bundle = buildBundle(
+      recoverySlot: cr.createRecoverySlot(
+        recoveryKek: rkek,
+        amk: amk,
+        accountId: scope,
+      ),
+      passwordSlot: passwordSlot,
+      wrappedKeyset: cr.wrapKey(
+        wrappingKey: amk,
+        key: ksBytes,
+        kid: 'amk',
+        slotType: cr.slotKeyset,
+        scopeId: scope,
+      ),
+    );
+    cr.wipe(ksBytes);
+    cr.wipe(rkek);
+    final deviceId = newUuidV7(clock: clock);
+    final deviceSeed = cr.randomBytes(32);
+    final lisoIdWire = wireLisoId(ks.identityPublicKey);
+    final a = api;
+    try {
+      SessionResponse? sessionResp;
+      AccountInfo info;
+      if (a == null) {
+        info = AccountInfo(
+          accountId: accountId,
+          lisoId: lisoIdWire,
+          identityPubkey: b64(ks.identityPublicKey),
+          sharingPubkey: b64(ks.sharingPublicKey),
+          recoveryAuthPubkey: b64(rauth.publicKey),
+          bundle: bundle,
+          bundleVersion: 0,
+          isAdmin: false,
+          createdAt: clock.nowMs(),
+        );
+      } else {
+        final ch = await a.challenge();
+        final stmt = RegisterStatement(
+          challenge: ch.challenge,
+          accountId: accountId,
+          lisoId: lisoIdWire,
+          identityPubkey: b64(ks.identityPublicKey),
+          sharingPubkey: b64(ks.sharingPublicKey),
+          recoveryAuthPubkey: b64(rauth.publicKey),
+        );
+        final res = await a.register(
+          RegisterRequest(
+            accountId: accountId,
+            lisoId: lisoIdWire,
+            identityPubkey: stmt.identityPubkey,
+            sharingPubkey: stmt.sharingPubkey,
+            recoveryAuthPubkey: stmt.recoveryAuthPubkey,
+            bundle: bundle,
+            challenge: ch.challenge,
+            recoverySignature: b64(
+              cr.signDetached(
+                signingBytes(SignaturePurpose.register, stmt.toJson()),
+                rauth.secretKey,
+              ),
+            ),
+            device: _enrollRequest(accountId, deviceId, deviceSeed, ks),
+            setupCode: setupCode,
+            inviteCode: inviteCode,
+          ),
+        );
+        info = res.account;
+        sessionResp = res.session;
+      }
+      await config.keyStore.write(_deviceKeyName(accountId), deviceSeed);
+      final vaultId = newUuidV7(clock: clock);
+      _account = StoredAccount(
+        accountId: accountId,
+        deviceId: deviceId,
+        info: info,
+        platform: config.platform,
+        personalVaultId: vaultId,
+        serverUrl: a?.serverUrl.toString(),
+        deviceName: config.deviceName,
+      );
+      await _account!.save(store);
+      await _resetQuickUnlock(accountId, passwordUsed: true);
+      await _startUnlocked(
+        AccountKeys(accountId: accountId, amk: amk, keyset: ks),
+        session: sessionResp,
+        startSync: false,
+      );
+      await _createPersonalVault(vaultId, vaultName);
+      await _startSync();
+      return phrase;
+    } finally {
+      cr.wipe(rauth.secretKey);
+      cr.wipe(rauth.seed);
+      cr.wipe(deviceSeed);
+    }
+  }
+
+  Future<void> _createPersonalVault(String vaultId, String name) async {
+    final vk = cr.generateKey();
+    final entry = personalVaultKeyEntry(
+      amk: keys.amk,
+      vaultId: vaultId,
+      vaultKey: vk,
+    );
+    cr.wipe(vk);
+    final a = api;
+    StoredVault v;
+    if (a == null) {
+      v = StoredVault(
+        vaultId: vaultId,
+        kind: VaultKind.personal.wire,
+        role: VaultRole.owner.wire,
+        ownerAccountId: accountId,
+        currentEpoch: 1,
+        sealedKeys: {'1': entry},
+        createdAt: clock.nowMs(),
+        localOnly: true,
+      );
+    } else {
+      v = storedVaultFromDetail(
+        await a.createVault(
+          VaultCreateRequest(
+            vaultId: vaultId,
+            kind: VaultKind.personal,
+            sealedVaultKeys: {'1': entry},
+          ),
+        ),
+      );
+    }
+    await engine.upsertVault(v);
+    await engine.put(
+      vaultId,
+      VaultMetaRecord(
+        schema: LisoRecordSchemas.vaultMeta,
+        nameValue: name,
+        icon: null,
+        color: null,
+        description: '',
+        updatedAt: clock.nowMs(),
+      ),
+    );
+  }
+
+  DeviceEnrollRequest _enrollRequest(
+    String accountId,
+    String deviceId,
+    Uint8List deviceSeed,
+    cr.AccountKeyset ks,
+  ) {
+    final kp = cr.signingKeyPairFromSeed(deviceSeed);
+    try {
+      final st = DeviceStatement(
+        accountId: accountId,
+        deviceId: deviceId,
+        devicePubkey: b64(kp.publicKey),
+        platform: config.platform,
+        createdAt: clock.nowMs(),
+        nameValue: config.deviceName,
+      );
+      return DeviceEnrollRequest(
+        statement: st,
+        identitySignature: b64(
+          cr.signDetached(
+            signingBytes(SignaturePurpose.deviceEnroll, st.toJson()),
+            ks.identitySecretKey,
+          ),
+        ),
+        deviceSignature: b64(
+          cr.signDetached(
+            signingBytes(SignaturePurpose.devicePossession, st.toJson()),
+            kp.secretKey,
+          ),
+        ),
+      );
+    } finally {
+      cr.wipe(kp.secretKey);
+      cr.wipe(kp.seed);
+    }
+  }
+
+  static String _deviceKeyName(String accountId) =>
+      'liso.device_key.$accountId';
+  static String _bkekName(String accountId) => 'liso.bkek.$accountId';
+
+  // ------------------------------------------------------------------ recovery login
+
+  /// Signs in on a new device with the recovery phrase (PLAN §5.2) and enrolls this device.
+  /// [newPassword] optionally replaces the master password (forgotten password).
+  Future<void> recoveryLogin({
+    required String recoveryPhrase,
+    String? newPassword,
+  }) async {
+    if (_account != null) {
+      throw const LisoStateException(
+        'an account already exists on this device',
+      );
+    }
+    if (!cr.validateMnemonic(recoveryPhrase)) {
+      throw const LisoAuthException('invalid recovery phrase');
+    }
+    final a =
+        api ??
+        (throw const LisoStateException('recovery login needs a server'));
+    final seed = await mnemonicToSeedOffloaded(
+      recoveryPhrase,
+      isolate: config.kdfInIsolate,
+    );
+    final rkek = cr.deriveRecoveryKek(seed);
+    final rauth = cr.deriveRecoveryAuthKeyPair(seed);
+    cr.wipe(seed);
+    final deviceSeed = cr.randomBytes(32);
+    try {
+      final ch = await a.challenge();
+      final st = RecoveryAuthStatement(
+        challenge: ch.challenge,
+        recoveryAuthPubkey: b64(rauth.publicKey),
+      );
+      final AccountInfo info;
+      try {
+        info = (await a.recoveryLogin(
+          RecoveryLoginRequest(
+            recoveryAuthPubkey: st.recoveryAuthPubkey,
+            challenge: ch.challenge,
+            signature: b64(
+              cr.signDetached(
+                signingBytes(SignaturePurpose.recoveryAuth, st.toJson()),
+                rauth.secretKey,
+              ),
+            ),
+          ),
+        )).account;
+      } on LisoApiException catch (e) {
+        if (e.code == ErrorCode.unauthorized) {
+          throw const LisoAuthException('no account uses this recovery phrase');
+        }
+        rethrow;
+      }
+      final slot =
+          findSlot(info.bundle, SlotType.recovery) ??
+          (throw const LisoSecurityException('account has no recovery slot'));
+      final Uint8List amk;
+      try {
+        amk = cr.openRecoverySlot(
+          recoveryKek: rkek,
+          slot: recoverySlotFromWire(slot),
+          accountId: uuidBytes(info.accountId),
+        );
+      } on cr.LisoCryptoException {
+        throw const LisoSecurityException(
+          'recovery slot does not open with this phrase',
+        );
+      }
+      final keys = AccountKeys.open(
+        accountId: info.accountId,
+        amk: amk,
+        wrappedKeyset: info.bundle.wrappedKeyset,
+        expectedIdentityPubkey: info.identityPubkey,
+      );
+      await _enrollAndStart(a, info, keys, deviceSeed);
+      // The recovery phrase is at least as strong a proof as the master password.
+      await _quick?.markPassword(clock.nowMs());
+      if (newPassword != null) await changePassword(newPassword);
+    } finally {
+      cr.wipe(rkek);
+      cr.wipe(rauth.secretKey);
+      cr.wipe(rauth.seed);
+      cr.wipe(deviceSeed);
+    }
+  }
+
+  /// Enrolls this device for an unlocked account (recovery login or pairing) and starts.
+  Future<void> _enrollAndStart(
+    ApiClient a,
+    AccountInfo info,
+    AccountKeys keys,
+    Uint8List deviceSeed,
+  ) async {
+    final deviceId = newUuidV7(clock: clock);
+    final DeviceEnrollResponse res;
+    try {
+      res = await a.enrollDevice(
+        _enrollRequest(info.accountId, deviceId, deviceSeed, keys.keyset),
+      );
+    } on Object {
+      keys.dispose();
+      rethrow;
+    }
+    await config.keyStore.write(_deviceKeyName(info.accountId), deviceSeed);
+    _account = StoredAccount(
+      accountId: info.accountId,
+      deviceId: deviceId,
+      info: info,
+      platform: config.platform,
+      personalVaultId: '',
+      serverUrl: a.serverUrl.toString(),
+      deviceName: config.deviceName,
+    );
+    await _resetQuickUnlock(info.accountId, passwordUsed: false);
+    await _startUnlocked(keys, session: res.session, startSync: false);
+    final personal = (await a.vaults()).where(
+      (v) =>
+          v.kind == VaultKind.personal &&
+          v.role == VaultRole.owner &&
+          v.status == MemberStatus.active,
+    );
+    _account!.personalVaultId = personal.isEmpty ? '' : personal.first.vaultId;
+    await _account!.save(store);
+    await _startSync();
+  }
+
+  /// Completes pairing on the new device with the decrypted grant (called by
+  /// [PairingNewDeviceSession]).
+  Future<void> completePairing(PairingGrantPayload grant) async {
+    if (_account != null) {
+      throw const LisoStateException(
+        'an account already exists on this device',
+      );
+    }
+    final a = api ?? (throw const LisoStateException('pairing needs a server'));
+    final keys = AccountKeys.open(
+      accountId: grant.accountId,
+      amk: Uint8List.fromList(grant.amk),
+      wrappedKeyset: grant.account.bundle.wrappedKeyset,
+      expectedIdentityPubkey: grant.account.identityPubkey,
+    );
+    final deviceSeed = cr.randomBytes(32);
+    try {
+      await _enrollAndStart(a, grant.account, keys, deviceSeed);
+    } finally {
+      cr.wipe(deviceSeed);
+    }
+  }
+
+  /// New device: opens a pairing session and shows its QR (PLAN §5.3).
+  Future<PairingNewDeviceSession> startPairing() async {
+    if (_account != null) {
+      throw const LisoStateException(
+        'an account already exists on this device',
+      );
+    }
+    final a = api ?? (throw const LisoStateException('pairing needs a server'));
+    return PairingNewDeviceSession.start(
+      liso: this,
+      api: a,
+      platform: config.platform,
+      deviceName: config.deviceName,
+      connector: config.webSocketConnector,
+    );
+  }
+
+  /// Existing unlocked device: joins the pairing session from a scanned QR. The caller must have
+  /// re-authenticated the user (biometric or password, see [verifyPassword]) first.
+  Future<PairingApproverSession> approvePairing(PairingQr qr) async {
+    final s = _session ?? (throw const LisoStateException('not online'));
+    if (_api!.serverUrl.toString() != Uri.parse(qr.serverUrl).toString() &&
+        _api!.serverOrigin != Uri.parse(qr.serverUrl).origin.toLowerCase()) {
+      throw const LisoSecurityException('the QR code is for another server');
+    }
+    return PairingApproverSession.join(
+      liso: this,
+      api: _api!,
+      session: s,
+      qr: qr,
+      connector: config.webSocketConnector,
+    );
+  }
+
+  // ------------------------------------------------------------------ unlock
+
+  /// Unlocks with the master password using the cached password slot.
+  Future<void> unlockWithPassword(String password) async {
+    final acc = _acc;
+    if (isUnlocked) return;
+    final amk = await _openPasswordSlot(acc.info, password);
+    await _markPasswordUsed();
+    if (isUnlocked) {
+      cr.wipe(amk); // a concurrent unlock finished first
+      return;
+    }
+    await _startUnlocked(_openKeys(acc.info, amk));
+  }
+
+  /// Argon2id runs on a worker isolate unless [LisoConfig.kdfInIsolate] is false.
+  Future<Uint8List> _openPasswordSlot(AccountInfo info, String password) async {
+    final slot =
+        findSlot(info.bundle, SlotType.password) ??
+        (throw const LisoSecurityException('account has no password slot'));
+    try {
+      return await openPasswordSlotOffloaded(
+        password: password,
+        slot: passwordSlotFromWire(slot),
+        accountId: uuidBytes(info.accountId),
+        isolate: config.kdfInIsolate,
+      );
+    } on cr.LisoCryptoException {
+      throw const LisoAuthException('wrong password');
+    }
+  }
+
+  /// Re-authentication check for protected items and pairing approval. Does not change state.
+  Future<bool> verifyPassword(String password) async {
+    try {
+      final amk = await _openPasswordSlot(_acc.info, password);
+      cr.wipe(amk);
+      await _markPasswordUsed();
+      return true;
+    } on LisoAuthException {
+      return false;
+    }
+  }
+
+  AccountKeys _openKeys(AccountInfo info, Uint8List amk) => AccountKeys.open(
+    accountId: info.accountId,
+    amk: amk,
+    wrappedKeyset: info.bundle.wrappedKeyset,
+    expectedIdentityPubkey: info.identityPubkey,
+  );
+
+  Future<bool> get biometricAvailable => config.keyStore.supportsBiometric;
+  bool get biometricEnabled => _account?.biometricWrappedAmk != null;
+
+  /// Whether this device can open the biometric slot with the device passcode too.
+  Future<bool> get deviceCredentialAvailable =>
+      config.keyStore.supportsDeviceCredential;
+
+  /// The biometric slot also accepts the device passcode ("screen lock", opt-in).
+  bool get biometricAllowsDeviceCredential =>
+      biometricEnabled && (_account?.biometricDeviceCredential ?? false);
+
+  /// Whether [unlockWithBiometric] can work now: a slot exists and, when it accepts the device
+  /// passcode, the master password was used within [PinPolicy.freshness].
+  bool get biometricUsable =>
+      biometricEnabled &&
+      !(biometricAllowsDeviceCredential && quickUnlockNeedsPassword);
+
+  /// Adds (or re-creates) the device-local biometric slot: a random KEK in hardware-bound
+  /// storage wraps the AMK (slot `biometric`, kid `bkek:<device_id>`). With
+  /// [allowDeviceCredential] the hardware item also opens with the device passcode; the option
+  /// is fixed when the item is created, so changing it re-creates the slot. Must be unlocked.
+  Future<void> enableBiometric({bool allowDeviceCredential = false}) async {
+    if (allowDeviceCredential
+        ? !await config.keyStore.supportsDeviceCredential
+        : !await config.keyStore.supportsBiometric) {
+      throw const LisoUnsupportedException(
+        'biometric storage is not available',
+      );
+    }
+    final acc = _acc;
+    final amk = keys.amk;
+    final bkek = cr.generateKey();
+    try {
+      if (acc.biometricWrappedAmk != null) {
+        await _deleteBiometricItem(acc, acc.biometricDeviceCredential);
+      }
+      await config.keyStore.writeBiometric(
+        _bkekName(acc.accountId),
+        bkek,
+        allowDeviceCredential: allowDeviceCredential,
+      );
+      acc.biometricWrappedAmk = b64(
+        cr.wrapKey(
+          wrappingKey: bkek,
+          key: amk,
+          kid: 'bkek:${acc.deviceId}',
+          slotType: cr.slotBiometric,
+          scopeId: uuidBytes(acc.accountId),
+        ),
+      );
+      acc.biometricDeviceCredential = allowDeviceCredential;
+      await acc.save(store);
+    } finally {
+      cr.wipe(bkek);
+    }
+  }
+
+  /// Re-creates the biometric slot with or without the device passcode. Must be unlocked; the
+  /// caller re-authenticates with the master password first.
+  Future<void> setBiometricDeviceCredential(bool allow) =>
+      enableBiometric(allowDeviceCredential: allow);
+
+  Future<void> _deleteBiometricItem(
+    StoredAccount acc,
+    bool deviceCredential,
+  ) async {
+    try {
+      await config.keyStore.deleteBiometric(
+        _bkekName(acc.accountId),
+        allowDeviceCredential: deviceCredential,
+      );
+    } on Object {
+      // nothing stored
+    }
+  }
+
+  /// Opens the biometric slot; null when unavailable, cancelled, stale or invalidated.
+  Future<Uint8List?> _openBiometricSlot(String? reason) async {
+    final acc = _acc;
+    final wrapped = acc.biometricWrappedAmk;
+    if (wrapped == null || !biometricUsable) return null;
+    final bkek = await config.keyStore.readBiometric(
+      _bkekName(acc.accountId),
+      reason: reason,
+      allowDeviceCredential: acc.biometricDeviceCredential,
+    );
+    if (bkek == null) return null;
+    try {
+      return cr.unwrapKey(
+        wrappingKey: bkek,
+        wrapped: unb64(wrapped),
+        slotType: cr.slotBiometric,
+        scopeId: uuidBytes(acc.accountId),
+      );
+    } on cr.LisoCryptoException {
+      return null;
+    } finally {
+      cr.wipe(bkek);
+    }
+  }
+
+  /// Returns false when the user cancelled, the biometric key is gone, or (device passcode
+  /// mode) the master password is due ([quickUnlockNeedsPassword]); then use the password.
+  Future<bool> unlockWithBiometric({String? reason}) async {
+    final acc = _acc;
+    if (isUnlocked) return true;
+    final amk = await _openBiometricSlot(reason);
+    if (amk == null) return false;
+    if (isUnlocked) {
+      cr.wipe(amk);
+      return true;
+    }
+    await _startUnlocked(_openKeys(acc.info, amk));
+    return true;
+  }
+
+  /// Re-authentication with the hardware-bound biometric slot (K1b): reads the biometric KEK
+  /// (which needs a biometric check bound to the current biometric set, or the device passcode
+  /// when the user opted in), unwraps the AMK and, when unlocked, checks it equals the AMK in
+  /// memory. Does not change state. False when cancelled, the key is gone or invalidated, no
+  /// biometric slot exists, or the device-passcode slot is stale.
+  Future<bool> verifyBiometric({String? reason}) async {
+    final amk = await _openBiometricSlot(reason);
+    if (amk == null) return false;
+    try {
+      final k = _keyring?.account;
+      return k == null || cr.bytesEqual(amk, k.amk);
+    } finally {
+      cr.wipe(amk);
+    }
+  }
+
+  Future<void> disableBiometric() async {
+    final acc = _acc;
+    await _deleteBiometricItem(acc, acc.biometricDeviceCredential);
+    acc.biometricWrappedAmk = null;
+    acc.biometricDeviceCredential = false;
+    await acc.save(store);
+  }
+
+  // ------------------------------------------------------------------ PIN (SPEC §4.5)
+
+  /// A device-local PIN slot exists (kept in the [SecureKeyStore], never synced). Only offer
+  /// PINs where the key store is the OS secure store (not on the web).
+  bool get pinEnabled => _quick?.pinPresent ?? false;
+
+  /// Wrong PINs left before the slot is deleted, or null without a PIN.
+  int? get pinAttemptsLeft =>
+      pinEnabled ? PinPolicy.maxAttempts - (_quick?.failures ?? 0) : null;
+
+  /// The master password (or recovery phrase) has not been used on this device within
+  /// [PinPolicy.freshness]: PIN and device-passcode unlock refuse until it is.
+  bool get quickUnlockNeedsPassword =>
+      _quick?.needsPassword(clock.nowMs()) ?? true;
+
+  /// Whether [unlockWithPin] can work now.
+  bool get pinUsable => pinEnabled && !quickUnlockNeedsPassword;
+
+  /// Whether this device's secure store is not hardware-bound (Windows, Linux, the CLI): the
+  /// PIN then needs [PinPolicy.minLengthSoftwareStore] digits.
+  bool get pinStoreIsSoftware => switch (config.platform) {
+    DevicePlatform.windows ||
+    DevicePlatform.linux ||
+    DevicePlatform.cli => true,
+    _ => false,
+  };
+
+  /// The shortest PIN [enablePin] accepts on this device.
+  int get pinMinLength => pinStoreIsSoftware
+      ? PinPolicy.minLengthSoftwareStore
+      : PinPolicy.minLength;
+
+  /// Any quick-unlock method is set up on this device (biometric or passcode, PIN, passkey).
+  bool get quickUnlockConfigured =>
+      biometricEnabled || pinEnabled || passkeyEnabled;
+
+  /// Removes every quick-unlock slot on this device: the biometric and device-passcode items,
+  /// the PIN slot and its counter, and every passkey slot. Runs after a master-password change
+  /// and a recovery-phrase rotation; the user then sets quick unlock up again.
+  Future<void> wipeQuickUnlockSlots() async {
+    final acc = _account;
+    if (acc == null) return;
+    await _deleteBiometricItem(acc, false);
+    await _deleteBiometricItem(acc, true);
+    if (acc.biometricWrappedAmk != null || acc.biometricDeviceCredential) {
+      acc.biometricWrappedAmk = null;
+      acc.biometricDeviceCredential = false;
+      await acc.save(store);
+    }
+    final q = _quick ??= QuickUnlockStore(config.keyStore, acc.accountId);
+    await _pinLock.run(q.deletePin);
+    await q.deletePasskeys();
+  }
+
+  /// Adds or replaces the PIN slot. Must be unlocked; the caller re-authenticates with the
+  /// master password first. Throws [LisoInvalidPinException] when [pin] breaks [PinPolicy].
+  Future<void> enablePin(String pin) async {
+    final problem = PinPolicy.check(pin, min: pinMinLength);
+    if (problem != null) throw LisoInvalidPinException(problem);
+    final acc = _acc;
+    final q = _quick ??= QuickUnlockStore(config.keyStore, acc.accountId);
+    final slot = await createPinSlotOffloaded(
+      pin: pin,
+      amk: keys.amk,
+      accountId: uuidBytes(acc.accountId),
+      params: config.kdf.newParams(),
+      isolate: config.kdfInIsolate,
+    );
+    await _pinLock.run(() => q.writePinSlot(slot));
+  }
+
+  /// Deletes the PIN slot and its failure counter.
+  Future<void> disablePin() async {
+    final q = _quick;
+    if (q == null) return;
+    await _pinLock.run(q.deletePin);
+  }
+
+  /// Unlocks with the PIN. False when no PIN slot exists or the master password is due
+  /// ([quickUnlockNeedsPassword]). Throws [LisoPinException] on a wrong PIN; after
+  /// [PinPolicy.maxAttempts] wrong PINs in a row the slot is deleted (`attemptsLeft == 0`).
+  Future<bool> unlockWithPin(String pin) async {
+    final acc = _acc;
+    if (isUnlocked) return true;
+    final amk = await _openPinSlotCounted(pin);
+    if (amk == null) return false;
+    if (isUnlocked) {
+      cr.wipe(amk);
+      return true;
+    }
+    await _startUnlocked(_openKeys(acc.info, amk));
+    return true;
+  }
+
+  /// Re-authentication with the PIN: opens the PIN slot (counting attempts like
+  /// [unlockWithPin]) and, when unlocked, checks the AMK equals the one in memory. False when
+  /// no usable PIN slot exists; throws [LisoPinException] on a wrong PIN.
+  Future<bool> verifyPin(String pin) async {
+    final amk = await _openPinSlotCounted(pin);
+    if (amk == null) return false;
+    try {
+      final k = _keyring?.account;
+      return k == null || cr.bytesEqual(amk, k.amk);
+    } finally {
+      cr.wipe(amk);
+    }
+  }
+
+  /// The failure counter goes up before Argon2id runs, so ending the process mid-attempt still
+  /// counts; it resets on success.
+  Future<Uint8List?> _openPinSlotCounted(String pin) => _pinLock.run(() async {
+    final acc = _acc;
+    final q = _quick;
+    if (q == null || !q.pinPresent || quickUnlockNeedsPassword) return null;
+    if (!RegExp(r'^[0-9]{6,64}$').hasMatch(pin)) {
+      throw LisoInvalidPinException(
+        RegExp(r'^[0-9]*$').hasMatch(pin)
+            ? PinProblem.tooShort
+            : PinProblem.notDigits,
+      );
+    }
+    final slot = await q.readPinSlot();
+    if (slot == null) return null;
+    if (await q.readFailures() >= PinPolicy.maxAttempts) {
+      await q.deletePin(); // a previous run ended between the last failure and the delete
+      throw const LisoPinException(attemptsLeft: 0);
+    }
+    final n = await q.bumpFailures();
+    final Uint8List amk;
+    try {
+      amk = await openPinSlotOffloaded(
+        pin: pin,
+        slot: slot,
+        accountId: uuidBytes(acc.accountId),
+        isolate: config.kdfInIsolate,
+      );
+    } on cr.LisoCryptoException catch (e) {
+      if (n >= PinPolicy.maxAttempts || e.code != cr.LisoErrorCode.authFailed) {
+        await q.deletePin();
+        throw const LisoPinException(attemptsLeft: 0);
+      }
+      throw LisoPinException(attemptsLeft: PinPolicy.maxAttempts - n);
+    }
+    await q.resetFailures();
+    return amk;
+  });
+
+  // ------------------------------------------------------------------ passkey (SPEC §4.6)
+
+  /// Whether this device can create passkeys (feature detection; PRF support is only known
+  /// after [addPasskey]).
+  Future<bool> get passkeyAvailable async {
+    final a = config.passkeyAuthenticator;
+    if (a == null) return false;
+    try {
+      return await a.isAvailable;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Passkeys enrolled for unlock on this device (device-local, never synced).
+  List<PasskeyInfo> get passkeys => [
+    for (final e in _quick?.passkeys ?? const <PasskeySlotEntry>[]) e.info,
+  ];
+
+  bool get passkeyEnabled => _quick?.passkeys.isNotEmpty ?? false;
+
+  /// Whether [unlockWithPasskey] can work now: a slot exists, the master password was used
+  /// within [PinPolicy.freshness], and an authenticator is configured.
+  bool get passkeyUsable =>
+      passkeyEnabled &&
+      !quickUnlockNeedsPassword &&
+      config.passkeyAuthenticator != null;
+
+  /// Creates a passkey and adds a passkey slot for it. Must be unlocked; the caller
+  /// re-authenticates with the master password first. Returns null when the user cancelled.
+  /// Throws [LisoPasskeyPrfUnsupportedException] when the passkey gives no PRF output (nothing
+  /// is stored then) and [LisoUnsupportedException] without an authenticator.
+  Future<PasskeyInfo?> addPasskey({String? label, String? userName}) async {
+    final a =
+        config.passkeyAuthenticator ??
+        (throw const LisoUnsupportedException('passkeys are not available'));
+    final acc = _acc;
+    final amk = keys.amk;
+    final q = _quick ??= QuickUnlockStore(config.keyStore, acc.accountId);
+    final existing = await q.readPasskeys();
+    final rpId = a.rpId;
+    // Every passkey slot on a device shares one PRF salt (SPEC §4.6), so a single assertion
+    // with `eval.first` serves any of its credentials; the outputs still differ per credential.
+    final sameRp = existing.where((e) => e.parsed.rpId == rpId);
+    final salt = sameRp.isEmpty
+        ? cr.randomBytes(32)
+        : Uint8List.fromList(sameRp.first.parsed.prfSalt);
+    final name = userName ?? 'Liso ${acc.info.lisoId}';
+    final created = await a.create(
+      rpId: rpId,
+      challenge: cr.randomBytes(32),
+      // A fresh handle per credential, so a new passkey never replaces an older one in a
+      // synced passkey provider (same rp id and user handle overwrite).
+      userHandle: cr.randomBytes(16),
+      userName: name,
+      userDisplayName: name,
+      prfSalt: salt,
+      excludeCredentialIds: [
+        for (final e in existing)
+          if (e.parsed.rpId == rpId) Uint8List.fromList(e.parsed.credentialId),
+      ],
+    );
+    if (created == null) return null;
+    var prf = created.prfOutput;
+    if (prf == null || prf.length != 32) {
+      if (created.prfEnabled == false) {
+        throw const LisoPasskeyPrfUnsupportedException();
+      }
+      // Most platforms only report `prf.enabled` at create; evaluate it with one assertion.
+      final got = await a.assertion(
+        rpId: rpId,
+        challenge: cr.randomBytes(32),
+        allow: [
+          PasskeyCredentialRequest(
+            credentialId: created.credentialId,
+            prfSalt: salt,
+          ),
+        ],
+      );
+      if (got == null) return null;
+      if (!cr.bytesEqual(got.credentialId, created.credentialId)) {
+        throw const LisoPasskeyException('a different passkey answered');
+      }
+      prf = got.prfOutput;
+    }
+    if (prf == null || prf.length != 32) {
+      throw const LisoPasskeyPrfUnsupportedException();
+    }
+    final Uint8List slot;
+    try {
+      slot = cr.createPasskeySlot(
+        prfOutput: prf,
+        prfSalt: salt,
+        rpId: rpId,
+        credentialId: created.credentialId,
+        amk: amk,
+        accountId: uuidBytes(acc.accountId),
+      );
+    } on cr.LisoCryptoException catch (e) {
+      throw LisoPasskeyException('cannot store this passkey: ${e.code.name}');
+    } finally {
+      cr.wipe(prf);
+    }
+    final entry = PasskeySlotEntry(
+      slot: slot,
+      label: label ?? '',
+      createdAtMs: clock.nowMs(),
+    );
+    await q.writePasskeys([
+      for (final e in await q.readPasskeys())
+        if (e.id != entry.id) e,
+      entry,
+    ]);
+    return entry.info;
+  }
+
+  /// Removes the passkey slot with credential id [id] (base64url). The credential itself stays
+  /// in the user's passkey provider; it simply no longer unlocks Liso on this device.
+  Future<void> removePasskey(String id) async {
+    final q = _quick;
+    if (q == null) return;
+    await q.writePasskeys([
+      for (final e in await q.readPasskeys())
+        if (e.id != id) e,
+    ]);
+  }
+
+  /// Removes every passkey slot on this device.
+  Future<void> removeAllPasskeys() async => _quick?.deletePasskeys();
+
+  /// Unlocks with a passkey. False when no usable slot exists, the master password is due
+  /// ([quickUnlockNeedsPassword]) or the user cancelled. Throws
+  /// [LisoPasskeyPrfUnsupportedException] when the authenticator returned no PRF output and
+  /// [LisoAuthException] when the PRF output does not open the slot.
+  Future<bool> unlockWithPasskey() async {
+    final acc = _acc;
+    if (isUnlocked) return true;
+    final amk = await _openPasskeySlot();
+    if (amk == null) return false;
+    if (isUnlocked) {
+      cr.wipe(amk);
+      return true;
+    }
+    await _startUnlocked(_openKeys(acc.info, amk));
+    return true;
+  }
+
+  /// Re-authentication with a passkey: opens a passkey slot and, when unlocked, checks the AMK
+  /// equals the one in memory. False when cancelled or no usable slot exists.
+  Future<bool> verifyPasskey() async {
+    final amk = await _openPasskeySlot();
+    if (amk == null) return false;
+    try {
+      final k = _keyring?.account;
+      return k == null || cr.bytesEqual(amk, k.amk);
+    } finally {
+      cr.wipe(amk);
+    }
+  }
+
+  Future<Uint8List?> _openPasskeySlot() async {
+    final acc = _acc;
+    final a = config.passkeyAuthenticator;
+    final q = _quick;
+    if (a == null || q == null || quickUnlockNeedsPassword) return null;
+    final entries = await q.readPasskeys();
+    if (entries.isEmpty) return null;
+    // One prompt per rp id; in practice every slot on a device has the same one.
+    final rpId = entries.any((e) => e.parsed.rpId == a.rpId)
+        ? a.rpId
+        : entries.first.parsed.rpId;
+    final candidates = [
+      for (final e in entries)
+        if (e.parsed.rpId == rpId) e,
+    ];
+    final got = await a.assertion(
+      rpId: rpId,
+      challenge: cr.randomBytes(32),
+      allow: [
+        for (final e in candidates)
+          PasskeyCredentialRequest(
+            credentialId: Uint8List.fromList(e.parsed.credentialId),
+            prfSalt: Uint8List.fromList(e.parsed.prfSalt),
+          ),
+      ],
+    );
+    if (got == null) return null;
+    final prf = got.prfOutput;
+    if (prf == null || prf.length != 32) {
+      throw const LisoPasskeyPrfUnsupportedException();
+    }
+    try {
+      final match = candidates.where(
+        (e) => cr.bytesEqual(e.parsed.credentialId, got.credentialId),
+      );
+      if (match.isEmpty) {
+        throw const LisoAuthException(
+          'this passkey is not set up on this device',
+        );
+      }
+      try {
+        return cr.openPasskeySlot(
+          prfOutput: prf,
+          slot: match.first.slot,
+          accountId: uuidBytes(acc.accountId),
+        );
+      } on cr.LisoCryptoException {
+        throw const LisoAuthException('the passkey did not open the vault');
+      }
+    } finally {
+      cr.wipe(prf);
+    }
+  }
+
+  Future<void> _markPasswordUsed() async {
+    final acc = _account;
+    if (acc == null) return;
+    final q = _quick ??= QuickUnlockStore(config.keyStore, acc.accountId);
+    await q.markPassword(clock.nowMs());
+  }
+
+  /// A new account on this device: drops quick-unlock keys a previous session may have left.
+  Future<void> _resetQuickUnlock(
+    String accountId, {
+    required bool passwordUsed,
+  }) async {
+    final q = _quick = QuickUnlockStore(config.keyStore, accountId);
+    await q.wipe();
+    if (passwordUsed) await q.markPassword(clock.nowMs());
+  }
+
+  Future<void> _startUnlocked(
+    AccountKeys k, {
+    SessionResponse? session,
+    bool startSync = true,
+  }) async {
+    final acc = _acc;
+    _keyring = KeyRing(k);
+    final engine = _engine = VaultEngine(
+      store: store,
+      keys: _keyring!,
+      deviceId: acc.deviceId,
+      clock: clock,
+    );
+    engine.sharedGrantOpener = identities.opener(k);
+    _subs.add(engine.changes.listen(_changeCtl.add));
+    final a = api;
+    if (a != null) {
+      final seed = await config.keyStore.read(_deviceKeyName(acc.accountId));
+      if (seed == null) {
+        await _teardown();
+        throw const LisoStateException('device key missing; sign in again');
+      }
+      final kp = cr.signingKeyPairFromSeed(seed);
+      cr.wipe(seed);
+      cr.wipe(kp.seed);
+      final s = _session = SessionManager(
+        api: a,
+        accountId: acc.accountId,
+        deviceId: acc.deviceId,
+        deviceSecretKey: kp.secretKey,
+        clock: clock,
+      );
+      if (session != null) s.adopt(session);
+      _socket = AccountSocket(
+        api: a,
+        session: s,
+        connector: config.webSocketConnector,
+      );
+      _sync = SyncEngine(
+        api: a,
+        engine: engine,
+        store: store,
+        accountId: acc.accountId,
+        deviceId: acc.deviceId,
+        socket: _socket,
+        clock: clock,
+      );
+      _subs.add(_sync!.events.listen(_onSyncEvent));
+    }
+    try {
+      await engine.loadAll();
+    } on Object {
+      await _teardown();
+      rethrow;
+    }
+    _setState(LisoState.unlocked);
+    if (startSync) await _startSync();
+  }
+
+  Future<void> _startSync() async {
+    final s = _sync;
+    if (s == null) return;
+    await s.start(connectSocket: config.connectSocket);
+    if (!config.connectSocket) return;
+    // with a socket, the first full sync runs when it connects
+  }
+
+  void _onSyncEvent(SyncEvent e) {
+    if (!_syncCtl.isClosed) _syncCtl.add(e);
+    switch (e) {
+      case SyncDeviceRevoked():
+        unawaited(_wipeAfterRemoteEnd());
+      case SyncAccountDeleted():
+        unawaited(_wipeAfterRemoteEnd());
+      case SyncAccountUpdated():
+        unawaited(refreshAccount().catchError((Object _) {}));
+      default:
+        break;
+    }
+  }
+
+  Future<void> _wipeAfterRemoteEnd() async {
+    if (_account == null) return;
+    await signOut();
+  }
+
+  /// Runs a full sync now (refresh vaults, flush, catch up). Throws on failure.
+  Future<void> syncNow() async {
+    final s = _sync;
+    if (s == null) return;
+    await s.syncAll();
+  }
+
+  /// Re-reads the account (bundle after a password change elsewhere, admin flag).
+  Future<void> refreshAccount() async {
+    final a = api;
+    final acc = _account;
+    if (a == null || acc == null || _session == null) return;
+    final info = await a.account();
+    // C11b: the identity key never changes for an account; a different one means a hostile or
+    // broken server, and caching it would let it swap keys on the next unlock.
+    if (info.accountId != acc.accountId ||
+        info.identityPubkey != acc.info.identityPubkey) {
+      throw const LisoSecurityException(
+        'server returned a different identity key',
+      );
+    }
+    acc.info = info;
+    await acc.save(store);
+  }
+
+  // ------------------------------------------------------------------ account changes
+
+  /// Re-wraps the AMK under [newPassword] and pushes the new bundle (PLAN §5.2). Devices with a
+  /// cached old slot keep unlocking with the old password until they sync. Every quick-unlock
+  /// slot on this device is removed ([wipeQuickUnlockSlots]).
+  Future<void> changePassword(String newPassword) async {
+    final acc = _acc;
+    final slot = await createPasswordSlotOffloaded(
+      password: newPassword,
+      amk: keys.amk,
+      accountId: uuidBytes(acc.accountId),
+      params: config.kdf.newParams(),
+      isolate: config.kdfInIsolate,
+    );
+    await _updateBundle(
+      (b) => AccountBundle(
+        slots: [
+          for (final s in b.slots)
+            if (s.type != SlotType.password) s,
+          passwordSlotToWire(slot),
+        ],
+        wrappedKeyset: b.wrappedKeyset,
+      ),
+    );
+    await wipeQuickUnlockSlots();
+    await _markPasswordUsed();
+  }
+
+  Future<void> _updateBundle(
+    AccountBundle Function(AccountBundle current) change, {
+    Future<RecoveryRotation> Function()? rotation,
+    String? newRecoveryAuthPubkey,
+  }) async {
+    final acc = _acc;
+    final a = api;
+    if (a == null) {
+      final b = change(acc.info.bundle);
+      acc.info = AccountInfo(
+        accountId: acc.info.accountId,
+        lisoId: acc.info.lisoId,
+        identityPubkey: acc.info.identityPubkey,
+        sharingPubkey: acc.info.sharingPubkey,
+        recoveryAuthPubkey:
+            newRecoveryAuthPubkey ?? acc.info.recoveryAuthPubkey,
+        bundle: b,
+        bundleVersion: acc.info.bundleVersion + 1,
+        isAdmin: acc.info.isAdmin,
+        createdAt: acc.info.createdAt,
+      );
+      await acc.save(store);
+      return;
+    }
+    for (var attempt = 0; ; attempt++) {
+      try {
+        acc.info = await a.updateBundle(
+          BundleUpdateRequest(
+            expectedVersion: acc.info.bundleVersion,
+            bundle: change(acc.info.bundle),
+            recoveryRotation: rotation == null ? null : await rotation(),
+          ),
+        );
+        await acc.save(store);
+        return;
+      } on LisoApiException catch (e) {
+        if (e.code != ErrorCode.conflict || attempt > 0) rethrow;
+        acc.info = await a.account();
+      }
+    }
+  }
+
+  /// Replaces an exposed recovery phrase without changing identity or memberships (PLAN §5.1).
+  /// Returns the new phrase to show once.
+  Future<String> rotateRecoveryPhrase({int words = 12}) async {
+    final acc = _acc;
+    final phrase = cr.generateMnemonic(words: words);
+    final seed = await mnemonicToSeedOffloaded(
+      phrase,
+      isolate: config.kdfInIsolate,
+    );
+    final rkek = cr.deriveRecoveryKek(seed);
+    final rauth = cr.deriveRecoveryAuthKeyPair(seed);
+    cr.wipe(seed);
+    try {
+      final slot = cr.createRecoverySlot(
+        recoveryKek: rkek,
+        amk: keys.amk,
+        accountId: uuidBytes(acc.accountId),
+      );
+      final newPub = b64(rauth.publicKey);
+      await _updateBundle(
+        (b) => AccountBundle(
+          slots: [
+            recoverySlotToWire(slot),
+            for (final s in b.slots)
+              if (s.type != SlotType.recovery) s,
+          ],
+          wrappedKeyset: b.wrappedKeyset,
+        ),
+        newRecoveryAuthPubkey: newPub,
+        rotation: () async {
+          final ch = await requireApi.challenge();
+          final st = RecoveryRotateStatement(
+            challenge: ch.challenge,
+            accountId: acc.accountId,
+            newRecoveryAuthPubkey: newPub,
+          );
+          return RecoveryRotation(
+            newRecoveryAuthPubkey: newPub,
+            challenge: ch.challenge,
+            signature: b64(
+              cr.signDetached(
+                signingBytes(SignaturePurpose.recoveryRotate, st.toJson()),
+                rauth.secretKey,
+              ),
+            ),
+          );
+        },
+      );
+      await wipeQuickUnlockSlots();
+      return phrase;
+    } finally {
+      cr.wipe(rkek);
+      cr.wipe(rauth.secretKey);
+      cr.wipe(rauth.seed);
+    }
+  }
+
+  /// Deletes the account on the server (owned vaults, files, devices) and wipes this device.
+  /// The server answers `owner_transfer_required` when the account owns shared vaults with other
+  /// members and [deleteOwnedSharedVaults] is false.
+  Future<AccountDeleteResponse?> deleteAccount({
+    bool deleteOwnedSharedVaults = false,
+  }) async {
+    final acc = _acc;
+    final k = keys;
+    AccountDeleteResponse? res;
+    final a = api;
+    if (a != null) {
+      // Close the account socket first: the server closes it (4004) while answering, and some
+      // proxies then drop the HTTP response.
+      await _sync?.stop();
+      final ch = await a.challenge();
+      final st = AccountDeleteStatement(
+        challenge: ch.challenge,
+        accountId: acc.accountId,
+      );
+      try {
+        res = await a.deleteAccount(
+          AccountDeleteRequest(
+            challenge: ch.challenge,
+            signature: b64(
+              cr.signDetached(
+                signingBytes(SignaturePurpose.accountDelete, st.toJson()),
+                k.keyset.identitySecretKey,
+              ),
+            ),
+            deleteOwnedSharedVaults: deleteOwnedSharedVaults ? true : null,
+          ),
+        );
+      } on LisoNetworkException {
+        // The response was lost: the account is gone if the server no longer knows it.
+        try {
+          await a.account();
+          rethrow;
+        } on LisoApiException catch (e) {
+          if (e.status != 401 && e.status != 404) rethrow;
+        }
+      } on LisoApiException {
+        await _startSync();
+        rethrow;
+      }
+    }
+    await signOut();
+    return res;
+  }
+
+  /// Admin only: a one-time registration invite code for this self-hosted server.
+  Future<RegistrationInviteResponse> createRegistrationInvite({
+    int? expiresInSeconds,
+  }) => requireApi.createRegistrationInvite(expiresInSeconds: expiresInSeconds);
+
+  // ------------------------------------------------------------------ lock / sign out
+
+  /// Locks: stops sync, overwrites the AMK, keyset, vault keys and the plaintext index.
+  Future<void> lock() async {
+    if (!isUnlocked) return;
+    await _teardown();
+    _setState(_account == null ? LisoState.noAccount : LisoState.locked);
+  }
+
+  Future<void> _teardown() async {
+    for (final s in _subs) {
+      await s.cancel();
+    }
+    _subs.clear();
+    final sync = _sync;
+    _sync = null;
+    if (sync != null) await sync.dispose();
+    _socket = null;
+    _session?.dispose();
+    _session = null;
+    final e = _engine;
+    _engine = null;
+    if (e != null) await e.close();
+    _keyring?.dispose();
+    _keyring = null;
+  }
+
+  /// Removes the account from this device: wipes the local store and the device keys. Used for
+  /// sign-out, revocation and account deletion.
+  Future<void> signOut() async {
+    final acc = _account;
+    await _teardown();
+    if (acc != null) {
+      await config.keyStore.delete(_deviceKeyName(acc.accountId));
+      await _deleteBiometricItem(acc, false);
+      await _deleteBiometricItem(acc, true);
+      try {
+        await (_quick ?? QuickUnlockStore(config.keyStore, acc.accountId))
+            .wipe();
+      } on Object {
+        // nothing stored
+      }
+    }
+    await store.wipe();
+    _account = null;
+    _quick = null;
+    _identities = null;
+    _api?.close();
+    _api = null;
+    _setState(LisoState.noAccount);
+  }
+
+  /// Locks and closes the store.
+  Future<void> close() async {
+    await _teardown();
+    await store.close();
+    _api?.close();
+    await _stateCtl.close();
+    await _syncCtl.close();
+    await _changeCtl.close();
+  }
+}
+
+/// What this account may use. The open server has no plans: everything it supports is allowed.
+class LisoEntitlements {
+  const LisoEntitlements({
+    required this.files,
+    required this.pairing,
+    required this.maxRecordBytes,
+    this.serverVersion,
+  });
+
+  static const LisoEntitlements localOnly = LisoEntitlements(
+    files: true,
+    pairing: false,
+    maxRecordBytes: LisoLimits.maxRecordCiphertextBytes,
+  );
+
+  final bool files;
+  final bool pairing;
+  final int maxRecordBytes;
+  final String? serverVersion;
+}

@@ -1,0 +1,56 @@
+{
+  "id": "liso.dev.ssh-deploy-key",
+  "version": 1,
+  "title": "SSH Deploy Key",
+  "description": "A per-repository SSH key for CI or servers.",
+  "icon": "terminal",
+  "category": "developer",
+  "primaryField": "repository",
+  "fields": [
+    {
+      "key": "repository",
+      "type": "textField",
+      "label": "Repository or host",
+      "copyable": true
+    },
+    {
+      "key": "private_key",
+      "type": "sshKey",
+      "label": "Private key",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "public_key",
+      "type": "textArea",
+      "label": "Public key",
+      "copyable": true
+    },
+    {
+      "key": "passphrase",
+      "type": "password",
+      "label": "Passphrase",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password"
+    },
+    {
+      "key": "fingerprint",
+      "type": "textField",
+      "label": "Fingerprint",
+      "copyable": true
+    },
+    {
+      "key": "read_only",
+      "type": "toggle",
+      "label": "Read only",
+      "default": "true"
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

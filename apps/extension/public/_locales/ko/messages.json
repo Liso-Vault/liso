@@ -1,0 +1,546 @@
+{
+  "actionAddPasskey": {
+    "message": "패스키 추가"
+  },
+  "actionBack": {
+    "message": "뒤로"
+  },
+  "actionCancel": {
+    "message": "취소"
+  },
+  "actionClearList": {
+    "message": "목록 지우기"
+  },
+  "actionConfirmCode": {
+    "message": "코드 확인"
+  },
+  "actionContinue": {
+    "message": "계속"
+  },
+  "actionCopy": {
+    "message": "복사"
+  },
+  "actionCopyPassword": {
+    "message": "비밀번호",
+    "description": "Button: copy the password"
+  },
+  "actionCopyTotp": {
+    "message": "코드",
+    "description": "Button: copy the one-time code"
+  },
+  "actionCopyUser": {
+    "message": "사용자",
+    "description": "Button: copy the username"
+  },
+  "actionFill": {
+    "message": "채우기"
+  },
+  "actionFillAnyway": {
+    "message": "그래도 채우기"
+  },
+  "actionHide": {
+    "message": "숨기기"
+  },
+  "actionLock": {
+    "message": "잠금"
+  },
+  "actionNeverForSite": {
+    "message": "이 사이트에서는 사용 안 함"
+  },
+  "actionNotNow": {
+    "message": "나중에"
+  },
+  "actionOpenDetails": {
+    "message": "상세 정보 열기"
+  },
+  "actionPair": {
+    "message": "기기와 페어링"
+  },
+  "actionRecover": {
+    "message": "복구 문구 사용"
+  },
+  "actionRegenerate": {
+    "message": "다시 생성"
+  },
+  "actionRemove": {
+    "message": "삭제"
+  },
+  "actionReveal": {
+    "message": "표시"
+  },
+  "actionSave": {
+    "message": "저장"
+  },
+  "actionSettings": {
+    "message": "설정"
+  },
+  "actionSignIn": {
+    "message": "로그인"
+  },
+  "actionSignOut": {
+    "message": "이 브라우저에서 로그아웃"
+  },
+  "actionUnlock": {
+    "message": "잠금 해제"
+  },
+  "actionUnlockPasskey": {
+    "message": "패스키로 잠금 해제"
+  },
+  "actionUpdate": {
+    "message": "업데이트"
+  },
+  "actionUseOnSite": {
+    "message": "여기서 사용",
+    "description": "Button: confirm a suggested item for this site"
+  },
+  "actionUsePassword": {
+    "message": "마스터 비밀번호 사용"
+  },
+  "autoLockBrowserClose": {
+    "message": "브라우저를 닫을 때"
+  },
+  "clipboardNever": {
+    "message": "안 함"
+  },
+  "commandFillLogin": {
+    "message": "이 사이트의 로그인 정보 채우기",
+    "description": "Keyboard shortcut description"
+  },
+  "confirmHomographFill": {
+    "message": "이 주소는 비슷하게 생긴 문자를 사용하고 있어 피싱 사이트일 수 있습니다. 그래도 채울까요?"
+  },
+  "confirmInsecureFill": {
+    "message": "이 페이지는 안전하지 않습니다(http). 네트워크의 누구나 전송되는 내용을 읽을 수 있습니다. 그래도 채울까요?"
+  },
+  "confirmRemovePasskey": {
+    "message": "이 패스키를 삭제할까요? 마스터 비밀번호로는 계속 Liso를 잠금 해제할 수 있습니다."
+  },
+  "confirmSignOut": {
+    "message": "로그아웃하고 이 브라우저의 금고 사본을 삭제할까요? 계정과 다른 기기에는 영향이 없습니다."
+  },
+  "confirmSuggestion": {
+    "message": "$2에서 \"$1\"을(를) 사용할까요? Liso가 이 사이트를 항목에 추가하고 앞으로 여기서 자동으로 채웁니다.",
+    "description": "$1 item title, $2 site"
+  },
+  "errorGeneric": {
+    "message": "문제가 발생했습니다. 다시 시도하세요."
+  },
+  "error_already_enrolled": {
+    "message": "이 브라우저는 이미 로그인되어 있습니다."
+  },
+  "error_auth_failed": {
+    "message": "이 서버에서 유효하지 않은 복구 문구입니다."
+  },
+  "error_bad_code": {
+    "message": "다른 기기에 표시된 6자리 코드를 입력하세요."
+  },
+  "error_bad_phrase": {
+    "message": "복구 단어 12개 또는 24개를 입력하세요."
+  },
+  "error_bad_server_url": {
+    "message": "올바른 서버 주소를 입력하세요(https 또는 localhost의 http)."
+  },
+  "error_device_revoked": {
+    "message": "이 브라우저가 계정에서 제거되었습니다."
+  },
+  "error_empty": {
+    "message": "복사할 내용이 없습니다."
+  },
+  "error_invalid_mnemonic": {
+    "message": "복구 문구가 올바르지 않습니다."
+  },
+  "error_locked": {
+    "message": "Liso가 잠겨 있습니다."
+  },
+  "error_network": {
+    "message": "서버에 연결할 수 없습니다. 연결 상태를 확인하세요."
+  },
+  "error_no_pairing": {
+    "message": "진행 중인 페어링이 없습니다."
+  },
+  "error_no_tab": {
+    "message": "채울 페이지가 없습니다."
+  },
+  "error_no_totp": {
+    "message": "이 항목에는 일회용 코드가 없습니다."
+  },
+  "error_not_a_suggestion": {
+    "message": "이 항목은 이 사이트의 추천 항목이 아닙니다."
+  },
+  "error_not_enrolled": {
+    "message": "먼저 이 브라우저를 설정하세요."
+  },
+  "error_not_found": {
+    "message": "찾을 수 없습니다."
+  },
+  "error_pairing_failed": {
+    "message": "페어링이 완료되지 않았습니다. 처음부터 다시 시작하세요."
+  },
+  "error_passkey_cancelled": {
+    "message": "패스키 요청이 취소되었거나 시간이 초과되었습니다."
+  },
+  "error_passkey_exists": {
+    "message": "이 패스키는 이 기기에서 이미 Liso용으로 설정되어 있습니다."
+  },
+  "error_passkey_expired": {
+    "message": "마스터 비밀번호를 입력하세요. 이 기기에서 14일 동안 마스터 비밀번호를 사용하지 않으면 패스키 잠금 해제가 일시 중지됩니다."
+  },
+  "error_passkey_failed": {
+    "message": "해당 패스키로 Liso를 잠금 해제하지 못했습니다. 다시 시도하거나 마스터 비밀번호를 사용하세요."
+  },
+  "error_passkey_no_prf": {
+    "message": "이 패스키로는 Liso를 잠금 해제할 수 없습니다. 다른 패스키나 보안 키를 사용해 보세요."
+  },
+  "error_passkey_none": {
+    "message": "이 기기에는 Liso용 패스키가 설정되어 있지 않습니다."
+  },
+  "error_passkey_ticket": {
+    "message": "요청이 만료되었습니다. 다시 시도하세요."
+  },
+  "error_passkey_unsupported": {
+    "message": "이 브라우저에서는 이 Liso 서버로 패스키를 사용할 수 없습니다."
+  },
+  "error_password_mismatch": {
+    "message": "비밀번호가 일치하지 않습니다."
+  },
+  "error_permission_denied": {
+    "message": "이 서버에 연결하려면 Liso에 권한이 필요합니다."
+  },
+  "error_premium_required": {
+    "message": "2FA 코드는 Liso Cloud Premium에 포함되어 있습니다. 여기서 보려면 Liso 앱에서 업그레이드하세요."
+  },
+  "error_rate_limited": {
+    "message": "시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요."
+  },
+  "error_wrong_password": {
+    "message": "마스터 비밀번호가 올바르지 않습니다."
+  },
+  "extDescription": {
+    "message": "오픈 소스 종단간 암호화 비밀번호 관리자: 자동 채우기, 생성기, 실시간 동기화를 지원합니다.",
+    "description": "Store and manifest description"
+  },
+  "extName": {
+    "message": "Liso",
+    "description": "Product name"
+  },
+  "generatorHint": {
+    "message": "Liso의 생성기 설정을 사용합니다."
+  },
+  "inlineLocked": {
+    "message": "Liso가 잠겨 있습니다."
+  },
+  "inlineNoCards": {
+    "message": "저장된 카드가 없습니다."
+  },
+  "inlineNoIdentities": {
+    "message": "저장된 신원 정보가 없습니다."
+  },
+  "inlineNoMatches": {
+    "message": "이 사이트의 로그인 정보가 없습니다."
+  },
+  "inlineSectionCards": {
+    "message": "카드"
+  },
+  "inlineSectionIdentities": {
+    "message": "신원 정보"
+  },
+  "inlineSectionLogins": {
+    "message": "로그인"
+  },
+  "inlineSectionSuggestions": {
+    "message": "추천"
+  },
+  "inlineSuggestionHint": {
+    "message": "여기서 사용하려면 Liso에서 확인하세요"
+  },
+  "labelAutoLock": {
+    "message": "미사용 시 잠금"
+  },
+  "labelClipboardClear": {
+    "message": "복사한 비밀 정보 삭제 시간"
+  },
+  "labelConfirmPassword": {
+    "message": "새 마스터 비밀번호 확인"
+  },
+  "labelInlineMenu": {
+    "message": "로그인 입력란에 추천 표시"
+  },
+  "labelLisoId": {
+    "message": "Liso ID: $1",
+    "description": "$1 the account's short ID"
+  },
+  "labelMasterPassword": {
+    "message": "마스터 비밀번호"
+  },
+  "labelNeverSave": {
+    "message": "저장 제안 안 함 사이트"
+  },
+  "labelNewMasterPassword": {
+    "message": "새 마스터 비밀번호(선택)"
+  },
+  "labelNotes": {
+    "message": "메모"
+  },
+  "labelOfferSave": {
+    "message": "로그인 저장 및 업데이트 제안"
+  },
+  "labelPairCode": {
+    "message": "6자리 코드"
+  },
+  "labelRecoveryPhrase": {
+    "message": "복구 문구"
+  },
+  "labelServer": {
+    "message": "서버"
+  },
+  "labelServerMode": {
+    "message": "동기화 서버"
+  },
+  "labelServerUrl": {
+    "message": "서버 주소"
+  },
+  "labelTheme": {
+    "message": "테마"
+  },
+  "labelTotpAutoCopy": {
+    "message": "로그인 정보를 채운 후 일회용 코드 복사"
+  },
+  "listEmpty": {
+    "message": "항목이 없습니다."
+  },
+  "menuFillLogin": {
+    "message": "Liso로 로그인 정보 채우기",
+    "description": "Context menu"
+  },
+  "menuGenerateFill": {
+    "message": "비밀번호 생성 후 채우기",
+    "description": "Context menu"
+  },
+  "menuLock": {
+    "message": "Liso 잠금",
+    "description": "Toolbar icon context menu"
+  },
+  "minutesN": {
+    "message": "$1분",
+    "description": "$1 a number"
+  },
+  "neverSaveEmpty": {
+    "message": "사이트가 없습니다."
+  },
+  "pairCodeRejected": {
+    "message": "코드가 올바르지 않습니다. 남은 횟수: $1",
+    "description": "$1 a number"
+  },
+  "pairExpires": {
+    "message": "코드 만료까지 $1초",
+    "description": "$1 seconds"
+  },
+  "pairQrAlt": {
+    "message": "페어링 QR 코드"
+  },
+  "pairStepChecking": {
+    "message": "코드 확인 중…"
+  },
+  "pairStepCode": {
+    "message": "다른 기기에 표시된 6자리 코드를 입력하세요."
+  },
+  "pairStepScan": {
+    "message": "로그인된 Liso 기기에서 기기를 열고 기기 추가를 선택한 다음 이 코드를 스캔하세요. 직접 시작한 경우에만 계속하세요."
+  },
+  "passkeyAdded": {
+    "message": "$1에 추가됨",
+    "description": "$1 a date. Shown after the passkey type, e.g. \"Passkey on this device · added 12/2/2026\""
+  },
+  "passkeyAddedStatus": {
+    "message": "패스키를 추가했습니다."
+  },
+  "passkeyGeneric": {
+    "message": "패스키"
+  },
+  "passkeyIntro": {
+    "message": "마스터 비밀번호를 입력하는 대신 패스키(지문, 얼굴, 기기 PIN 또는 보안 키)로 Liso를 잠금 해제하세요. 패스키는 이 기기에만 보관됩니다. 마스터 비밀번호는 언제든 사용할 수 있으며, 14일 동안 사용하지 않으면 Liso가 다시 요청합니다."
+  },
+  "passkeyLockedHint": {
+    "message": "패스키를 추가하거나 삭제하려면 Liso를 잠금 해제하세요."
+  },
+  "passkeyNeedsDomain": {
+    "message": "패스키를 사용하려면 IP 주소가 아닌 도메인 이름이 있는 Liso 서버가 필요합니다."
+  },
+  "passkeyNone": {
+    "message": "이 기기에는 아직 패스키가 없습니다."
+  },
+  "passkeyPageIntro": {
+    "message": "패스키로 확인하여 Liso를 잠금 해제하세요."
+  },
+  "passkeyPasswordPrompt": {
+    "message": "패스키를 추가하려면 마스터 비밀번호를 입력하세요."
+  },
+  "passkeyPlatform": {
+    "message": "이 기기의 패스키"
+  },
+  "passkeyRoaming": {
+    "message": "보안 키 또는 휴대폰"
+  },
+  "passkeyUnlocked": {
+    "message": "Liso가 잠금 해제되었습니다. 이 탭을 닫아도 됩니다."
+  },
+  "passkeyWaiting": {
+    "message": "패스키를 기다리는 중…"
+  },
+  "recoverPasswordHint": {
+    "message": "현재 마스터 비밀번호를 유지하려면 새 비밀번호를 비워 두세요."
+  },
+  "refusal_cross_origin_iframe": {
+    "message": "Liso는 다른 사이트에서 삽입된 양식은 채우지 않습니다."
+  },
+  "refusal_homograph": {
+    "message": "이 주소는 비슷하게 생긴 문자를 사용합니다."
+  },
+  "refusal_insecure_http": {
+    "message": "이 페이지는 안전하지 않습니다."
+  },
+  "refusal_invisible_field": {
+    "message": "이 양식에는 숨겨진 필드가 있어 Liso가 채우지 않았습니다."
+  },
+  "refusal_locked": {
+    "message": "먼저 Liso의 잠금을 해제하세요."
+  },
+  "refusal_not_http": {
+    "message": "Liso는 웹 페이지에서만 채웁니다."
+  },
+  "refusal_site_mismatch": {
+    "message": "이 항목은 이 사이트용이 아닙니다."
+  },
+  "refusal_suggestion_unconfirmed": {
+    "message": "먼저 Liso에서 이 사이트에 이 항목을 사용하도록 확인하세요."
+  },
+  "saveBarSave": {
+    "message": "$1의 로그인 정보를 저장할까요?",
+    "description": "$1 site"
+  },
+  "saveBarUpdate": {
+    "message": "\"$1\"의 비밀번호를 업데이트할까요?",
+    "description": "$1 item title"
+  },
+  "searchPlaceholder": {
+    "message": "금고 검색"
+  },
+  "secondsN": {
+    "message": "$1초",
+    "description": "$1 a number"
+  },
+  "sectionAccount": {
+    "message": "계정"
+  },
+  "sectionAppearance": {
+    "message": "화면 스타일"
+  },
+  "sectionAutofill": {
+    "message": "자동 채우기"
+  },
+  "sectionPasskey": {
+    "message": "패스키로 잠금 해제"
+  },
+  "sectionResults": {
+    "message": "결과"
+  },
+  "sectionSecurity": {
+    "message": "보안"
+  },
+  "sectionSuggestions": {
+    "message": "추천"
+  },
+  "serverCloud": {
+    "message": "Liso Cloud"
+  },
+  "serverLockedHint": {
+    "message": "다른 서버를 사용하려면 먼저 이 브라우저에서 로그아웃하세요."
+  },
+  "serverSelf": {
+    "message": "자체 호스팅"
+  },
+  "setupIntro": {
+    "message": "복구 문구로 로그인하거나, 이미 로그인된 기기와 페어링하세요."
+  },
+  "setupNoAccount": {
+    "message": "계정이 없나요? 먼저 Liso 앱에서 만드세요."
+  },
+  "shortcutHint": {
+    "message": "Ctrl+Shift+L(Mac은 Cmd+Shift+L)을 눌러 현재 사이트의 로그인 정보를 채우세요."
+  },
+  "signOutHint": {
+    "message": "암호화된 금고 사본과 이 브라우저의 기기 키를 제거합니다."
+  },
+  "siteNoMatches": {
+    "message": "이 사이트에 저장된 로그인 정보가 없습니다."
+  },
+  "siteNone": {
+    "message": "웹사이트를 열면 해당 로그인 정보가 표시됩니다."
+  },
+  "statusCopied": {
+    "message": "복사됨"
+  },
+  "statusSaved": {
+    "message": "저장됨"
+  },
+  "statusUnlocking": {
+    "message": "잠금 해제 중…"
+  },
+  "statusWorking": {
+    "message": "처리 중…"
+  },
+  "suggestionExplain": {
+    "message": "이 항목은 관련 사이트의 항목입니다. 사용자가 확인한 후에만 Liso가 채웁니다."
+  },
+  "syncLive": {
+    "message": "실시간 동기화 켜짐"
+  },
+  "syncPeriodic": {
+    "message": "1분마다 동기화"
+  },
+  "tabAll": {
+    "message": "모든 항목"
+  },
+  "tabGenerator": {
+    "message": "생성기"
+  },
+  "tabSite": {
+    "message": "이 사이트"
+  },
+  "themeDark": {
+    "message": "다크"
+  },
+  "themeLight": {
+    "message": "라이트"
+  },
+  "themeSystem": {
+    "message": "시스템"
+  },
+  "titlePair": {
+    "message": "기기와 페어링"
+  },
+  "titleRecover": {
+    "message": "복구 문구"
+  },
+  "totpLocked": {
+    "message": "Premium: 코드를 보려면 Liso 앱에서 업그레이드하세요"
+  },
+  "unlockIntro": {
+    "message": "잠금을 해제하려면 마스터 비밀번호를 입력하세요."
+  },
+  "warnHomograph": {
+    "message": "주의: \"$1\"은(는) 비슷하게 생긴 문자를 사용합니다. Liso가 여기서 자동으로 채우지 않습니다.",
+    "description": "$1 host"
+  },
+  "warnIdn": {
+    "message": "이 주소는 $1(으)로 표시됩니다(인코딩: $2).",
+    "description": "$1 unicode host, $2 punycode host"
+  },
+  "warnInsecurePage": {
+    "message": "이 페이지는 안전하지 않습니다(http). 비밀번호를 채우기 전에 Liso가 먼저 확인합니다."
+  },
+  "warnLookalike": {
+    "message": "주의: \"$1\"은(는) $2처럼 보이지만 다른 사이트입니다. 피싱일 수 있습니다.",
+    "description": "$1 host, $2 known site"
+  }
+}

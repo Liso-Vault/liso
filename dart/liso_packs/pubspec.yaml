@@ -1,0 +1,13 @@
+name: liso_packs
+description: Liso Content Pack parser and validator (same rules as @liso/pack-check), declarative importer engine, audit predicate evaluator, domain matcher and SVG sanitizer.
+version: 0.1.0
+publish_to: none
+repository: https://github.com/Liso-Vault/liso
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.32.0

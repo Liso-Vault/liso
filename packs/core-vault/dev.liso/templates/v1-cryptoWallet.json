@@ -1,0 +1,85 @@
+{
+  "id": "liso.v1.cryptoWallet",
+  "version": 1,
+  "title": "Crypto Wallet",
+  "description": "The Liso v1 \"Crypto Wallet\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "wallet",
+  "category": "legacy",
+  "primaryField": "address",
+  "fields": [
+    {
+      "key": "seed",
+      "type": "mnemonicSeed",
+      "label": "Seed Phrase",
+      "sensitive": true,
+      "copyable": true,
+      "legacy": {
+        "identifier": "seed",
+        "reserved": true
+      }
+    },
+    {
+      "key": "private_key",
+      "type": "password",
+      "label": "Private Key",
+      "sensitive": true,
+      "copyable": true,
+      "legacy": {
+        "identifier": "private_key",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Wallet",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "address",
+      "type": "textField",
+      "label": "Address",
+      "copyable": true,
+      "legacy": {
+        "identifier": "address",
+        "reserved": true
+      }
+    },
+    {
+      "key": "password",
+      "type": "password",
+      "label": "Password",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password",
+      "legacy": {
+        "identifier": "password",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "cryptoWallet",
+    "reserved": true
+  }
+}

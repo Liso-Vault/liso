@@ -1,0 +1,245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 96,
+      "pattern": "^[a-z0-9][a-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)+$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "icon": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^([a-z0-9][a-z0-9-]*|looks\\/icons\\/[A-Za-z0-9._-]+\\.svg)$"
+    },
+    "category": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "primaryField": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "fields": {
+      "minItems": 1,
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "section",
+              "mnemonicSeed",
+              "textField",
+              "textArea",
+              "richText",
+              "address",
+              "date",
+              "time",
+              "datetime",
+              "phone",
+              "email",
+              "url",
+              "password",
+              "totp",
+              "pin",
+              "choices",
+              "coordinates",
+              "divider",
+              "spacer",
+              "tags",
+              "number",
+              "passport",
+              "toggle",
+              "slider",
+              "passkey",
+              "sshKey",
+              "file",
+              "hotp",
+              "cardNumber",
+              "monthYear",
+              "secretText"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "hint": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "sensitive": {
+            "type": "boolean"
+          },
+          "masked": {
+            "type": "boolean"
+          },
+          "copyable": {
+            "type": "boolean"
+          },
+          "default": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "choices": {
+            "maxItems": 300,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 80
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "step": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "validation": {
+            "type": "object",
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "message": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "additionalProperties": false
+          },
+          "generator": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)+$"
+          },
+          "autofill": {
+            "type": "string",
+            "enum": [
+              "username",
+              "email",
+              "password",
+              "newPassword",
+              "totp",
+              "url",
+              "name",
+              "givenName",
+              "familyName",
+              "phone",
+              "address",
+              "postalCode",
+              "country",
+              "cardholder",
+              "cardNumber",
+              "cardExpiry",
+              "cardCvc",
+              "birthDate"
+            ]
+          },
+          "legacy": {
+            "type": "object",
+            "properties": {
+              "identifier": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "reserved": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "identifier"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "legacy": {
+      "type": "object",
+      "properties": {
+        "v1Category": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "reserved": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "v1Category"
+      ],
+      "additionalProperties": false
+    },
+    "schemaOnly": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "title",
+    "fields"
+  ],
+  "additionalProperties": false,
+  "$id": "https://liso.dev/schemas/packs/v1/template.schema.json",
+  "title": "template"
+}

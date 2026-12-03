@@ -1,0 +1,63 @@
+# Third-Party Notices
+
+This product includes or depends on open-source software licensed under their respective terms.
+public copy of this file.
+
+## Native & WASM cryptography
+
+| Library                                                                        | Used by                                                                         | License |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------- |
+| libsodium                                                                      | `liso_crypto` (via `sodium`), `@liso/crypto-ts` (via `libsodium-wrappers-sumo`) | ISC     |
+| libsodium.js Sumo browser build (`client/web/sodium-sumo-*.js`)               | `client/` web build (via `sodium`)                                              | ISC     |
+| SQLite WASM build from sqlite3.dart (`client/web/sqlite3-*.wasm`)              | `client/` web build (via `sqlite3`)                                             | Public domain (SQLite), MIT (build) |
+| PDFium (native binaries and `pdfium.wasm`, via `pdfrx`)                        | `client/` PDF preview                                                           | BSD-3-Clause, Apache-2.0 |
+| Public Suffix List (data, `packages/pack-formats/data/public_suffix_list.dat`) | `@liso/pack-formats`, `liso_packs`, `@liso/sync-ts`, `pack-check`, extension    | MPL-2.0 |
+
+## Node.js packages
+
+| Package                         | Used by                                                     | License    |
+| ------------------------------- | ----------------------------------------------------------- | ---------- |
+| `libsodium-wrappers-sumo`       | `@liso/crypto-ts`                                           | ISC        |
+| `@scure/bip39`, `@noble/hashes` | `@liso/crypto-ts`                                           | MIT        |
+| `hono`                          | `@liso/sync-server`                                         | MIT        |
+| `zod`                           | `@liso/contracts`, `@liso/pack-formats`, `@liso/pack-check` | MIT        |
+
+## Dart packages
+
+| Package                                                                  | Used by                                | License            |
+| ------------------------------------------------------------------------ | -------------------------------------- | ------------------ |
+| `sodium`                                                                 | `liso_crypto`                          | BSD-3-Clause       |
+| `crypto`                                                                 | `liso_crypto` (HMAC-SHA512 for BIP-39) | BSD-3-Clause       |
+| `flutter_riverpod`, `drift`, `sqlite3`, `go_router`, `easy_localization` | `client/`                              | MIT / BSD-3-Clause |
+| `material_symbols_icons` (Material Symbols Rounded)                      | `client/`                              | Apache-2.0         |
+| `path_parsing` (draws the import-source logos)                           | `client/`                              | MIT                |
+| `pdfrx`, `pdfrx_engine`, `pdfium_flutter`, `pdfium_dart` (PDF preview)   | `client/`                              | MIT                |
+| `video_player` (audio/video preview)                                     | `client/`                              | BSD-3-Clause       |
+| `re_highlight` (code highlighting in previews)                           | `client/`                              | MIT                |
+| `archive` (archive listing, office files)                                | `client/`                              | MIT                |
+| `xml` (office file parsing)                                              | `client/`                              | MIT                |
+| `flutter_svg`, `vector_graphics*` (SVG preview)                          | `client/`                              | MIT / BSD-3-Clause |
+| `markdown` (Markdown preview)                                            | `client/`                              | BSD-3-Clause       |
+| `lottie` (Lottie preview)                                                | `client/`                              | MIT                |
+| `typed_data` (in-memory SQLite preview)                                  | `client/`                              | BSD-3-Clause       |
+| `passkeys_platform_interface`, `passkeys_android`, `passkeys_windows` (passkey unlock on Android and Windows; Corbado GmbH) | `client/` | BSD-3-Clause |
+| `nativeapi`, `cnativeapi` with the bundled libnativeapi C++ core (desktop tray / menu bar quick panel: tray icon, window, global shortcut, launch at login; LiJianying) | `client/` (macOS, Windows, Linux) | MIT |
+| `hooks`, `code_assets`, `native_toolchain_c`, `ffi`, `logging` (build and FFI support for `cnativeapi`) | `client/` | BSD-3-Clause |
+
+## Fonts & Wordlists
+
+| Asset                             | Used by                          | License                   |
+| --------------------------------- | -------------------------------- | ------------------------- |
+| JetBrains Mono, Inter             | `client/`, `apps/extension`      | SIL Open Font License 1.1 |
+| Google Sans (subset static cuts)  | `client/`                        | SIL Open Font License 1.1 |
+| Noto Sans/Serif family, Roboto (Flutter web fallback fonts, self-hosted in the web build by `client/tool/fallback_fonts.py`) | `client/` (web build output) | SIL Open Font License 1.1 |
+| BIP-39 English wordlist           | `liso_crypto`, `@liso/crypto-ts` | MIT                       |
+| EFF Long/Short Diceware wordlists | `packs/core-wordlists`           | CC-BY-3.0                 |
+
+## Brand logos
+
+`client/assets/brands/*.svg` are unmodified icons from [Simple Icons](https://simpleicons.org)
+16.36.0 (1Password, Apple, Bitwarden, Dashlane, Firefox Browser, Google Chrome, KeePassXC,
+LastPass), released under CC0-1.0. The logos are trademarks of their respective owners. Liso uses
+them only to identify the import sources on the Import screen; it does not imply endorsement by
+or affiliation with those owners.

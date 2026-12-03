@@ -1,0 +1,19 @@
+{
+  "id": "liso.dev.audit.cluster-token-age",
+  "version": 1,
+  "title": "Cluster token older than 90 days",
+  "description": "Kubernetes service account tokens should be short-lived.",
+  "severity": "medium",
+  "fix": "Use short-lived tokens (kubectl create token) or rotate this one.",
+  "templates": ["liso.dev.kubernetes"],
+  "where": {
+    "gt": [
+      {
+        "age": "updatedAt"
+      },
+      {
+        "value": 90
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "liso.dev.container-registry",
+  "version": 1,
+  "title": "Container Registry",
+  "description": "Credentials for a Docker/OCI registry.",
+  "icon": "container",
+  "category": "developer",
+  "primaryField": "registry",
+  "fields": [
+    {
+      "key": "registry",
+      "type": "textField",
+      "label": "Registry",
+      "copyable": true,
+      "hint": "ghcr.io"
+    },
+    {
+      "key": "username",
+      "type": "textField",
+      "label": "Username",
+      "copyable": true
+    },
+    {
+      "key": "token",
+      "type": "secretText",
+      "label": "Password or token",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

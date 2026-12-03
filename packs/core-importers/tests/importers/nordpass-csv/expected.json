@@ -1,0 +1,23 @@
+[
+  {
+    "template": "liso.login",
+    "title": "Example CRM",
+    "folder": "Work",
+    "fields": {
+      "username": "alice",
+      "password": "nord-pass-1",
+      "website": "https://crm.example.com"
+    }
+  },
+  {
+    "template": "liso.card",
+    "title": "Debit",
+    "fields": {
+      "cardholder": "Alice Example",
+      "number": "4000056655665556",
+      "cvc": "999",
+      "pin": "1234",
+      "expiry": "09/2028"
+    }
+  }
+]

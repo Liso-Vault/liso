@@ -1,0 +1,29 @@
+name: liso_cli
+description: Liso command-line client (`liso`) and stdio MCP server (`liso mcp`).
+version: 0.1.0
+publish_to: none
+repository: https://github.com/Liso-Vault/liso
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+executables:
+  liso: liso
+
+dependencies:
+  args: ^2.7.0
+  crypto: ^3.0.8
+  http: ^1.6.0
+  liso_contracts: any
+  liso_crypto: any
+  liso_packs: any
+  liso_sdk: any
+  # map form: scripts/export-public.mjs reads `path: <value>` lines as path dependencies
+  path:
+    version: ^1.9.1
+  qr: ^4.0.1
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.32.0

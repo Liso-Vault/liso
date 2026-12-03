@@ -1,0 +1,130 @@
+{
+  "id": "liso.card",
+  "version": 1,
+  "title": "Payment Card",
+  "description": "A credit, debit or prepaid card.",
+  "icon": "credit-card",
+  "category": "finance",
+  "primaryField": "cardholder",
+  "fields": [
+    {
+      "key": "cardholder",
+      "type": "textField",
+      "label": "Cardholder name",
+      "copyable": true,
+      "autofill": "cardholder"
+    },
+    {
+      "key": "number",
+      "type": "cardNumber",
+      "label": "Card number",
+      "sensitive": true,
+      "copyable": true,
+      "autofill": "cardNumber"
+    },
+    {
+      "key": "expiry",
+      "type": "monthYear",
+      "label": "Expiry (MM/YYYY)",
+      "copyable": true,
+      "autofill": "cardExpiry",
+      "validation": {
+        "pattern": "^(0[1-9]|1[0-2])/[0-9]{4}$",
+        "message": "Use MM/YYYY"
+      }
+    },
+    {
+      "key": "cvc",
+      "type": "pin",
+      "label": "Security code",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.pin",
+      "autofill": "cardCvc",
+      "validation": {
+        "pattern": "^[0-9]{3,4}$",
+        "message": "3 or 4 digits"
+      }
+    },
+    {
+      "key": "brand",
+      "type": "choices",
+      "label": "Brand",
+      "copyable": true,
+      "choices": [
+        {
+          "label": "Visa",
+          "value": "visa"
+        },
+        {
+          "label": "Mastercard",
+          "value": "mastercard"
+        },
+        {
+          "label": "American Express",
+          "value": "amex"
+        },
+        {
+          "label": "Discover",
+          "value": "discover"
+        },
+        {
+          "label": "JCB",
+          "value": "jcb"
+        },
+        {
+          "label": "Diners Club",
+          "value": "diners"
+        },
+        {
+          "label": "UnionPay",
+          "value": "unionpay"
+        },
+        {
+          "label": "Maestro",
+          "value": "maestro"
+        },
+        {
+          "label": "Other",
+          "value": "other"
+        }
+      ]
+    },
+    {
+      "key": "pin",
+      "type": "pin",
+      "label": "PIN",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.pin"
+    },
+    {
+      "type": "section",
+      "label": "Issuer"
+    },
+    {
+      "key": "issuer",
+      "type": "textField",
+      "label": "Issuing bank",
+      "copyable": true
+    },
+    {
+      "key": "phone",
+      "type": "phone",
+      "label": "Support phone",
+      "copyable": true
+    },
+    {
+      "key": "website",
+      "type": "url",
+      "label": "Website",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

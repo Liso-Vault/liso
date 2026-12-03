@@ -1,0 +1,23 @@
+{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "com.example.full",
+  "title": "Fixture",
+  "summary": "A test fixture.",
+  "icon": "looks/icons/mark.svg",
+  "kinds": {
+    "templates": 2,
+    "blueprints": 1,
+    "domains": 1,
+    "policies": 2,
+    "wordlists": 1,
+    "importers": 1,
+    "audits": 1,
+    "themes": 2,
+    "icons": 1,
+    "cliPlugins": 1
+  },
+  "highlights": [
+    "com.example.login"
+  ]
+}

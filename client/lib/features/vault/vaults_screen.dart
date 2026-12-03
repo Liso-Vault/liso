@@ -1,0 +1,534 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:liso_contracts/liso_contracts.dart';
+import 'package:liso_sdk/liso_sdk.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
+import '../../l10n/l10n.dart';
+import '../../state/providers.dart';
+import '../../state/vault_repository.dart';
+import '../../ui/dialogs.dart';
+import '../../ui/snack.dart';
+import '../../ui/widgets.dart';
+import '../cloud/cloud_plan.dart';
+
+final pendingInvitesProvider = FutureProvider.autoDispose<List<VerifiedInvite>>(
+  (ref) async {
+    final liso = ref.watch(lisoOrNullProvider);
+    if (liso == null || !liso.isUnlocked || liso.isLocalOnly) return const [];
+    ref.watch(vaultRevisionProvider);
+    return liso.sharing.pendingInvites();
+  },
+);
+
+final vaultMembersProvider = FutureProvider.autoDispose
+    .family<VaultMembersResponse?, String>((ref, vaultId) async {
+      final liso = ref.watch(lisoOrNullProvider);
+      if (liso == null || !liso.isUnlocked || liso.isLocalOnly) return null;
+      final v = liso.engine.vaultOrNull(vaultId);
+      if (v == null || v.localOnly || vaultId == liso.personalVaultId) {
+        return null;
+      }
+      return liso.sharing.members(vaultId);
+    });
+
+/// Safety Number state of another member's identity key (C6d).
+final memberTrustProvider = FutureProvider.autoDispose
+    .family<IdentityTrust?, String>((ref, accountId) async {
+      final liso = ref.watch(lisoOrNullProvider);
+      if (liso == null || !liso.isUnlocked || liso.isLocalOnly) return null;
+      try {
+        return await liso.sharing.trust(accountId);
+      } on LisoSdkException {
+        return null;
+      }
+    });
+
+String roleLabel(String wire) => t('role_$wire');
+
+String trustLabel(IdentityTrust trust) => switch (trust) {
+  IdentityTrust.verified => t('verified_enrollment'),
+  IdentityTrust.unverified => t('unverified_enrollment'),
+  IdentityTrust.changed => t('safety_number_changed'),
+};
+
+/// Vaults list: create, open, pending invites.
+class VaultsScreen extends ConsumerWidget {
+  const VaultsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(vaultRevisionProvider);
+    final liso = ref.watch(lisoOrNullProvider);
+    final repo = ref.watch(vaultRepositoryProvider);
+    if (liso == null || repo == null) return const Scaffold();
+    final vaults = ref.watch(vaultsProvider);
+    final invites =
+        ref.watch(pendingInvitesProvider).value ?? const <VerifiedInvite>[];
+    final cloudPlan = ref.watch(cloudPlanProvider).value;
+
+    Future<void> run(Future<void> Function() f) async {
+      try {
+        await f();
+      } on Object catch (e) {
+        if (context.mounted) showError(context, e);
+      }
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text(t('vaults'))),
+      floatingActionButton: GradientFab(
+        key: const Key('vaults.add'),
+        icon: const Icon(Symbols.add_rounded),
+        label: Text(t('new_vault')),
+        onPressed: () => run(() async {
+          // Liso Cloud: at the plan's vault limit, offer the plans before asking for a name
+          // (the server refuses the vault anyway; this just saves a step).
+          final owned = vaults
+              .where((e) => e.$1.role == VaultRole.owner.wire)
+              .length;
+          if (cloudPlan?.vaultLimitReached(owned) ?? false) {
+            openPremiumPaywall(context, PaywallReason.vaults);
+            return;
+          }
+          final n = await textInputDialog(
+            context,
+            title: t('new_vault'),
+            label: t('name'),
+          );
+          if (n != null && n.trim().isNotEmpty) {
+            await repo.createVault(n.trim());
+          }
+        }),
+      ),
+      body: PageBody(
+        child: ListView(
+          children: [
+            if (invites.isNotEmpty) ...[
+              SectionTitle(t('pending_invites')),
+              for (final inv in invites) _InviteTile(invite: inv),
+            ],
+            SectionTitle(t('vaults')),
+            for (final (v, name) in vaults)
+              ListTile(
+                leading: Icon(
+                  v.vaultId == liso.personalVaultId
+                      ? Symbols.lock_person_rounded
+                      : v.kind == VaultKind.shared.wire
+                      ? Symbols.group_rounded
+                      : Symbols.inventory_2_rounded,
+                ),
+                title: Text(name.isEmpty ? t('vault') : name),
+                subtitle: Text(
+                  [
+                    roleLabel(v.role),
+                    if (v.vaultId == liso.personalVaultId) t('personal'),
+                    if (v.localOnly) t('local_only'),
+                  ].join(' · '),
+                ),
+                trailing: const Icon(Symbols.chevron_right_rounded),
+                onTap: () => context.go('/settings/vaults/${v.vaultId}'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InviteTile extends ConsumerWidget {
+  const _InviteTile({required this.invite});
+  final VerifiedInvite invite;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final liso = ref.watch(lisoProvider).requireValue;
+    Future<void> run(Future<void> Function() f) async {
+      try {
+        await f();
+        ref.invalidate(pendingInvitesProvider);
+      } on Object catch (e) {
+        if (context.mounted) showError(context, e);
+      }
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              t(
+                'invite_from',
+                args: {'id': displayLisoId(invite.inviter.lisoId)},
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              t(
+                'role_label',
+                args: {'role': roleLabel(invite.invite.role.wire)},
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              t('safety_number'),
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            SelectableText(
+              invite.safetyNumber,
+              style: const TextStyle(fontFamily: 'monospace'),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              t('safety_number_desc'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => run(
+                    () => liso.sharing.declineInvite(invite.invite.vaultId),
+                  ),
+                  child: Text(t('decline')),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: () => run(() => liso.sharing.acceptInvite(invite)),
+                  child: Text(t('accept')),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One vault: rename, members (invite, safety numbers, remove, rotate key), leave or delete.
+class VaultDetailScreen extends ConsumerWidget {
+  const VaultDetailScreen({super.key, required this.vaultId});
+  final String vaultId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(vaultRevisionProvider);
+    final liso = ref.watch(lisoOrNullProvider);
+    final repo = ref.watch(vaultRepositoryProvider);
+    if (liso == null || repo == null || !liso.isUnlocked) {
+      return const Scaffold();
+    }
+    final v = liso.engine.vaultOrNull(vaultId);
+    if (v == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: EmptyState(
+          icon: Symbols.inventory_2_rounded,
+          title: t('not_found'),
+        ),
+      );
+    }
+    final name = repo.vaultName(vaultId);
+    final personal = vaultId == liso.personalVaultId;
+    final owner = v.role == VaultRole.owner.wire;
+    final manage = owner || v.role == VaultRole.admin.wire;
+    final membersAsync = ref.watch(vaultMembersProvider(vaultId));
+    final cloudPlan = ref.watch(cloudPlanProvider).value;
+
+    Future<void> run(Future<void> Function() f, {bool refresh = true}) async {
+      try {
+        await f();
+        if (refresh) ref.invalidate(vaultMembersProvider(vaultId));
+      } on Object catch (e) {
+        if (context.mounted) showError(context, e);
+      }
+    }
+
+    Future<void> invite() async {
+      // Liso Cloud: an owner at the plan's member limit (Free: one other person per vault)
+      // sees the plans instead of the invite form. The server enforces the same limit.
+      if (owner && cloudPlan != null) {
+        final others = (membersAsync.value?.members ?? const <MemberInfo>[])
+            .where(
+              (m) =>
+                  m.accountId != liso.accountId &&
+                  (m.status == MemberStatus.active ||
+                      m.status == MemberStatus.invited),
+            )
+            .length;
+        if (cloudPlan.memberLimitReached(others)) {
+          openPremiumPaywall(context, PaywallReason.sharing);
+          return;
+        }
+      }
+      final lisoId = await textInputDialog(
+        context,
+        title: t('invite_member'),
+        label: t('liso_id'),
+      );
+      if (lisoId == null || lisoId.trim().isEmpty || !context.mounted) return;
+      final role = await showDialog<VaultRole>(
+        context: context,
+        builder: (c) => SimpleDialog(
+          title: Text(t('choose_role')),
+          children: [
+            for (final r in [
+              VaultRole.viewer,
+              VaultRole.editor,
+              VaultRole.admin,
+            ])
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, r),
+                child: Text(roleLabel(r.wire)),
+              ),
+          ],
+        ),
+      );
+      if (role == null) return;
+      await liso.sharing.invite(vaultId, lisoId.trim(), role: role);
+      if (context.mounted) {
+        showSnack(context, t('invite_sent'), kind: SnackKind.success);
+      }
+    }
+
+    Future<void> showSafety(String accountId) async {
+      final n = await liso.sharing.safetyNumber(accountId);
+      final trust = await liso.sharing.trust(accountId);
+      if (!context.mounted) return;
+      final verify = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(t('safety_number')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (trust == IdentityTrust.changed) ...[
+                Text(
+                  t('safety_number_changed_desc'),
+                  style: TextStyle(color: Theme.of(c).colorScheme.error),
+                ),
+                const SizedBox(height: 12),
+              ],
+              SelectableText(
+                n,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 18),
+              ),
+              const SizedBox(height: 12),
+              Text(t('safety_number_desc')),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(t('close')),
+            ),
+            if (trust != IdentityTrust.verified)
+              FilledButton(
+                key: const Key('safety.mark_verified'),
+                onPressed: () => Navigator.pop(c, true),
+                child: Text(t('mark_verified')),
+              ),
+          ],
+        ),
+      );
+      if (verify == true) {
+        await liso.sharing.markVerified(accountId);
+        ref.invalidate(memberTrustProvider(accountId));
+      }
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text(name.isEmpty ? t('vault') : name)),
+      body: PageBody(
+        child: ListView(
+          children: [
+            if (manage)
+              ListTile(
+                leading: const Icon(Symbols.edit_rounded),
+                title: Text(t('rename')),
+                onTap: () => run(() async {
+                  final n = await textInputDialog(
+                    context,
+                    title: t('rename'),
+                    label: t('name'),
+                    initial: name,
+                  );
+                  if (n != null && n.trim().isNotEmpty) {
+                    await repo.renameVault(vaultId, n.trim());
+                  }
+                }, refresh: false),
+              ),
+            if (!personal && !v.localOnly) ...[
+              SectionTitle(t('members')),
+              ...membersAsync.when(
+                loading: () => [
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Skeleton(height: 56, radius: 16),
+                  ),
+                ],
+                error: (e, _) => [ListTile(title: Text(describeError(e)))],
+                data: (m) => [
+                  for (final mem in m?.members ?? const <MemberInfo>[])
+                    if (mem.status == MemberStatus.active ||
+                        mem.status == MemberStatus.invited)
+                      ListTile(
+                        leading: _TrustIcon(
+                          trust: mem.accountId == liso.accountId
+                              ? IdentityTrust.verified
+                              : ref
+                                    .watch(memberTrustProvider(mem.accountId))
+                                    .value,
+                        ),
+                        title: Text(
+                          mem.accountId == liso.accountId
+                              ? t('you')
+                              : _shortId(mem.accountId),
+                        ),
+                        subtitle: Text(
+                          [
+                            roleLabel(mem.role.wire),
+                            if (mem.status == MemberStatus.invited)
+                              t('invited'),
+                            if (mem.accountId != liso.accountId)
+                              if (ref
+                                      .watch(memberTrustProvider(mem.accountId))
+                                      .value
+                                  case final tr?)
+                                trustLabel(tr),
+                          ].join(' · '),
+                        ),
+                        trailing: mem.accountId == liso.accountId
+                            ? null
+                            : PopupMenuButton<String>(
+                                onSelected: (a) => run(() async {
+                                  if (a == 'safety') {
+                                    return showSafety(mem.accountId);
+                                  }
+                                  final ok = await confirmDialog(
+                                    context,
+                                    title: t('remove_member'),
+                                    message: t('remove_member_desc'),
+                                    confirmLabel: t('remove'),
+                                    destructive: true,
+                                  );
+                                  if (ok) {
+                                    await liso.sharing.removeMember(
+                                      vaultId,
+                                      mem.accountId,
+                                    );
+                                  }
+                                }),
+                                itemBuilder: (_) => [
+                                  PopupMenuItem(
+                                    value: 'safety',
+                                    child: Text(t('safety_number')),
+                                  ),
+                                  if (manage)
+                                    PopupMenuItem(
+                                      value: 'remove',
+                                      child: Text(t('remove_member')),
+                                    ),
+                                ],
+                              ),
+                      ),
+                ],
+              ),
+              if (manage) ...[
+                ListTile(
+                  key: const Key('vault.invite'),
+                  leading: const Icon(Symbols.person_add_rounded),
+                  title: Text(t('invite_member')),
+                  onTap: () => run(invite),
+                ),
+                ListTile(
+                  leading: const Icon(Symbols.key_rounded),
+                  title: Text(t('rotate_vault_key')),
+                  subtitle: Text(t('rotate_vault_key_desc')),
+                  onTap: () => run(() async {
+                    final ok = await confirmDialog(
+                      context,
+                      title: t('rotate_vault_key'),
+                      message: t('rotate_vault_key_desc'),
+                      confirmLabel: t('continue'),
+                    );
+                    if (ok) await liso.sharing.rotateKey(vaultId);
+                  }),
+                ),
+              ],
+            ],
+            if (!personal) ...[
+              SectionTitle(t('danger_zone')),
+              if (owner)
+                ListTile(
+                  leading: Icon(
+                    Symbols.delete_forever_rounded,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  title: Text(t('delete_vault')),
+                  onTap: () => run(() async {
+                    final ok = await confirmDialog(
+                      context,
+                      title: t('delete_vault'),
+                      message: t('delete_vault_desc'),
+                      confirmLabel: t('delete'),
+                      destructive: true,
+                    );
+                    if (!ok) return;
+                    await repo.deleteVault(vaultId);
+                    if (context.mounted) context.go('/settings/vaults');
+                  }, refresh: false),
+                )
+              else
+                ListTile(
+                  leading: const Icon(Symbols.exit_to_app_rounded),
+                  title: Text(t('leave_vault')),
+                  onTap: () => run(() async {
+                    final ok = await confirmDialog(
+                      context,
+                      title: t('leave_vault'),
+                      message: t('leave_vault_desc'),
+                      confirmLabel: t('leave_vault'),
+                      destructive: true,
+                    );
+                    if (!ok) return;
+                    await liso.sharing.leave(vaultId);
+                    if (context.mounted) context.go('/settings/vaults');
+                  }, refresh: false),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _shortId(String id) => id.length > 8 ? '${id.substring(0, 8)}…' : id;
+
+class _TrustIcon extends StatelessWidget {
+  const _TrustIcon({required this.trust});
+  final IdentityTrust? trust;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return switch (trust) {
+      IdentityTrust.verified => Icon(
+        Symbols.verified_user_rounded,
+        color: scheme.primary,
+      ),
+      IdentityTrust.changed => Icon(
+        Symbols.gpp_bad_rounded,
+        color: scheme.error,
+      ),
+      _ => const Icon(Symbols.person_rounded),
+    };
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "id": "liso.crypto-wallet",
+  "version": 1,
+  "title": "Crypto Wallet",
+  "description": "A wallet recovery phrase and its details. Liso keeps it encrypted; it never connects to a blockchain.",
+  "icon": "wallet",
+  "category": "finance",
+  "primaryField": "wallet_app",
+  "fields": [
+    {
+      "key": "seed",
+      "type": "mnemonicSeed",
+      "label": "Recovery phrase",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "passphrase",
+      "type": "password",
+      "label": "Extra passphrase (BIP-39)",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password"
+    },
+    {
+      "key": "private_key",
+      "type": "secretText",
+      "label": "Private key",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "type": "section",
+      "label": "Wallet"
+    },
+    {
+      "key": "wallet_app",
+      "type": "textField",
+      "label": "Wallet app",
+      "copyable": true
+    },
+    {
+      "key": "network",
+      "type": "textField",
+      "label": "Network",
+      "copyable": true
+    },
+    {
+      "key": "address",
+      "type": "textField",
+      "label": "Public address",
+      "copyable": true
+    },
+    {
+      "key": "derivation_path",
+      "type": "textField",
+      "label": "Derivation path",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

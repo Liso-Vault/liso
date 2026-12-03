@@ -1,0 +1,159 @@
+{
+  "id": "liso.domains.two-factor",
+  "version": 1,
+  "title": "Two-factor support",
+  "twoFactor": [
+    {
+      "domain": "google.com",
+      "methods": ["totp", "webauthn", "sms", "push"]
+    },
+    {
+      "domain": "microsoft.com",
+      "methods": ["totp", "webauthn", "sms", "push"]
+    },
+    {
+      "domain": "apple.com",
+      "methods": ["push", "sms", "hardware"]
+    },
+    {
+      "domain": "github.com",
+      "methods": ["totp", "webauthn", "sms"]
+    },
+    {
+      "domain": "gitlab.com",
+      "methods": ["totp", "webauthn"]
+    },
+    {
+      "domain": "amazon.com",
+      "methods": ["totp", "sms"]
+    },
+    {
+      "domain": "facebook.com",
+      "methods": ["totp", "webauthn", "sms"]
+    },
+    {
+      "domain": "instagram.com",
+      "methods": ["totp", "sms"]
+    },
+    {
+      "domain": "x.com",
+      "methods": ["totp", "webauthn", "sms"]
+    },
+    {
+      "domain": "twitter.com",
+      "methods": ["totp", "webauthn", "sms"]
+    },
+    {
+      "domain": "dropbox.com",
+      "methods": ["totp", "webauthn", "sms"]
+    },
+    {
+      "domain": "linkedin.com",
+      "methods": ["totp", "sms"]
+    },
+    {
+      "domain": "reddit.com",
+      "methods": ["totp"]
+    },
+    {
+      "domain": "paypal.com",
+      "methods": ["totp", "sms"]
+    },
+    {
+      "domain": "ebay.com",
+      "methods": ["totp", "sms", "push"]
+    },
+    {
+      "domain": "cloudflare.com",
+      "methods": ["totp", "webauthn"]
+    },
+    {
+      "domain": "atlassian.com",
+      "methods": ["totp"]
+    },
+    {
+      "domain": "slack.com",
+      "methods": ["totp", "sms"]
+    },
+    {
+      "domain": "discord.com",
+      "methods": ["totp", "webauthn", "sms"]
+    },
+    {
+      "domain": "coinbase.com",
+      "methods": ["totp", "webauthn", "sms"]
+    },
+    {
+      "domain": "binance.com",
+      "methods": ["totp", "webauthn", "sms"]
+    },
+    {
+      "domain": "kraken.com",
+      "methods": ["totp", "webauthn"]
+    },
+    {
+      "domain": "stripe.com",
+      "methods": ["totp", "webauthn", "sms"]
+    },
+    {
+      "domain": "proton.me",
+      "methods": ["totp", "webauthn"]
+    },
+    {
+      "domain": "bitwarden.com",
+      "methods": ["totp", "webauthn", "email"]
+    },
+    {
+      "domain": "npmjs.com",
+      "methods": ["totp", "webauthn"]
+    },
+    {
+      "domain": "wordpress.com",
+      "methods": ["totp", "webauthn", "sms"]
+    },
+    {
+      "domain": "yahoo.com",
+      "methods": ["totp", "sms", "push"]
+    },
+    {
+      "domain": "zoom.us",
+      "methods": ["totp", "sms"]
+    },
+    {
+      "domain": "steampowered.com",
+      "methods": ["push", "email"]
+    },
+    {
+      "domain": "epicgames.com",
+      "methods": ["totp", "sms", "email"]
+    },
+    {
+      "domain": "heroku.com",
+      "methods": ["totp", "webauthn"]
+    },
+    {
+      "domain": "digitalocean.com",
+      "methods": ["totp"]
+    },
+    {
+      "domain": "openai.com",
+      "methods": ["totp"]
+    },
+    {
+      "domain": "twitch.tv",
+      "methods": ["totp", "sms"]
+    },
+    {
+      "domain": "tiktok.com",
+      "methods": ["totp", "sms", "email"]
+    },
+    {
+      "domain": "godaddy.com",
+      "methods": ["totp", "sms"]
+    },
+    {
+      "domain": "namecheap.com",
+      "methods": ["totp", "sms"]
+    }
+  ]
+}

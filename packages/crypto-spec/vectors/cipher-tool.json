@@ -1,0 +1,201 @@
+{
+  "spec": "liso-crypto-v2",
+  "op": "cipher-tool",
+  "description": "Cipher Tool v2: LISO2T text and LISO2C files (SPEC §12).",
+  "encoding": "binary values are lowercase hex unless the field name says otherwise",
+  "text": [
+    {
+      "name": "AMK mode",
+      "mode": "amk",
+      "amk": "8d4d1fb73c98e5cee15ec33058104d8fbbac2364a7f68d7ca34b2de8510192be",
+      "text": "Meet at the usual place at 9.",
+      "nonce": "be8e0129462bc22a0437194b51b3b20d44ee0caa224eb39d",
+      "armored": "LISO2T:AQG-jgEpRivCKgQ3GUtRs7INRO4MqiJOs52VmzubiSlOyh8aNCxvdvBCzsjGf86I2uCG74o-Jn4HcGYyg9jfZIrBoySkUYA"
+    },
+    {
+      "name": "passphrase mode",
+      "mode": "passphrase",
+      "passphrase": "shared secret",
+      "mem_kib": 256,
+      "iterations": 2,
+      "parallelism": 1,
+      "salt": "7670a33e1b210840b293076505d6d827",
+      "text": "Hello, non-Liso friend ✓",
+      "nonce": "fea3aef68d721b594fbbc4c3b39d66bc685ee0663e077203",
+      "armored": "LISO2T:AQIBAAABAAAAAAIBdnCjPhshCECykwdlBdbYJ_6jrvaNchtZT7vEw7OdZrxoXuBmPgdyAyFn53gxDVvtw2d57HfJxdS1ZE_HDeRQ2GSyE_KGc9seSaxG4GE4tGofVw"
+    },
+    {
+      "name": "empty text",
+      "mode": "amk",
+      "amk": "8d4d1fb73c98e5cee15ec33058104d8fbbac2364a7f68d7ca34b2de8510192be",
+      "text": "",
+      "nonce": "e52c4eeabe5e2c11fb3c32215e0f0c0dfac189c42d9b6804",
+      "armored": "LISO2T:AQHlLE7qvl4sEfs8MiFeDwwN-sGJxC2baARTg5oh-VBHifbj_noCmGw_"
+    }
+  ],
+  "text_invalid": [
+    {
+      "name": "wrong AMK",
+      "armored": "LISO2T:AQG-jgEpRivCKgQ3GUtRs7INRO4MqiJOs52VmzubiSlOyh8aNCxvdvBCzsjGf86I2uCG74o-Jn4HcGYyg9jfZIrBoySkUYA",
+      "amk": "ca48cfea58c85ecca0cb58fb982514bd2e9282ddd10addf461bdbaddd949680a",
+      "error": "auth_failed"
+    },
+    {
+      "name": "wrong passphrase",
+      "armored": "LISO2T:AQIBAAABAAAAAAIBdnCjPhshCECykwdlBdbYJ_6jrvaNchtZT7vEw7OdZrxoXuBmPgdyAyFn53gxDVvtw2d57HfJxdS1ZE_HDeRQ2GSyE_KGc9seSaxG4GE4tGofVw",
+      "passphrase": "shared secreT",
+      "error": "auth_failed"
+    },
+    {
+      "name": "ciphertext bit flip",
+      "armored": "LISO2T:AQG-jgEpRivCKgQ3GUtRs7INRO4MqiJOs52VmzubiSlOyh8aNCxvdvBCzsjGf86I2uCG74o-Jn4HcGYyg9jfZIrBoySkUYE",
+      "amk": "8d4d1fb73c98e5cee15ec33058104d8fbbac2364a7f68d7ca34b2de8510192be",
+      "error": "auth_failed"
+    },
+    {
+      "name": "mode byte changed to passphrase",
+      "armored": "LISO2T:AQK-jgEpRivCKgQ3GUtRs7INRO4MqiJOs52VmzubiSlOyh8aNCxvdvBCzsjGf86I2uCG74o-Jn4HcGYyg9jfZIrBoySkUYA",
+      "amk": "8d4d1fb73c98e5cee15ec33058104d8fbbac2364a7f68d7ca34b2de8510192be",
+      "passphrase": "x",
+      "error": "unsupported"
+    },
+    {
+      "name": "unknown mode",
+      "armored": "LISO2T:AQO-jgEpRivCKgQ3GUtRs7INRO4MqiJOs52VmzubiSlOyh8aNCxvdvBCzsjGf86I2uCG74o-Jn4HcGYyg9jfZIrBoySkUYA",
+      "amk": "8d4d1fb73c98e5cee15ec33058104d8fbbac2364a7f68d7ca34b2de8510192be",
+      "error": "unsupported"
+    },
+    {
+      "name": "unknown version",
+      "armored": "LISO2T:AgG-jgEpRivCKgQ3GUtRs7INRO4MqiJOs52VmzubiSlOyh8aNCxvdvBCzsjGf86I2uCG74o-Jn4HcGYyg9jfZIrBoySkUYA",
+      "amk": "8d4d1fb73c98e5cee15ec33058104d8fbbac2364a7f68d7ca34b2de8510192be",
+      "error": "unsupported"
+    },
+    {
+      "name": "missing prefix",
+      "armored": "AQG-jgEpRivCKgQ3GUtRs7INRO4MqiJOs52VmzubiSlOyh8aNCxvdvBCzsjGf86I2uCG74o-Jn4HcGYyg9jfZIrBoySkUYA",
+      "amk": "8d4d1fb73c98e5cee15ec33058104d8fbbac2364a7f68d7ca34b2de8510192be",
+      "error": "malformed"
+    },
+    {
+      "name": "invalid base64url",
+      "armored": "LISO2T:AQG-jgEpRivCKgQ3GUtRs7INRO4MqiJOs52VmzubiSlOyh8aNCxvdvBCzsjGf86I2uCG74o-Jn4HcGYyg9jfZIrBoySkUYA=",
+      "amk": "8d4d1fb73c98e5cee15ec33058104d8fbbac2364a7f68d7ca34b2de8510192be",
+      "error": "malformed"
+    },
+    {
+      "name": "needs AMK but only passphrase given",
+      "armored": "LISO2T:AQG-jgEpRivCKgQ3GUtRs7INRO4MqiJOs52VmzubiSlOyh8aNCxvdvBCzsjGf86I2uCG74o-Jn4HcGYyg9jfZIrBoySkUYA",
+      "passphrase": "x",
+      "error": "invalid_argument"
+    },
+    {
+      "name": "too short",
+      "armored": "LISO2T:AQG-jgEpRivCKgQ3GUtRs7INRO4MqiJOs52Vmzub",
+      "amk": "8d4d1fb73c98e5cee15ec33058104d8fbbac2364a7f68d7ca34b2de8510192be",
+      "error": "malformed"
+    }
+  ],
+  "file": [
+    {
+      "name": "file, AMK mode",
+      "mode": "amk",
+      "amk": "8d4d1fb73c98e5cee15ec33058104d8fbbac2364a7f68d7ca34b2de8510192be",
+      "file_id": "2f28d2e8652578a4d15c7edbbc4ccfb1",
+      "chunk_size": 32,
+      "plaintext": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445",
+      "nonces": [
+        "a81fb05f74e4948c1246add66c9920adca03ee4692001e5c",
+        "0db44b3692c856a6a57ea52fd6a99f03b911f13c493bc32c",
+        "adee72062f3931822d1c9eae2ae0b04d07ec75b35edaf0e9"
+      ],
+      "data": "4c49534f32430001014c49534f324600012f28d2e8652578a4d15c7edbbc4ccfb100000020a81fb05f74e4948c1246add66c9920adca03ee4692001e5c60664447003a164301258a741424aede97fbea4c58441cae8802aa5fd77696e0d32f7050952da46d25834b14401edd110db44b3692c856a6a57ea52fd6a99f03b911f13c493bc32c1740b14091ada9041a3bea4594ecd4f244555e9d81d00449298157e147e21df33660a5ab5af3f6aca140cd805d94aa0cadee72062f3931822d1c9eae2ae0b04d07ec75b35edaf0e9475811860db1bfd8ac19dae6a716fd6aab351f51c958"
+    },
+    {
+      "name": "file, passphrase mode",
+      "mode": "passphrase",
+      "passphrase": "shared secret",
+      "mem_kib": 256,
+      "iterations": 2,
+      "parallelism": 1,
+      "salt": "7670a33e1b210840b293076505d6d827",
+      "file_id": "ef5d92e9da9990e97b2cd1d2f912ba1a",
+      "chunk_size": 32,
+      "plaintext": "66696c6520626f6479",
+      "nonces": [
+        "b8fc692a46a182d71d44e5fd55cbc7f7af7415f1def73d94"
+      ],
+      "data": "4c49534f3243000102010000010000000002017670a33e1b210840b293076505d6d8274c49534f32460001ef5d92e9da9990e97b2cd1d2f912ba1a00000020b8fc692a46a182d71d44e5fd55cbc7f7af7415f1def73d94d4d818fd0426c4ea6ab5cbdcb01b4f9e1b9a1c5919070dd1ee"
+    }
+  ],
+  "file_invalid": [
+    {
+      "name": "wrong AMK",
+      "data": "4c49534f32430001014c49534f324600012f28d2e8652578a4d15c7edbbc4ccfb100000020a81fb05f74e4948c1246add66c9920adca03ee4692001e5c60664447003a164301258a741424aede97fbea4c58441cae8802aa5fd77696e0d32f7050952da46d25834b14401edd110db44b3692c856a6a57ea52fd6a99f03b911f13c493bc32c1740b14091ada9041a3bea4594ecd4f244555e9d81d00449298157e147e21df33660a5ab5af3f6aca140cd805d94aa0cadee72062f3931822d1c9eae2ae0b04d07ec75b35edaf0e9475811860db1bfd8ac19dae6a716fd6aab351f51c958",
+      "amk": "ca48cfea58c85ecca0cb58fb982514bd2e9282ddd10addf461bdbaddd949680a",
+      "error": "auth_failed"
+    },
+    {
+      "name": "truncated: final chunk dropped",
+      "data": "4c49534f32430001014c49534f324600012f28d2e8652578a4d15c7edbbc4ccfb100000020a81fb05f74e4948c1246add66c9920adca03ee4692001e5c60664447003a164301258a741424aede97fbea4c58441cae8802aa5fd77696e0d32f7050952da46d25834b14401edd11",
+      "amk": "8d4d1fb73c98e5cee15ec33058104d8fbbac2364a7f68d7ca34b2de8510192be",
+      "error": "truncated"
+    },
+    {
+      "name": "chunk bit flip",
+      "data": "4c49534f32430001014c49534f324600012f28d2e8652578a4d15c7edbbc4ccfb100000020a81fb05f74e4948c1246add66c9920adca03ee4692001e5d60664447003a164301258a741424aede97fbea4c58441cae8802aa5fd77696e0d32f7050952da46d25834b14401edd110db44b3692c856a6a57ea52fd6a99f03b911f13c493bc32c1740b14091ada9041a3bea4594ecd4f244555e9d81d00449298157e147e21df33660a5ab5af3f6aca140cd805d94aa0cadee72062f3931822d1c9eae2ae0b04d07ec75b35edaf0e9475811860db1bfd8ac19dae6a716fd6aab351f51c958",
+      "amk": "8d4d1fb73c98e5cee15ec33058104d8fbbac2364a7f68d7ca34b2de8510192be",
+      "error": "auth_failed"
+    },
+    {
+      "name": "bad magic",
+      "data": "4d49534f32430001014c49534f324600012f28d2e8652578a4d15c7edbbc4ccfb100000020a81fb05f74e4948c1246add66c9920adca03ee4692001e5c60664447003a164301258a741424aede97fbea4c58441cae8802aa5fd77696e0d32f7050952da46d25834b14401edd110db44b3692c856a6a57ea52fd6a99f03b911f13c493bc32c1740b14091ada9041a3bea4594ecd4f244555e9d81d00449298157e147e21df33660a5ab5af3f6aca140cd805d94aa0cadee72062f3931822d1c9eae2ae0b04d07ec75b35edaf0e9475811860db1bfd8ac19dae6a716fd6aab351f51c958",
+      "amk": "8d4d1fb73c98e5cee15ec33058104d8fbbac2364a7f68d7ca34b2de8510192be",
+      "error": "malformed"
+    },
+    {
+      "name": "unknown version",
+      "data": "4c49534f32430002014c49534f324600012f28d2e8652578a4d15c7edbbc4ccfb100000020a81fb05f74e4948c1246add66c9920adca03ee4692001e5c60664447003a164301258a741424aede97fbea4c58441cae8802aa5fd77696e0d32f7050952da46d25834b14401edd110db44b3692c856a6a57ea52fd6a99f03b911f13c493bc32c1740b14091ada9041a3bea4594ecd4f244555e9d81d00449298157e147e21df33660a5ab5af3f6aca140cd805d94aa0cadee72062f3931822d1c9eae2ae0b04d07ec75b35edaf0e9475811860db1bfd8ac19dae6a716fd6aab351f51c958",
+      "amk": "8d4d1fb73c98e5cee15ec33058104d8fbbac2364a7f68d7ca34b2de8510192be",
+      "error": "unsupported"
+    }
+  ],
+  "detect": [
+    {
+      "input_text": "LISO2T:AQG-jgEpRivCKgQ3GUtRs7INRO4MqiJOs52VmzubiSlOyh8aNCxvdvBCzsjGf86I2uCG74o-Jn4HcGYyg9jfZIrBoySkUYA",
+      "format": "liso2t"
+    },
+    {
+      "input_text": "  LISO2T:AQG-jgEpRivCKgQ3GUtRs7INRO4MqiJOs52VmzubiSlOyh8aNCxvdvBCzsjGf86I2uCG74o-Jn4HcGYyg9jfZIrBoySkUYA\n",
+      "format": "liso2t"
+    },
+    {
+      "input_text": "U2FsdGVkX1+legacy",
+      "format": "unknown"
+    },
+    {
+      "input_hex": "4c49534f32430001014c49534f324600",
+      "format": "liso2c"
+    },
+    {
+      "input_hex": "4c49534f324600010192f7a86000700080000000000000f100000020",
+      "format": "liso2f"
+    },
+    {
+      "input_hex": "4c49534f32450001",
+      "format": "liso2e"
+    },
+    {
+      "input_hex": "4c49534f32543a4151472d6a",
+      "format": "liso2t"
+    },
+    {
+      "input_hex": "00112233445566778899",
+      "format": "unknown"
+    },
+    {
+      "input_hex": "",
+      "format": "unknown"
+    }
+  ]
+}

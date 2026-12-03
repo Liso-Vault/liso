@@ -1,0 +1,142 @@
+{
+  "id": "liso.v1.driversLicense",
+  "version": 1,
+  "title": "Driver's License",
+  "description": "The Liso v1 \"Driver's License\" category, field for field. Items migrated from Liso 1.x use this template.",
+  "icon": "car",
+  "category": "legacy",
+  "primaryField": "full_name",
+  "fields": [
+    {
+      "key": "full_name",
+      "type": "textField",
+      "label": "Full Name",
+      "copyable": true,
+      "legacy": {
+        "identifier": "full_name",
+        "reserved": true
+      }
+    },
+    {
+      "key": "birthdate",
+      "type": "date",
+      "label": "Birth Date",
+      "legacy": {
+        "identifier": "birthdate",
+        "reserved": true
+      }
+    },
+    {
+      "key": "gender",
+      "type": "choices",
+      "label": "Gender",
+      "choices": [
+        {
+          "label": "Male",
+          "value": "male"
+        },
+        {
+          "label": "Female",
+          "value": "female"
+        },
+        {
+          "label": "Transgender",
+          "value": "transgender"
+        },
+        {
+          "label": "Non-binary",
+          "value": "nonbinary"
+        },
+        {
+          "label": "Intersex",
+          "value": "intersex"
+        }
+      ],
+      "legacy": {
+        "identifier": "gender",
+        "reserved": true
+      }
+    },
+    {
+      "key": "height",
+      "type": "textField",
+      "label": "Height",
+      "copyable": true,
+      "legacy": {
+        "identifier": "height",
+        "reserved": true
+      }
+    },
+    {
+      "key": "number",
+      "type": "textField",
+      "label": "Number",
+      "sensitive": true,
+      "copyable": true,
+      "legacy": {
+        "identifier": "number",
+        "reserved": true
+      }
+    },
+    {
+      "key": "license_class",
+      "type": "textField",
+      "label": "License Class",
+      "copyable": true,
+      "legacy": {
+        "identifier": "license_class",
+        "reserved": true
+      }
+    },
+    {
+      "key": "conditions",
+      "type": "textField",
+      "label": "Conditions",
+      "copyable": true,
+      "legacy": {
+        "identifier": "conditions",
+        "reserved": true
+      }
+    },
+    {
+      "key": "expiration_date",
+      "type": "date",
+      "label": "Expiration Date",
+      "legacy": {
+        "identifier": "expiration_date",
+        "reserved": true
+      }
+    },
+    {
+      "key": "address",
+      "type": "address",
+      "label": "Address",
+      "legacy": {
+        "identifier": "address",
+        "reserved": true
+      }
+    },
+    {
+      "type": "section",
+      "label": "Others",
+      "legacy": {
+        "identifier": "",
+        "reserved": true
+      }
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true,
+      "legacy": {
+        "identifier": "note",
+        "reserved": true
+      }
+    }
+  ],
+  "legacy": {
+    "v1Category": "driversLicense",
+    "reserved": true
+  }
+}

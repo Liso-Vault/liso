@@ -1,0 +1,136 @@
+{
+  "spec": "liso-crypto-v2",
+  "op": "sharing",
+  "description": "Sealed boxes and signed vault invites (SPEC §8).",
+  "encoding": "binary values are lowercase hex unless the field name says otherwise",
+  "seal": [
+    {
+      "name": "sealed box",
+      "recipient_public_key": "ee1667973f4467c3bd47961f55eaf0d27597c2e4149ff51c673b5d4c31284009",
+      "recipient_secret_key": "c38ca0ccf1c5ceb919ab5f4f8c042571d00d074dbfdc544fce891035b888b98e",
+      "plaintext": "7365616c65642068656c6c6f",
+      "sealed": "b062f994a9eb5e871757548ecfd522c7bff82097cb9e2b3f654546835eda5d579fd8dc861c1317aa6728049cf56872b525889628844674ea1cf76a03"
+    }
+  ],
+  "seal_invalid": [
+    {
+      "name": "tampered",
+      "recipient_public_key": "ee1667973f4467c3bd47961f55eaf0d27597c2e4149ff51c673b5d4c31284009",
+      "recipient_secret_key": "c38ca0ccf1c5ceb919ab5f4f8c042571d00d074dbfdc544fce891035b888b98e",
+      "sealed": "b062f994a9eb5e871757548ecfd522c7bff82097cb9e2b3f654546835eda5d579fd8dc861c1317aa6628049cf56872b525889628844674ea1cf76a03",
+      "error": "auth_failed"
+    },
+    {
+      "name": "tampered ephemeral key",
+      "recipient_public_key": "ee1667973f4467c3bd47961f55eaf0d27597c2e4149ff51c673b5d4c31284009",
+      "recipient_secret_key": "c38ca0ccf1c5ceb919ab5f4f8c042571d00d074dbfdc544fce891035b888b98e",
+      "sealed": "b162f994a9eb5e871757548ecfd522c7bff82097cb9e2b3f654546835eda5d579fd8dc861c1317aa6728049cf56872b525889628844674ea1cf76a03",
+      "error": "auth_failed"
+    },
+    {
+      "name": "wrong recipient",
+      "recipient_public_key": "375060313b4f1385877cb15a4194dfee2664a13fb0ed134d18b9c12095ba2900",
+      "recipient_secret_key": "e014fa8bc0d2506781f650163b4959792e212489369ef5075b9712b65a34df3b",
+      "sealed": "b062f994a9eb5e871757548ecfd522c7bff82097cb9e2b3f654546835eda5d579fd8dc861c1317aa6728049cf56872b525889628844674ea1cf76a03",
+      "error": "auth_failed"
+    },
+    {
+      "name": "too short",
+      "recipient_public_key": "ee1667973f4467c3bd47961f55eaf0d27597c2e4149ff51c673b5d4c31284009",
+      "recipient_secret_key": "c38ca0ccf1c5ceb919ab5f4f8c042571d00d074dbfdc544fce891035b888b98e",
+      "sealed": "b062f994a9eb5e871757548ecfd522c7bff82097cb9e2b3f654546835eda5d579fd8dc861c1317aa6728049cf56872",
+      "error": "malformed"
+    }
+  ],
+  "invite": [
+    {
+      "name": "vault invite",
+      "vault_id": "0192f7a8400070008000000000000009",
+      "key_epoch": "3",
+      "inviter_identity_public_key": "ec15ba375736ec4fa5c3408badbd0aa6aa696f2e6419c94eee206105fb4cf384",
+      "recipient_identity_public_key": "f6381276e5b6a7474374895404bb723fb7b6b6c638a10e2ed4b97fe351e4d422",
+      "recipient_sharing_public_key": "ee1667973f4467c3bd47961f55eaf0d27597c2e4149ff51c673b5d4c31284009",
+      "inviter_identity_secret_key": "fbd81f3fc7cf6bcdc4fb8a817fab636f9249b7a5bec64d5cb9a0005b753cce5eec15ba375736ec4fa5c3408badbd0aa6aa696f2e6419c94eee206105fb4cf384",
+      "recipient_sharing_secret_key": "c38ca0ccf1c5ceb919ab5f4f8c042571d00d074dbfdc544fce891035b888b98e",
+      "vault_key": "1d0924dd5b38301f4883820490cfcee7cfb5125b2935a8bc135892e17dbc892d",
+      "grant": "010192f7a840007000800000000000000900000000000000031d0924dd5b38301f4883820490cfcee7cfb5125b2935a8bc135892e17dbc892d",
+      "sealed": "b5a5967ba8e89373e36dba64322c4682f1e633c7167661da89cb07b9686cf405015c16b20982071a71b0f5389c2afab8aa32d93298292620525600dcffc7d0b6d9a8ca30774e34423c3122c9083832f13f6878417c9cc2f5ab8d7fee035666ea7c81e2fe2169d91ae8",
+      "message": "000000146c69736f2f76322f7661756c742d696e76697465000000100192f7a840007000800000000000000900000008000000000000000300000020ec15ba375736ec4fa5c3408badbd0aa6aa696f2e6419c94eee206105fb4cf38400000020f6381276e5b6a7474374895404bb723fb7b6b6c638a10e2ed4b97fe351e4d42200000020ee1667973f4467c3bd47961f55eaf0d27597c2e4149ff51c673b5d4c3128400900000069b5a5967ba8e89373e36dba64322c4682f1e633c7167661da89cb07b9686cf405015c16b20982071a71b0f5389c2afab8aa32d93298292620525600dcffc7d0b6d9a8ca30774e34423c3122c9083832f13f6878417c9cc2f5ab8d7fee035666ea7c81e2fe2169d91ae8",
+      "signature": "7dab2976829059bf42d37ad874a78cc998c4921407b21f9f0f60189fbd4fdf0c74530f2d6053a1f49552552e0c4593519f34bfb82d4594a3c36817d629b3ec02"
+    }
+  ],
+  "invite_invalid": [
+    {
+      "name": "signature bit flip",
+      "vault_id": "0192f7a8400070008000000000000009",
+      "key_epoch": "3",
+      "inviter_identity_public_key": "ec15ba375736ec4fa5c3408badbd0aa6aa696f2e6419c94eee206105fb4cf384",
+      "recipient_identity_public_key": "f6381276e5b6a7474374895404bb723fb7b6b6c638a10e2ed4b97fe351e4d422",
+      "recipient_sharing_public_key": "ee1667973f4467c3bd47961f55eaf0d27597c2e4149ff51c673b5d4c31284009",
+      "recipient_sharing_secret_key": "c38ca0ccf1c5ceb919ab5f4f8c042571d00d074dbfdc544fce891035b888b98e",
+      "sealed": "b5a5967ba8e89373e36dba64322c4682f1e633c7167661da89cb07b9686cf405015c16b20982071a71b0f5389c2afab8aa32d93298292620525600dcffc7d0b6d9a8ca30774e34423c3122c9083832f13f6878417c9cc2f5ab8d7fee035666ea7c81e2fe2169d91ae8",
+      "signature": "7cab2976829059bf42d37ad874a78cc998c4921407b21f9f0f60189fbd4fdf0c74530f2d6053a1f49552552e0c4593519f34bfb82d4594a3c36817d629b3ec02",
+      "error": "auth_failed"
+    },
+    {
+      "name": "key_epoch differs from signed",
+      "vault_id": "0192f7a8400070008000000000000009",
+      "key_epoch": "4",
+      "inviter_identity_public_key": "ec15ba375736ec4fa5c3408badbd0aa6aa696f2e6419c94eee206105fb4cf384",
+      "recipient_identity_public_key": "f6381276e5b6a7474374895404bb723fb7b6b6c638a10e2ed4b97fe351e4d422",
+      "recipient_sharing_public_key": "ee1667973f4467c3bd47961f55eaf0d27597c2e4149ff51c673b5d4c31284009",
+      "recipient_sharing_secret_key": "c38ca0ccf1c5ceb919ab5f4f8c042571d00d074dbfdc544fce891035b888b98e",
+      "sealed": "b5a5967ba8e89373e36dba64322c4682f1e633c7167661da89cb07b9686cf405015c16b20982071a71b0f5389c2afab8aa32d93298292620525600dcffc7d0b6d9a8ca30774e34423c3122c9083832f13f6878417c9cc2f5ab8d7fee035666ea7c81e2fe2169d91ae8",
+      "signature": "7dab2976829059bf42d37ad874a78cc998c4921407b21f9f0f60189fbd4fdf0c74530f2d6053a1f49552552e0c4593519f34bfb82d4594a3c36817d629b3ec02",
+      "error": "auth_failed"
+    },
+    {
+      "name": "vault_id differs from signed",
+      "vault_id": "0192f7a840007000800000000000000a",
+      "key_epoch": "3",
+      "inviter_identity_public_key": "ec15ba375736ec4fa5c3408badbd0aa6aa696f2e6419c94eee206105fb4cf384",
+      "recipient_identity_public_key": "f6381276e5b6a7474374895404bb723fb7b6b6c638a10e2ed4b97fe351e4d422",
+      "recipient_sharing_public_key": "ee1667973f4467c3bd47961f55eaf0d27597c2e4149ff51c673b5d4c31284009",
+      "recipient_sharing_secret_key": "c38ca0ccf1c5ceb919ab5f4f8c042571d00d074dbfdc544fce891035b888b98e",
+      "sealed": "b5a5967ba8e89373e36dba64322c4682f1e633c7167661da89cb07b9686cf405015c16b20982071a71b0f5389c2afab8aa32d93298292620525600dcffc7d0b6d9a8ca30774e34423c3122c9083832f13f6878417c9cc2f5ab8d7fee035666ea7c81e2fe2169d91ae8",
+      "signature": "7dab2976829059bf42d37ad874a78cc998c4921407b21f9f0f60189fbd4fdf0c74530f2d6053a1f49552552e0c4593519f34bfb82d4594a3c36817d629b3ec02",
+      "error": "auth_failed"
+    },
+    {
+      "name": "signed by someone else",
+      "vault_id": "0192f7a8400070008000000000000009",
+      "key_epoch": "3",
+      "inviter_identity_public_key": "f6381276e5b6a7474374895404bb723fb7b6b6c638a10e2ed4b97fe351e4d422",
+      "recipient_identity_public_key": "f6381276e5b6a7474374895404bb723fb7b6b6c638a10e2ed4b97fe351e4d422",
+      "recipient_sharing_public_key": "ee1667973f4467c3bd47961f55eaf0d27597c2e4149ff51c673b5d4c31284009",
+      "recipient_sharing_secret_key": "c38ca0ccf1c5ceb919ab5f4f8c042571d00d074dbfdc544fce891035b888b98e",
+      "sealed": "b5a5967ba8e89373e36dba64322c4682f1e633c7167661da89cb07b9686cf405015c16b20982071a71b0f5389c2afab8aa32d93298292620525600dcffc7d0b6d9a8ca30774e34423c3122c9083832f13f6878417c9cc2f5ab8d7fee035666ea7c81e2fe2169d91ae8",
+      "signature": "7dab2976829059bf42d37ad874a78cc998c4921407b21f9f0f60189fbd4fdf0c74530f2d6053a1f49552552e0c4593519f34bfb82d4594a3c36817d629b3ec02",
+      "error": "auth_failed"
+    },
+    {
+      "name": "sealed swapped",
+      "vault_id": "0192f7a8400070008000000000000009",
+      "key_epoch": "3",
+      "inviter_identity_public_key": "ec15ba375736ec4fa5c3408badbd0aa6aa696f2e6419c94eee206105fb4cf384",
+      "recipient_identity_public_key": "f6381276e5b6a7474374895404bb723fb7b6b6c638a10e2ed4b97fe351e4d422",
+      "recipient_sharing_public_key": "ee1667973f4467c3bd47961f55eaf0d27597c2e4149ff51c673b5d4c31284009",
+      "recipient_sharing_secret_key": "c38ca0ccf1c5ceb919ab5f4f8c042571d00d074dbfdc544fce891035b888b98e",
+      "sealed": "b062f994a9eb5e871757548ecfd522c7bff82097cb9e2b3f654546835eda5d579fd8dc861c1317aa6728049cf56872b525889628844674ea1cf76a03",
+      "signature": "7dab2976829059bf42d37ad874a78cc998c4921407b21f9f0f60189fbd4fdf0c74530f2d6053a1f49552552e0c4593519f34bfb82d4594a3c36817d629b3ec02",
+      "error": "auth_failed"
+    },
+    {
+      "name": "grant epoch mismatch under valid signature",
+      "vault_id": "0192f7a8400070008000000000000009",
+      "key_epoch": "3",
+      "inviter_identity_public_key": "ec15ba375736ec4fa5c3408badbd0aa6aa696f2e6419c94eee206105fb4cf384",
+      "recipient_identity_public_key": "f6381276e5b6a7474374895404bb723fb7b6b6c638a10e2ed4b97fe351e4d422",
+      "recipient_sharing_public_key": "ee1667973f4467c3bd47961f55eaf0d27597c2e4149ff51c673b5d4c31284009",
+      "recipient_sharing_secret_key": "c38ca0ccf1c5ceb919ab5f4f8c042571d00d074dbfdc544fce891035b888b98e",
+      "sealed": "a549f67b5c7078ddb8e8762e42a753700ff00df0e759977e64867c320485ce4d1c6fc77840bb32697be8780844a98df486048ae50801e78b307c57578e63c84d9f7220ddcbfa74a1f26322cde73275f0ba1da09b8c103a95e3181e4caa5046d6e569c0a2973dd7dede",
+      "signature": "8514c3404e99a7dad869afdf00626ee307227af890656493f11f7e460fb5521d780c618201a07e4ca233bdaa712f86fd809892bd3eb6261f0e5a13ea6c0f0f02",
+      "error": "auth_failed"
+    }
+  ]
+}

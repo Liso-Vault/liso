@@ -1,0 +1,177 @@
+{
+  "id": "liso.domains.apps",
+  "version": 1,
+  "title": "App to domain links",
+  "apps": [
+    {
+      "platform": "android",
+      "id": "com.google.android.gm",
+      "domain": "google.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.google.android.youtube",
+      "domain": "youtube.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.amazon.mShop.android.shopping",
+      "domain": "amazon.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.microsoft.office.outlook",
+      "domain": "outlook.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.facebook.katana",
+      "domain": "facebook.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.instagram.android",
+      "domain": "instagram.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.twitter.android",
+      "domain": "x.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.paypal.android.p2pmobile",
+      "domain": "paypal.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.netflix.mediaclient",
+      "domain": "netflix.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.spotify.music",
+      "domain": "spotify.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.dropbox.android",
+      "domain": "dropbox.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.linkedin.android",
+      "domain": "linkedin.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.github.android",
+      "domain": "github.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.Slack",
+      "domain": "slack.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.whatsapp",
+      "domain": "whatsapp.com"
+    },
+    {
+      "platform": "android",
+      "id": "ch.protonmail.android",
+      "domain": "proton.me"
+    },
+    {
+      "platform": "android",
+      "id": "com.ebay.mobile",
+      "domain": "ebay.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.valvesoftware.android.steam.community",
+      "domain": "steampowered.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.discord",
+      "domain": "discord.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.reddit.frontpage",
+      "domain": "reddit.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.coinbase.android",
+      "domain": "coinbase.com"
+    },
+    {
+      "platform": "android",
+      "id": "com.zhiliaoapp.musically",
+      "domain": "tiktok.com"
+    },
+    {
+      "platform": "android",
+      "id": "us.zoom.videomeetings",
+      "domain": "zoom.us"
+    },
+    {
+      "platform": "ios",
+      "id": "com.google.Gmail",
+      "domain": "google.com"
+    },
+    {
+      "platform": "ios",
+      "id": "com.amazon.Amazon",
+      "domain": "amazon.com"
+    },
+    {
+      "platform": "ios",
+      "id": "com.facebook.Facebook",
+      "domain": "facebook.com"
+    },
+    {
+      "platform": "ios",
+      "id": "com.burbn.instagram",
+      "domain": "instagram.com"
+    },
+    {
+      "platform": "ios",
+      "id": "com.atebits.Tweetie2",
+      "domain": "x.com"
+    },
+    {
+      "platform": "ios",
+      "id": "com.spotify.client",
+      "domain": "spotify.com"
+    },
+    {
+      "platform": "ios",
+      "id": "com.getdropbox.Dropbox",
+      "domain": "dropbox.com"
+    },
+    {
+      "platform": "ios",
+      "id": "com.linkedin.LinkedIn",
+      "domain": "linkedin.com"
+    },
+    {
+      "platform": "ios",
+      "id": "net.whatsapp.WhatsApp",
+      "domain": "whatsapp.com"
+    },
+    {
+      "platform": "ios",
+      "id": "com.tinyspeck.chatlyio",
+      "domain": "slack.com"
+    },
+    {
+      "platform": "ios",
+      "id": "ch.protonmail.protonmail",
+      "domain": "proton.me"
+    }
+  ]
+}
