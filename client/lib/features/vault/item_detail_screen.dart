@@ -22,6 +22,7 @@ import '../../ui/widgets.dart';
 import '../files/files_screen.dart';
 import '../files/preview/markdown_view.dart';
 import '../sends/sends_screen.dart' show showCreateSendDialog;
+import '../web3/web3_item_section.dart';
 import 'field_views.dart';
 import 'item_extras.dart';
 import 'vault_state.dart';
@@ -462,6 +463,8 @@ class ItemDetailView extends ConsumerWidget {
                   ],
                 ),
               ],
+              if (Web3ItemSection.appliesTo(i))
+                Web3ItemSection(item: i, locked: locked),
               SectionTitle(t('details')),
               FieldGroup(
                 children: [

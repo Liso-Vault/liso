@@ -1,0 +1,52 @@
+{
+  "id": "liso.web3.blueprint.vault",
+  "version": 1,
+  "title": "Web3 security vault",
+  "description": "Organizes cold storage, hardware wallets, multisig safes, exchange API keys, Web3 domains, and trusted addresses with zero hot-wallet risk.",
+  "icon": "wallet",
+  "folders": [
+    { "name": "Cold Storage", "icon": "lock" },
+    { "name": "Hardware Wallets", "icon": "wallet" },
+    { "name": "Multisig & Safes", "icon": "shield" },
+    { "name": "Exchanges & APIs", "icon": "key" },
+    { "name": "Domains & DeFi", "icon": "globe" },
+    { "name": "Address Book", "icon": "bookmark" }
+  ],
+  "smartViews": [
+    {
+      "id": "web3-all",
+      "title": "All Web3",
+      "icon": "wallet",
+      "where": {
+        "template": [
+          "liso.crypto-wallet",
+          "liso.v1.cryptoWallet",
+          "liso.web3.hardware-wallet",
+          "liso.web3.multisig-safe",
+          "liso.web3.exchange-api-key",
+          "liso.web3.defi-staking",
+          "liso.web3.domain",
+          "liso.web3.trusted-address"
+        ]
+      }
+    },
+    {
+      "id": "web3-seeds",
+      "title": "Recovery phrases",
+      "icon": "lock",
+      "where": {
+        "exists": {
+          "fieldType": "mnemonicSeed"
+        }
+      }
+    },
+    {
+      "id": "web3-trusted-addresses",
+      "title": "Trusted addresses",
+      "icon": "bookmark",
+      "where": {
+        "template": ["liso.web3.trusted-address", "liso.web3.multisig-safe"]
+      }
+    }
+  ]
+}

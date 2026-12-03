@@ -1,0 +1,79 @@
+{
+  "id": "liso.web3.exchange-api-key",
+  "version": 1,
+  "title": "Exchange API Key",
+  "description": "Cryptocurrency exchange API credentials, permission scope, IP allowlist, and rotation expiry.",
+  "icon": "key",
+  "category": "finance",
+  "primaryField": "exchange",
+  "fields": [
+    {
+      "key": "exchange",
+      "type": "textField",
+      "label": "Exchange",
+      "hint": "Coinbase, Kraken, Binance, OKX...",
+      "required": true,
+      "copyable": true
+    },
+    {
+      "key": "api_key",
+      "type": "textField",
+      "label": "API key",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "api_secret",
+      "type": "secretText",
+      "label": "API secret",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "passphrase",
+      "type": "password",
+      "label": "API passphrase",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "type": "section",
+      "label": "Permissions & restrictions"
+    },
+    {
+      "key": "permissions",
+      "type": "choices",
+      "label": "Permission scope",
+      "default": "read",
+      "choices": [
+        { "label": "Read only", "value": "read" },
+        { "label": "Read + Trade", "value": "trade" },
+        { "label": "Read + Trade + Withdraw", "value": "withdraw" }
+      ]
+    },
+    {
+      "key": "ip_allowlist",
+      "type": "textField",
+      "label": "IP allowlist",
+      "hint": "Comma-separated static IPs",
+      "copyable": true
+    },
+    {
+      "key": "expiration_date",
+      "type": "date",
+      "label": "Expiration / rotation date"
+    },
+    {
+      "key": "url",
+      "type": "url",
+      "label": "API console URL",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

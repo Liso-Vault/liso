@@ -19263,4 +19263,593 @@ if white labels are required.
 }
 ''',
   },
+  r'''web3-kit''': {
+    r'''dev.liso/audits/exchange-api-no-expiry.json''': r'''{
+  "id": "liso.web3.audit.exchange-api-no-expiry",
+  "version": 1,
+  "title": "Exchange API key without rotation date",
+  "description": "Exchange API credentials should be rotated periodically and tracked with an expiry date.",
+  "severity": "low",
+  "fix": "Set a rotation / expiration date on this API key.",
+  "templates": ["liso.web3.exchange-api-key"],
+  "where": {
+    "not": {
+      "exists": {
+        "field": "expiration_date"
+      }
+    }
+  }
+}
+''',
+    r'''dev.liso/audits/exchange-api-no-ip-allowlist.json''': r'''{
+  "id": "liso.web3.audit.exchange-api-no-ip-allowlist",
+  "version": 1,
+  "title": "Exchange API key without IP allowlist",
+  "description": "This exchange API key has no IP allowlist recorded; restricting keys to static IPs limits damage if leaked.",
+  "severity": "medium",
+  "fix": "Enable IP allowlisting in the exchange API settings and record the allowed IPs here.",
+  "templates": ["liso.web3.exchange-api-key"],
+  "where": {
+    "not": {
+      "exists": {
+        "field": "ip_allowlist"
+      }
+    }
+  }
+}
+''',
+    r'''dev.liso/audits/wallet-unprotected.json''': r'''{
+  "id": "liso.web3.audit.wallet-unprotected",
+  "version": 1,
+  "title": "Wallet recovery phrase not marked protected",
+  "description": "This item stores a recovery phrase without per-item re-authentication enabled.",
+  "severity": "high",
+  "fix": "Mark this wallet item as Protected so revealing or copying its recovery phrase requires biometric/passcode confirmation.",
+  "templates": ["liso.crypto-wallet", "liso.web3.hardware-wallet"],
+  "where": {
+    "and": [
+      {
+        "exists": {
+          "fieldType": "mnemonicSeed"
+        }
+      },
+      {
+        "not": {
+          "eq": [
+            { "meta": "protected" },
+            { "value": true }
+          ]
+        }
+      }
+    ]
+  }
+}
+''',
+    r'''dev.liso/blueprints/web3-vault.json''': r'''{
+  "id": "liso.web3.blueprint.vault",
+  "version": 1,
+  "title": "Web3 security vault",
+  "description": "Organizes cold storage, hardware wallets, multisig safes, exchange API keys, Web3 domains, and trusted addresses with zero hot-wallet risk.",
+  "icon": "wallet",
+  "folders": [
+    { "name": "Cold Storage", "icon": "lock" },
+    { "name": "Hardware Wallets", "icon": "wallet" },
+    { "name": "Multisig & Safes", "icon": "shield" },
+    { "name": "Exchanges & APIs", "icon": "key" },
+    { "name": "Domains & DeFi", "icon": "globe" },
+    { "name": "Address Book", "icon": "bookmark" }
+  ],
+  "smartViews": [
+    {
+      "id": "web3-all",
+      "title": "All Web3",
+      "icon": "wallet",
+      "where": {
+        "template": [
+          "liso.crypto-wallet",
+          "liso.v1.cryptoWallet",
+          "liso.web3.hardware-wallet",
+          "liso.web3.multisig-safe",
+          "liso.web3.exchange-api-key",
+          "liso.web3.defi-staking",
+          "liso.web3.domain",
+          "liso.web3.trusted-address"
+        ]
+      }
+    },
+    {
+      "id": "web3-seeds",
+      "title": "Recovery phrases",
+      "icon": "lock",
+      "where": {
+        "exists": {
+          "fieldType": "mnemonicSeed"
+        }
+      }
+    },
+    {
+      "id": "web3-trusted-addresses",
+      "title": "Trusted addresses",
+      "icon": "bookmark",
+      "where": {
+        "template": ["liso.web3.trusted-address", "liso.web3.multisig-safe"]
+      }
+    }
+  ]
+}
+''',
+    r'''dev.liso/pack.json''': r'''{
+  "format": "liso.pack",
+  "version": 1,
+  "id": "dev.liso.web3-kit",
+  "title": "Web3 vault kit",
+  "summary": "Cold-storage hardware wallets, multisig safes, exchange API keys, staking, Web3 domains, and trusted addresses — with security audits and a starter blueprint.",
+  "icon": "wallet",
+  "kinds": {
+    "templates": 6,
+    "audits": 3,
+    "blueprints": 1
+  },
+  "requires": ["dev.liso.core-vault"],
+  "highlights": [
+    "liso.web3.hardware-wallet",
+    "liso.web3.multisig-safe",
+    "liso.web3.trusted-address"
+  ]
+}
+''',
+    r'''dev.liso/templates/defi-staking.json''': r'''{
+  "id": "liso.web3.defi-staking",
+  "version": 1,
+  "title": "DeFi / Staking Position",
+  "description": "Track staking validators, lockup unlock dates, and DeFi vault positions without connecting keys.",
+  "icon": "layers",
+  "category": "finance",
+  "primaryField": "protocol",
+  "fields": [
+    {
+      "key": "protocol",
+      "type": "textField",
+      "label": "Protocol",
+      "hint": "Lido, Aave, Marinade, EigenLayer...",
+      "required": true,
+      "copyable": true
+    },
+    {
+      "key": "network",
+      "type": "choices",
+      "label": "Network",
+      "default": "ethereum",
+      "choices": [
+        { "label": "Ethereum", "value": "ethereum" },
+        { "label": "Base", "value": "base" },
+        { "label": "Arbitrum", "value": "arbitrum" },
+        { "label": "Optimism", "value": "optimism" },
+        { "label": "Polygon", "value": "polygon" },
+        { "label": "Solana", "value": "solana" },
+        { "label": "Bitcoin", "value": "bitcoin" }
+      ]
+    },
+    {
+      "key": "address",
+      "type": "textField",
+      "label": "Wallet / position address",
+      "copyable": true
+    },
+    {
+      "key": "asset",
+      "type": "textField",
+      "label": "Staked asset & amount",
+      "copyable": true
+    },
+    {
+      "key": "validator",
+      "type": "textField",
+      "label": "Validator / pool",
+      "copyable": true
+    },
+    {
+      "key": "unlock_date",
+      "type": "date",
+      "label": "Unlock / maturity date"
+    },
+    {
+      "key": "url",
+      "type": "url",
+      "label": "Protocol app URL",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}
+''',
+    r'''dev.liso/templates/exchange-api-key.json''': r'''{
+  "id": "liso.web3.exchange-api-key",
+  "version": 1,
+  "title": "Exchange API Key",
+  "description": "Cryptocurrency exchange API credentials, permission scope, IP allowlist, and rotation expiry.",
+  "icon": "key",
+  "category": "finance",
+  "primaryField": "exchange",
+  "fields": [
+    {
+      "key": "exchange",
+      "type": "textField",
+      "label": "Exchange",
+      "hint": "Coinbase, Kraken, Binance, OKX...",
+      "required": true,
+      "copyable": true
+    },
+    {
+      "key": "api_key",
+      "type": "textField",
+      "label": "API key",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "api_secret",
+      "type": "secretText",
+      "label": "API secret",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "passphrase",
+      "type": "password",
+      "label": "API passphrase",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "type": "section",
+      "label": "Permissions & restrictions"
+    },
+    {
+      "key": "permissions",
+      "type": "choices",
+      "label": "Permission scope",
+      "default": "read",
+      "choices": [
+        { "label": "Read only", "value": "read" },
+        { "label": "Read + Trade", "value": "trade" },
+        { "label": "Read + Trade + Withdraw", "value": "withdraw" }
+      ]
+    },
+    {
+      "key": "ip_allowlist",
+      "type": "textField",
+      "label": "IP allowlist",
+      "hint": "Comma-separated static IPs",
+      "copyable": true
+    },
+    {
+      "key": "expiration_date",
+      "type": "date",
+      "label": "Expiration / rotation date"
+    },
+    {
+      "key": "url",
+      "type": "url",
+      "label": "API console URL",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}
+''',
+    r'''dev.liso/templates/hardware-wallet.json''': r'''{
+  "id": "liso.web3.hardware-wallet",
+  "version": 1,
+  "title": "Hardware Wallet",
+  "description": "Cold-storage hardware wallet backup, PIN, BIP-39 passphrase, and public watch-only address.",
+  "icon": "wallet",
+  "category": "finance",
+  "primaryField": "device_model",
+  "fields": [
+    {
+      "key": "device_model",
+      "type": "textField",
+      "label": "Device model",
+      "hint": "Ledger Nano X, Trezor Safe 3, Keystone Pro, Coldcard...",
+      "copyable": true
+    },
+    {
+      "key": "seed",
+      "type": "mnemonicSeed",
+      "label": "Recovery phrase",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "passphrase",
+      "type": "password",
+      "label": "BIP-39 passphrase (25th word)",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password"
+    },
+    {
+      "key": "pin",
+      "type": "pin",
+      "label": "Device PIN",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "type": "section",
+      "label": "Watch-only public details"
+    },
+    {
+      "key": "network",
+      "type": "choices",
+      "label": "Primary network",
+      "default": "ethereum",
+      "choices": [
+        { "label": "Ethereum", "value": "ethereum" },
+        { "label": "Base", "value": "base" },
+        { "label": "Arbitrum", "value": "arbitrum" },
+        { "label": "Optimism", "value": "optimism" },
+        { "label": "Polygon", "value": "polygon" },
+        { "label": "Solana", "value": "solana" },
+        { "label": "Bitcoin", "value": "bitcoin" },
+        { "label": "Multi-chain", "value": "multichain" }
+      ]
+    },
+    {
+      "key": "address",
+      "type": "textField",
+      "label": "Public address",
+      "copyable": true
+    },
+    {
+      "key": "xpub",
+      "type": "textField",
+      "label": "Extended public key (xpub / zpub)",
+      "copyable": true
+    },
+    {
+      "key": "derivation_path",
+      "type": "textField",
+      "label": "Derivation path",
+      "hint": "m/44'/60'/0'/0/0 or m/44'/501'/0'/0'",
+      "copyable": true
+    },
+    {
+      "type": "section",
+      "label": "Device & physical security"
+    },
+    {
+      "key": "serial_number",
+      "type": "textField",
+      "label": "Serial / batch number",
+      "copyable": true
+    },
+    {
+      "key": "backup_location",
+      "type": "textField",
+      "label": "Physical steel/paper backup location",
+      "sensitive": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}
+''',
+    r'''dev.liso/templates/multisig-safe.json''': r'''{
+  "id": "liso.web3.multisig-safe",
+  "version": 1,
+  "title": "Multisig / Safe",
+  "description": "Multi-signature smart account or Bitcoin multisig quorum details and signer registry.",
+  "icon": "shield",
+  "category": "finance",
+  "primaryField": "address",
+  "fields": [
+    {
+      "key": "network",
+      "type": "choices",
+      "label": "Network",
+      "default": "ethereum",
+      "choices": [
+        { "label": "Ethereum", "value": "ethereum" },
+        { "label": "Base", "value": "base" },
+        { "label": "Arbitrum", "value": "arbitrum" },
+        { "label": "Optimism", "value": "optimism" },
+        { "label": "Polygon", "value": "polygon" },
+        { "label": "Solana", "value": "solana" },
+        { "label": "Bitcoin", "value": "bitcoin" }
+      ]
+    },
+    {
+      "key": "address",
+      "type": "textField",
+      "label": "Multisig / Safe address",
+      "required": true,
+      "copyable": true
+    },
+    {
+      "key": "threshold",
+      "type": "textField",
+      "label": "Quorum threshold",
+      "hint": "e.g. 2 of 3",
+      "copyable": true
+    },
+    {
+      "key": "signers",
+      "type": "textArea",
+      "label": "Signers (addresses & owners)",
+      "copyable": true
+    },
+    {
+      "key": "guard_module",
+      "type": "textField",
+      "label": "Guard / recovery module",
+      "copyable": true
+    },
+    {
+      "key": "safe_url",
+      "type": "url",
+      "label": "Safe / dashboard URL",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}
+''',
+    r'''dev.liso/templates/trusted-address.json''': r'''{
+  "id": "liso.web3.trusted-address",
+  "version": 1,
+  "title": "Trusted Address",
+  "description": "Verified recipient or deposit address for address-poisoning protection and watch-only tracking.",
+  "icon": "bookmark",
+  "category": "finance",
+  "primaryField": "address",
+  "fields": [
+    {
+      "key": "network",
+      "type": "choices",
+      "label": "Network",
+      "default": "ethereum",
+      "choices": [
+        { "label": "Ethereum", "value": "ethereum" },
+        { "label": "Base", "value": "base" },
+        { "label": "Arbitrum", "value": "arbitrum" },
+        { "label": "Optimism", "value": "optimism" },
+        { "label": "Polygon", "value": "polygon" },
+        { "label": "Solana", "value": "solana" },
+        { "label": "Bitcoin", "value": "bitcoin" }
+      ]
+    },
+    {
+      "key": "address",
+      "type": "textField",
+      "label": "Public address",
+      "required": true,
+      "copyable": true
+    },
+    {
+      "key": "memo_tag",
+      "type": "textField",
+      "label": "Memo / destination tag",
+      "copyable": true
+    },
+    {
+      "key": "verified_via",
+      "type": "textField",
+      "label": "Verified via",
+      "hint": "Hardware screen, small test tx, in-person QR...",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}
+''',
+    r'''dev.liso/templates/web3-domain.json''': r'''{
+  "id": "liso.web3.domain",
+  "version": 1,
+  "title": "Web3 Domain (ENS / SNS)",
+  "description": "ENS (.eth), Solana Name Service (.sol), or decentralized domain ownership and renewal date.",
+  "icon": "globe",
+  "category": "finance",
+  "primaryField": "domain_name",
+  "fields": [
+    {
+      "key": "domain_name",
+      "type": "textField",
+      "label": "Domain name",
+      "hint": "vitalik.eth, alice.sol...",
+      "required": true,
+      "copyable": true
+    },
+    {
+      "key": "network",
+      "type": "choices",
+      "label": "Network",
+      "default": "ethereum",
+      "choices": [
+        { "label": "Ethereum", "value": "ethereum" },
+        { "label": "Solana", "value": "solana" },
+        { "label": "Base", "value": "base" },
+        { "label": "Polygon", "value": "polygon" }
+      ]
+    },
+    {
+      "key": "address",
+      "type": "textField",
+      "label": "Resolved / owner address",
+      "copyable": true
+    },
+    {
+      "key": "registrar",
+      "type": "textField",
+      "label": "Registrar",
+      "hint": "ENS, Bonfida SNS, Basenames...",
+      "copyable": true
+    },
+    {
+      "key": "expiration_date",
+      "type": "date",
+      "label": "Renewal / expiry date"
+    },
+    {
+      "key": "url",
+      "type": "url",
+      "label": "Manager URL",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}
+''',
+    r'''plugin.json''': r'''{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "liso-web3-kit",
+  "version": "2.0.0",
+  "description": "Zero-custody Web3 vault templates, security audits, and a starter blueprint for hardware wallets, multisig safes, exchange API keys, staking positions, domains, and trusted addresses.",
+  "author": {
+    "name": "Stackwares",
+    "url": "https://lisovault.com"
+  },
+  "homepage": "https://lisovault.com",
+  "repository": "https://github.com/Liso-Vault/liso",
+  "license": "Apache-2.0",
+  "keywords": ["liso", "liso-pack", "web3", "crypto", "wallet", "cold-storage", "multisig"],
+  "extensions": {
+    "dev.liso": {
+      "pack": "dev.liso/pack.json",
+      "minAppVersion": "2.0.0"
+    }
+  }
+}
+''',
+  },
 };

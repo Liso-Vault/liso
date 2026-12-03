@@ -1,0 +1,64 @@
+{
+  "id": "liso.web3.multisig-safe",
+  "version": 1,
+  "title": "Multisig / Safe",
+  "description": "Multi-signature smart account or Bitcoin multisig quorum details and signer registry.",
+  "icon": "shield",
+  "category": "finance",
+  "primaryField": "address",
+  "fields": [
+    {
+      "key": "network",
+      "type": "choices",
+      "label": "Network",
+      "default": "ethereum",
+      "choices": [
+        { "label": "Ethereum", "value": "ethereum" },
+        { "label": "Base", "value": "base" },
+        { "label": "Arbitrum", "value": "arbitrum" },
+        { "label": "Optimism", "value": "optimism" },
+        { "label": "Polygon", "value": "polygon" },
+        { "label": "Solana", "value": "solana" },
+        { "label": "Bitcoin", "value": "bitcoin" }
+      ]
+    },
+    {
+      "key": "address",
+      "type": "textField",
+      "label": "Multisig / Safe address",
+      "required": true,
+      "copyable": true
+    },
+    {
+      "key": "threshold",
+      "type": "textField",
+      "label": "Quorum threshold",
+      "hint": "e.g. 2 of 3",
+      "copyable": true
+    },
+    {
+      "key": "signers",
+      "type": "textArea",
+      "label": "Signers (addresses & owners)",
+      "copyable": true
+    },
+    {
+      "key": "guard_module",
+      "type": "textField",
+      "label": "Guard / recovery module",
+      "copyable": true
+    },
+    {
+      "key": "safe_url",
+      "type": "url",
+      "label": "Safe / dashboard URL",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

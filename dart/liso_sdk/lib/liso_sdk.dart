@@ -42,6 +42,7 @@ export 'src/features/sharing.dart';
 export 'src/features/signing.dart';
 export 'src/features/ssh_keys.dart';
 export 'src/features/travel_mode.dart';
+export 'src/features/web3.dart';
 export 'src/keystore/secure_key_store.dart';
 export 'src/liso.dart';
 export 'src/store/local_store.dart';

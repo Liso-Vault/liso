@@ -269,6 +269,13 @@ class SettingsList extends ConsumerWidget {
                 k: const Key('settings.aliases'),
               ),
               row(
+                Symbols.account_balance_wallet_rounded,
+                'web3_watch_only',
+                'web3',
+                subtitle: t('settings_web3_desc'),
+                k: const Key('settings.web3'),
+              ),
+              row(
                 Symbols.dashboard_customize_rounded,
                 'templates',
                 'templates',

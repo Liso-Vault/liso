@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "liso-web3-kit",
+  "version": "2.0.0",
+  "description": "Zero-custody Web3 vault templates, security audits, and a starter blueprint for hardware wallets, multisig safes, exchange API keys, staking positions, domains, and trusted addresses.",
+  "author": {
+    "name": "Stackwares",
+    "url": "https://lisovault.com"
+  },
+  "homepage": "https://lisovault.com",
+  "repository": "https://github.com/Liso-Vault/liso",
+  "license": "Apache-2.0",
+  "keywords": ["liso", "liso-pack", "web3", "crypto", "wallet", "cold-storage", "multisig"],
+  "extensions": {
+    "dev.liso": {
+      "pack": "dev.liso/pack.json",
+      "minAppVersion": "2.0.0"
+    }
+  }
+}

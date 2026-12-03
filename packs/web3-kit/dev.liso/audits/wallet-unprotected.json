@@ -1,0 +1,26 @@
+{
+  "id": "liso.web3.audit.wallet-unprotected",
+  "version": 1,
+  "title": "Wallet recovery phrase not marked protected",
+  "description": "This item stores a recovery phrase without per-item re-authentication enabled.",
+  "severity": "high",
+  "fix": "Mark this wallet item as Protected so revealing or copying its recovery phrase requires biometric/passcode confirmation.",
+  "templates": ["liso.crypto-wallet", "liso.web3.hardware-wallet"],
+  "where": {
+    "and": [
+      {
+        "exists": {
+          "fieldType": "mnemonicSeed"
+        }
+      },
+      {
+        "not": {
+          "eq": [
+            { "meta": "protected" },
+            { "value": true }
+          ]
+        }
+      }
+    ]
+  }
+}

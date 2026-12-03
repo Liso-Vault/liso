@@ -1,0 +1,101 @@
+{
+  "id": "liso.web3.hardware-wallet",
+  "version": 1,
+  "title": "Hardware Wallet",
+  "description": "Cold-storage hardware wallet backup, PIN, BIP-39 passphrase, and public watch-only address.",
+  "icon": "wallet",
+  "category": "finance",
+  "primaryField": "device_model",
+  "fields": [
+    {
+      "key": "device_model",
+      "type": "textField",
+      "label": "Device model",
+      "hint": "Ledger Nano X, Trezor Safe 3, Keystone Pro, Coldcard...",
+      "copyable": true
+    },
+    {
+      "key": "seed",
+      "type": "mnemonicSeed",
+      "label": "Recovery phrase",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "key": "passphrase",
+      "type": "password",
+      "label": "BIP-39 passphrase (25th word)",
+      "sensitive": true,
+      "copyable": true,
+      "generator": "liso.policy.password"
+    },
+    {
+      "key": "pin",
+      "type": "pin",
+      "label": "Device PIN",
+      "sensitive": true,
+      "copyable": true
+    },
+    {
+      "type": "section",
+      "label": "Watch-only public details"
+    },
+    {
+      "key": "network",
+      "type": "choices",
+      "label": "Primary network",
+      "default": "ethereum",
+      "choices": [
+        { "label": "Ethereum", "value": "ethereum" },
+        { "label": "Base", "value": "base" },
+        { "label": "Arbitrum", "value": "arbitrum" },
+        { "label": "Optimism", "value": "optimism" },
+        { "label": "Polygon", "value": "polygon" },
+        { "label": "Solana", "value": "solana" },
+        { "label": "Bitcoin", "value": "bitcoin" },
+        { "label": "Multi-chain", "value": "multichain" }
+      ]
+    },
+    {
+      "key": "address",
+      "type": "textField",
+      "label": "Public address",
+      "copyable": true
+    },
+    {
+      "key": "xpub",
+      "type": "textField",
+      "label": "Extended public key (xpub / zpub)",
+      "copyable": true
+    },
+    {
+      "key": "derivation_path",
+      "type": "textField",
+      "label": "Derivation path",
+      "hint": "m/44'/60'/0'/0/0 or m/44'/501'/0'/0'",
+      "copyable": true
+    },
+    {
+      "type": "section",
+      "label": "Device & physical security"
+    },
+    {
+      "key": "serial_number",
+      "type": "textField",
+      "label": "Serial / batch number",
+      "copyable": true
+    },
+    {
+      "key": "backup_location",
+      "type": "textField",
+      "label": "Physical steel/paper backup location",
+      "sensitive": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

@@ -24,6 +24,7 @@ import 'features/exchange.dart';
 import 'features/sends.dart';
 import 'features/signing.dart';
 import 'features/travel_mode.dart';
+import 'features/web3.dart';
 import 'features/devices.dart';
 import 'features/emergency.dart';
 import 'features/exports.dart';
@@ -232,6 +233,11 @@ class Liso {
   late final ContactsService contacts = ContactsService(this);
   late final SendService sends = SendService(this);
   late final EmailAliasService aliases = EmailAliasService(this);
+  late final WatchOnlyService web3 = WatchOnlyService(
+    store: config.store,
+    httpClient: config.httpClient,
+    clock: config.clock,
+  );
   late final TravelModeService travelMode = TravelModeService(this);
   late final ExchangeService exchange = ExchangeService(this);
   late final SigningService signing = SigningService(this);

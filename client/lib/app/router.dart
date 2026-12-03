@@ -26,6 +26,7 @@ import '../features/onboarding/welcome_screen.dart';
 import '../features/otp/otp_screen.dart';
 import '../features/packs/pack_directory_screen.dart' deferred as packs;
 import '../features/sends/sends_screen.dart';
+import '../features/web3/watch_only_screen.dart';
 import '../features/settings/account_screen.dart';
 import '../features/settings/aliases_screen.dart';
 import '../features/settings/appearance_screen.dart';
@@ -269,6 +270,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                       ),
                       settingsRoute('security', (_) => const SecurityScreen()),
                       settingsRoute('sends', (_) => const SendsScreen()),
+                      settingsRoute('web3', (_) => const Web3WatchOnlyScreen()),
                       settingsRoute('aliases', (_) => const AliasesScreen()),
                       settingsRoute(
                         'diagnostics',

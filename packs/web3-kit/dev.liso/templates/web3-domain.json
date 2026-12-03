@@ -1,0 +1,61 @@
+{
+  "id": "liso.web3.domain",
+  "version": 1,
+  "title": "Web3 Domain (ENS / SNS)",
+  "description": "ENS (.eth), Solana Name Service (.sol), or decentralized domain ownership and renewal date.",
+  "icon": "globe",
+  "category": "finance",
+  "primaryField": "domain_name",
+  "fields": [
+    {
+      "key": "domain_name",
+      "type": "textField",
+      "label": "Domain name",
+      "hint": "vitalik.eth, alice.sol...",
+      "required": true,
+      "copyable": true
+    },
+    {
+      "key": "network",
+      "type": "choices",
+      "label": "Network",
+      "default": "ethereum",
+      "choices": [
+        { "label": "Ethereum", "value": "ethereum" },
+        { "label": "Solana", "value": "solana" },
+        { "label": "Base", "value": "base" },
+        { "label": "Polygon", "value": "polygon" }
+      ]
+    },
+    {
+      "key": "address",
+      "type": "textField",
+      "label": "Resolved / owner address",
+      "copyable": true
+    },
+    {
+      "key": "registrar",
+      "type": "textField",
+      "label": "Registrar",
+      "hint": "ENS, Bonfida SNS, Basenames...",
+      "copyable": true
+    },
+    {
+      "key": "expiration_date",
+      "type": "date",
+      "label": "Renewal / expiry date"
+    },
+    {
+      "key": "url",
+      "type": "url",
+      "label": "Manager URL",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

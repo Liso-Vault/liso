@@ -165,6 +165,28 @@
         "commit": null
       },
       "license": "Apache-2.0"
+    },
+    {
+      "id": "dev.liso.web3-kit",
+      "plugin": "liso-web3-kit",
+      "version": "2.0.0",
+      "title": "Web3 vault kit",
+      "summary": "Cold-storage hardware wallets, multisig safes, exchange API keys, staking, Web3 domains, and trusted addresses — with security audits and a starter blueprint.",
+      "icon": "wallet",
+      "kinds": {
+        "templates": 6,
+        "audits": 3,
+        "blueprints": 1
+      },
+      "requires": ["dev.liso.core-vault"],
+      "trust": "first-party",
+      "bundled": true,
+      "source": {
+        "repository": "https://github.com/Liso-Vault/liso",
+        "path": "packs/web3-kit",
+        "commit": null
+      },
+      "license": "Apache-2.0"
     }
   ]
 }

@@ -1,0 +1,16 @@
+{
+  "id": "liso.web3.audit.exchange-api-no-ip-allowlist",
+  "version": 1,
+  "title": "Exchange API key without IP allowlist",
+  "description": "This exchange API key has no IP allowlist recorded; restricting keys to static IPs limits damage if leaked.",
+  "severity": "medium",
+  "fix": "Enable IP allowlisting in the exchange API settings and record the allowed IPs here.",
+  "templates": ["liso.web3.exchange-api-key"],
+  "where": {
+    "not": {
+      "exists": {
+        "field": "ip_allowlist"
+      }
+    }
+  }
+}

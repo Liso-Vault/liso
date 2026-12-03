@@ -1,0 +1,69 @@
+{
+  "id": "liso.web3.defi-staking",
+  "version": 1,
+  "title": "DeFi / Staking Position",
+  "description": "Track staking validators, lockup unlock dates, and DeFi vault positions without connecting keys.",
+  "icon": "layers",
+  "category": "finance",
+  "primaryField": "protocol",
+  "fields": [
+    {
+      "key": "protocol",
+      "type": "textField",
+      "label": "Protocol",
+      "hint": "Lido, Aave, Marinade, EigenLayer...",
+      "required": true,
+      "copyable": true
+    },
+    {
+      "key": "network",
+      "type": "choices",
+      "label": "Network",
+      "default": "ethereum",
+      "choices": [
+        { "label": "Ethereum", "value": "ethereum" },
+        { "label": "Base", "value": "base" },
+        { "label": "Arbitrum", "value": "arbitrum" },
+        { "label": "Optimism", "value": "optimism" },
+        { "label": "Polygon", "value": "polygon" },
+        { "label": "Solana", "value": "solana" },
+        { "label": "Bitcoin", "value": "bitcoin" }
+      ]
+    },
+    {
+      "key": "address",
+      "type": "textField",
+      "label": "Wallet / position address",
+      "copyable": true
+    },
+    {
+      "key": "asset",
+      "type": "textField",
+      "label": "Staked asset & amount",
+      "copyable": true
+    },
+    {
+      "key": "validator",
+      "type": "textField",
+      "label": "Validator / pool",
+      "copyable": true
+    },
+    {
+      "key": "unlock_date",
+      "type": "date",
+      "label": "Unlock / maturity date"
+    },
+    {
+      "key": "url",
+      "type": "url",
+      "label": "Protocol app URL",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

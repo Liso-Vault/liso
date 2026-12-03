@@ -20,6 +20,7 @@ const List<String> bundledPacks = [
   'themes-collection',
   'developer-kit',
   'family-emergency',
+  'web3-kit',
 ];
 
 String encodePack(String dir) {

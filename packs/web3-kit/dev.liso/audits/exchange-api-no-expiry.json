@@ -1,0 +1,16 @@
+{
+  "id": "liso.web3.audit.exchange-api-no-expiry",
+  "version": 1,
+  "title": "Exchange API key without rotation date",
+  "description": "Exchange API credentials should be rotated periodically and tracked with an expiry date.",
+  "severity": "low",
+  "fix": "Set a rotation / expiration date on this API key.",
+  "templates": ["liso.web3.exchange-api-key"],
+  "where": {
+    "not": {
+      "exists": {
+        "field": "expiration_date"
+      }
+    }
+  }
+}

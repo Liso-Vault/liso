@@ -48,6 +48,7 @@ void main() {
       'dev.liso.developer-kit',
       'dev.liso.family-emergency',
       'dev.liso.themes-collection',
+      'dev.liso.web3-kit',
     });
     for (final p in registry.packs) {
       expect(p.result.errors, isEmpty, reason: p.id);

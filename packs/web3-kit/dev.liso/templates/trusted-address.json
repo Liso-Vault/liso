@@ -1,0 +1,52 @@
+{
+  "id": "liso.web3.trusted-address",
+  "version": 1,
+  "title": "Trusted Address",
+  "description": "Verified recipient or deposit address for address-poisoning protection and watch-only tracking.",
+  "icon": "bookmark",
+  "category": "finance",
+  "primaryField": "address",
+  "fields": [
+    {
+      "key": "network",
+      "type": "choices",
+      "label": "Network",
+      "default": "ethereum",
+      "choices": [
+        { "label": "Ethereum", "value": "ethereum" },
+        { "label": "Base", "value": "base" },
+        { "label": "Arbitrum", "value": "arbitrum" },
+        { "label": "Optimism", "value": "optimism" },
+        { "label": "Polygon", "value": "polygon" },
+        { "label": "Solana", "value": "solana" },
+        { "label": "Bitcoin", "value": "bitcoin" }
+      ]
+    },
+    {
+      "key": "address",
+      "type": "textField",
+      "label": "Public address",
+      "required": true,
+      "copyable": true
+    },
+    {
+      "key": "memo_tag",
+      "type": "textField",
+      "label": "Memo / destination tag",
+      "copyable": true
+    },
+    {
+      "key": "verified_via",
+      "type": "textField",
+      "label": "Verified via",
+      "hint": "Hardware screen, small test tx, in-person QR...",
+      "copyable": true
+    },
+    {
+      "key": "note",
+      "type": "textArea",
+      "label": "Notes",
+      "copyable": true
+    }
+  ]
+}

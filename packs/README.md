@@ -17,6 +17,7 @@ These first-party packs ship inside the Liso app and the `liso` CLI, and each on
 | [core-wordlists](core-wordlists)         | `dev.liso.core-wordlists`     | Generator policies: strong passwords, EFF passphrases and PINs                                     |
 | [developer-kit](developer-kit)           | `dev.liso.developer-kit`      | Cloud keys, tokens, clusters and CI secrets, with `liso run` bindings and rotation audits          |
 | [family-emergency](family-emergency)     | `dev.liso.family-emergency`   | Medical profiles, insurance, legal papers and contacts for the people who would need them          |
+| [web3-kit](web3-kit)                     | `dev.liso.web3-kit`           | Cold-storage hardware wallets, multisig safes, exchange API keys, staking, domains, and addresses  |
 | [themes-collection](themes-collection)   | `dev.liso.themes-collection`  | Obsidian Mint, Nord, Catppuccin, OLED Black, Paper Light and more                                  |
 
 ## Build your own
