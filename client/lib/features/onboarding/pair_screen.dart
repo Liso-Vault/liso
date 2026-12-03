@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,14 @@ import '../../state/providers.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import 'onboarding_layout.dart';
+
+/// Whether the new device should show the 6-digit code field. The new device's session goes
+/// `waitingForApprover` → `approverJoined` → (`codeRejected`)* → `verified`; `waitingForCode`
+/// is only reached by the approver, so keying on it alone hid the field for good.
+bool pairingNeedsCode(PairingStatus s) =>
+    s == PairingStatus.approverJoined ||
+    s == PairingStatus.waitingForCode ||
+    s == PairingStatus.codeRejected;
 
 /// New device side of QR pairing (PLAN §5.3): show the QR, then type the 6-digit code the
 /// approving device shows.
@@ -72,7 +81,13 @@ class _PairNewDeviceScreenState extends ConsumerState<PairNewDeviceScreen> {
   }
 
   Future<void> _submit() async {
-    final ok = await _session!.submitCode(_code.text.trim());
+    final bool ok;
+    try {
+      ok = await _session!.submitCode(_code.text.trim());
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+      return;
+    }
     if (!ok && mounted) {
       showSnack(
         context,
@@ -85,7 +100,9 @@ class _PairNewDeviceScreenState extends ConsumerState<PairNewDeviceScreen> {
   String _statusText() => switch (_status) {
     PairingStatus.connecting => t('pairing_connecting'),
     PairingStatus.waitingForApprover => t('pairing_scan_hint'),
-    PairingStatus.approverJoined => t('pairing_approver_joined'),
+    // The new device never gets `waitingForCode` (that status is the approver's): once the
+    // approver is connected, it shows the code field.
+    PairingStatus.approverJoined ||
     PairingStatus.waitingForCode ||
     PairingStatus.codeRejected => t('pairing_enter_code'),
     PairingStatus.verified => t('pairing_verified'),
@@ -96,9 +113,7 @@ class _PairNewDeviceScreenState extends ConsumerState<PairNewDeviceScreen> {
   @override
   Widget build(BuildContext context) {
     final s = _session;
-    final needCode =
-        _status == PairingStatus.waitingForCode ||
-        _status == PairingStatus.codeRejected;
+    final needCode = pairingNeedsCode(_status);
     return AuthScaffold(
       step: 2,
       steps: 2,
@@ -136,6 +151,11 @@ class _PairNewDeviceScreenState extends ConsumerState<PairNewDeviceScreen> {
               key: const Key('pair.code'),
               controller: _code,
               keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
               maxLength: 6,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 28, letterSpacing: 8),

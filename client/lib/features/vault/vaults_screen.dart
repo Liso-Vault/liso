@@ -34,17 +34,38 @@ final vaultMembersProvider = FutureProvider.autoDispose
       return liso.sharing.members(vaultId);
     });
 
-/// Safety Number state of another member's identity key (C6d).
-final memberTrustProvider = FutureProvider.autoDispose
-    .family<IdentityTrust?, String>((ref, accountId) async {
+/// Another member's pinned identity (Liso ID, Safety Number state), pinned on first use. The
+/// server only knows members by account id and keys; the Liso ID derived from the identity
+/// key is the name a person can recognise (it is what they typed to invite them).
+final memberIdentityProvider = FutureProvider.autoDispose
+    .family<PinnedIdentity?, String>((ref, accountId) async {
       final liso = ref.watch(lisoOrNullProvider);
       if (liso == null || !liso.isUnlocked || liso.isLocalOnly) return null;
       try {
-        return await liso.sharing.trust(accountId);
+        return await liso.identities.resolve(accountId);
       } on LisoSdkException {
         return null;
       }
     });
+
+/// Safety Number state of another member's identity key (C6d).
+final memberTrustProvider = Provider.autoDispose.family<IdentityTrust?, String>(
+  (ref, accountId) => ref.watch(memberIdentityProvider(accountId)).value?.trust,
+);
+
+/// How a vault member is shown: their nickname if this account set one, else their full Liso
+/// ID (`ABCD-EFGH-…`). Until the identity loads, a short account id stands in.
+({String title, String? lisoId}) memberLabel({
+  required String accountId,
+  String? nickname,
+  PinnedIdentity? identity,
+}) {
+  final lisoId = identity == null ? null : displayLisoId(identity.lisoId);
+  final fallback = lisoId ?? _shortId(accountId);
+  return nickname == null || nickname.isEmpty
+      ? (title: fallback, lisoId: null)
+      : (title: nickname, lisoId: fallback);
+}
 
 String roleLabel(String wire) => t('role_$wire');
 
@@ -97,6 +118,7 @@ class VaultsScreen extends ConsumerWidget {
             context,
             title: t('new_vault'),
             label: t('name'),
+            textCapitalization: TextCapitalization.words,
           );
           if (n != null && n.trim().isNotEmpty) {
             await repo.createVault(n.trim());
@@ -225,7 +247,9 @@ class VaultDetailScreen extends ConsumerWidget {
       return const Scaffold();
     }
     final v = liso.engine.vaultOrNull(vaultId);
-    if (v == null) {
+    final hiddenByTravel =
+        liso.travelMode.isEnabled && !liso.travelMode.isVaultSafe(vaultId);
+    if (v == null || hiddenByTravel) {
       return Scaffold(
         appBar: AppBar(),
         body: EmptyState(
@@ -271,6 +295,9 @@ class VaultDetailScreen extends ConsumerWidget {
         context,
         title: t('invite_member'),
         label: t('liso_id'),
+        autocorrect: false,
+        enableSuggestions: false,
+        monospace: true,
       );
       if (lisoId == null || lisoId.trim().isEmpty || !context.mounted) return;
       final role = await showDialog<VaultRole>(
@@ -339,7 +366,7 @@ class VaultDetailScreen extends ConsumerWidget {
       );
       if (verify == true) {
         await liso.sharing.markVerified(accountId);
-        ref.invalidate(memberTrustProvider(accountId));
+        ref.invalidate(memberIdentityProvider(accountId));
       }
     }
 
@@ -358,6 +385,7 @@ class VaultDetailScreen extends ConsumerWidget {
                     title: t('rename'),
                     label: t('name'),
                     initial: name,
+                    textCapitalization: TextCapitalization.words,
                   );
                   if (n != null && n.trim().isNotEmpty) {
                     await repo.renameVault(vaultId, n.trim());
@@ -378,66 +406,144 @@ class VaultDetailScreen extends ConsumerWidget {
                   for (final mem in m?.members ?? const <MemberInfo>[])
                     if (mem.status == MemberStatus.active ||
                         mem.status == MemberStatus.invited)
-                      ListTile(
-                        leading: _TrustIcon(
-                          trust: mem.accountId == liso.accountId
-                              ? IdentityTrust.verified
-                              : ref
-                                    .watch(memberTrustProvider(mem.accountId))
-                                    .value,
-                        ),
-                        title: Text(
-                          mem.accountId == liso.accountId
-                              ? t('you')
-                              : _shortId(mem.accountId),
-                        ),
-                        subtitle: Text(
-                          [
-                            roleLabel(mem.role.wire),
-                            if (mem.status == MemberStatus.invited)
-                              t('invited'),
-                            if (mem.accountId != liso.accountId)
-                              if (ref
-                                      .watch(memberTrustProvider(mem.accountId))
-                                      .value
-                                  case final tr?)
-                                trustLabel(tr),
-                          ].join(' · '),
-                        ),
-                        trailing: mem.accountId == liso.accountId
-                            ? null
-                            : PopupMenuButton<String>(
-                                onSelected: (a) => run(() async {
-                                  if (a == 'safety') {
-                                    return showSafety(mem.accountId);
-                                  }
-                                  final ok = await confirmDialog(
-                                    context,
-                                    title: t('remove_member'),
-                                    message: t('remove_member_desc'),
-                                    confirmLabel: t('remove'),
-                                    destructive: true,
-                                  );
-                                  if (ok) {
-                                    await liso.sharing.removeMember(
-                                      vaultId,
-                                      mem.accountId,
+                      if (memberLabel(
+                            accountId: mem.accountId,
+                            nickname: liso.contacts.nameFor(mem.accountId),
+                            identity: mem.accountId == liso.accountId
+                                ? null
+                                : ref
+                                      .watch(
+                                        memberIdentityProvider(mem.accountId),
+                                      )
+                                      .value,
+                          )
+                          case final label)
+                        ListTile(
+                          leading: _TrustIcon(
+                            trust: mem.accountId == liso.accountId
+                                ? IdentityTrust.verified
+                                : ref.watch(memberTrustProvider(mem.accountId)),
+                          ),
+                          title: Text(
+                            mem.accountId == liso.accountId
+                                ? t('you')
+                                : label.title,
+                          ),
+                          subtitle: Text(
+                            [
+                              if (mem.accountId != liso.accountId)
+                                ?label.lisoId,
+                              roleLabel(mem.role.wire),
+                              if (mem.status == MemberStatus.invited)
+                                t('invited'),
+                              if (mem.accountId != liso.accountId)
+                                if (ref.watch(
+                                      memberTrustProvider(mem.accountId),
+                                    )
+                                    case final tr?)
+                                  trustLabel(tr),
+                            ].join(' · '),
+                          ),
+                          trailing: mem.accountId == liso.accountId
+                              ? null
+                              : PopupMenuButton<String>(
+                                  onSelected: (a) => run(() async {
+                                    if (a == 'nickname') {
+                                      final current =
+                                          liso.contacts.nameFor(
+                                            mem.accountId,
+                                          ) ??
+                                          '';
+                                      final next = await textInputDialog(
+                                        context,
+                                        title: t('set_nickname'),
+                                        label: t('contact_nickname'),
+                                        initial: current,
+                                        textCapitalization:
+                                            TextCapitalization.words,
+                                      );
+                                      if (next != null) {
+                                        await liso.contacts.set(
+                                          mem.accountId,
+                                          name: next,
+                                        );
+                                      }
+                                      return;
+                                    }
+                                    if (a == 'role') {
+                                      final role = await showDialog<VaultRole>(
+                                        context: context,
+                                        builder: (c) => SimpleDialog(
+                                          title: Text(t('choose_role')),
+                                          children: [
+                                            for (final r in [
+                                              VaultRole.viewer,
+                                              VaultRole.editor,
+                                              VaultRole.admin,
+                                            ])
+                                              SimpleDialogOption(
+                                                onPressed: () =>
+                                                    Navigator.pop(c, r),
+                                                child: Text(roleLabel(r.wire)),
+                                              ),
+                                          ],
+                                        ),
+                                      );
+                                      if (role != null) {
+                                        await liso.sharing.setRole(
+                                          vaultId,
+                                          mem.accountId,
+                                          role,
+                                        );
+                                        if (context.mounted) {
+                                          showSnack(
+                                            context,
+                                            t('role_updated'),
+                                            kind: SnackKind.success,
+                                          );
+                                        }
+                                      }
+                                      return;
+                                    }
+                                    if (a == 'safety') {
+                                      return showSafety(mem.accountId);
+                                    }
+                                    final ok = await confirmDialog(
+                                      context,
+                                      title: t('remove_member'),
+                                      message: t('remove_member_desc'),
+                                      confirmLabel: t('remove'),
+                                      destructive: true,
                                     );
-                                  }
-                                }),
-                                itemBuilder: (_) => [
-                                  PopupMenuItem(
-                                    value: 'safety',
-                                    child: Text(t('safety_number')),
-                                  ),
-                                  if (manage)
+                                    if (ok) {
+                                      await liso.sharing.removeMember(
+                                        vaultId,
+                                        mem.accountId,
+                                      );
+                                    }
+                                  }),
+                                  itemBuilder: (_) => [
                                     PopupMenuItem(
-                                      value: 'remove',
-                                      child: Text(t('remove_member')),
+                                      value: 'nickname',
+                                      child: Text(t('set_nickname')),
                                     ),
-                                ],
-                              ),
-                      ),
+                                    PopupMenuItem(
+                                      value: 'safety',
+                                      child: Text(t('safety_number')),
+                                    ),
+                                    if (manage && mem.role != VaultRole.owner)
+                                      PopupMenuItem(
+                                        value: 'role',
+                                        child: Text(t('change_role')),
+                                      ),
+                                    if (manage && mem.role != VaultRole.owner)
+                                      PopupMenuItem(
+                                        value: 'remove',
+                                        child: Text(t('remove_member')),
+                                      ),
+                                  ],
+                                ),
+                        ),
                 ],
               ),
               if (manage) ...[

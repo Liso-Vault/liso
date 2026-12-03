@@ -430,6 +430,9 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).last,
     );
+    // The lazy list builds rows inside its cache extent, below the viewport: bring it on screen.
+    await tester.ensureVisible(find.byKey(const Key('tray.keep')));
+    await settle(tester);
     expect(find.text('Desktop'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('tray.keep')));

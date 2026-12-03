@@ -2,6 +2,9 @@
   "actionAddPasskey": {
     "message": "Geçiş anahtarı ekle"
   },
+  "actionApprove": {
+    "message": "Approve"
+  },
   "actionBack": {
     "message": "Geri"
   },
@@ -83,6 +86,9 @@
   "actionUnlock": {
     "message": "Kilidi aç"
   },
+  "actionUnlockDesktop": {
+    "message": "Unlock with Liso Desktop"
+  },
   "actionUnlockPasskey": {
     "message": "Geçiş Anahtarıyla Kilidi Aç"
   },
@@ -139,6 +145,12 @@
   },
   "error_bad_server_url": {
     "message": "Geçerli bir sunucu adresi girin (https veya localhost için http)."
+  },
+  "error_desktop_unavailable": {
+    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+  },
+  "error_desktop_unlock_failed": {
+    "message": "Could not unlock with Liso Desktop. Use your master password instead."
   },
   "error_device_revoked": {
     "message": "Bu tarayıcı hesabınızdan kaldırıldı."
@@ -287,6 +299,9 @@
   "labelPairCode": {
     "message": "6 haneli kod"
   },
+  "labelPasskeyProvider": {
+    "message": "Use Liso as passkey provider"
+  },
   "labelRecoveryPhrase": {
     "message": "Kurtarma ifadesi"
   },
@@ -377,6 +392,12 @@
   },
   "passkeyPlatform": {
     "message": "Bu cihazdaki geçiş anahtarı"
+  },
+  "passkeyPromptCreate": {
+    "message": "Save new Liso Passkey for $1?"
+  },
+  "passkeyPromptGet": {
+    "message": "Sign in with Liso Passkey for $1?"
   },
   "passkeyRoaming": {
     "message": "Güvenlik anahtarı veya telefon"

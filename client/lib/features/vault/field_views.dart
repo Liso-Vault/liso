@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liso_contracts/liso_contracts.dart';
 import 'package:liso_packs/liso_packs.dart';
@@ -11,7 +12,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/l10n.dart';
 import '../cloud/cloud_plan.dart';
 import '../../ui/humane_time.dart';
+import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import 'item_extras.dart' show showLargeTypeDialog;
 
 /// Label for a field: its own label, else the template field's, else the type name.
 String fieldLabel(ItemField f, Template? tmpl) =>
@@ -200,10 +203,79 @@ class FieldView extends ConsumerWidget {
             children: [for (final tag in value) Chip(label: Text(tag))],
           ),
         );
+      case ItemFieldSshKey(:final value?):
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (value.publicKey.isNotEmpty)
+              FieldRow(
+                label: template?.field('public_key')?.label ?? t('copy_public_key'),
+                value: Text(
+                  value.publicKey,
+                  style: const TextStyle(fontFamily: 'monospace'),
+                ),
+                onTap: () => copyValue(
+                  context,
+                  ref,
+                  value.publicKey,
+                  sensitive: false,
+                ),
+                trailing: [
+                  CopyButton(value: value.publicKey, sensitive: false),
+                ],
+              ),
+            if (value.fingerprint.isNotEmpty)
+              FieldRow(
+                label: t('ssh_fingerprint'),
+                value: Text(
+                  value.fingerprint,
+                  style: const TextStyle(fontFamily: 'monospace'),
+                ),
+                onTap: () => copyValue(
+                  context,
+                  ref,
+                  value.fingerprint,
+                  sensitive: false,
+                ),
+                trailing: [
+                  CopyButton(value: value.fingerprint, sensitive: false),
+                ],
+              ),
+            if (value.privateKey.isNotEmpty)
+              SecretTile(
+                key: ValueKey('${f.id}:${f.type}:private'),
+                label: label,
+                value: value.privateKey,
+                monospace: true,
+              ),
+          ],
+        );
+      case ItemFieldPasskey(:final value?):
+        final summary = [
+          value.rpId,
+          if (value.userName.isNotEmpty) value.userName,
+        ].join(' · ');
+        return FieldRow(
+          label: label,
+          value: Text(summary),
+          onTap: value.rpId.isEmpty
+              ? null
+              : () => copyValue(context, ref, value.rpId, sensitive: false),
+          trailing: [
+            if (value.rpId.isNotEmpty)
+              CopyButton(value: value.rpId, sensitive: false),
+          ],
+        );
       default:
         final text = fieldText(f);
         if (f.sensitive) {
-          return SecretTile(label: label, value: text, monospace: true);
+          return SecretTile(
+            key: ValueKey('${f.id}:${f.type}'),
+            label: label,
+            value: text,
+            monospace: true,
+          );
         }
         final link = f.type == 'url' ? openableUrl(text) : null;
         return FieldRow(
@@ -246,18 +318,50 @@ class _SecretTileState extends ConsumerState<SecretTile> {
   bool _shown = false;
 
   @override
+  void didUpdateWidget(covariant SecretTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value || oldWidget.label != widget.label) {
+      _shown = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) => FieldRow(
     label: widget.label,
     onTap: widget.value.isEmpty
         ? null
         : () => copyValue(context, ref, widget.value),
     value: Text(
-      _shown ? widget.value : '•' * widget.value.length.clamp(8, 12),
+      _shown
+          ? widget.value
+          : (widget.value.isEmpty
+                ? ''
+                : '•' * widget.value.length.clamp(8, 12)),
       style: widget.monospace && _shown
-          ? const TextStyle(fontFamily: 'monospace')
+          ? const TextStyle(
+              fontFamily: kIsWeb ? uiFontFamily : 'monospace',
+              fontFamilyFallback: [
+                'ui-monospace',
+                'SFMono-Regular',
+                'Menlo',
+                'Consolas',
+                uiFontFamily,
+              ],
+              fontFeatures: [FontFeature.tabularFigures()],
+            )
           : (_shown ? null : const TextStyle(letterSpacing: 2)),
     ),
     trailing: [
+      if (widget.value.isNotEmpty)
+        IconButton(
+          tooltip: t('large_type'),
+          icon: const Icon(Symbols.text_increase_rounded),
+          onPressed: () => showLargeTypeDialog(
+            context,
+            label: widget.label,
+            value: widget.value,
+          ),
+        ),
       IconButton(
         tooltip: _shown ? t('hide') : t('show'),
         icon: Icon(
@@ -393,11 +497,26 @@ class TotpTile extends ConsumerWidget {
         code = '';
       }
       final left = code.isEmpty ? 0 : Otp.secondsRemaining(value);
+      final nextCode = code.isNotEmpty && left <= 5 ? Otp.nextTotp(value) : null;
       final theme = Theme.of(context);
       return FieldRow(
         label: subtitle == null ? label : '$label · $subtitle',
         onTap: code.isEmpty ? null : () => copyValue(context, ref, code),
-        value: Text(code.isEmpty ? t('invalid_otp_secret') : group(code)),
+        value: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(code.isEmpty ? t('invalid_otp_secret') : group(code)),
+            if (nextCode != null)
+              Text(
+                t('next_code_preview', args: {'code': group(nextCode)}),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+          ],
+        ),
         valueStyle: code.isEmpty
             ? theme.textTheme.bodyLarge?.copyWith(
                 color: theme.colorScheme.error,

@@ -37,6 +37,7 @@ export default defineConfig({
   manifestVersion: 3,
   manifest: ({ browser }) => {
     const firefox = browser === "firefox";
+    const safari = browser === "safari";
     return {
       name: "__MSG_extName__",
       short_name: "Liso",
@@ -50,9 +51,11 @@ export default defineConfig({
         "clipboardWrite",
         // Lock when the OS locks the screen (chrome.idle "locked"). No install warning.
         "idle",
-        ...(firefox ? [] : ["offscreen"]),
+        ...(firefox || safari ? [] : ["offscreen"]),
       ],
       host_permissions: [`${LISO_CLOUD_ORIGIN}/*`],
+      // Asked for at runtime only when the user enables Desktop biometric unlock.
+      optional_permissions: ["nativeMessaging"],
       // Asked for at runtime only when the user picks a self-hosted server URL.
       optional_host_permissions: ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
       content_security_policy: { extension_pages: CSP },
@@ -73,7 +76,9 @@ export default defineConfig({
               },
             },
           }
-        : { minimum_chrome_version: "116" }),
+        : safari
+          ? {}
+          : { minimum_chrome_version: "116" }),
     };
   },
   vite: () => ({

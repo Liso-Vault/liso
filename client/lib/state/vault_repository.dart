@@ -103,11 +103,16 @@ class VaultRepository {
 
   // ------------------------------------------------------------------ vaults
 
-  /// Vaults with their display names.
-  List<(StoredVault, String)> vaults() {
+  /// Vaults with their display names. Hides vaults not marked safe for travel when Travel Mode
+  /// is enabled, unless [includeHiddenInTravel] is true (used by the Travel Mode settings picker).
+  List<(StoredVault, String)> vaults({bool includeHiddenInTravel = false}) {
     if (!ready) return const [];
+    final allowed = (!includeHiddenInTravel && liso.travelMode.isEnabled)
+        ? liso.travelMode.safeVaultIds
+        : null;
     final out = [
-      for (final (v, name) in liso.sharing.vaults()) (v, name ?? ''),
+      for (final (v, name) in liso.sharing.vaults())
+        if (allowed == null || allowed.contains(v.vaultId)) (v, name ?? ''),
     ];
     out.sort((a, b) {
       if (a.$1.vaultId == liso.personalVaultId) return -1;
@@ -191,6 +196,14 @@ class VaultRepository {
 
   List<VaultItem> items(ItemFilter f) {
     if (!ready) return const [];
+    final allowedVaults = liso.travelMode.isEnabled
+        ? liso.travelMode.safeVaultIds
+        : null;
+    if (allowedVaults != null &&
+        f.vaultId != null &&
+        !allowedVaults.contains(f.vaultId)) {
+      return const [];
+    }
     var list = liso.items.list(
       vaultId: f.vaultId,
       trashed: f.trashed,
@@ -199,6 +212,12 @@ class VaultRepository {
       favorite: f.favorites ? true : null,
       templateId: f.templateId,
     );
+    if (allowedVaults != null) {
+      list = [
+        for (final vi in list)
+          if (allowedVaults.contains(vi.vaultId)) vi,
+      ];
+    }
     final q = f.query.trim();
     if (q.isNotEmpty) {
       final hits = {
@@ -216,15 +235,30 @@ class VaultRepository {
 
   VaultItem? find(String vaultId, String itemId) {
     if (!ready) return null;
+    if (liso.travelMode.isEnabled && !liso.travelMode.isVaultSafe(vaultId)) {
+      return null;
+    }
     final i = liso.items.get(vaultId, itemId);
     return i == null ? null : VaultItem(vaultId, i);
   }
 
-  List<String> tags({String? vaultId}) =>
-      ready ? liso.items.tags(vaultId: vaultId) : const [];
+  List<String> tags({String? vaultId}) {
+    if (!ready) return const [];
+    if (!liso.travelMode.isEnabled) return liso.items.tags(vaultId: vaultId);
+    final set = <String>{};
+    for (final vi in items(ItemFilter(vaultId: vaultId))) {
+      set.addAll(vi.item.tags);
+    }
+    return set.toList()..sort();
+  }
 
-  List<FolderRecord> folders(String vaultId) =>
-      ready ? liso.folders.list(vaultId) : const [];
+  List<FolderRecord> folders(String vaultId) {
+    if (!ready) return const [];
+    if (liso.travelMode.isEnabled && !liso.travelMode.isVaultSafe(vaultId)) {
+      return const [];
+    }
+    return liso.folders.list(vaultId);
+  }
 
   Future<ItemRecord> save(String vaultId, ItemRecord item) =>
       liso.items.save(vaultId, item);
@@ -238,7 +272,27 @@ class VaultRepository {
   Future<void> deletePermanently(String vaultId, String itemId) =>
       liso.items.deletePermanently(vaultId, itemId);
 
-  Future<int> emptyTrash() => liso.items.emptyTrash();
+  Future<int> emptyTrash() async {
+    if (!ready) return 0;
+    if (!liso.travelMode.isEnabled) return liso.items.emptyTrash();
+    // Under Travel Mode, never destroy trashed items inside hidden vaults.
+    final visibleTrashed = items(const ItemFilter(trashed: true));
+    for (final vi in visibleTrashed) {
+      await liso.items.deletePermanently(vi.vaultId, vi.item.id);
+    }
+    return visibleTrashed.length;
+  }
+
+  /// Default target vault for new items/folders/imports, respecting Travel Mode.
+  String defaultVaultId() {
+    if (!ready) return liso.personalVaultId;
+    if (!liso.travelMode.isEnabled ||
+        liso.travelMode.isVaultSafe(liso.personalVaultId)) {
+      return liso.personalVaultId;
+    }
+    final visible = vaults();
+    return visible.isNotEmpty ? visible.first.$1.vaultId : liso.personalVaultId;
+  }
 
   Future<void> setFavorite(String vaultId, String itemId, bool v) =>
       liso.items.setFavorite(vaultId, itemId, v);
@@ -294,11 +348,15 @@ class VaultRepository {
 
   // ------------------------------------------------------------------ templates
 
-  /// User templates (`template` records) across vaults.
+  /// User templates (`template` records) across visible vaults (respects Travel Mode).
   List<(String, TemplateRecord)> customTemplates() {
     if (!ready) return const [];
+    final allowed = liso.travelMode.isEnabled
+        ? liso.travelMode.safeVaultIds
+        : null;
     return [
       for (final v in liso.engine.vaults)
+        if (allowed == null || allowed.contains(v.vaultId))
         for (final t in liso.engine.payloads<TemplateRecord>(v.vaultId))
           (v.vaultId, t),
     ];
@@ -440,6 +498,15 @@ final itemProvider = Provider.family<VaultItem?, (String, String)>((ref, id) {
 final vaultsProvider = Provider<List<(StoredVault, String)>>((ref) {
   ref.watch(vaultRevisionProvider);
   return ref.watch(vaultRepositoryProvider)?.vaults() ?? const [];
+});
+
+/// All vaults regardless of Travel Mode (for configuring Travel-Safe Vaults).
+final allVaultsProvider = Provider<List<(StoredVault, String)>>((ref) {
+  ref.watch(vaultRevisionProvider);
+  return ref
+          .watch(vaultRepositoryProvider)
+          ?.vaults(includeHiddenInTravel: true) ??
+      const [];
 });
 
 final otpEntriesProvider = Provider<List<OtpEntry>>((ref) {

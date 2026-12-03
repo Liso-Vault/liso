@@ -15,6 +15,7 @@ import {
   isGenuineClick,
   mountHost,
 } from "../src/content/ui.ts";
+import { checkVisible } from "../src/content/visibility.ts";
 import type { ContentRequest, Response } from "../src/lib/messages.ts";
 import { loadPage } from "./helpers.ts";
 
@@ -234,5 +235,28 @@ describe("ContentController", () => {
     expect(sent.some((r) => r.type === "cs.matches")).toBe(false);
     expect(document.documentElement.children.length).toBe(before);
     c.stop();
+  });
+
+  it("ignores Liso's own overlay hosts when checking field visibility", () => {
+    const field = document.createElement("input");
+    const overlay = document.createElement("div");
+    const pageCover = document.createElement("div");
+    document.body.append(field, overlay, pageCover);
+    Object.defineProperty(field, "getBoundingClientRect", {
+      value: () => ({ left: 10, top: 10, right: 110, bottom: 40, width: 100, height: 30 }),
+    });
+    const prevElementsFromPoint = document.elementsFromPoint;
+    document.elementsFromPoint = () => [overlay, field];
+    try {
+      expect(checkVisible(field, window)).toEqual({ visible: false, reason: "covered" });
+      expect(checkVisible(field, window, [overlay])).toEqual({ visible: true });
+      document.elementsFromPoint = () => [overlay, pageCover, field];
+      expect(checkVisible(field, window, [overlay])).toEqual({
+        visible: false,
+        reason: "covered",
+      });
+    } finally {
+      document.elementsFromPoint = prevElementsFromPoint;
+    }
   });
 });

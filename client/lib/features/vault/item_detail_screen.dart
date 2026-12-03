@@ -5,9 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:liso_contracts/liso_contracts.dart';
 import 'package:liso_packs/liso_packs.dart';
-import 'package:liso_sdk/liso_sdk.dart' show fieldValue;
+import 'package:liso_sdk/liso_sdk.dart' show fieldValue, layoutFieldTypes;
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
@@ -19,7 +20,10 @@ import '../../ui/icons.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../files/files_screen.dart';
+import '../files/preview/markdown_view.dart';
+import '../sends/sends_screen.dart' show showCreateSendDialog;
 import 'field_views.dart';
+import 'item_extras.dart';
 import 'vault_state.dart';
 
 class ItemDetailScreen extends StatelessWidget {
@@ -146,6 +150,12 @@ class ItemDetailView extends ConsumerWidget {
     final i = vi.item;
     final tmpl = repo.templateFor(i);
     final writable = repo.canWrite(vaultId);
+    final liso = ref.watch(lisoOrNullProvider);
+    final localOnly = liso?.isLocalOnly ?? true;
+    final wifiQr = wifiQrPayload(i);
+    final changePwUrl = i.fields.any((f) => f.type == 'password')
+        ? bestPasswordChangeUrl(i, ref.watch(packsProvider))
+        : null;
     final revealed = ref.watch(revealedProtectedProvider).contains(i.id);
     final locked = i.protected && !revealed;
     final actions = <Widget>[
@@ -171,6 +181,55 @@ class ItemDetailView extends ConsumerWidget {
         onSelected: (v) async {
           try {
             switch (v) {
+              case 'wifi_qr':
+                await showWifiQrDialog(context, i);
+              case 'change_password':
+                if (changePwUrl != null) {
+                  await launchUrl(
+                    changePwUrl,
+                    mode: LaunchMode.externalApplication,
+                  );
+                }
+              case 'duplicate':
+                final copy = await ref
+                    .read(lisoProvider)
+                    .requireValue
+                    .items
+                    .duplicate(vaultId, i.id);
+                if (!context.mounted) return;
+                showSnack(
+                  context,
+                  t('item_duplicated'),
+                  kind: SnackKind.success,
+                );
+                if (embedded) {
+                  ref
+                      .read(selectedItemProvider.notifier)
+                      .select((vaultId, copy.id));
+                } else {
+                  context.go('/vault/item/$vaultId/${copy.id}');
+                }
+              case 'history':
+                await showItemHistorySheet(
+                  context,
+                  ref,
+                  vaultId: vaultId,
+                  itemId: i.id,
+                  writable: writable,
+                );
+              case 'send':
+                final lines = <String>[
+                  for (final f in i.fields)
+                    if (!fieldIsEmpty(f) && !layoutFieldTypes.contains(f.type))
+                      '${fieldLabel(f, tmpl)}: ${fieldText(f)}',
+                ];
+                await showCreateSendDialog(
+                  context,
+                  ref,
+                  initialTitle: i.title,
+                  initialText: lines.join('\n'),
+                  initialNotes: i.notes.isEmpty ? null : i.notes,
+                );
               case 'protect':
                 await repo.setProtected(vaultId, i.id, !i.protected);
               case 'folder':
@@ -185,6 +244,36 @@ class ItemDetailView extends ConsumerWidget {
           }
         },
         itemBuilder: (_) => [
+          if (wifiQr != null && !locked)
+            PopupMenuItem(
+              key: const Key('item.wifi_qr_menu'),
+              value: 'wifi_qr',
+              child: Text(t('wifi_qr')),
+            ),
+          if (changePwUrl != null && !locked)
+            PopupMenuItem(
+              key: const Key('item.change_password'),
+              value: 'change_password',
+              child: Text(t('change_password_site')),
+            ),
+          if (writable && !locked)
+            PopupMenuItem(
+              key: const Key('item.duplicate'),
+              value: 'duplicate',
+              child: Text(t('duplicate')),
+            ),
+          if (!localOnly && !locked)
+            PopupMenuItem(
+              key: const Key('item.send'),
+              value: 'send',
+              child: Text(t('liso_send')),
+            ),
+          if (!localOnly && !locked)
+            PopupMenuItem(
+              key: const Key('item.history'),
+              value: 'history',
+              child: Text(t('version_history')),
+            ),
           if (writable)
             PopupMenuItem(
               value: 'protect',
@@ -257,12 +346,23 @@ class ItemDetailView extends ConsumerWidget {
                 ),
               ),
               if (i.conflicts?.isNotEmpty ?? false)
-                Card(
-                  color: scheme.errorContainer,
-                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: ListTile(
-                    leading: const Icon(Symbols.merge_type_rounded),
-                    title: Text(t('sync_conflict_banner')),
+                ConflictResolutionSection(
+                  vaultId: vaultId,
+                  item: i,
+                  template: tmpl,
+                  writable: writable,
+                ),
+              if (wifiQr != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: OutlinedButton.icon(
+                      key: const Key('item.wifi_qr_btn'),
+                      onPressed: () => showWifiQrDialog(context, i),
+                      icon: const Icon(Symbols.qr_code_2_rounded),
+                      label: Text(t('wifi_qr')),
+                    ),
                   ),
                 ),
               for (final (label, fields) in _groups(
@@ -313,7 +413,7 @@ class ItemDetailView extends ConsumerWidget {
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(16),
-                      child: SelectableText(i.notes),
+                      child: MarkdownBody(text: i.notes, scrollable: false),
                     ),
                   ],
                 ),

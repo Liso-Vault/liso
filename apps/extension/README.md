@@ -1,7 +1,7 @@
 # Liso browser extension
 
-The Liso v2 password manager for Chrome (MV3) and Firefox (MV3, 128+). Built with
-[WXT](https://wxt.dev) and TypeScript. Sync, crypto and records come from `@liso/sync-ts` and
+The Liso v2 password manager for Chrome (MV3), Firefox (MV3, 128+), and Safari (MV3, 15.4+). Built
+with [WXT](https://wxt.dev) and TypeScript. Sync, crypto and records come from `@liso/sync-ts` and
 `@liso/crypto-ts` (libsodium) in this repo.
 
 ## Develop
@@ -10,8 +10,11 @@ The Liso v2 password manager for Chrome (MV3) and Firefox (MV3, 128+). Built wit
 pnpm install
 pnpm --filter @liso/extension dev            # Chrome, with reload
 pnpm --filter @liso/extension dev:firefox
-pnpm --filter @liso/extension build          # .output/chrome-mv3 and .output/firefox-mv3
+pnpm --filter @liso/extension dev:safari
+pnpm --filter @liso/extension build          # .output/chrome-mv3, firefox-mv3, safari-mv3
+pnpm --filter @liso/extension build:safari
 pnpm --filter @liso/extension zip
+pnpm --filter @liso/extension zip:safari
 pnpm --filter @liso/extension typecheck
 pnpm --filter @liso/extension test           # unit tests, plus the wrangler test if wrangler is installed
 pnpm --filter @liso/extension lint
@@ -23,14 +26,36 @@ Load unpacked:
   `.output/chrome-mv3`.
 - Firefox: `about:debugging#/runtime/this-firefox`, click "Load Temporary Add-on", choose
   `.output/firefox-mv3/manifest.json`.
+- Safari (macOS/iOS): build `.output/safari-mv3` and convert it into an Xcode project with
+  `./scripts/convert-safari.sh` (see [Safari](#safari) below).
+
+## Safari
+
+Safari requires Web Extensions to be packaged inside a macOS/iOS app bundle via Xcode:
+
+```sh
+cd apps/extension
+pnpm build:safari
+./scripts/convert-safari.sh                  # generates .output/safari-xcode/
+# Or in one step (pass extra converter flags like --macos-only or --ios-only after --build):
+./scripts/convert-safari.sh --build --macos-only
+```
+
+Then:
+
+1. Open the generated `.xcodeproj` under `.output/safari-xcode/` in Xcode and run the host app.
+2. In Safari on macOS, enable **Safari > Settings > Developer > Allow Unsigned Extensions** (for
+   local development builds).
+3. Enable **Liso for Safari** in **Safari > Settings > Extensions** and grant access for the sites
+   you want autofill on.
 
 ## How it works
 
-| Part       | Chrome                                                               | Firefox                   |
-| ---------- | -------------------------------------------------------------------- | ------------------------- |
-| Background | Service worker                                                       | Event page                |
-| Clipboard  | Offscreen document (`CLIPBOARD` reason), used only for the clipboard | DOM in the event page     |
-| Realtime   | `AccountSocket` while unlocked and active, with a 20 s keepalive     | Same, no keepalive needed |
+| Part       | Chrome                                                               | Firefox                   | Safari                                             |
+| ---------- | -------------------------------------------------------------------- | ------------------------- | -------------------------------------------------- |
+| Background | Service worker                                                       | Event page                | Non-persistent background / service worker         |
+| Clipboard  | Offscreen document (`CLIPBOARD` reason), used only for the clipboard | DOM in the event page     | Direct DOM clipboard (`clipboardWrite`, no offscreen) |
+| Realtime   | `AccountSocket` while unlocked and active, with a 20 s keepalive     | Same, no keepalive needed | Best-effort socket + wake/alarm/popup catch-up     |
 
 - When locked or idle for 5 minutes, the socket closes. A 1-minute alarm catches up, and opening
   the popup catches up too.
@@ -91,8 +116,10 @@ as access to all websites.
 - There is no `clipboardRead` permission, so auto-clear cannot check what is on the clipboard. It
   clears only if no newer Liso copy happened, but it also clears anything you copied elsewhere in
   the meantime.
-- Not yet checked by hand in a real Chrome or Firefox profile. Tests cover the logic with a fake
-  `browser`, and the built Chrome service worker is started in a Node VM.
+- Verified end-to-end in real Chrome (MV3 service worker, offscreen clipboard, autofill, inline
+  menu, clickjacking guard, save bar, realtime sync, options, and live Liso Cloud) and real
+  Firefox (MV3 event page, content script, and inline menu), in addition to the automated unit and
+  integration test suites.
 - Locales live in `public/_locales/` (the same 34 languages as the app; `en` is the source).
   Translations are done by people, and a missing string is never filled with English.
 

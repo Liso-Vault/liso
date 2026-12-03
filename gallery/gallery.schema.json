@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Liso-Vault/liso/main/gallery/gallery.schema.json",
+  "title": "Liso Pack Gallery Index",
+  "description": "Schema validating gallery/packs.json entries for first-party, reviewed, and community Liso Content Packs.",
+  "type": "object",
+  "required": ["format", "version", "packs"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "format": "uri"
+    },
+    "$comment": {
+      "type": "string"
+    },
+    "format": {
+      "const": "liso.gallery"
+    },
+    "version": {
+      "const": 1
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "packs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/packEntry"
+      }
+    }
+  },
+  "$defs": {
+    "trustTier": {
+      "type": "string",
+      "enum": ["first-party", "reviewed", "community"],
+      "description": "Trust tier of the pack. Only first-party and reviewed packs may provide domain equivalences that drive autofill without per-item confirmation."
+    },
+    "packId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?(?:\\+([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?$"
+    },
+    "kinds": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "templates": { "type": "integer", "minimum": 1 },
+        "blueprints": { "type": "integer", "minimum": 1 },
+        "domains": { "type": "integer", "minimum": 1 },
+        "policies": { "type": "integer", "minimum": 1 },
+        "wordlists": { "type": "integer", "minimum": 1 },
+        "importers": { "type": "integer", "minimum": 1 },
+        "audits": { "type": "integer", "minimum": 1 },
+        "themes": { "type": "integer", "minimum": 1 },
+        "icons": { "type": "integer", "minimum": 1 },
+        "cliPlugins": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "author": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        {
+          "type": "object",
+          "required": ["name"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "url": { "type": "string", "format": "uri" }
+          }
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "required": ["repository", "path", "commit"],
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "commit": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+          ]
+        }
+      }
+    },
+    "packEntry": {
+      "type": "object",
+      "required": [
+        "id",
+        "plugin",
+        "version",
+        "title",
+        "summary",
+        "icon",
+        "kinds",
+        "license"
+      ],
+      "anyOf": [
+        { "required": ["trustTier"] },
+        { "required": ["trust"] }
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/packId" },
+        "plugin": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*$"
+        },
+        "version": { "$ref": "#/$defs/semver" },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kinds": { "$ref": "#/$defs/kinds" },
+        "requires": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/packId" },
+          "uniqueItems": true
+        },
+        "trustTier": { "$ref": "#/$defs/trustTier" },
+        "trust": { "$ref": "#/$defs/trustTier" },
+        "bundled": {
+          "type": "boolean"
+        },
+        "author": { "$ref": "#/$defs/author" },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "uniqueItems": true
+        },
+        "repository": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "bundleUrl": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Lowercase hex SHA-256 digest of the canonical pack bundle or manifest."
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^([A-Za-z0-9+/]{86}==|[A-Za-z0-9_-]{86}|[0-9a-f]{128})$",
+          "description": "Ed25519 signature (64 bytes, base64/base64url or hex) issued by the offline gallery signing key."
+        },
+        "source": { "$ref": "#/$defs/source" },
+        "license": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    }
+  }
+}

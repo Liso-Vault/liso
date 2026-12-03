@@ -1,0 +1,32 @@
+# BuildKit dockerignore scoped to selfhost/docker/Dockerfile.
+# Allowlist only the root metadata and open sync-server packages required for the image.
+*
+
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+
+!packages/
+!packages/contracts/
+!packages/contracts/package.json
+!packages/contracts/tsconfig.json
+!packages/contracts/src/
+!packages/contracts/src/**
+
+!server/
+!server/sync/
+!server/sync/package.json
+!server/sync/tsconfig.json
+!server/sync/wrangler.jsonc
+!server/sync/src/
+!server/sync/src/**
+!server/sync/migrations/
+!server/sync/migrations/**
+
+# Always exclude local caches, dependencies, VCS state, and secret files.
+**/node_modules
+**/.wrangler
+**/.dev.vars*
+**/.env*
+**/.git

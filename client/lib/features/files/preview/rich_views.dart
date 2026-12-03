@@ -463,6 +463,8 @@ class _FontSpecimenViewState extends State<FontSpecimenView> {
         if (!PreviewScope.compactOf(context))
           TextField(
             controller: _sample,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
             decoration: InputDecoration(labelText: t('preview_type_sample')),
             onChanged: (_) => setState(() {}),
           ),

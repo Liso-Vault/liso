@@ -37,11 +37,58 @@ Object? convertFieldValue(String type, Object? v) {
       } on Object {
         throw const FormatException('totp needs an otpauth:// URI or a base32 secret');
       }
-    case 'address' || 'coordinates' || 'hotp' || 'passkey' || 'sshKey' || 'file':
+    case 'address':
+      return parseAddressValue(v);
+    case 'coordinates' || 'hotp' || 'passkey' || 'sshKey' || 'file':
       throw FormatException('fields of type $type cannot be set from text');
     default:
       return v;
   }
+}
+
+/// The parts of an `address` field value (contracts `AddressValue`), in display order.
+const List<String> addressParts = ['street1', 'street2', 'city', 'state', 'zip', 'country'];
+
+const String _addressHelp =
+    'address takes a JSON object with street1, street2, city, state, zip and country '
+    '(e.g. {"city":"Lisbon"}), or set one part with address.city=Lisbon';
+
+/// Parses an address given as a JSON object of [addressParts] (missing parts stay empty).
+Map<String, Object?> parseAddressValue(String text) {
+  if (text.trim().isEmpty) return {for (final p in addressParts) p: null};
+  final Object? j;
+  try {
+    j = jsonDecode(text);
+  } on FormatException {
+    throw const FormatException(_addressHelp);
+  }
+  if (j is! Map) throw const FormatException(_addressHelp);
+  final out = <String, Object?>{for (final p in addressParts) p: null};
+  for (final e in j.entries) {
+    final k = '${e.key}';
+    if (!addressParts.contains(k)) {
+      throw FormatException('unknown address part "$k" (use ${addressParts.join(', ')})');
+    }
+    final v = e.value;
+    if (v != null && v is! String) throw FormatException('address $k must be a string');
+    out[k] = v == null || (v as String).isEmpty ? null : v;
+  }
+  return out;
+}
+
+/// [current] (an address value or null) with [part] set to [value] (empty clears it).
+Map<String, Object?> withAddressPart(Object? current, String part, String value) {
+  if (!addressParts.contains(part)) {
+    throw FormatException('unknown address part "$part" (use ${addressParts.join(', ')})');
+  }
+  final base = <String, Object?>{for (final p in addressParts) p: null};
+  if (current is Map) {
+    for (final p in addressParts) {
+      if (current[p] case final String s when s.isNotEmpty) base[p] = s;
+    }
+  }
+  base[part] = value.isEmpty ? null : value;
+  return base;
 }
 
 /// A `--field key=value` style assignment.
@@ -148,13 +195,31 @@ class ItemInput {
 ItemRecord applyItemInput(Liso l, ItemRecord item, ItemInput input, {required String vaultId}) {
   final t = l.packs.template(item.template.templateId);
   var fields = [...item.fields];
-  for (final a in input.fields) {
+  int indexOf(String name) {
     var idx = -1;
-    final f = findField(l, item.copyWithFields(fields), a.name);
+    final f = findField(l, item.copyWithFields(fields), name);
     if (f != null) idx = fields.indexWhere((x) => x.id == f.id);
     if (idx < 0 && t != null) {
-      final tf = templateField(t, a.name);
+      final tf = templateField(t, name);
       if (tf != null) idx = fields.indexWhere((x) => x.id == tf.key);
+    }
+    return idx;
+  }
+
+  for (final a in input.fields) {
+    final idx = indexOf(a.name);
+    // `address.city=...` sets one part of an address field (key or label before the dot).
+    final dot = a.name.lastIndexOf('.');
+    if (idx < 0 && dot > 0) {
+      final base = indexOf(a.name.substring(0, dot));
+      if (base >= 0 && fields[base].type == 'address') {
+        final cur = fields[base];
+        fields[base] = withFieldValue(
+          cur,
+          withAddressPart(fieldValue(cur), a.name.substring(dot + 1).trim().toLowerCase(), a.value),
+        );
+        continue;
+      }
     }
     if (idx >= 0) {
       final cur = fields[idx];

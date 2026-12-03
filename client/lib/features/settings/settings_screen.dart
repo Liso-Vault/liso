@@ -8,11 +8,13 @@ import '../../core/prefs.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../ui/adaptive_sheet.dart';
+import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../cloud/billing.dart';
 import '../shell/adaptive_shell.dart';
+import 'settings_tiles.dart';
 
-const _version = '2.0.0 (71)';
+const _version = '2.0.0 (73)';
 
 /// `/settings`: the category list on phones. On wide screens the list sits in
 /// [SettingsShell]'s side pane, so this route shows an overview in the detail pane instead.
@@ -41,10 +43,26 @@ class SettingsScreen extends ConsumerWidget {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(t('settings')),
-          leading: BackButton(
-            key: const Key('settings.back'),
-            onPressed: () => leaveSettings(context),
+          toolbarHeight: 64,
+          leadingWidth: 68,
+          titleSpacing: 4,
+          leading: Center(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 16),
+              child: SettingsCircleBackButton(
+                key: const Key('settings.back'),
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: () => leaveSettings(context),
+              ),
+            ),
+          ),
+          title: Text(
+            t('settings'),
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.4,
+            ),
           ),
         ),
         body: const PageBody(child: SettingsList()),
@@ -54,7 +72,7 @@ class SettingsScreen extends ConsumerWidget {
 }
 
 /// Settings on wide screens: the category list next to the selected settings screen, so with
-/// the navigation rail the layout has three columns.
+/// the sidebar the layout has three columns.
 class SettingsShell extends StatelessWidget {
   const SettingsShell({super.key, required this.location, required this.child});
 
@@ -66,26 +84,10 @@ class SettingsShell extends StatelessWidget {
     if (!isWide(context)) return child;
     final segments = Uri.parse(location).pathSegments;
     final selected = segments.length > 1 ? segments[1] : null;
-    final scheme = Theme.of(context).colorScheme;
-    final width = MediaQuery.sizeOf(context).width >= 1400 ? 360.0 : 320.0;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          width: width,
-          child: Scaffold(
-            backgroundColor: scheme.surfaceContainerLow,
-            appBar: AppBar(
-              title: Text(t('settings')),
-              backgroundColor: scheme.surfaceContainerLow,
-              automaticallyImplyLeading: false,
-              actions: const [ShellActions()],
-            ),
-            body: SettingsList(selected: selected),
-          ),
-        ),
-        Expanded(child: child),
-      ],
+    return MasterPaneRow(
+      title: t('settings'),
+      list: SettingsList(selected: selected),
+      child: child,
     );
   }
 }
@@ -109,6 +111,44 @@ class SettingsPane extends StatelessWidget {
   }
 }
 
+/// The list column + detail column of Settings and Account on wide screens. Same background as
+/// the sidebar and the other list panes, separated by dividers.
+class MasterPaneRow extends StatelessWidget {
+  const MasterPaneRow({
+    super.key,
+    required this.title,
+    required this.list,
+    required this.child,
+  });
+
+  final String title;
+  final Widget list;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width >= 1400 ? 360.0 : 320.0;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: width,
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(title),
+              automaticallyImplyLeading: false,
+              actions: const [ShellActions()],
+            ),
+            body: list,
+          ),
+        ),
+        const VerticalDivider(width: 1),
+        Expanded(child: child),
+      ],
+    );
+  }
+}
+
 class SettingsList extends ConsumerWidget {
   const SettingsList({super.key, this.selected});
 
@@ -122,119 +162,258 @@ class SettingsList extends ConsumerWidget {
     final pane = selected != null || isWide(context);
     final phone = isPhoneLayout(context);
     final scheme = Theme.of(context).colorScheme;
+    final prefs = ref.watch(prefsProvider);
+    final ui = ref.watch(uiSettingsProvider);
+    final packs = ref.watch(packsProvider);
     final showCloud = cloudBillingVisible(
       ref.watch(appConfigProvider),
-      ref.watch(prefsProvider).serverMode,
+      prefs.serverMode,
       liso,
     );
-    Widget tile(
+
+    final activeTheme = pickTheme(
+      packs,
+      themeId: ui.themeId,
+      brightness: Theme.of(context).brightness,
+    );
+    final brightnessLabel = switch (ui.brightness) {
+      'light' => t('light'),
+      'dark' => t('dark'),
+      _ => t('system'),
+    };
+    final appearanceSubtitle = activeTheme != null
+        ? '${activeTheme.title} · $brightnessLabel'
+        : brightnessLabel;
+
+    final passkeyCount = liso.passkeys.length;
+    final securitySubtitle = passkeyCount > 0
+        ? t('settings_security_passkeys_desc', args: {'count': '$passkeyCount'})
+        : t('settings_security_desc');
+
+    Widget row(
       IconData icon,
-      String key,
+      String titleKey,
       String route, {
       String? subtitle,
+      String? trailingValue,
+      Color? badgeColor,
       Key? k,
-    }) {
-      final isSelected = selected == route;
-      final item = ListTile(
-        key: k,
-        selected: isSelected,
-        selectedColor: scheme.onSecondaryContainer,
-        selectedTileColor: scheme.secondaryContainer,
-        shape: pane ? const StadiumBorder() : null,
-        leading: Icon(icon, fill: isSelected ? 1 : 0),
-        title: Text(t(key)),
-        subtitle: subtitle == null ? null : Text(subtitle),
-        trailing: pane ? null : const Icon(Symbols.chevron_right_rounded),
-        onTap: () => context.go('/settings/$route'),
-      );
-      return pane
-          ? Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
-              child: item,
-            )
-          : item;
-    }
+    }) => SettingsRow(
+      tileKey: k,
+      icon: icon,
+      title: t(titleKey),
+      subtitle: pane ? null : subtitle,
+      trailingValue: trailingValue,
+      badgeColor: badgeColor,
+      selected: selected == route,
+      pane: pane,
+      onTap: () => context.go('/settings/$route'),
+    );
 
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 32),
-      children: [
-        if (!pane)
-          ListTile(
-            leading: const LisoLogo(size: 40),
-            title: Text(t('liso_id')),
-            subtitle: SelectableText(liso.lisoId),
-            trailing: CopyButton(value: liso.lisoId, sensitive: false),
-          ),
-        // Tablets and desktops show Liso Cloud in the Account page.
-        if (showCloud && phone)
-          tile(Symbols.cloud_rounded, 'liso_cloud', 'cloud'),
-        SectionTitle(t('vault')),
-        tile(
-          Symbols.lock_rounded,
-          'vaults',
-          'vaults',
-          k: const Key('settings.vaults'),
-        ),
-        tile(Symbols.folder_rounded, 'folders', 'folders'),
-        tile(Symbols.dashboard_customize_rounded, 'templates', 'templates'),
-        tile(
-          Symbols.delete_rounded,
-          'trash',
-          'trash',
-          k: const Key('settings.trash'),
-        ),
-        SectionTitle(t('tools')),
-        // Tablets and desktops have these in the sidebar; phones reach them from here.
-        if (phone) ...[
-          tile(
-            Symbols.password_rounded,
-            'password_generator',
-            'generator',
-            k: const Key('settings.generator'),
-          ),
-          tile(
-            Symbols.ecg_heart_rounded,
-            'password_health',
-            'health',
-            k: const Key('settings.health'),
-          ),
-          tile(
-            Symbols.enhanced_encryption_rounded,
-            'encryption_tool',
-            'cipher',
-          ),
-        ],
-        tile(Symbols.file_download_rounded, 'import_items', 'import'),
-        tile(Symbols.file_upload_rounded, 'export_vault', 'export'),
-        tile(Symbols.history_rounded, 'migrate_from_v1', 'migration'),
-        tile(Symbols.extension_rounded, 'pack_directory', 'packs'),
-        SectionTitle(t('settings')),
-        tile(Symbols.palette_rounded, 'appearance', 'appearance'),
-        tile(Symbols.security_rounded, 'security', 'security'),
-        tile(
-          Symbols.devices_rounded,
-          'devices',
-          'devices',
-          subtitle: ref.watch(prefsProvider).serverMode == ServerMode.localOnly
-              ? t('local_only')
-              : null,
-        ),
-        if (phone) tile(Symbols.person_rounded, 'account', 'account'),
-        if (!pane) ...[
-          ListTile(
-            leading: const Icon(Symbols.lock_clock_rounded),
-            title: Text(t('lock_vault')),
-            onTap: liso.lock,
-          ),
-          const SizedBox(height: 16),
-          Center(
-            child: Text(
-              t('version_n', args: {'v': _version}),
-              style: Theme.of(context).textTheme.bodySmall,
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(top: pane ? 4 : 8, bottom: 40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!pane)
+            SettingsSection(
+              topPadding: 8,
+              children: [
+                SettingsIdentityRow(
+                  lisoId: liso.lisoId,
+                  subtitle: prefs.serverMode == ServerMode.localOnly
+                      ? '${t('liso_id')} · ${t('local_only')}'
+                      : t('liso_id'),
+                ),
+                // Tablets and desktops show Liso Cloud in the Account page.
+                if (showCloud && phone)
+                  row(
+                    Symbols.diamond_rounded,
+                    'liso_cloud',
+                    'cloud',
+                    subtitle: t('settings_cloud_desc'),
+                    badgeColor: SettingsAccent.amber(context),
+                  ),
+              ],
             ),
+          SettingsSection(
+            title: t('vault'),
+            pane: pane,
+            topPadding: pane ? 14 : 24,
+            children: [
+              row(
+                Symbols.lock_rounded,
+                'vaults',
+                'vaults',
+                subtitle: t('settings_vaults_desc'),
+                k: const Key('settings.vaults'),
+              ),
+              row(
+                Symbols.folder_rounded,
+                'folders',
+                'folders',
+                subtitle: t('settings_folders_desc'),
+              ),
+              row(
+                Symbols.send_rounded,
+                'liso_send',
+                'sends',
+                subtitle: t('settings_sends_desc'),
+                k: const Key('settings.sends'),
+              ),
+              row(
+                Symbols.alternate_email_rounded,
+                'email_aliases',
+                'aliases',
+                subtitle: t('settings_aliases_desc'),
+                k: const Key('settings.aliases'),
+              ),
+              row(
+                Symbols.dashboard_customize_rounded,
+                'templates',
+                'templates',
+                subtitle: t('settings_templates_desc'),
+              ),
+              row(
+                Symbols.delete_rounded,
+                'trash',
+                'trash',
+                subtitle: t('settings_trash_desc'),
+                badgeColor: SettingsAccent.slate(context),
+                k: const Key('settings.trash'),
+              ),
+            ],
           ),
+          SettingsSection(
+            title: t('settings'),
+            pane: pane,
+            children: [
+              row(
+                Symbols.palette_rounded,
+                'appearance',
+                'appearance',
+                subtitle: appearanceSubtitle,
+                badgeColor: SettingsAccent.violet(context),
+              ),
+              row(
+                Symbols.shield_rounded,
+                'security',
+                'security',
+                subtitle: securitySubtitle,
+                badgeColor: SettingsAccent.emerald(context),
+              ),
+              row(
+                Symbols.autofps_select_rounded,
+                'autofill',
+                'autofill',
+                subtitle: t('settings_autofill_desc'),
+                badgeColor: SettingsAccent.blue(context),
+                k: const Key('settings.autofill'),
+              ),
+              row(
+                Symbols.devices_rounded,
+                'devices',
+                'devices',
+                subtitle: prefs.serverMode == ServerMode.localOnly
+                    ? t('local_only')
+                    : t('settings_devices_desc'),
+              ),
+              if (phone)
+                row(
+                  Symbols.person_rounded,
+                  'account',
+                  'account',
+                  subtitle: t('settings_account_desc'),
+                ),
+            ],
+          ),
+          SettingsSection(
+            title: t('tools'),
+            pane: pane,
+            children: [
+              // Tablets and desktops have these in the sidebar; phones reach them from here.
+              if (phone) ...[
+                row(
+                  Symbols.password_rounded,
+                  'password_generator',
+                  'generator',
+                  subtitle: t('settings_generator_desc'),
+                  k: const Key('settings.generator'),
+                ),
+                row(
+                  Symbols.ecg_heart_rounded,
+                  'password_health',
+                  'health',
+                  subtitle: t('settings_health_desc'),
+                  badgeColor: SettingsAccent.emerald(context),
+                  k: const Key('settings.health'),
+                ),
+                row(
+                  Symbols.enhanced_encryption_rounded,
+                  'encryption_tool',
+                  'cipher',
+                  subtitle: t('settings_cipher_desc'),
+                ),
+              ],
+              row(
+                Symbols.file_download_rounded,
+                'import_items',
+                'import',
+                subtitle: t('settings_import_desc'),
+              ),
+              row(
+                Symbols.file_upload_rounded,
+                'export_vault',
+                'export',
+                subtitle: t('settings_export_desc'),
+              ),
+              row(
+                Symbols.history_rounded,
+                'migrate_from_v1',
+                'migration',
+                subtitle: t('settings_migration_desc'),
+              ),
+              row(
+                Symbols.extension_rounded,
+                'pack_directory',
+                'packs',
+                subtitle: t('settings_packs_desc'),
+              ),
+              row(
+                Symbols.troubleshoot_rounded,
+                'diagnostics',
+                'diagnostics',
+                subtitle: t('settings_diagnostics_desc'),
+                badgeColor: SettingsAccent.slate(context),
+                k: const Key('settings.diagnostics'),
+              ),
+            ],
+          ),
+          if (!pane) ...[
+            const SizedBox(height: 16),
+            const SettingsRowDivider(indent: 20, endIndent: 20),
+            const SizedBox(height: 8),
+            SettingsRow(
+              icon: Symbols.lock_clock_rounded,
+              title: t('lock_vault'),
+              subtitle: t('settings_lock_desc'),
+              badgeColor: SettingsAccent.rose(context),
+              titleColor: scheme.onSurface,
+              showChevron: false,
+              onTap: liso.lock,
+            ),
+            const SizedBox(height: 24),
+            Center(
+              child: Text(
+                t('version_n', args: {'v': _version}),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
+                ),
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

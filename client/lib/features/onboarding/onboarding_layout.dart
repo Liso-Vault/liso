@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/l10n.dart';
 import '../../ui/theme.dart';
+import '../../ui/vault_orb.dart';
 import '../../ui/widgets.dart';
 import '../cloud/paywall_widgets.dart' show InfoPill;
 
@@ -35,6 +36,7 @@ class AuthScaffold extends StatelessWidget {
     this.showBack = true,
     this.onBack,
     this.centered = false,
+    this.orb = false,
   });
 
   final List<Widget> children;
@@ -54,6 +56,9 @@ class AuthScaffold extends StatelessWidget {
 
   /// Centre the content vertically on narrow screens too (unlock), instead of top-aligned.
   final bool centered;
+
+  /// Brand panel shows the live vault orb (see [BrandPanel.orb]).
+  final bool orb;
 
   static const double formWidth = 440;
 
@@ -77,7 +82,7 @@ class AuthScaffold extends StatelessWidget {
     return Scaffold(
       body: Row(
         children: [
-          if (split) const Expanded(flex: 5, child: BrandPanel()),
+          if (split) Expanded(flex: 5, child: BrandPanel(orb: orb)),
           Expanded(
             key: const ValueKey('auth.pane'),
             flex: 6,
@@ -280,7 +285,10 @@ class StepBar extends StatelessWidget {
 /// The left half of wide auth screens: logo, the hero artwork and what Liso promises.
 /// Always dark, whatever the app theme, so it reads as one brand surface.
 class BrandPanel extends StatelessWidget {
-  const BrandPanel({super.key});
+  const BrandPanel({super.key, this.orb = false});
+
+  /// Show the live, draggable vault orb instead of the still artwork (the welcome screen).
+  final bool orb;
 
   @override
   Widget build(BuildContext context) => Theme(
@@ -319,8 +327,10 @@ class BrandPanel extends StatelessWidget {
                   Expanded(
                     child: Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 560),
-                        child: const HeroArt(dark: true),
+                        constraints: BoxConstraints(maxWidth: orb ? 440 : 560),
+                        child: orb
+                            ? const VaultOrb(dark: true)
+                            : const HeroArt(dark: true),
                       ),
                     ),
                   ),

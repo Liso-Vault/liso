@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,6 +52,14 @@ Future<String?> textInputDialog(
   bool obscure = false,
   String? confirmLabel,
   int maxLines = 1,
+  TextInputType? keyboardType,
+  TextCapitalization textCapitalization = TextCapitalization.none,
+  bool autocorrect = true,
+  bool enableSuggestions = true,
+  bool enableIMEPersonalizedLearning = true,
+  TextInputAction? textInputAction,
+  List<TextInputFormatter>? inputFormatters,
+  bool monospace = false,
 }) => showDialog<String>(
   context: context,
   builder: (c) => _TextInputDialog(
@@ -60,6 +69,14 @@ Future<String?> textInputDialog(
     obscure: obscure,
     confirmLabel: confirmLabel,
     maxLines: maxLines,
+    keyboardType: keyboardType,
+    textCapitalization: textCapitalization,
+    autocorrect: autocorrect,
+    enableSuggestions: enableSuggestions,
+    enableIMEPersonalizedLearning: enableIMEPersonalizedLearning,
+    textInputAction: textInputAction,
+    inputFormatters: inputFormatters,
+    monospace: monospace,
   ),
 );
 
@@ -73,6 +90,14 @@ class _TextInputDialog extends StatefulWidget {
     required this.obscure,
     required this.confirmLabel,
     required this.maxLines,
+    required this.keyboardType,
+    required this.textCapitalization,
+    required this.autocorrect,
+    required this.enableSuggestions,
+    required this.enableIMEPersonalizedLearning,
+    required this.textInputAction,
+    required this.inputFormatters,
+    required this.monospace,
   });
   final String title;
   final String? label;
@@ -80,6 +105,14 @@ class _TextInputDialog extends StatefulWidget {
   final bool obscure;
   final String? confirmLabel;
   final int maxLines;
+  final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final bool enableIMEPersonalizedLearning;
+  final TextInputAction? textInputAction;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool monospace;
 
   @override
   State<_TextInputDialog> createState() => _TextInputDialogState();
@@ -104,12 +137,35 @@ class _TextInputDialogState extends State<_TextInputDialog> {
             controller: _ctl,
             label: widget.label ?? '',
             autofocus: true,
+            keyboardType: widget.keyboardType ?? TextInputType.visiblePassword,
+            textCapitalization: widget.textCapitalization,
+            textInputAction: widget.textInputAction ?? TextInputAction.done,
+            inputFormatters: widget.inputFormatters,
+            monospace: widget.monospace,
             onSubmitted: (v) => Navigator.pop(context, v),
           )
         : TextField(
             controller: _ctl,
             autofocus: true,
             maxLines: widget.maxLines,
+            keyboardType:
+                widget.keyboardType ??
+                (widget.maxLines > 1
+                    ? TextInputType.multiline
+                    : TextInputType.text),
+            textCapitalization: widget.textCapitalization,
+            autocorrect: widget.autocorrect,
+            enableSuggestions: widget.enableSuggestions,
+            enableIMEPersonalizedLearning: widget.enableIMEPersonalizedLearning,
+            textInputAction:
+                widget.textInputAction ??
+                (widget.maxLines == 1
+                    ? TextInputAction.done
+                    : TextInputAction.newline),
+            inputFormatters: widget.inputFormatters,
+            style: widget.monospace
+                ? const TextStyle(fontFamily: 'monospace')
+                : null,
             decoration: InputDecoration(labelText: widget.label),
             onSubmitted: widget.maxLines == 1
                 ? (v) => Navigator.pop(context, v)

@@ -24,7 +24,7 @@ class DarwinPasskeyAuthenticator implements PasskeyAuthenticator {
   }
 
   static Uint8List? _bytes(Object? v) =>
-      v is Uint8List && v.isNotEmpty ? v : null;
+      v is Uint8List && v.isNotEmpty ? Uint8List.fromList(v) : null;
 
   Future<Map<Object?, Object?>?> _call(
     String method,
@@ -34,7 +34,14 @@ class DarwinPasskeyAuthenticator implements PasskeyAuthenticator {
       return await _ch.invokeMapMethod<Object?, Object?>(method, args);
     } on PlatformException catch (e) {
       if (e.code == 'cancelled') return null;
-      throw LisoPasskeyException('passkey error: ${e.code}');
+      final extra = [
+        if (e.message != null && e.message!.isNotEmpty) e.message!,
+        if (e.details is String && (e.details as String).isNotEmpty)
+          e.details as String,
+      ].join(' — ');
+      throw LisoPasskeyException(
+        extra.isEmpty ? 'passkey error: ${e.code}' : 'passkey error: ${e.code} ($extra)',
+      );
     } on MissingPluginException {
       throw const LisoPasskeyException('passkey error: no plugin');
     }

@@ -270,20 +270,31 @@ class PairingNewDeviceSession extends _PairingChannel {
         _verdict = null;
         _onClosed(m);
       case PairingError(:final code, :final message):
+        final err = LisoApiException(
+          status: 0,
+          code: code,
+          wireCode: code.wire,
+          message: message,
+        );
         if (code == ErrorCode.pairingExpired ||
             code == ErrorCode.unauthorized) {
-          _fail(
-            LisoApiException(
-              status: 0,
-              code: code,
-              wireCode: code.wire,
-              message: message,
-            ),
-          );
+          _fail(err);
+        } else {
+          // e.g. `conflict` (the approver is not connected): the proof was not relayed, so
+          // the pending [submitCode] fails instead of waiting forever for a verdict.
+          _verdict?.completeError(err);
+          _verdict = null;
         }
       default:
         break;
     }
+  }
+
+  @override
+  void _fail(Object error) {
+    _verdict?.completeError(error);
+    _verdict = null;
+    super._fail(error);
   }
 
   /// Sends the proof for [code]; resolves true when the approver accepted it.

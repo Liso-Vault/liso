@@ -247,6 +247,10 @@ export class ContentController {
 
   // ------------------------------------------------------------------- filling
 
+  private ownHosts(): (HTMLElement | null)[] {
+    return [this.menu.hostElement, this.bar.hostElement];
+  }
+
   private async requestFill(
     anchor: HTMLElement | null,
     kind: FillKind,
@@ -255,7 +259,7 @@ export class ContentController {
     fields: (Element | null | undefined)[],
     confirm: { insecure?: boolean; homograph?: boolean; site?: boolean } = {},
   ): Promise<FillResult | null> {
-    const fieldsVisible = fields.some(Boolean) && allVisible(fields, this.win);
+    const fieldsVisible = fields.some(Boolean) && allVisible(fields, this.win, this.ownHosts());
     const r = await this.transport.send<FillResult>({
       type: "cs.fill",
       vaultId,
@@ -350,7 +354,7 @@ export class ContentController {
     if (!res?.filled) return false;
     // Re-check right before writing: a field hidden since the request gets nothing.
     fillSlotted(
-      fields.filter((f) => isFillable(f.el) && allVisible([f.el], this.win)),
+      fields.filter((f) => isFillable(f.el) && allVisible([f.el], this.win, this.ownHosts())),
       res.values,
     );
     this.menu.hide();
@@ -370,7 +374,7 @@ export class ContentController {
     if (m.type === "tab.generateAndFill") {
       if (!this.actsOnCommand()) return;
       const el = this.win.document.activeElement;
-      if (!(el instanceof HTMLInputElement) || !allVisible([el], this.win)) return;
+      if (!(el instanceof HTMLInputElement) || !allVisible([el], this.win, this.ownHosts())) return;
       const r = await this.transport.send<string>({ type: "cs.generate" });
       if (!r.ok) return;
       setValue(el, r.data);
@@ -408,10 +412,11 @@ export class ContentController {
   }
 
   private pickForm(): LoginForm | undefined {
+    const own = this.ownHosts();
     return (
       this.st.logins.find(
-        (f) => f.kind === "login" && allVisible([f.password ?? f.username], this.win),
-      ) ?? this.st.logins.find((f) => allVisible([f.password ?? f.username], this.win))
+        (f) => f.kind === "login" && allVisible([f.password ?? f.username], this.win, own),
+      ) ?? this.st.logins.find((f) => allVisible([f.password ?? f.username], this.win, own))
     );
   }
 

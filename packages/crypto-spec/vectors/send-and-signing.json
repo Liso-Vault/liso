@@ -1,0 +1,110 @@
+{
+  "spec": "liso-crypto-v2",
+  "op": "send-and-signing",
+  "description": "Liso Send v1 (SPEC §16) and Armored Ed25519 Signed Messages (SPEC §17).",
+  "encoding": "binary values are lowercase hex unless the field name says otherwise",
+  "send": {
+    "valid": [
+      {
+        "name": "send without password",
+        "payload": {
+          "title": "API Token",
+          "text": "tok_live_987654321",
+          "notes": "Rotate after use ✓",
+          "created_at": 1730000000000
+        },
+        "password": null,
+        "link_key": "b05b2b53f3d3d6df87609aaf017c8cc94e117613114dbdf00fba2c4f56a60255",
+        "key_b64url": "sFsrU_PT1t-HYJqvAXyMyU4RdhMRTb3wD7osT1amAlU",
+        "nonce": "fcf4df63cd191e4533d83fa0c2fb38ae7e522f85425d7b95",
+        "ciphertext": "eyJ2IjoxLCJwdyI6ZmFsc2UsIm4iOiJfUFRmWTgwWkhrVXoyRC1nd3ZzNHJuNVNMNFZDWFh1ViIsImN0IjoiQVVrVWJTZEswdzVxaURGYUFWNk1neEd1UHdwclV1TTAxMDMyNGlwTDZ4ZFBaal9GU1d1Ull5bWJkWktKeURaYVlBV09HQTdsTmpYcW5wNjlKSzY2bENnbGE4WGlxQUJoRFhKWkhVanRrV0R3cWYxTVhnN1BNcHJkR1pKODZzT3UyeWZCMDZ4MGx4ZlJpRmliSmtFZmRKSmlCTjltc0dTRGpfOWtaUmphWnVnLSJ9"
+      },
+      {
+        "name": "send with password",
+        "payload": {
+          "title": "Shared Secret",
+          "text": "correct-horse-battery-staple",
+          "created_at": 1730000001000
+        },
+        "password": "s3cr3t-passphrase ✓",
+        "mem_kib": 256,
+        "iterations": 2,
+        "salt": "c03d44b499f6a5c242e2a8322753e0fa",
+        "link_key": "93320b79869172e00cc60a031341ddf60170f4408f8dd886cb9e424cd23106ce",
+        "key_b64url": "kzILeYaRcuAMxgoDE0Hd9gFw9ECPjdiGy55CTNIxBs4",
+        "nonce": "cdbd6ce579f0935b8133d419fed34c0fc2911ec29ecacd0f",
+        "ciphertext": "eyJ2IjoxLCJwdyI6dHJ1ZSwic2FsdCI6IndEMUV0Sm4ycGNKQzRxZ3lKMVBnLWciLCJtIjoyNTYsInQiOjIsInAiOjEsIm4iOiJ6YjFzNVhud2sxdUJNOVFaX3ROTUQ4S1JIc0tleXMwUCIsImN0IjoiUGhLeGRyb0JLSFRweUpSQjF3WmFjSU83YVByY09YRlh6QWlJS2JFM2xiNHhzWkZHbnNXcHlWbzZMNzhiMXlhWTdkVmE1WFUzRjB0V1RFa1h4bno1UHpCakRpN01TNUhMMU1qUzlFeW43dHl1blZNYzdwN3MzbGdxMkV5bHBhRXdWbUZ5bXB2R2ROc25qV0F5OXdXRk5nIn0"
+      }
+    ],
+    "invalid": [
+      {
+        "name": "tampered ciphertext (no password)",
+        "ciphertext": "eyJ2IjoxLCJwdyI6ZmFsc2UsIm4iOiJfUFRmWTgwWkhrVXoyRC1nd3ZzNHJuNVNMNFZDWFh1ViIsImN0IjoiQVVrVWJTZEswdzVxaURGYUFWNk1neEd1UHdwclV1TTAxMDMyNGlwTDZ4ZFBaal9GU1d1Ull5bWJkWktKeURaYVlBV09HQTdsTmpYcW5wNjlKSzY2bENnbGE4WGlxQUJoRFhKWkhVanRrV0R3cWYxTVhnN1BNcHJkR1pKODZzT3UyeWZCMDZ4MGx4ZlJpRmliSmtFZmRKSmlCTjltc0dTRGpfOWtaUmphWnVnXyJ9",
+        "key_b64url": "sFsrU_PT1t-HYJqvAXyMyU4RdhMRTb3wD7osT1amAlU",
+        "password": null,
+        "error": "auth_failed"
+      },
+      {
+        "name": "wrong key (no password)",
+        "ciphertext": "eyJ2IjoxLCJwdyI6ZmFsc2UsIm4iOiJfUFRmWTgwWkhrVXoyRC1nd3ZzNHJuNVNMNFZDWFh1ViIsImN0IjoiQVVrVWJTZEswdzVxaURGYUFWNk1neEd1UHdwclV1TTAxMDMyNGlwTDZ4ZFBaal9GU1d1Ull5bWJkWktKeURaYVlBV09HQTdsTmpYcW5wNjlKSzY2bENnbGE4WGlxQUJoRFhKWkhVanRrV0R3cWYxTVhnN1BNcHJkR1pKODZzT3UyeWZCMDZ4MGx4ZlJpRmliSmtFZmRKSmlCTjltc0dTRGpfOWtaUmphWnVnLSJ9",
+        "key_b64url": "Fj2F2ZZxMqu1EdX4F_OgfzlDdRctOqeKD8-jUKk98U0",
+        "password": null,
+        "error": "auth_failed"
+      },
+      {
+        "name": "wrong password",
+        "ciphertext": "eyJ2IjoxLCJwdyI6dHJ1ZSwic2FsdCI6IndEMUV0Sm4ycGNKQzRxZ3lKMVBnLWciLCJtIjoyNTYsInQiOjIsInAiOjEsIm4iOiJ6YjFzNVhud2sxdUJNOVFaX3ROTUQ4S1JIc0tleXMwUCIsImN0IjoiUGhLeGRyb0JLSFRweUpSQjF3WmFjSU83YVByY09YRlh6QWlJS2JFM2xiNHhzWkZHbnNXcHlWbzZMNzhiMXlhWTdkVmE1WFUzRjB0V1RFa1h4bno1UHpCakRpN01TNUhMMU1qUzlFeW43dHl1blZNYzdwN3MzbGdxMkV5bHBhRXdWbUZ5bXB2R2ROc25qV0F5OXdXRk5nIn0",
+        "key_b64url": "kzILeYaRcuAMxgoDE0Hd9gFw9ECPjdiGy55CTNIxBs4",
+        "password": "wrong-password",
+        "error": "auth_failed"
+      },
+      {
+        "name": "missing password",
+        "ciphertext": "eyJ2IjoxLCJwdyI6dHJ1ZSwic2FsdCI6IndEMUV0Sm4ycGNKQzRxZ3lKMVBnLWciLCJtIjoyNTYsInQiOjIsInAiOjEsIm4iOiJ6YjFzNVhud2sxdUJNOVFaX3ROTUQ4S1JIc0tleXMwUCIsImN0IjoiUGhLeGRyb0JLSFRweUpSQjF3WmFjSU83YVByY09YRlh6QWlJS2JFM2xiNHhzWkZHbnNXcHlWbzZMNzhiMXlhWTdkVmE1WFUzRjB0V1RFa1h4bno1UHpCakRpN01TNUhMMU1qUzlFeW43dHl1blZNYzdwN3MzbGdxMkV5bHBhRXdWbUZ5bXB2R2ROc25qV0F5OXdXRk5nIn0",
+        "key_b64url": "kzILeYaRcuAMxgoDE0Hd9gFw9ECPjdiGy55CTNIxBs4",
+        "password": null,
+        "error": "invalid_argument"
+      }
+    ]
+  },
+  "armored_signing": {
+    "identity_seed": "33f56b708f65a427909055cad0b4950ae9d95e293ef7bab2db90a14a6e94ef35",
+    "identity_public_key": "5d573e7980f0ccede8fd67b73bcbe5779200850ac6ced3256cc022c36a7e76e0",
+    "public_key_b64url": "XVc-eYDwzO3o_We3O8vld5IAhQrGztMlbMAiw2p-duA",
+    "signer": "TGD6-UHB6-H3D6-WQDI",
+    "valid": [
+      {
+        "name": "basic message",
+        "message": "Hello from Liso v2!\nLine 2 ✓",
+        "armored": "-----BEGIN LISO SIGNED MESSAGE-----\nHello from Liso v2!\nLine 2 ✓\n-----BEGIN LISO SIGNATURE-----\n{\"v\":1,\"alg\":\"ed25519\",\"signer\":\"TGD6-UHB6-H3D6-WQDI\",\"pubkey\":\"XVc-eYDwzO3o_We3O8vld5IAhQrGztMlbMAiw2p-duA\",\"sig\":\"eQViwUMpxwrYpBrnZ7ia1HEVPl7bsqDzlHFoe4AJr67CBrEHrk3hSNZHP8TI1lWiUisaJdy6zvrUW_RtgvQlAg\"}\n-----END LISO SIGNATURE-----\n",
+        "expected_message": "Hello from Liso v2!\nLine 2 ✓"
+      },
+      {
+        "name": "CRLF line endings",
+        "message": "Line one\nLine two\nLine three",
+        "armored": "-----BEGIN LISO SIGNED MESSAGE-----\r\nLine one\r\nLine two\r\nLine three\r\n-----BEGIN LISO SIGNATURE-----\r\n{\"v\":1,\"alg\":\"ed25519\",\"signer\":\"TGD6-UHB6-H3D6-WQDI\",\"pubkey\":\"XVc-eYDwzO3o_We3O8vld5IAhQrGztMlbMAiw2p-duA\",\"sig\":\"e6aGH2r3EkIi2VLcQyadjUsr_dMNzv0U2vyHguNsMIBKvZDDpZBCtFU1fSdol03UmgaxVas7kCrGR6yXd23PCQ\"}\r\n-----END LISO SIGNATURE-----\r\n",
+        "expected_message": "Line one\nLine two\nLine three"
+      },
+      {
+        "name": "message containing quoted signature marker",
+        "message": "Here is an example:\n-----BEGIN LISO SIGNATURE-----\n{\"fake\":true}\nEnd of quote.",
+        "armored": "-----BEGIN LISO SIGNED MESSAGE-----\nHere is an example:\n-----BEGIN LISO SIGNATURE-----\n{\"fake\":true}\nEnd of quote.\n-----BEGIN LISO SIGNATURE-----\n{\"v\":1,\"alg\":\"ed25519\",\"signer\":\"TGD6-UHB6-H3D6-WQDI\",\"pubkey\":\"XVc-eYDwzO3o_We3O8vld5IAhQrGztMlbMAiw2p-duA\",\"sig\":\"HPBlBiQgueND8UUzGZPFEQZlZMrT9D_kzHxiJTH_MYxUZulLYGaNH6RkWvae71LiXmzo3Z9AJhig_SFKhvghDA\"}\n-----END LISO SIGNATURE-----\n",
+        "expected_message": "Here is an example:\n-----BEGIN LISO SIGNATURE-----\n{\"fake\":true}\nEnd of quote."
+      }
+    ],
+    "invalid": [
+      {
+        "name": "tampered message",
+        "armored": "-----BEGIN LISO SIGNED MESSAGE-----\nHello from Liso v3!\nLine 2 ✓\n-----BEGIN LISO SIGNATURE-----\n{\"v\":1,\"alg\":\"ed25519\",\"signer\":\"TGD6-UHB6-H3D6-WQDI\",\"pubkey\":\"XVc-eYDwzO3o_We3O8vld5IAhQrGztMlbMAiw2p-duA\",\"sig\":\"eQViwUMpxwrYpBrnZ7ia1HEVPl7bsqDzlHFoe4AJr67CBrEHrk3hSNZHP8TI1lWiUisaJdy6zvrUW_RtgvQlAg\"}\n-----END LISO SIGNATURE-----\n",
+        "expected_public_key": null,
+        "error": "auth_failed"
+      },
+      {
+        "name": "wrong expected public key",
+        "armored": "-----BEGIN LISO SIGNED MESSAGE-----\nHello from Liso v2!\nLine 2 ✓\n-----BEGIN LISO SIGNATURE-----\n{\"v\":1,\"alg\":\"ed25519\",\"signer\":\"TGD6-UHB6-H3D6-WQDI\",\"pubkey\":\"XVc-eYDwzO3o_We3O8vld5IAhQrGztMlbMAiw2p-duA\",\"sig\":\"eQViwUMpxwrYpBrnZ7ia1HEVPl7bsqDzlHFoe4AJr67CBrEHrk3hSNZHP8TI1lWiUisaJdy6zvrUW_RtgvQlAg\"}\n-----END LISO SIGNATURE-----\n",
+        "expected_public_key": "YNewKie_A87CkDuhn4oJtxauslJArzQI092kXIvAI6U",
+        "error": "auth_failed"
+      }
+    ]
+  }
+}

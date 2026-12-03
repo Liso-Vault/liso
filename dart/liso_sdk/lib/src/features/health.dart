@@ -74,6 +74,7 @@ class HealthService {
 
   HealthReport report({
     String? vaultId,
+    Set<String>? vaultIds,
     PasswordStrengthEstimator? estimator,
     Duration oldAfter = const Duration(days: 365),
     int weakBelow = 3,
@@ -81,7 +82,10 @@ class HealthService {
   }) {
     final strength = estimator ?? PredicateEvaluator.defaultStrength;
     final now = liso.clock.nowMs();
-    final items = liso.items.list(vaultId: vaultId);
+    final items = [
+      for (final vi in liso.items.list(vaultId: vaultId))
+        if (vaultIds == null || vaultIds.contains(vi.vaultId)) vi,
+    ];
     final issues = <HealthIssue>[];
     final bySecret = <String, List<(String, String, String)>>{};
     final auditItems = <AuditItem>[];

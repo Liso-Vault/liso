@@ -148,6 +148,7 @@ class _QuickUnlockViewState extends ConsumerState<QuickUnlockView> {
                   focusNode: _focus,
                   label: t('master_password'),
                   autofocus: true,
+                  textInputAction: TextInputAction.done,
                   onSubmitted: (_) => _password(),
                 ),
                 const SizedBox(height: 12),

@@ -47,6 +47,9 @@ final filesProvider = Provider.family<List<FileManifestRecord>, String>((
   ref.watch(vaultRevisionProvider);
   final liso = ref.watch(lisoOrNullProvider);
   if (liso == null || !liso.isUnlocked) return const [];
+  if (liso.travelMode.isEnabled && !liso.travelMode.isVaultSafe(vaultId)) {
+    return const [];
+  }
   return liso.files.list(vaultId);
 });
 
@@ -207,7 +210,11 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
     final liso = ref.watch(lisoOrNullProvider);
     if (liso == null || !liso.isUnlocked) return const Scaffold();
     final vaults = ref.watch(vaultsProvider);
-    final vaultId = ref.watch(filesVaultProvider) ?? liso.personalVaultId;
+    final chosenVault = ref.watch(filesVaultProvider);
+    final vaultId =
+        (chosenVault != null && vaults.any((v) => v.$1.vaultId == chosenVault))
+        ? chosenVault
+        : (vaults.isNotEmpty ? vaults.first.$1.vaultId : liso.personalVaultId);
     final folderId = ref.watch(filesFolderProvider);
     final view = ref.watch(filesViewProvider);
     final writable =
@@ -278,6 +285,8 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
           TextField(
             key: const Key('files.search'),
             controller: _search,
+            autocorrect: false,
+            textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               prefixIcon: const Icon(Symbols.search_rounded),
               hintText: t('search_files'),
@@ -722,6 +731,7 @@ Future<void> runFileAction(
           label: t('name'),
           initial: m.nameValue,
           confirmLabel: t('save'),
+          autocorrect: false,
         );
         if (name != null &&
             name.trim().isNotEmpty &&

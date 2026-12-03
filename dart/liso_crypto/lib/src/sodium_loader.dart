@@ -23,7 +23,13 @@ SodiumSumo get sodium =>
 Uint8List randomBytes(int length) => sodium.randombytes.buf(length);
 
 /// Overwrites a buffer with zeros.
-void wipe(Uint8List bytes) => bytes.fillRange(0, bytes.length, 0);
+void wipe(Uint8List bytes) {
+  try {
+    bytes.fillRange(0, bytes.length, 0);
+  } on UnsupportedError {
+    // UnmodifiableUint8ListView (e.g. from platform channel codec): cannot be zeroed in place.
+  }
+}
 
 /// Runs [body] with [bytes] copied into a libsodium SecureKey, then disposes it.
 T withSecureKey<T>(Uint8List bytes, T Function(SecureKey key) body) {

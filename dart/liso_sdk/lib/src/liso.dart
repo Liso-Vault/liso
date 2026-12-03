@@ -18,6 +18,12 @@ import 'core/ids.dart';
 import 'core/mutex.dart';
 import 'core/wire_formats.dart';
 import 'features/cipher_tool.dart';
+import 'features/aliases.dart';
+import 'features/contacts.dart';
+import 'features/exchange.dart';
+import 'features/sends.dart';
+import 'features/signing.dart';
+import 'features/travel_mode.dart';
 import 'features/devices.dart';
 import 'features/emergency.dart';
 import 'features/exports.dart';
@@ -223,6 +229,12 @@ class Liso {
   late final GeneratorService generator = GeneratorService(this);
   late final HealthService health = HealthService(this);
   late final SharingService sharing = SharingService(this);
+  late final ContactsService contacts = ContactsService(this);
+  late final SendService sends = SendService(this);
+  late final EmailAliasService aliases = EmailAliasService(this);
+  late final TravelModeService travelMode = TravelModeService(this);
+  late final ExchangeService exchange = ExchangeService(this);
+  late final SigningService signing = SigningService(this);
   late final EmergencyAccessService emergency = EmergencyAccessService(this);
   late final DeviceService devices = DeviceService(this);
   late final FileService files = FileService(this);
@@ -1123,6 +1135,32 @@ class Liso {
     return entry.info;
   }
 
+  /// Updates the display label for the enrolled passkey with credential id [id] (base64url).
+  /// Returns the updated [PasskeyInfo], or null when no passkey with [id] exists.
+  Future<PasskeyInfo?> renamePasskey(String id, String label) async {
+    final q = _quick;
+    if (q == null) return null;
+    final trimmed = label.trim();
+    final entries = await q.readPasskeys();
+    PasskeySlotEntry? updated;
+    final next = <PasskeySlotEntry>[];
+    for (final e in entries) {
+      if (e.id == id) {
+        updated = PasskeySlotEntry(
+          slot: e.slot,
+          label: trimmed,
+          createdAtMs: e.createdAtMs,
+        );
+        next.add(updated);
+      } else {
+        next.add(e);
+      }
+    }
+    if (updated == null) return null;
+    await q.writePasskeys(next);
+    return updated.info;
+  }
+
   /// Removes the passkey slot with credential id [id] (base64url). The credential itself stays
   /// in the user's passkey provider; it simply no longer unlocks Liso on this device.
   Future<void> removePasskey(String id) async {
@@ -1416,6 +1454,38 @@ class Liso {
         if (e.code != ErrorCode.conflict || attempt > 0) rethrow;
         acc.info = await a.account();
       }
+    }
+  }
+
+  /// Verifies that [phrase] matches this account's current recovery slot without storing the
+  /// phrase. Supports recovery-phrase drills and re-generating an Emergency Kit PDF.
+  Future<bool> verifyRecoveryPhrase(String phrase) async {
+    final acc = _acc;
+    Uint8List? seed;
+    Uint8List? rkek;
+    Uint8List? unwrapped;
+    try {
+      seed = await mnemonicToSeedOffloaded(
+        phrase,
+        isolate: config.kdfInIsolate,
+      );
+      rkek = cr.deriveRecoveryKek(seed);
+      final recSlot = acc.info.bundle.slots
+          .where((s) => s.type == SlotType.recovery)
+          .firstOrNull;
+      if (recSlot == null) return false;
+      unwrapped = cr.openRecoverySlot(
+        slot: recoverySlotFromWire(recSlot),
+        recoveryKek: rkek,
+        accountId: uuidBytes(acc.accountId),
+      );
+      return cr.bytesEqual(unwrapped, keys.amk);
+    } on Object {
+      return false;
+    } finally {
+      if (seed != null) cr.wipe(seed);
+      if (rkek != null) cr.wipe(rkek);
+      if (unwrapped != null) cr.wipe(unwrapped);
     }
   }
 

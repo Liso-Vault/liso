@@ -61,6 +61,14 @@ class DomainMatcher {
   final Map<String, String> _change = {};
   final Map<String, Set<String>> _twoFactor = {};
 
+  /// Clears all loaded domain documents so the registry can rebuild after unloading a pack.
+  void clear() {
+    _groups.clear();
+    _apps.clear();
+    _change.clear();
+    _twoFactor.clear();
+  }
+
   /// Adds one decoded `domains` document. [elevated] is true for first-party or reviewed packs.
   void addDocument(Map<String, Object?> doc, {required bool elevated}) {
     for (final g

@@ -18,6 +18,11 @@
 # they revalidate on every load (no-cache + ETag, 304), including index.html,
 # flutter_bootstrap.js, flutter_service_worker.js and version.json. Only versioned files
 # (third-party runtime files, fallback fonts whose paths carry the font version) are immutable.
+#
+# no-transform (with no-cache on every page and script): proxies, Cloudflare included, must not
+# rewrite responses. Cloudflare's edge once injected its Web Analytics beacon into index.html;
+# that is off in the zone, and no-transform keeps any edge feature (beacons, Rocket Loader,
+# email obfuscation, minification) from ever adding scripts to the app. Liso does no tracking.
 
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: wss:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
@@ -29,7 +34,7 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(self), clipboard-read=(self), clipboard-write=(self), publickey-credentials-get=(self), publickey-credentials-create=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 
 /sodium-sumo-*
   ! Cache-Control

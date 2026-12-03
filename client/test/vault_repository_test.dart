@@ -3,9 +3,11 @@
 // OTP entries and the generator, on an in-memory SDK.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liso/features/settings/diagnostics_screen.dart';
 import 'package:liso/state/providers.dart';
 import 'package:liso/state/vault_repository.dart';
 import 'package:liso_contracts/liso_contracts.dart';
+import 'package:liso_crypto/liso_crypto.dart' as cr;
 import 'package:liso_sdk/liso_sdk.dart';
 
 import 'helpers.dart';
@@ -186,5 +188,77 @@ void main() {
     expect(pin.value, matches(RegExp(r'^\d{6}$')));
     await liso.generator.addToHistory(pw, usedFor: 'test');
     expect(liso.generator.history().map((h) => h.value), contains(pw.value));
+  });
+
+  test('Travel Mode hides vaults, items, diagnostics counts, and protects hidden trash on emptyTrash', () async {
+    final repo = await unlocked();
+    final personal = liso.personalVaultId;
+    final travelVault = newUuidV7();
+    final vk = cr.generateKey();
+    await liso.engine.upsertVault(
+      StoredVault(
+        vaultId: travelVault,
+        kind: VaultKind.personal.wire,
+        role: VaultRole.owner.wire,
+        ownerAccountId: liso.accountId,
+        currentEpoch: 1,
+        sealedKeys: {
+          '1': personalVaultKeyEntry(
+            amk: liso.keys.amk,
+            vaultId: travelVault,
+            vaultKey: vk,
+          ),
+        },
+        localOnly: true,
+      ),
+    );
+
+    final secretItem = await liso.items.create(
+      vaultId: personal,
+      templateId: 'liso.login',
+      title: 'Hidden Secret',
+      values: {'password': 'secret'},
+    );
+    final hiddenTrashed = await liso.items.create(
+      vaultId: personal,
+      templateId: 'liso.login',
+      title: 'Hidden Trashed',
+      values: {'password': 'secret'},
+    );
+    await liso.items.trash(personal, hiddenTrashed.id);
+
+    final safeItem = await liso.items.create(
+      vaultId: travelVault,
+      templateId: 'liso.login',
+      title: 'Travel Safe Item',
+      values: {'password': 'safe'},
+    );
+
+    await liso.travelMode.setVaultSafe(travelVault, safe: true);
+    await liso.travelMode.enable();
+
+    expect(repo.vaults().map((v) => v.$1.vaultId), [travelVault]);
+    expect(repo.defaultVaultId(), travelVault);
+    expect(repo.items(const ItemFilter()).map((vi) => vi.item.id), [safeItem.id]);
+    expect(repo.find(personal, secretItem.id), isNull);
+
+    // Diagnostics counts must not leak hidden vaults or items
+    final diag = await buildRedactedDiagnostics(
+      liso: liso,
+      serverMode: 'localOnly',
+      socketState: 'disconnected',
+      packs: const [],
+    );
+    final counts = diag['counts']! as Map<String, Object?>;
+    expect(counts['vaults'], 1);
+    expect(counts['items'], 1);
+
+    // emptyTrash while Travel Mode is ON must NOT delete hidden vault's trash!
+    expect(await repo.emptyTrash(), 0);
+    await liso.travelMode.disable();
+    expect(
+      liso.items.list(vaultId: personal, trashed: true).map((vi) => vi.item.id),
+      contains(hiddenTrashed.id),
+    );
   });
 }

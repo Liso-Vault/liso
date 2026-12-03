@@ -28,10 +28,19 @@ OtpAuth parseOtpInput(String input) {
   return Otp.parseUri('otpauth://totp/?secret=$secret');
 }
 
-/// Sets up a 2FA code the way authenticator apps do: scan the QR code, or type the setup key.
-/// Returns null when cancelled. [askNames] shows the service and account fields (the 2FA tab);
-/// a login item already has a title and username.
-Future<OtpAuth?> showOtpSetup(
+/// Parses either a single `otpauth://` / bare secret OR a Google Authenticator bulk export QR
+/// (`otpauth-migration://offline?data=...`) into one or more [OtpAuth] entries.
+List<OtpAuth> parseOtpInputMany(String input) {
+  final s = input.trim();
+  if (s.toLowerCase().startsWith('otpauth-migration:')) {
+    return Otp.parseMigrationUri(s);
+  }
+  return [parseOtpInput(s)];
+}
+
+/// Sets up one or more 2FA codes (supports Google Authenticator bulk `otpauth-migration://` QR
+/// codes in addition to standard single `otpauth://` QR codes and manual entry).
+Future<List<OtpAuth>> showOtpSetupMany(
   BuildContext context, {
   bool askNames = true,
   OtpKinds kinds = OtpKinds.any,
@@ -39,19 +48,25 @@ Future<OtpAuth?> showOtpSetup(
   String? account,
 }) async {
   final camera = await cameraScanSupported();
-  if (!context.mounted) return null;
-  Future<OtpAuth?> manual() =>
-      Navigator.of(context, rootNavigator: true).push<OtpAuth>(
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => OtpEntryScreen(
-            askNames: askNames,
-            kinds: kinds,
-            issuer: issuer,
-            account: account,
-          ),
+  if (!context.mounted) return const [];
+  Future<List<OtpAuth>> manual() async {
+    final res = await Navigator.of(context, rootNavigator: true).push<Object?>(
+      MaterialPageRoute<Object?>(
+        fullscreenDialog: true,
+        builder: (_) => OtpEntryScreen(
+          askNames: askNames,
+          kinds: kinds,
+          issuer: issuer,
+          account: account,
+          allowMigrationBatch: true,
         ),
-      );
+      ),
+    );
+    if (res is List<OtpAuth>) return res;
+    if (res is OtpAuth) return [res];
+    return const [];
+  }
+
   if (!camera) return manual();
   final choice = await showAdaptiveSheet<String>(
     context,
@@ -80,21 +95,42 @@ Future<OtpAuth?> showOtpSetup(
       ),
     ),
   );
-  if (choice == null || !context.mounted) return null;
+  if (choice == null || !context.mounted) return const [];
   if (choice == 'key') return manual();
   final text = await scanQrCode(context);
-  if (text == null || !context.mounted) return null;
+  if (text == null || !context.mounted) return const [];
   try {
-    final a = parseOtpInput(text);
-    if ((kinds == OtpKinds.timeOnly && !a.isTotp) ||
-        (kinds == OtpKinds.counterOnly && a.isTotp)) {
-      throw const FormatException('wrong kind');
-    }
-    return a;
+    final list = parseOtpInputMany(text);
+    final filtered = [
+      for (final a in list)
+        if ((kinds != OtpKinds.timeOnly || a.isTotp) &&
+            (kinds != OtpKinds.counterOnly || !a.isTotp))
+          a,
+    ];
+    if (filtered.isEmpty) throw const FormatException('wrong kind');
+    return filtered;
   } on Object {
     showSnack(context, t('invalid_otp_qr'), kind: SnackKind.error);
-    return null;
+    return const [];
   }
+}
+
+/// Sets up a single 2FA code (used inside login item editing).
+Future<OtpAuth?> showOtpSetup(
+  BuildContext context, {
+  bool askNames = true,
+  OtpKinds kinds = OtpKinds.any,
+  String? issuer,
+  String? account,
+}) async {
+  final list = await showOtpSetupMany(
+    context,
+    askNames: askNames,
+    kinds: kinds,
+    issuer: issuer,
+    account: account,
+  );
+  return list.isEmpty ? null : list.first;
 }
 
 class _ChoiceTile extends StatelessWidget {
@@ -139,12 +175,14 @@ class OtpEntryScreen extends StatefulWidget {
     this.kinds = OtpKinds.any,
     this.issuer,
     this.account,
+    this.allowMigrationBatch = false,
   });
 
   final bool askNames;
   final OtpKinds kinds;
   final String? issuer;
   final String? account;
+  final bool allowMigrationBatch;
 
   @override
   State<OtpEntryScreen> createState() => _OtpEntryScreenState();
@@ -179,9 +217,32 @@ class _OtpEntryScreenState extends State<OtpEntryScreen> {
     }
   }
 
-  /// A pasted `otpauth://` link fills in everything it carries.
+  /// A pasted `otpauth://` link fills in everything it carries; `otpauth-migration://` bulk-imports.
   void _onSecretChanged(String v) {
-    if (!v.trim().toLowerCase().startsWith('otpauth:')) {
+    final trimmed = v.trim();
+    final lower = trimmed.toLowerCase();
+    if (lower.startsWith('otpauth-migration:')) {
+      if (widget.allowMigrationBatch) {
+        try {
+          final list = parseOtpInputMany(trimmed);
+          final filtered = [
+            for (final a in list)
+              if ((widget.kinds != OtpKinds.timeOnly || a.isTotp) &&
+                  (widget.kinds != OtpKinds.counterOnly || !a.isTotp))
+                a,
+          ];
+          if (filtered.isNotEmpty) {
+            Navigator.of(context).pop(filtered);
+            return;
+          }
+        } on Object {
+          // Wait for complete paste or invalid URI.
+        }
+      }
+      setState(() {});
+      return;
+    }
+    if (!lower.startsWith('otpauth:')) {
       setState(() {});
       return;
     }
@@ -320,6 +381,7 @@ class _OtpEntryScreenState extends State<OtpEntryScreen> {
                   key: const Key('otp.issuer'),
                   controller: _issuer,
                   textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
                     labelText: t('otp_service'),
                     hintText: 'GitHub',
@@ -332,7 +394,10 @@ class _OtpEntryScreenState extends State<OtpEntryScreen> {
                   key: const Key('otp.account'),
                   controller: _account,
                   autocorrect: false,
+                  enableSuggestions: false,
+                  textCapitalization: TextCapitalization.none,
                   keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
                     labelText: t('otp_account_optional'),
                     hintText: 'you@example.com',
@@ -345,6 +410,10 @@ class _OtpEntryScreenState extends State<OtpEntryScreen> {
                 controller: _secret,
                 autocorrect: false,
                 enableSuggestions: false,
+                enableIMEPersonalizedLearning: false,
+                textCapitalization: TextCapitalization.characters,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _submit(),
                 autofocus: !widget.askNames,
                 style: const TextStyle(
                   fontFamily: 'monospace',
@@ -417,6 +486,10 @@ class _OtpEntryScreenState extends State<OtpEntryScreen> {
                                 child: TextField(
                                   controller: _counter,
                                   keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                  textInputAction: TextInputAction.done,
                                   decoration: InputDecoration(
                                     labelText: t('otp_counter'),
                                   ),

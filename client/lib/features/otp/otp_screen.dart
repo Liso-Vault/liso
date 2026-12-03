@@ -53,17 +53,25 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   String? _selected;
 
   Future<void> _add() async {
-    final auth = await showOtpSetup(context);
-    if (auth == null || !mounted) return;
+    final auths = await showOtpSetupMany(context);
+    if (auths.isEmpty || !mounted) return;
     try {
-      final item = await createOtpItem(
-        ref.read(lisoProvider).requireValue,
-        auth,
-      );
-      if (mounted) {
+      final liso = ref.read(lisoProvider).requireValue;
+      final added = <ItemRecord>[];
+      for (final a in auths) {
+        added.add(await createOtpItem(liso, a));
+      }
+      if (!mounted) return;
+      if (added.length == 1) {
         showSnack(
           context,
-          t('otp_added', args: {'name': item.title}),
+          t('otp_added', args: {'name': added.first.title}),
+          kind: SnackKind.success,
+        );
+      } else {
+        showSnack(
+          context,
+          tp('otp_imported_count', added.length),
           kind: SnackKind.success,
         );
       }
@@ -111,6 +119,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
           child: TextField(
             key: const Key('otp.search'),
+            autocorrect: false,
+            textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               prefixIcon: const Icon(Symbols.search_rounded),
               hintText: t('search_2fa'),
@@ -434,6 +444,7 @@ class _TotpRow extends ConsumerWidget {
         code = '';
       }
       final left = code.isEmpty ? 0 : Otp.secondsRemaining(v);
+      final nextCode = code.isNotEmpty && left <= 5 ? Otp.nextTotp(v) : null;
       final theme = Theme.of(context);
       return _Row(
         entry: entry,
@@ -443,8 +454,22 @@ class _TotpRow extends ConsumerWidget {
           onSelect?.call();
           if (code.isNotEmpty) copyValue(context, ref, code);
         },
-        code: Text(
-          code.isEmpty ? t('invalid_otp_secret') : TotpTile.group(code),
+        code: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              code.isEmpty ? t('invalid_otp_secret') : TotpTile.group(code),
+            ),
+            if (nextCode != null)
+              Text(
+                t('next_code_preview', args: {'code': TotpTile.group(nextCode)}),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+          ],
         ),
         codeStyle: code.isEmpty
             ? TextStyle(color: theme.colorScheme.error)
@@ -700,12 +725,19 @@ class _RenameDialogState extends State<_RenameDialog> {
           key: const Key('otp.rename.name'),
           controller: _name,
           autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
           decoration: InputDecoration(labelText: t('otp_service')),
         ),
         const SizedBox(height: 12),
         TextField(
           key: const Key('otp.rename.account'),
           controller: _account,
+          keyboardType: TextInputType.emailAddress,
+          autocorrect: false,
+          enableSuggestions: false,
+          textCapitalization: TextCapitalization.none,
+          textInputAction: TextInputAction.done,
           decoration: InputDecoration(labelText: t('account')),
           onSubmitted: (_) => _done(),
         ),
@@ -854,21 +886,42 @@ class _OtpDetail extends ConsumerWidget {
                     code = '';
                   }
                   final left = code.isEmpty ? 0 : Otp.secondsRemaining(v);
+                  final nextCode =
+                      code.isNotEmpty && left <= 5 ? Otp.nextTotp(v) : null;
                   return Padding(
                     padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            code.isEmpty
-                                ? t('invalid_otp_secret')
-                                : TotpTile.group(code),
-                            key: const Key('otp.detail.code'),
-                            style: otpCodeStyle(
-                              theme,
-                              urgent: left <= 5,
-                              fontSize: 44,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                code.isEmpty
+                                    ? t('invalid_otp_secret')
+                                    : TotpTile.group(code),
+                                key: const Key('otp.detail.code'),
+                                style: otpCodeStyle(
+                                  theme,
+                                  urgent: left <= 5,
+                                  fontSize: 44,
+                                ),
+                              ),
+                              if (nextCode != null)
+                                Text(
+                                  t(
+                                    'next_code_preview',
+                                    args: {'code': TotpTile.group(nextCode)},
+                                  ),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                         if (code.isNotEmpty)
@@ -952,16 +1005,26 @@ class _OtpDetail extends ConsumerWidget {
 }
 
 /// Creates an Authenticator item (`liso.authenticator`) for a code set up in [showOtpSetup].
-Future<ItemRecord> createOtpItem(Liso liso, OtpAuth a) => liso.items.create(
-  templateId: 'liso.authenticator',
-  title: a.issuer ?? a.label ?? t('two_factor'),
-  values: {
-    'issuer': a.issuer ?? '',
-    'account': a.label ?? '',
-    if (a.totp != null) 'totp': a.totp!.toJson(),
-    if (a.hotp != null) 'hotp': a.hotp!.toJson(),
-  },
-);
+Future<ItemRecord> createOtpItem(Liso liso, OtpAuth a, {String? vaultId}) {
+  final targetVault =
+      vaultId ??
+      (liso.travelMode.isEnabled &&
+              !liso.travelMode.isVaultSafe(liso.personalVaultId)
+          ? (liso.travelMode.visibleVaultIds().firstOrNull ??
+                liso.personalVaultId)
+          : liso.personalVaultId);
+  return liso.items.create(
+    vaultId: targetVault,
+    templateId: 'liso.authenticator',
+    title: a.issuer ?? a.label ?? t('two_factor'),
+    values: {
+      'issuer': a.issuer ?? '',
+      'account': a.label ?? '',
+      if (a.totp != null) 'totp': a.totp!.toJson(),
+      if (a.hotp != null) 'hotp': a.hotp!.toJson(),
+    },
+  );
+}
 
 /// Creates an Authenticator item from an `otpauth://` URI, or from a bare base32 secret (the
 /// "enter this key manually" text sites show next to the QR code).

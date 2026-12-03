@@ -71,7 +71,7 @@ void main() {
   });
 
   testWidgets(
-    'wide: sidebar pages are two columns, Settings does not repeat them',
+    'wide: Account is list + detail, Settings does not repeat sidebar pages',
     (tester) async {
       final c = await open(tester, const Size(1400, 900));
       final router = c.read(routerProvider);
@@ -83,7 +83,13 @@ void main() {
       await tapKey(tester, 'nav.account');
       await settle(tester, rounds: 4);
       expect(find.byType(AccountScreen), findsOneWidget);
+      expect(find.byType(AccountList), findsOneWidget);
       expect(find.byType(SettingsList), findsNothing);
+      // A page opens beside the list, without a back arrow to the overview.
+      router.go('/account/emergency');
+      await settle(tester, rounds: 4);
+      expect(find.byType(AccountList), findsOneWidget);
+      expect(find.byType(BackButton), findsNothing);
       // Old links land on the sidebar page.
       router.go('/settings/generator');
       await settle(tester, rounds: 4);

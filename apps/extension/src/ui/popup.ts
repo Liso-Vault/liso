@@ -6,6 +6,7 @@
  */
 import qrcode from "qrcode-generator";
 import { browser } from "wxt/browser";
+import { ensureNativeMessagingPermission } from "../lib/desktop-bridge.ts";
 import { t } from "../lib/i18n.ts";
 import type { ItemSummary } from "../lib/items.ts";
 import type { SiteMatch } from "../lib/matching.ts";
@@ -51,7 +52,7 @@ class Popup {
   private query = "";
   private detail: ItemDetail | null = null;
   private pairTimer: ReturnType<typeof setInterval> | null = null;
-  private totpTimer: ReturnType<typeof setInterval> | null = null;
+  private totpTimers: ReturnType<typeof setInterval>[] = [];
   private refreshQueued = false;
 
   constructor(private readonly app: HTMLElement) {}
@@ -68,16 +69,25 @@ class Popup {
     this.refreshQueued = true;
     setTimeout(async () => {
       this.refreshQueued = false;
+      const prev = this.status;
       this.status = await call<StatusData>({ type: "status" });
-      if (!this.detail && !this.pairTimer && this.status.unlocked) await this.render();
+      if (this.pairTimer) return;
+      if (!this.status.enrolled || !this.status.unlocked) {
+        if (prev?.unlocked || prev?.enrolled !== this.status.enrolled) {
+          this.detail = null;
+          await this.render();
+        }
+        return;
+      }
+      if (!this.detail && !this.query.trim()) await this.render();
     }, 150);
   }
 
   private stopTimers(): void {
     if (this.pairTimer) clearInterval(this.pairTimer);
-    if (this.totpTimer) clearInterval(this.totpTimer);
+    for (const id of this.totpTimers) clearInterval(id);
     this.pairTimer = null;
-    this.totpTimer = null;
+    this.totpTimers = [];
   }
 
   private mount(...nodes: (Node | null)[]): void {
@@ -369,6 +379,7 @@ class Popup {
       }
     };
     this.pairTimer = setInterval(() => void tick(), 1000);
+    void tick();
   }
 
   private backButton(cancelPairing = false): HTMLButtonElement {
@@ -399,7 +410,10 @@ class Popup {
   }
 
   private async renderUnlock(): Promise<void> {
-    const passkey = await this.passkeyState();
+    const [passkey, desktopAvailable] = await Promise.all([
+      this.passkeyState(),
+      call<boolean>({ type: "desktop.available" }).catch(() => false),
+    ]);
     const pw = h("input", {
       class: "input",
       type: "password",
@@ -447,6 +461,31 @@ class Popup {
             },
           })
         : null;
+    const desktopErr = h("div", { class: "error", attrs: { role: "alert" } });
+    const desktopBtn = desktopAvailable
+      ? h("button", {
+          class: "btn",
+          type: "button",
+          text: t("actionUnlockDesktop"),
+          on: {
+            click: async (e) => {
+              const btn = e.currentTarget as HTMLButtonElement;
+              btn.disabled = true;
+              btn.textContent = t("statusUnlocking");
+              desktopErr.textContent = "";
+              try {
+                await ensureNativeMessagingPermission(true);
+                this.status = await call<StatusData>({ type: "UNLOCK_WITH_DESKTOP" });
+                await this.render();
+              } catch (ex) {
+                desktopErr.textContent = errorText(ex);
+                btn.disabled = false;
+                btn.textContent = t("actionUnlockDesktop");
+              }
+            },
+          },
+        })
+      : null;
     const usePassword = h("button", {
       class: "btn link",
       type: "button",
@@ -469,6 +508,8 @@ class Popup {
         : null,
       passkey === "expired" ? h("p", { class: "warn", text: t("error_passkey_expired") }) : null,
       passkeyBtn ? h("div", { class: "row" }, passkeyBtn, usePassword) : null,
+      desktopBtn ? h("div", { class: "row" }, desktopBtn) : null,
+      desktopBtn ? desktopErr : null,
       form,
     );
     if (passkey === "ready") passkeyBtn?.focus();
@@ -724,8 +765,15 @@ class Popup {
           on: {
             click: async (e) => {
               const b = e.currentTarget as HTMLButtonElement;
-              await call({ type: "copy.text", text: out.textContent ?? "" });
-              b.textContent = t("statusCopied");
+              try {
+                await call({ type: "copy.text", text: out.textContent ?? "" });
+                b.textContent = t("statusCopied");
+                setTimeout(() => {
+                  b.textContent = t("actionCopy");
+                }, 1200);
+              } catch (ex) {
+                b.title = errorText(ex);
+              }
             },
           },
         }),
@@ -761,7 +809,10 @@ class Popup {
     for (const f of d.fields) {
       const value = h("div", { class: "value", text: f.sensitive ? "••••••••" : (f.value ?? "") });
       const actions: HTMLElement[] = [];
-      if (f.type === "totp") {
+      if (f.type === "passkey") {
+        // Passkeys are read-only summaries (rp_id · user_name); private key is never revealed/copied.
+      } else if (f.type === "totp") {
+        let timerId: ReturnType<typeof setInterval> | null = null;
         const tick = async () => {
           const c = await call<{ code: string; remaining: number }>({
             type: "totp.code",
@@ -771,15 +822,16 @@ class Popup {
             // Liso Cloud Free: the code is Premium; say so instead of a blank value.
             if ((ex as { code?: string })?.code === "premium_required") {
               value.textContent = t("totpLocked");
-              if (this.totpTimer) clearInterval(this.totpTimer);
-              this.totpTimer = null;
+              if (timerId) clearInterval(timerId);
+              timerId = null;
             }
             return null;
           });
           if (c) value.textContent = `${c.code}  (${c.remaining}s)`;
         };
         void tick();
-        this.totpTimer = setInterval(() => void tick(), 1000);
+        timerId = setInterval(() => void tick(), 1000);
+        this.totpTimers.push(timerId);
       } else if (f.sensitive) {
         actions.push(
           h("button", {
@@ -807,24 +859,33 @@ class Popup {
           }),
         );
       }
-      actions.push(
-        h("button", {
-          class: "btn small",
-          text: t("actionCopy"),
-          on: {
-            click: async (e) => {
-              const b = e.currentTarget as HTMLButtonElement;
-              await call({
-                type: "copy",
-                vaultId: d.vaultId,
-                recordId: d.recordId,
-                what: f.type === "totp" ? "totp" : { fieldId: f.id },
-              });
-              b.textContent = t("statusCopied");
+      if (f.type !== "passkey") {
+        actions.push(
+          h("button", {
+            class: "btn small",
+            text: t("actionCopy"),
+            on: {
+              click: async (e) => {
+                const b = e.currentTarget as HTMLButtonElement;
+                try {
+                  await call({
+                    type: "copy",
+                    vaultId: d.vaultId,
+                    recordId: d.recordId,
+                    what: f.type === "totp" ? "totp" : { fieldId: f.id },
+                  });
+                  b.textContent = t("statusCopied");
+                  setTimeout(() => {
+                    b.textContent = t("actionCopy");
+                  }, 1200);
+                } catch (ex) {
+                  b.title = errorText(ex);
+                }
+              },
             },
-          },
-        }),
-      );
+          }),
+        );
+      }
       fields.append(
         h(
           "div",

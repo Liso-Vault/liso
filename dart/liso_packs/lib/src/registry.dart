@@ -101,6 +101,22 @@ class PackRegistry {
     return pack;
   }
 
+  /// Removes a loaded pack by [packId] and rebuilds domain rules from the remaining packs.
+  bool unload(String packId) {
+    final before = _packs.length;
+    _packs.removeWhere((p) => p.id == packId);
+    if (_packs.length == before) return false;
+    domains.clear();
+    for (final p in _packs) {
+      final elevated =
+          p.trust == PackTrust.firstParty || p.trust == PackTrust.reviewed;
+      for (final d in p.domains) {
+        domains.addDocument(d, elevated: elevated);
+      }
+    }
+    return true;
+  }
+
   /// Validates and loads a pack folder.
   LoadedPack loadDirectory(
     String dir, {

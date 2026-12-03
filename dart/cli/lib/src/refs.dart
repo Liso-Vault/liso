@@ -172,12 +172,18 @@ String redactSecrets(String text, Iterable<String> secrets) {
     forms.add(s);
     final b = utf8.encode(s);
     final b64 = base64.encode(b);
+    final b64Url = base64Url.encode(b);
+    final uriComp = Uri.encodeComponent(s);
+    final uriQuery = Uri.encodeQueryComponent(s);
     forms
       ..add(b64)
       ..add(b64.replaceAll('=', ''))
-      ..add(base64Url.encode(b).replaceAll('=', ''))
-      ..add(Uri.encodeComponent(s))
-      ..add(Uri.encodeQueryComponent(s))
+      ..add(b64Url)
+      ..add(b64Url.replaceAll('=', ''))
+      ..add(uriComp)
+      ..add(uriComp.replaceAllMapped(RegExp(r'%[0-9A-F]{2}'), (m) => m.group(0)!.toLowerCase()))
+      ..add(uriQuery)
+      ..add(uriQuery.replaceAllMapped(RegExp(r'%[0-9A-F]{2}'), (m) => m.group(0)!.toLowerCase()))
       ..add(jsonEncode(s).substring(1, jsonEncode(s).length - 1));
     final hex = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
     forms

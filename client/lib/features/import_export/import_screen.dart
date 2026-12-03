@@ -36,17 +36,116 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   String? _vaultId;
   ImportGroup _group = ImportGroup.managers;
 
+  String _effectiveVaultId(Liso liso) {
+    final vaults = ref.read(vaultsProvider);
+    if (_vaultId != null && vaults.any((v) => v.$1.vaultId == _vaultId)) {
+      return _vaultId!;
+    }
+    return ref.read(vaultRepositoryProvider)?.defaultVaultId() ??
+        liso.personalVaultId;
+  }
+
   Future<void> _importFrom(String? importerId) async {
     final liso = ref.read(lisoProvider).requireValue;
+    final targetVaultId = _effectiveVaultId(liso);
     final f = await pickFileBytes();
     if (f == null || !mounted) return;
+    // Detect binary KeePass .kdbx (magic 0x03 0xD9 0xA2 0x9A) and guide user to XML/CSV export.
+    if (f.bytes.length >= 4 &&
+        f.bytes[0] == 0x03 &&
+        f.bytes[1] == 0xD9 &&
+        f.bytes[2] == 0xA2 &&
+        f.bytes[3] == 0x9A) {
+      showSnack(
+        context,
+        'KeePass binary .kdbx files are not read directly. Export as KeePass 2.x XML (.xml) or CSV (.csv) and import that file.',
+        kind: SnackKind.error,
+      );
+      return;
+    }
     final text = utf8.decode(f.bytes, allowMalformed: true);
+    // Detect password-protected Bitwarden JSON export and guide user to unencrypted JSON.
+    final trimmedStart = text.trimLeft();
+    if (trimmedStart.startsWith('{') &&
+        trimmedStart.contains('"encrypted": true') &&
+        trimmedStart.contains('"encKeyValidation_DO_NOT_EDIT"')) {
+      showSnack(
+        context,
+        'Password-protected Bitwarden JSON is not supported directly. Export as unencrypted Bitwarden JSON and import that file.',
+        kind: SnackKind.error,
+      );
+      return;
+    }
+    if (importerId == null) {
+      if (text.contains('<KeePassFile')) {
+        final preview = liso.exchange.previewKeePassXml(text);
+        if (!mounted) return;
+        final ok = await confirmDialog(
+          context,
+          title: t('import_items'),
+          message: t(
+            'import_preview',
+            args: {
+              'items': '${preview.itemCount}',
+              'folders': '${preview.folderCount}',
+              'skipped': '0',
+            },
+          ),
+          confirmLabel: t('import'),
+        );
+        if (!ok || !mounted) return;
+        final res = await liso.exchange.importKeePassXml(
+          text,
+          vaultId: targetVaultId,
+        );
+        if (mounted) {
+          ref.read(vaultRevisionProvider.notifier).bump();
+          showSnack(
+            context,
+            t('imported_n', args: {'n': '${res.imported}'}),
+            kind: SnackKind.success,
+          );
+        }
+        return;
+      }
+      if (ExchangeService.isCxfJson(text)) {
+        final preview = liso.exchange.previewCxf(text);
+        if (!mounted) return;
+        final ok = await confirmDialog(
+          context,
+          title: t('import_items'),
+          message: t(
+            'import_preview',
+            args: {
+              'items': '${preview.itemCount}',
+              'folders': '${preview.folderCount}',
+              'skipped': '0',
+            },
+          ),
+          confirmLabel: t('import'),
+        );
+        if (!ok || !mounted) return;
+        final res = await liso.exchange.importCxf(
+          text,
+          vaultId: targetVaultId,
+        );
+        if (mounted) {
+          ref.read(vaultRevisionProvider.notifier).bump();
+          showSnack(
+            context,
+            t('imported_n', args: {'n': '${res.imported}'}),
+            kind: SnackKind.success,
+          );
+        }
+        return;
+      }
+    }
     final id = importerId ?? liso.importers.detect(text);
     if (id == null) {
       showSnack(context, t('importer_not_detected'), kind: SnackKind.error);
       return;
     }
-    final plan = liso.importers.plan(id, text, vaultId: _vaultId);
+    final plan = liso.importers.plan(id, text, vaultId: targetVaultId);
     final ok = await confirmDialog(
       context,
       title: t('import_items'),
@@ -61,8 +160,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       confirmLabel: t('import'),
     );
     if (!ok) return;
-    final n = await liso.importers.commit(plan, vaultId: _vaultId);
+    final n = await liso.importers.commit(plan, vaultId: targetVaultId);
     if (mounted) {
+      ref.read(vaultRevisionProvider.notifier).bump();
       showSnack(
         context,
         t('imported_n', args: {'n': '$n'}),
@@ -103,8 +203,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       confirmLabel: t('restore'),
     );
     if (!ok) return;
-    final n = await liso.exports.restore(bundle, vaultId: _vaultId);
+    final n = await liso.exports.restore(
+      bundle,
+      vaultId: _effectiveVaultId(liso),
+    );
     if (mounted) {
+      ref.read(vaultRevisionProvider.notifier).bump();
       showSnack(
         context,
         t('imported_n', args: {'n': '$n'}),
@@ -149,7 +253,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
                     child: DropdownButtonFormField<String>(
-                      initialValue: _vaultId ?? liso.personalVaultId,
+                      initialValue:
+                          vaults.any((v) => v.$1.vaultId == _vaultId)
+                          ? _vaultId
+                          : vaults.first.$1.vaultId,
                       decoration: InputDecoration(
                         labelText: t('destination_vault'),
                       ),

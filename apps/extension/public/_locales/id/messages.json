@@ -2,6 +2,9 @@
   "actionAddPasskey": {
     "message": "Tambah passkey"
   },
+  "actionApprove": {
+    "message": "Approve"
+  },
   "actionBack": {
     "message": "Kembali"
   },
@@ -83,6 +86,9 @@
   "actionUnlock": {
     "message": "Buka kunci"
   },
+  "actionUnlockDesktop": {
+    "message": "Unlock with Liso Desktop"
+  },
   "actionUnlockPasskey": {
     "message": "Buka dengan Passkey"
   },
@@ -139,6 +145,12 @@
   },
   "error_bad_server_url": {
     "message": "Masukkan alamat server yang valid (https, atau http di localhost)."
+  },
+  "error_desktop_unavailable": {
+    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+  },
+  "error_desktop_unlock_failed": {
+    "message": "Could not unlock with Liso Desktop. Use your master password instead."
   },
   "error_device_revoked": {
     "message": "Browser ini telah dihapus dari akun Anda."
@@ -287,6 +299,9 @@
   "labelPairCode": {
     "message": "Kode 6 digit"
   },
+  "labelPasskeyProvider": {
+    "message": "Use Liso as passkey provider"
+  },
   "labelRecoveryPhrase": {
     "message": "Frasa pemulihan"
   },
@@ -377,6 +392,12 @@
   },
   "passkeyPlatform": {
     "message": "Passkey di perangkat ini"
+  },
+  "passkeyPromptCreate": {
+    "message": "Save new Liso Passkey for $1?"
+  },
+  "passkeyPromptGet": {
+    "message": "Sign in with Liso Passkey for $1?"
   },
   "passkeyRoaming": {
     "message": "Kunci keamanan atau ponsel"

@@ -143,4 +143,28 @@ void main() {
     expect(c.read(onboardingProvider).phrase, isNotNull);
     expect(find.byKey(const Key('phrase.next')), findsOneWidget);
   });
+
+  testWidgets(
+    'setup starts on Liso Cloud even if device-only was saved before',
+    (tester) async {
+      await pumpLisoApp(
+        tester,
+        testOverrides(
+          prefs: await testPrefs({
+            'auto_lock_seconds': 0,
+            'server_mode': 'localOnly',
+          }),
+        ),
+      );
+      await tapKey(tester, 'welcome.create');
+      final cloud = tester.widget<ChoiceCard>(
+        find.byKey(const Key('server.cloud')),
+      );
+      final local = tester.widget<ChoiceCard>(
+        find.byKey(const Key('server.localOnly')),
+      );
+      expect(cloud.selected, isTrue);
+      expect(local.selected, isFalse);
+    },
+  );
 }

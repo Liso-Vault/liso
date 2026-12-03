@@ -102,8 +102,10 @@ public class LisoPasskeysPlugin: NSObject, FlutterPlugin {
       userID: try bytes(a, "userId"))
     r.userVerificationPreference = .required
     let exclude = (a["exclude"] as? [FlutterStandardTypedData]) ?? []
-    r.excludedCredentials = exclude.map {
-      ASAuthorizationPlatformPublicKeyCredentialDescriptor(credentialID: $0.data)
+    if !exclude.isEmpty {
+      r.excludedCredentials = exclude.map {
+        ASAuthorizationPlatformPublicKeyCredentialDescriptor(credentialID: $0.data)
+      }
     }
     r.prf = .inputValues(
       ASAuthorizationPublicKeyCredentialPRFAssertionInput.InputValues(
@@ -155,11 +157,13 @@ final class LisoPasskeyOperation: NSObject, ASAuthorizationControllerDelegate,
   }
 
   func start(_ request: ASAuthorizationRequest) {
-    let c = ASAuthorizationController(authorizationRequests: [request])
-    c.delegate = self
-    c.presentationContextProvider = self
-    controller = c
-    c.performRequests()
+    DispatchQueue.main.async {
+      let c = ASAuthorizationController(authorizationRequests: [request])
+      c.delegate = self
+      c.presentationContextProvider = self
+      self.controller = c
+      c.performRequests()
+    }
   }
 
   func cancel() {

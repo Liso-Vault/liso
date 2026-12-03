@@ -1,0 +1,14 @@
+apiVersion: v2
+name: liso-sync
+description: Self-hosted zero-knowledge Liso v2 sync server (workerd + persistent SQLite/DO state)
+type: application
+version: 0.1.0
+appVersion: "2.0.0"
+keywords:
+  - liso
+  - password-manager
+  - zero-knowledge
+  - sync
+home: https://github.com/Liso-Vault/liso
+sources:
+  - https://github.com/Liso-Vault/liso

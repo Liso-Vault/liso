@@ -123,4 +123,9 @@ describe("card and identity detection", () => {
     for (const id of ["a", "b", "c"])
       expect(classifyField(document.getElementById(id) as HTMLInputElement)).toBeNull();
   });
+
+  it("classifies autocomplete=cc-csc even when named security_code", () => {
+    document.body.innerHTML = `<input id="csc" autocomplete="cc-csc" name="security_code">`;
+    expect(classifyField(document.getElementById("csc") as HTMLInputElement)).toBe("ccCsc");
+  });
 });

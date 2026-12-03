@@ -18,6 +18,7 @@ export interface Settings {
   inlineMenu: boolean;
   offerSave: boolean;
   totpAutoCopy: boolean;
+  passkeyProvider: boolean;
   neverSave: string[];
 }
 
@@ -33,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   inlineMenu: true,
   offerSave: true,
   totpAutoCopy: true,
+  passkeyProvider: true,
   neverSave: [],
 };
 
@@ -51,7 +53,7 @@ export function sanitizeSettings(raw: unknown, base: Settings = DEFAULT_SETTINGS
   if (CLIPBOARD_CHOICES.includes(r.clipboardClearSeconds as never))
     out.clipboardClearSeconds = r.clipboardClearSeconds as number;
   if (r.theme === "system" || r.theme === "light" || r.theme === "dark") out.theme = r.theme;
-  for (const k of ["inlineMenu", "offerSave", "totpAutoCopy"] as const)
+  for (const k of ["inlineMenu", "offerSave", "totpAutoCopy", "passkeyProvider"] as const)
     if (typeof r[k] === "boolean") out[k] = r[k] as boolean;
   if (Array.isArray(r.neverSave))
     out.neverSave = r.neverSave

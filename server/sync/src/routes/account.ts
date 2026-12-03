@@ -197,6 +197,7 @@ export function registerAccountRoutes(app: Hono<AppEnv>): void {
         caller.accountId,
       ),
       c.env.DB.prepare("DELETE FROM usage_rollups WHERE account_id = ?").bind(caller.accountId),
+      c.env.DB.prepare("DELETE FROM sends WHERE owner_account_id = ?").bind(caller.accountId),
       c.env.DB.prepare("DELETE FROM accounts WHERE account_id = ?").bind(caller.accountId),
       // Keep the code spent (used_by stays non-NULL) but drop the link to the deleted account.
       c.env.DB.prepare(

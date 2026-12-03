@@ -25,7 +25,7 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
     super.initState();
     Future.microtask(() async {
       final liso = ref.read(lisoOrNullProvider);
-      if (liso != null && liso.isUnlocked) {
+      if (liso != null && liso.isUnlocked && !liso.travelMode.isEnabled) {
         try {
           await liso.items.purgeTrash();
         } on Object {

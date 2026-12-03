@@ -262,10 +262,14 @@ class IdentityDirectory {
 
   /// A [SharedGrantOpener] that tries the vault's owner and admins (and whoever invited us) as
   /// signers of a shared vault key entry. Verified signers are tried first; a signer whose key
-  /// [IdentityTrust.changed] is never used. When no pinned signer opens the entry, the
-  /// candidates' keys are re-fetched so a changed key is recorded and reported instead of
-  /// failing silently.
-  SharedGrantOpener opener(AccountKeys me) => (vault, epoch, entry) async {
+  /// [IdentityTrust.changed] is never used. When [requireVerifiedSigners] is true (C6d strict
+  /// mode), unverified TOFU signers are also refused until verified out-of-band via Safety
+  /// Number or Liso ID. When no pinned signer opens the entry, the candidates' keys are
+  /// re-fetched so a changed key is recorded and reported instead of failing silently.
+  SharedGrantOpener opener(
+    AccountKeys me, {
+    bool requireVerifiedSigners = false,
+  }) => (vault, epoch, entry) async {
     final candidates = <String>{vault.ownerAccountId};
     try {
       final members = await _api.members(vault.vaultId);
@@ -296,6 +300,9 @@ class IdentityDirectory {
     );
     Uint8List? tryOpen(PinnedIdentity signer) {
       if (signer.trust == IdentityTrust.changed) return null;
+      if (requireVerifiedSigners && signer.trust != IdentityTrust.verified) {
+        return null;
+      }
       try {
         return openSharedVaultKeyEntry(
           vaultId: vault.vaultId,

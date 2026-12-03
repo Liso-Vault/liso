@@ -633,6 +633,7 @@ differ. Binary fields are lowercase hex; u64 fields are decimal strings.
 | `cipher-tool.json`   | §12 incl. detection                                                      | wrong key/passphrase, bit flip, mode edits, version, prefix, base64url, missing secret, truncation                                                            |
 | `emergency-kit.json` | §13                                                                      | checksum, prefix, version, entropy length, url length, short                                                                                                  |
 | `wire.json`          | §15: WrappedKey/slot/bundle JSON, vault key entries, Liso ID, pairing    | WrappedKey JSON edits, unsigned/truncated/mis-signed shared entries, wrong epoch/vault, malformed pairing grants                                              |
+| `send-and-signing.json` | §16 Liso Send v1 (`liso.send.v1`) and §17 Armored Ed25519 Signed Messages | tampered ciphertext, wrong key, wrong/missing password, tampered message, CRLF normalization, quoted signature marker                                         |
 
 `wire.json` is consumed by the SDKs (`dart/liso_sdk/test/wire_vectors_test.dart`,
 `packages/liso-sync-ts/test/crosslang.test.ts`), since the JSON mapping lives there.
@@ -827,3 +828,91 @@ lookup), for both personal and shared vaults. The server stores the entries and 
   affected vault keys (new epoch) after access was used, since the contact may keep what it
   read.
 - Vectors: the §15.5 shared entries in `wire.json` cover these bytes; no separate vectors.
+
+---
+
+## 16. Liso Send v1 (`liso.send.v1`)
+
+Ephemeral zero-knowledge encrypted links. A fresh 32-byte random `linkKey` is generated per Send
+and placed strictly in the share URL fragment (`#k=<b64url(linkKey)>`) so the sync server never
+sees plaintext or decryption keys. Vectors: `vectors/send-and-signing.json`.
+
+### 16.1 Key derivation and encryption
+
+- `linkKey = random(32)` (strictly in `#k=...`, never sent to the server).
+- `nonce = random(24)`.
+- `AAD = utf8("liso.send.v1")` (raw UTF-8 bytes, not a `T(...)` tuple).
+- Plaintext is UTF-8 JSON:
+  ```
+  {"v": 1, "title": <string>, "text": <string>, "notes"?: <non-empty string>, "created_at": <ms>}
+  ```
+- **Without password (`pw = false`)**: `encKey = linkKey`.
+- **With password (`pw = true`)**:
+  ```
+  pwKey  = Argon2id(UTF-8(password), KdfParams(m_kib, t, p = 1, salt = random(16)))
+  encKey = HKDF(linkKey ‖ pwKey, "liso.send.v1", 32)
+  ```
+- Ciphertext: `ct = AEAD_Enc(encKey, nonce, plaintext, AAD)`.
+
+### 16.2 Envelope
+
+The uploaded `ciphertext` string is `b64url(utf8(JSON))` (unpadded base64url, §0.2) of:
+
+- Without password:
+  ```
+  {"v": 1, "pw": false, "n": b64url(nonce), "ct": b64url(ct)}
+  ```
+- With password:
+  ```
+  {"v": 1, "pw": true, "salt": b64url(salt), "m": m_kib, "t": t, "p": 1,
+   "n": b64url(nonce), "ct": b64url(ct)}
+  ```
+
+### 16.3 Opening and DoS limits
+
+Readers MUST wipe `linkKey` and all temporary keys (`pwKey`, `ikm`, `encKey`) after opening.
+Decoders check, in order: `linkKey` is 32 bytes (`invalid_argument`); outer envelope is valid
+base64url UTF-8 JSON object (`malformed`); `v == 1` (`unsupported`); `n` (24 bytes) and `ct` are
+valid base64url (`malformed`); if `pw == true`, non-empty password supplied (`invalid_argument`),
+`salt` (16 bytes), `m`, `t`, `p` (default 1) present (`malformed`), and KDF parameters within
+`8 ≤ m ≤ 262144` (256 MiB DoS cap), `1 ≤ t ≤ 10`, `p == 1` (`unsupported`); `AEAD_Dec`
+(`auth_failed`); plaintext is UTF-8 JSON object (`malformed`).
+
+---
+
+## 17. Armored Ed25519 Signed Messages (`LISO SIGNED MESSAGE`)
+
+Portable detached Ed25519 signatures over arbitrary UTF-8 text using an account's libsodium
+identity key (§5). Vectors: `vectors/send-and-signing.json`.
+
+### 17.1 Format
+
+```
+-----BEGIN LISO SIGNED MESSAGE-----
+<message>
+-----BEGIN LISO SIGNATURE-----
+{"v":1,"alg":"ed25519","signer":"<liso_id>","pubkey":"<b64url(pk)>","sig":"<b64url(sig)>"}
+-----END LISO SIGNATURE-----
+```
+
+Followed by a single trailing `\n`.
+
+- `sig = Ed25519_sign(identity_sk, utf8(message))` (64 bytes, unpadded base64url).
+- `pubkey` is the 32-byte Ed25519 public key (unpadded base64url).
+- `signer` is an informational signer identifier (e.g. Liso ID); trust MUST be established via
+  `pubkey` (or `expectedPublicKey`).
+
+### 17.2 Verification
+
+1. Normalize CRLF (`\r\n`) line endings to LF (`\n`).
+2. Locate the first `-----BEGIN LISO SIGNED MESSAGE-----\n` (`hIdx`), the **last**
+   `\n-----BEGIN LISO SIGNATURE-----\n` (`sIdx`, so messages containing quoted markers verify
+   cleanly), and the first `\n-----END LISO SIGNATURE-----` after `sIdx` (`eIdx`). Reject if any
+   marker is missing or out of order (`malformed`).
+3. Extract `message` between `hIdx` header newline and `sIdx`, and JSON metadata between `sIdx`
+   marker newline and `eIdx` (trimmed).
+4. Require JSON object (`malformed`), `v == 1` and `alg == "ed25519"` (`unsupported`), `pubkey`
+   and `sig` present (`malformed`).
+5. If an `expectedPublicKey` is supplied, require `pubkey == expectedPublicKey` (`auth_failed`).
+6. Decode `pubkey` (32 bytes) and `sig` (64 bytes) from unpadded base64url (`malformed`).
+7. Verify `Ed25519_verify(sig, utf8(message), pubkey)` (`auth_failed`).

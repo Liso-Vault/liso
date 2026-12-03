@@ -9,6 +9,7 @@ import type { FillValues, ItemKind, ItemSummary } from "./items.ts";
 import type { SiteMatch } from "./matching.ts";
 import type { HostRisk } from "./phishing.ts";
 import type { Settings } from "./settings.ts";
+import type { AssertionCredentialJSON, RegistrationCredentialJSON } from "./webauthn.ts";
 
 export type CopyWhat = "username" | "password" | "totp" | { fieldId: string };
 
@@ -52,7 +53,9 @@ export type UiRequest =
   | { type: "passkey.enrollCancel" }
   | { type: "passkey.remove"; id: string }
   | { type: "passkey.unlockBegin" }
-  | { type: "passkey.unlock"; credentialId: string; prfOutput: string };
+  | { type: "passkey.unlock"; credentialId: string; prfOutput: string }
+  | { type: "UNLOCK_WITH_DESKTOP" }
+  | { type: "desktop.available" };
 
 /** Requests content scripts send (scoped to their own frame by the background). */
 export type ContentRequest =
@@ -72,7 +75,56 @@ export type ContentRequest =
   | { type: "cs.pendingSave" }
   | { type: "cs.saveAction"; action: "save" | "update" | "never" | "dismiss" }
   | { type: "cs.generate" }
-  | { type: "cs.openPopup" };
+  | { type: "cs.openPopup" }
+  | {
+      type: "PASSKEY_LIST";
+      rpId: string;
+      allowCredentialIds?: string[];
+      excludeCredentialIds?: string[];
+      pubKeyCredParams?: number[];
+    }
+  | {
+      type: "PASSKEY_CREATE";
+      rpId: string;
+      rpName?: string;
+      userId: string;
+      userName: string;
+      userDisplayName?: string;
+      challenge: string;
+      discoverable?: boolean;
+      pubKeyCredParams?: number[];
+      excludeCredentialIds?: string[];
+    }
+  | {
+      type: "PASSKEY_GET";
+      rpId: string;
+      challenge: string;
+      allowCredentialIds?: string[];
+      selectedCredentialId?: string;
+    };
+
+export interface PasskeyCandidate {
+  credentialId: string;
+  rpId: string;
+  userName: string;
+  userDisplayName?: string;
+}
+
+export interface PasskeyListResponse {
+  available: boolean;
+  reason?: string;
+  /** True when an existing Liso passkey matches `excludeCredentialIds`. */
+  excluded?: boolean;
+  matches: PasskeyCandidate[];
+}
+
+export type PasskeyCreateResponse =
+  | { handled: true; credential: RegistrationCredentialJSON }
+  | { handled: false; reason: string; error?: "InvalidStateError" };
+
+export type PasskeyGetResponse =
+  | { handled: true; credential: AssertionCredentialJSON }
+  | { handled: false; reason: string };
 
 /** Messages the background pushes to a tab's content scripts. */
 export type TabMessage =
@@ -193,6 +245,8 @@ const UI_TYPES = new Set<string>([
   "passkey.remove",
   "passkey.unlockBegin",
   "passkey.unlock",
+  "UNLOCK_WITH_DESKTOP",
+  "desktop.available",
 ]);
 
 const CS_TYPES = new Set<string>([
@@ -203,6 +257,9 @@ const CS_TYPES = new Set<string>([
   "cs.saveAction",
   "cs.generate",
   "cs.openPopup",
+  "PASSKEY_LIST",
+  "PASSKEY_CREATE",
+  "PASSKEY_GET",
 ]);
 
 const isStr = (v: unknown, max = 4096): v is string => typeof v === "string" && v.length <= max;
@@ -283,6 +340,53 @@ export function parseRequest(raw: unknown): Request | null {
         : null;
     case "cs.saveAction":
       return ["save", "update", "never", "dismiss"].includes(m.action as string)
+        ? (m as Request)
+        : null;
+    case "PASSKEY_LIST":
+      return isStr(m.rpId, 253) &&
+        (m.allowCredentialIds === undefined ||
+          (Array.isArray(m.allowCredentialIds) &&
+            m.allowCredentialIds.length <= 64 &&
+            m.allowCredentialIds.every((id) => isCredId(id)))) &&
+        (m.excludeCredentialIds === undefined ||
+          (Array.isArray(m.excludeCredentialIds) &&
+            m.excludeCredentialIds.length <= 64 &&
+            m.excludeCredentialIds.every((id) => isCredId(id)))) &&
+        (m.pubKeyCredParams === undefined ||
+          (Array.isArray(m.pubKeyCredParams) &&
+            m.pubKeyCredParams.length <= 32 &&
+            m.pubKeyCredParams.every((a) => typeof a === "number" && Number.isInteger(a))))
+        ? (m as Request)
+        : null;
+    case "PASSKEY_CREATE":
+      return isStr(m.rpId, 253) &&
+        optStr(m.rpName, 200) &&
+        isStr(m.userId, 100) &&
+        B64URL.test(m.userId) &&
+        isStr(m.userName, 500) &&
+        optStr(m.userDisplayName, 500) &&
+        isStr(m.challenge, 512) &&
+        B64URL.test(m.challenge) &&
+        optBool(m.discoverable) &&
+        (m.pubKeyCredParams === undefined ||
+          (Array.isArray(m.pubKeyCredParams) &&
+            m.pubKeyCredParams.length <= 32 &&
+            m.pubKeyCredParams.every((a) => typeof a === "number" && Number.isInteger(a)))) &&
+        (m.excludeCredentialIds === undefined ||
+          (Array.isArray(m.excludeCredentialIds) &&
+            m.excludeCredentialIds.length <= 64 &&
+            m.excludeCredentialIds.every((id) => isCredId(id))))
+        ? (m as Request)
+        : null;
+    case "PASSKEY_GET":
+      return isStr(m.rpId, 253) &&
+        isStr(m.challenge, 512) &&
+        B64URL.test(m.challenge) &&
+        (m.allowCredentialIds === undefined ||
+          (Array.isArray(m.allowCredentialIds) &&
+            m.allowCredentialIds.length <= 64 &&
+            m.allowCredentialIds.every((id) => isCredId(id)))) &&
+        (m.selectedCredentialId === undefined || isCredId(m.selectedCredentialId))
         ? (m as Request)
         : null;
     default:

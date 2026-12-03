@@ -1,17 +1,18 @@
 # Self-hosting the Liso sync server
 
-The Liso sync server (`server/sync`, AGPL-3.0-only) runs on Cloudflare Workers with Durable
-Objects and D1. It is zero-knowledge: it stores ciphertext, verifies Ed25519 signatures and
-never sees vault keys or plaintext. A personal or family server fits the Workers Free plan.
+The Liso sync server (`server/sync`, AGPL-3.0-only) is zero-knowledge: it stores ciphertext,
+verifies Ed25519 signatures and never sees vault keys or plaintext. You can deploy it on
+Cloudflare Workers, on any host with Docker Compose, or on Kubernetes with Helm.
 
-| Path                                                                                               | For                                                                                                     |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Deploy to Cloudflare** button (coming soon)                                                      | One click, no clone, from a standalone `liso-sync` template repository that is not published yet.       |
-| [`deploy.sh`](deploy.sh)                                                                           | People who cloned this monorepo. Provisions D1, migrates, deploys, prints the setup code and a QR code. |
-| [`deploy-cloudflare.md`](deploy-cloudflare.md)                                                     | Step-by-step manual deploy, enabling files (R2), custom domains, upgrades.                              |
-| `docker/`                                                                                          | (planned) workerd container for people who do not use Cloudflare.                                       |
+| Path | Best for |
+| --- | --- |
+| **Cloudflare Workers** ([`deploy.sh`](deploy.sh) / [`deploy-cloudflare.md`](deploy-cloudflare.md)) | Serverless personal or family hosting. Fits on the Workers Free plan with D1 and Durable Objects. |
+| **Docker Compose** ([`docker/`](docker/)) | Single-VPS or homelab hosting with `workerd`, persistent `/data` SQLite state, and optional automatic HTTPS via Caddy. |
+| **Kubernetes Helm** ([`helm/liso-sync/`](helm/liso-sync/)) | Cluster deployments with a PVC, non-root read-only container, liveness/readiness probes, and Ingress TLS. |
 
-## Quick start (monorepo)
+---
+
+## 1. Cloudflare Workers
 
 ```sh
 pnpm install
@@ -19,13 +20,90 @@ pnpm --dir server/sync exec wrangler login
 selfhost/deploy.sh                 # or: selfhost/deploy.sh --name my-liso --dry-run
 ```
 
-The script prints your server URL, a one-time **setup code** and a QR code (when `qrencode` is
-installed). In the Liso app choose **Self-hosted server**, scan the QR code (or type the URL and
-setup code) and create your account: the first account becomes the server admin.
+The script provisions D1, applies migrations, deploys the Worker, and prints your server URL,
+a one-time **setup code** and a QR code (when `qrencode` is installed). In the Liso app choose
+**Self-hosted server**, scan the QR code (or enter the URL and setup code) and create your
+account: the first account becomes the server admin.
+
+For manual deployment, enabling R2 file attachments, custom domains, and upgrades, see
+[`deploy-cloudflare.md`](deploy-cloudflare.md).
+
+---
+
+## 2. Docker Compose
+
+`selfhost/docker/` runs `server/sync` inside a hardened Node 24 / `workerd` container with a
+read-only root filesystem, a persistent `/data` volume, and an optional Caddy reverse proxy
+for automatic Let's Encrypt HTTPS and WebSocket upgrades.
+
+### Setup
+
+1. Generate required secrets and export them in your shell (or load them from an untracked file
+   based on [`docker/docker.env.example`](docker/docker.env.example)):
+
+   ```sh
+   export TOKEN_SECRET="$(openssl rand -base64 48)"
+   export SETUP_CODE="$(openssl rand -hex 12)"
+   export LISO_DOMAIN="sync.example.com"
+   export CADDY_EMAIL="admin@example.com"
+   ```
+
+2. Build and start `liso-sync` alone (listening on `127.0.0.1:8787`):
+
+   ```sh
+   docker compose -f selfhost/docker/docker-compose.yml up -d --build
+   curl -fsS http://127.0.0.1:8787/v1/meta
+   ```
+
+3. Or start with the bundled Caddy HTTPS reverse proxy:
+
+   ```sh
+   docker compose -f selfhost/docker/docker-compose.yml --profile proxy up -d --build
+   curl -fsS "https://${LISO_DOMAIN}/health"
+   ```
+
+### Backup and restore
+
+Use the provided scripts to back up and restore the persistent `/data` volume (SQLite D1 +
+Durable Object state). Both scripts briefly stop `liso-sync` to guarantee a clean snapshot and
+restart it automatically on exit.
+
+```sh
+# Create a timestamped .tar.gz archive in ./backups
+./selfhost/docker/backup.sh ./backups
+
+# Restore an archive into the persistent volume
+./selfhost/docker/restore.sh ./backups/liso-sync-backup-20260101T000000Z.tar.gz
+```
+
+---
+
+## 3. Kubernetes (Helm)
+
+The Helm chart in [`helm/liso-sync/`](helm/liso-sync/) deploys `liso-sync` as a single-replica
+`Recreate` Deployment backed by a PersistentVolumeClaim.
+
+```sh
+# Recommended: create the Kubernetes Secret ahead of time
+kubectl create secret generic liso-sync-secret \
+  --from-literal=TOKEN_SECRET="$(openssl rand -base64 48)" \
+  --from-literal=SETUP_CODE="$(openssl rand -hex 12)"
+
+# Install the chart
+helm upgrade --install liso-sync ./selfhost/helm/liso-sync \
+  --set secrets.existingSecret=liso-sync-secret \
+  --set ingress.enabled=true \
+  --set ingress.hosts[0].host=sync.example.com
+```
+
+See [`helm/liso-sync/values.yaml`](helm/liso-sync/values.yaml) for storage class, TLS, CORS,
+resource limits, and security context options.
+
+---
 
 ## Who can register
 
-`REGISTRATION_MODE` in `wrangler.selfhost.jsonc`:
+`REGISTRATION_MODE` controls account creation:
 
 - `owner` (default): the setup code creates the admin; after that only invite codes minted by
   the admin (`POST /v1/registration-invites`) can register.

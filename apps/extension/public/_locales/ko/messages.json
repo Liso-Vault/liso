@@ -2,6 +2,9 @@
   "actionAddPasskey": {
     "message": "패스키 추가"
   },
+  "actionApprove": {
+    "message": "Approve"
+  },
   "actionBack": {
     "message": "뒤로"
   },
@@ -83,6 +86,9 @@
   "actionUnlock": {
     "message": "잠금 해제"
   },
+  "actionUnlockDesktop": {
+    "message": "Unlock with Liso Desktop"
+  },
   "actionUnlockPasskey": {
     "message": "패스키로 잠금 해제"
   },
@@ -139,6 +145,12 @@
   },
   "error_bad_server_url": {
     "message": "올바른 서버 주소를 입력하세요(https 또는 localhost의 http)."
+  },
+  "error_desktop_unavailable": {
+    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+  },
+  "error_desktop_unlock_failed": {
+    "message": "Could not unlock with Liso Desktop. Use your master password instead."
   },
   "error_device_revoked": {
     "message": "이 브라우저가 계정에서 제거되었습니다."
@@ -287,6 +299,9 @@
   "labelPairCode": {
     "message": "6자리 코드"
   },
+  "labelPasskeyProvider": {
+    "message": "Use Liso as passkey provider"
+  },
   "labelRecoveryPhrase": {
     "message": "복구 문구"
   },
@@ -377,6 +392,12 @@
   },
   "passkeyPlatform": {
     "message": "이 기기의 패스키"
+  },
+  "passkeyPromptCreate": {
+    "message": "Save new Liso Passkey for $1?"
+  },
+  "passkeyPromptGet": {
+    "message": "Sign in with Liso Passkey for $1?"
   },
   "passkeyRoaming": {
     "message": "보안 키 또는 휴대폰"

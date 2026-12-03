@@ -56,6 +56,24 @@ class _CipherToolScreenState extends ConsumerState<CipherToolScreen> {
     if (r.wasV1 && mounted) showSnack(context, t('decrypted_v1'));
   }
 
+  Future<void> _signText() async {
+    final liso = ref.read(lisoProvider).requireValue;
+    final signed = liso.signing.signText(_input.text);
+    if (mounted) setState(() => _output = signed);
+  }
+
+  Future<void> _verifyText() async {
+    final verified = SigningService.verifyText(_input.text);
+    if (mounted) {
+      setState(() => _output = verified.message);
+      showSnack(
+        context,
+        t('signature_verified', args: {'signer': verified.signer}),
+        kind: SnackKind.success,
+      );
+    }
+  }
+
   Future<void> _file(bool encrypt) async {
     final f = await pickFileBytes();
     if (f == null) return;
@@ -97,13 +115,20 @@ class _CipherToolScreenState extends ConsumerState<CipherToolScreen> {
             onChanged: (v) => setState(() => _usePassphrase = v),
           ),
           if (_usePassphrase)
-            PasswordField(controller: _passphrase, label: t('passphrase')),
+            PasswordField(
+              controller: _passphrase,
+              label: t('passphrase'),
+              textInputAction: TextInputAction.next,
+            ),
           const SizedBox(height: 12),
           TextField(
             key: const Key('cipher.input'),
             controller: _input,
             minLines: 4,
             maxLines: 10,
+            keyboardType: TextInputType.multiline,
+            textCapitalization: TextCapitalization.sentences,
+            enableIMEPersonalizedLearning: false,
             decoration: InputDecoration(labelText: t('text')),
           ),
           const SizedBox(height: 12),
@@ -117,6 +142,28 @@ class _CipherToolScreenState extends ConsumerState<CipherToolScreen> {
                 child: BusyButton(
                   label: t('decrypt'),
                   onPressed: _decryptText,
+                  outlined: true,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: BusyButton(
+                  label: t('sign_message'),
+                  icon: Symbols.draw_rounded,
+                  onPressed: _signText,
+                  outlined: true,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: BusyButton(
+                  label: t('verify_signature'),
+                  icon: Symbols.verified_rounded,
+                  onPressed: _verifyText,
                   outlined: true,
                 ),
               ),
@@ -162,7 +209,12 @@ class _CipherToolScreenState extends ConsumerState<CipherToolScreen> {
                   controller: _v1,
                   minLines: 2,
                   maxLines: 3,
+                  keyboardType: TextInputType.multiline,
+                  textCapitalization: TextCapitalization.none,
                   autocorrect: false,
+                  enableSuggestions: false,
+                  enableIMEPersonalizedLearning: false,
+                  style: const TextStyle(fontFamily: 'monospace'),
                   decoration: InputDecoration(
                     labelText: t('v1_recovery_phrase'),
                     helperText: t('v1_recovery_phrase_help'),

@@ -107,6 +107,8 @@ class _TemplatePickerState extends ConsumerState<_TemplatePicker> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: TextField(
+            autocorrect: false,
+            textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               prefixIcon: const Icon(Symbols.search_rounded),
               hintText: t('search'),

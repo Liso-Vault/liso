@@ -7,11 +7,13 @@ import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/file_io.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../state/vault_repository.dart';
 import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
+import '../../ui/field_input.dart';
 import '../../ui/humane_time.dart';
 import '../../ui/icons.dart';
 import '../../ui/snack.dart';
@@ -73,7 +75,7 @@ IconData fieldTypeIcon(String type) => switch (type) {
   _ => Symbols.text_fields_rounded,
 };
 
-const Set<String> _readOnlyTypes = {'sshKey', 'passkey', 'file'};
+const Set<String> _readOnlyTypes = {'passkey', 'file'};
 
 /// Types whose value is plain text in a controller (null values start as empty text).
 const Set<String> _textTypes = {
@@ -164,8 +166,9 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
   final _notes = TextEditingController();
   final _tags = TextEditingController();
 
-  /// Websites beyond the one in the template's website field.
-  final List<TextEditingController> _urls = [];
+  /// Websites beyond the one in the template's website field, with per-URL match rule.
+  final List<({TextEditingController ctl, UrlMatch match})> _urls = [];
+  final List<String> _attachments = [];
   String? _folderId;
   bool _favorite = false;
   bool _protected = false;
@@ -173,6 +176,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
   bool _dirty = false;
   bool _moreFields = false;
   bool _moreOptions = false;
+  bool _generatingAlias = false;
 
   /// The template's website field (a login's "Website"): it is the item's first website, the
   /// one the browser extension matches, so the editor keeps the two in step.
@@ -189,7 +193,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     if (_loaded) return;
     _loaded = true;
     final repo = ref.read(vaultRepositoryProvider)!;
-    _vaultId = widget.vaultId ?? repo.liso.personalVaultId;
+    _vaultId = widget.vaultId ?? repo.defaultVaultId();
     if (_isNew) {
       final tid = widget.templateId;
       if (tid == null) {
@@ -220,6 +224,9 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     _folderId = i.folderId;
     _favorite = i.favorite;
     _protected = i.protected;
+    _attachments
+      ..clear()
+      ..addAll(i.attachments);
     for (final f in i.fields) {
       _addFieldState(f.toJson());
     }
@@ -238,16 +245,20 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     _notesFieldId = has(notesKey) && _ctl.containsKey(notesKey)
         ? notesKey
         : null;
-    final urls = i.urls.map((u) => u.url).toList();
+    final urls = i.urls.toList();
     if (_urlFieldId case final id?) {
       final c = _ctl[id]!;
       if (c.text.trim().isEmpty && urls.isNotEmpty) {
-        c.text = urls.removeAt(0);
+        c.text = urls.removeAt(0).url;
       } else {
-        urls.removeWhere((u) => u == c.text.trim() || u == _withScheme(c.text));
+        urls.removeWhere(
+          (u) => u.url == c.text.trim() || u.url == _withScheme(c.text),
+        );
       }
     }
-    _urls.addAll(urls.map((u) => TextEditingController(text: u)));
+    _urls.addAll(
+      urls.map((u) => (ctl: TextEditingController(text: u.url), match: u.match)),
+    );
     // Editing an item that already uses the folded fields: show them.
     _moreFields = _partition().more.any((j) => !_isEmptyField(j));
   }
@@ -277,7 +288,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
           'lat': TextEditingController(text: m['lat']?.toString() ?? ''),
           'lng': TextEditingController(text: m['lng']?.toString() ?? ''),
         };
-      case 'totp' || 'hotp':
+      case 'totp' || 'hotp' || 'sshKey':
         break; // the parsed value lives in the field map
       case 'tags':
         _ctl[id] = TextEditingController(
@@ -294,7 +305,13 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
 
   @override
   void dispose() {
-    for (final c in [_title, _notes, _tags, ..._urls, ..._ctl.values]) {
+    for (final c in [
+      _title,
+      _notes,
+      _tags,
+      ..._urls.map((u) => u.ctl),
+      ..._ctl.values,
+    ]) {
       c.dispose();
     }
     for (final m in _sub.values) {
@@ -368,7 +385,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     final id = j['id']! as String;
     final out = Map<String, Object?>.of(j);
     switch (j['type']) {
-      case 'section' || 'divider' || 'spacer' || 'totp' || 'hotp':
+      case 'section' || 'divider' || 'spacer' || 'totp' || 'hotp' || 'sshKey':
         return out;
       case 'address':
         final m = _sub[id]!;
@@ -401,20 +418,23 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     final primary = _urlFieldId == null
         ? ''
         : _withScheme(_ctl[_urlFieldId]!.text);
-    final urlList = <String>{
-      if (primary.isNotEmpty) primary,
-      for (final u in _urls)
-        if (u.text.trim().isNotEmpty) _withScheme(u.text),
-    };
     final old = {for (final u in _item!.urls) u.url: u};
+    final urlByKey = <String, ItemUrl>{};
+    if (primary.isNotEmpty) {
+      urlByKey[primary] = old[primary] ?? ItemUrl(url: primary, match: UrlMatch.domain);
+    }
+    for (final entry in _urls) {
+      final raw = entry.ctl.text.trim();
+      if (raw.isEmpty) continue;
+      final norm = _withScheme(raw);
+      urlByKey[norm] = ItemUrl(url: norm, match: entry.match);
+    }
     final item = patchItem(_item!, {
       'title': _title.text.trim(),
       'notes': _notes.text,
       'tags': _splitTags(_tags.text),
-      'urls': [
-        for (final u in urlList)
-          (old[u] ?? ItemUrl(url: u, match: UrlMatch.domain)).toJson(),
-      ],
+      'urls': [for (final u in urlByKey.values) u.toJson()],
+      'attachments': _attachments.toSet().toList(),
       'folder_id': _folderId,
       'favorite': _favorite,
       'protected': _protected,
@@ -458,6 +478,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
         context,
         title: t('name'),
         initial: label,
+        textCapitalization: TextCapitalization.words,
       );
       if (l == null || !mounted) return;
       label = l.trim().isEmpty ? label : l.trim();
@@ -506,6 +527,38 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
         user.text = auth.label!;
       }
     });
+  }
+
+  Future<void> _generateAlias(String id) async {
+    if (_generatingAlias) return;
+    final liso = ref.read(lisoProvider).requireValue;
+    final c = _ctl[id];
+    if (c == null) return;
+    final candidates = [
+      _ctl['website']?.text.trim() ?? '',
+      _ctl['url']?.text.trim() ?? '',
+      for (final u in _urls) u.ctl.text.trim(),
+    ];
+    final rawSite = candidates.firstWhere((s) => s.isNotEmpty, orElse: () => '');
+    String? host;
+    if (rawSite.isNotEmpty) {
+      final u = Uri.tryParse(rawSite.contains('://') ? rawSite : 'https://$rawSite');
+      if (u != null && u.host.isNotEmpty) host = u.host;
+    }
+    setState(() => _generatingAlias = true);
+    try {
+      final email = await liso.aliases.generate(
+        forSite: host,
+        note: _title.text.trim().isEmpty ? null : _title.text.trim(),
+      );
+      if (!mounted) return;
+      _touch(() => c.text = email);
+      showSnack(context, email, kind: SnackKind.success);
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _generatingAlias = false);
+    }
   }
 
   Future<void> _pickDate(String id, String label) async {
@@ -678,6 +731,207 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     );
   }
 
+  Widget _sshKeyEditor(Map<String, Object?> j, String label) {
+    final id = j['id']! as String;
+    final raw = j['value'];
+    final existing = raw is Map<String, Object?> ? SshKeyValue.fromJson(raw) : null;
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+
+    void applySshKey(SshKeyValue key) {
+      _touch(() {
+        j['value'] = key.toJson();
+        _ctl['public_key']?.text = key.publicKey;
+        _ctl['fingerprint']?.text = key.fingerprint;
+      });
+    }
+
+    Future<void> importPem() async {
+      final pem = await textInputDialog(
+        context,
+        title: t('import_ssh_key'),
+        label: t('field_sshKey'),
+        confirmLabel: t('import'),
+        maxLines: 8,
+        monospace: true,
+        autocorrect: false,
+        enableSuggestions: false,
+      );
+      if (pem == null || pem.trim().isEmpty || !mounted) return;
+      try {
+        final parsed = SshKeys.parseOpenSshEd25519(
+          pem,
+          comment: _title.text.trim().isEmpty ? null : _title.text.trim(),
+        );
+        applySshKey(parsed);
+      } on FormatException {
+        showSnack(context, t('ssh_key_invalid'), kind: SnackKind.error);
+      }
+    }
+
+    void generateKey() {
+      final key = SshKeys.generateEd25519(comment: _title.text.trim());
+      applySshKey(key);
+      showSnack(context, t('ssh_key_generated'), kind: SnackKind.success);
+    }
+
+    if (existing == null) {
+      return Container(
+        decoration: BoxDecoration(
+          color: dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.tonalIcon(
+                  key: Key('field.$id.generate_ssh'),
+                  onPressed: generateKey,
+                  icon: const Icon(Symbols.key_rounded),
+                  label: Text(t('generate_ssh_key')),
+                ),
+                OutlinedButton.icon(
+                  key: Key('field.$id.import_ssh'),
+                  onPressed: importPem,
+                  icon: const Icon(Symbols.upload_file_rounded),
+                  label: Text(t('import_ssh_key')),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FieldRow(
+            label: '$label (${existing.keyType})',
+            value: Text(
+              '${t('ssh_fingerprint')}: ${existing.fingerprint}',
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: Wrap(
+              spacing: 4,
+              children: [
+                TextButton.icon(
+                  onPressed: () =>
+                      copyValue(context, ref, existing.publicKey, sensitive: false),
+                  icon: const Icon(Symbols.content_copy_rounded),
+                  label: Text(t('copy_public_key')),
+                ),
+                TextButton.icon(
+                  onPressed: generateKey,
+                  icon: const Icon(Symbols.autorenew_rounded),
+                  label: Text(t('generate_ssh_key')),
+                ),
+                TextButton.icon(
+                  key: Key('field.$id.remove_ssh'),
+                  onPressed: () => _touch(() => j['value'] = null),
+                  icon: const Icon(Symbols.delete_rounded),
+                  label: Text(t('remove')),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _attachFile() async {
+    final liso = ref.read(lisoProvider).requireValue;
+    final existingFiles = liso.files
+        .list(_vaultId)
+        .where((f) => !_attachments.contains(f.fileId))
+        .toList();
+    final choice = await showAdaptiveSheet<String>(
+      context,
+      title: t('attach_file'),
+      builder: (c) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.only(bottom: 16),
+        children: [
+          ListTile(
+            key: const Key('edit.attach.upload'),
+            leading: const Icon(Symbols.upload_rounded),
+            title: Text(t('upload_new_file')),
+            onTap: () => Navigator.pop(c, 'upload'),
+          ),
+          if (existingFiles.isNotEmpty) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Text(
+                t('choose_existing_file'),
+                style: Theme.of(c).textTheme.labelMedium,
+              ),
+            ),
+            for (final f in existingFiles)
+              ListTile(
+                leading: const Icon(Symbols.attach_file_rounded),
+                title: Text(f.nameValue),
+                onTap: () => Navigator.pop(c, 'pick:${f.fileId}'),
+              ),
+          ],
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice.startsWith('pick:')) {
+      final fid = choice.substring(5);
+      _touch(() {
+        if (!_attachments.contains(fid)) _attachments.add(fid);
+      });
+      return;
+    }
+    try {
+      final ent = await liso.entitlements();
+      if (!ent.files) {
+        if (mounted) {
+          showSnack(context, t('files_unavailable'), kind: SnackKind.error);
+        }
+        return;
+      }
+      final picked = await pickFileBytes();
+      if (picked == null || !mounted) return;
+      final manifest = await liso.files.upload(
+        _vaultId,
+        picked.bytes,
+        name: picked.name,
+        mime: guessMime(picked.name),
+      );
+      if (!mounted) return;
+      _touch(() => _attachments.add(manifest.fileId));
+      showSnack(context, t('successfully_uploaded'), kind: SnackKind.success);
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
+  String _matchLabel(UrlMatch m) => switch (m) {
+    UrlMatch.domain => t('url_match_domain'),
+    UrlMatch.host => t('url_match_host'),
+    UrlMatch.exact => t('url_match_exact'),
+    UrlMatch.never => t('url_match_never'),
+  };
+
   Widget _editor(Map<String, Object?> j, {bool custom = false}) {
     final id = j['id']! as String;
     final type = j['type']! as String;
@@ -789,24 +1043,42 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                 ('zip', 'zip_code'),
                 ('country', 'country'),
               ])
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: TextFormField(
-                    controller: m[k],
-                    decoration: InputDecoration(labelText: t(key)),
-                  ),
+                Builder(
+                  builder: (_) {
+                    final cfg = FieldInputConfig.forAddressPart(k);
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: TextFormField(
+                        controller: m[k],
+                        keyboardType: cfg.keyboardType,
+                        textCapitalization: cfg.textCapitalization,
+                        autocorrect: cfg.autocorrect,
+                        enableSuggestions: cfg.enableSuggestions,
+                        textInputAction: cfg.textInputAction,
+                        decoration: InputDecoration(labelText: t(key)),
+                      ),
+                    );
+                  },
                 ),
             ],
           ),
         );
       case 'coordinates':
         final m = _sub[id]!;
+        const coordKeyboard = TextInputType.numberWithOptions(
+          signed: true,
+          decimal: true,
+        );
         return pad(
           Row(
             children: [
               Expanded(
                 child: TextFormField(
                   controller: m['lat'],
+                  keyboardType: coordKeyboard,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textInputAction: TextInputAction.next,
                   decoration: InputDecoration(labelText: t('latitude')),
                 ),
               ),
@@ -814,6 +1086,10 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
               Expanded(
                 child: TextFormField(
                   controller: m['lng'],
+                  keyboardType: coordKeyboard,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textInputAction: TextInputAction.next,
                   decoration: InputDecoration(labelText: t('longitude')),
                 ),
               ),
@@ -822,6 +1098,8 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
         );
       case 'totp' || 'hotp':
         return pad(_otpEditor(j, label));
+      case 'sshKey':
+        return pad(_sshKeyEditor(j, label));
       default:
         if (_readOnlyTypes.contains(type)) {
           return ListTile(
@@ -833,6 +1111,12 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
         if (c == null) return const SizedBox();
         final multi =
             type == 'textArea' || type == 'richText' || type == 'mnemonicSeed';
+        final cfg = FieldInputConfig.forItemField(
+          type: type,
+          key: id,
+          label: tf?.label ?? label,
+          sensitive: f.sensitive,
+        );
         if (f.sensitive && !multi) {
           return pad(
             Row(
@@ -843,6 +1127,11 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                     controller: c,
                     label: label,
                     showStrength: type == 'password',
+                    keyboardType: cfg.keyboardType,
+                    textCapitalization: cfg.textCapitalization,
+                    textInputAction: cfg.textInputAction,
+                    inputFormatters: cfg.inputFormatters,
+                    monospace: cfg.monospace,
                     validator: (v) => _validate(tf, v),
                   ),
                 ),
@@ -859,24 +1148,54 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
             ),
           );
         }
-        return pad(
-          TextFormField(
-            key: Key('field.$id'),
-            controller: c,
-            minLines: multi ? 2 : 1,
-            maxLines: multi ? 8 : 1,
-            autocorrect: !const {'email', 'url', 'textField'}.contains(type),
-            keyboardType: switch (type) {
-              'email' => TextInputType.emailAddress,
-              'url' => TextInputType.url,
-              'phone' => TextInputType.phone,
-              'number' || 'cardNumber' => TextInputType.number,
-              _ => multi ? TextInputType.multiline : TextInputType.text,
-            },
-            decoration: InputDecoration(labelText: label, hintText: tf?.hint),
-            validator: (v) => _validate(tf, v),
-          ),
+        ref.watch(vaultRevisionProvider);
+        final canGenerateAlias =
+            (type == 'email' || id == 'email' || id == 'username') &&
+            (ref.watch(lisoOrNullProvider)?.aliases.isConfigured ?? false);
+        final textField = TextFormField(
+          key: Key('field.$id'),
+          controller: c,
+          minLines: multi ? 2 : 1,
+          maxLines: multi ? 8 : 1,
+          keyboardType: cfg.keyboardType,
+          textCapitalization: cfg.textCapitalization,
+          autocorrect: cfg.autocorrect,
+          enableSuggestions: cfg.enableSuggestions,
+          enableIMEPersonalizedLearning: cfg.enableIMEPersonalizedLearning,
+          textInputAction: cfg.textInputAction,
+          inputFormatters: cfg.inputFormatters,
+          style: cfg.monospace
+              ? const TextStyle(fontFamily: 'monospace')
+              : null,
+          decoration: InputDecoration(labelText: label, hintText: tf?.hint),
+          validator: (v) => _validate(tf, v),
         );
+        if (canGenerateAlias) {
+          return pad(
+            Row(
+              children: [
+                Expanded(child: textField),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 6),
+                  child: IconButton.filledTonal(
+                    key: Key('field.$id.alias'),
+                    tooltip: t('generate_masked_email'),
+                    icon: _generatingAlias
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Symbols.alternate_email_rounded),
+                    onPressed: _generatingAlias
+                        ? null
+                        : () => _generateAlias(id),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        return pad(textField);
     }
   }
 
@@ -1054,7 +1373,8 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                           key: const Key('edit.title'),
                           controller: _title,
                           autofocus: _isNew,
-                          textCapitalization: TextCapitalization.sentences,
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.next,
                           style: theme.textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
@@ -1108,6 +1428,8 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                     minLines: onlyNotes ? 8 : 3,
                     maxLines: onlyNotes ? 24 : 10,
                     keyboardType: TextInputType.multiline,
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: TextInputAction.newline,
                     decoration: InputDecoration(
                       labelText: t('notes'),
                       alignLabelWithHint: true,
@@ -1121,6 +1443,8 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                     minLines: onlyNotes && notesCtl == null ? 8 : 3,
                     maxLines: 10,
                     keyboardType: TextInputType.multiline,
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: TextInputAction.newline,
                     decoration: InputDecoration(
                       labelText: t('notes'),
                       alignLabelWithHint: true,
@@ -1142,7 +1466,9 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: DropdownButtonFormField<String>(
-                        initialValue: _vaultId,
+                        initialValue: vaults.any((v) => v.$1.vaultId == _vaultId)
+                            ? _vaultId
+                            : vaults.first.$1.vaultId,
                         decoration: InputDecoration(labelText: t('vault')),
                         items: [
                           for (final (v, name) in vaults)
@@ -1172,6 +1498,9 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _tags,
+                    autocorrect: false,
+                    textCapitalization: TextCapitalization.none,
+                    textInputAction: TextInputAction.done,
                     decoration: InputDecoration(
                       labelText: t('tags'),
                       helperText: t('tags_help'),
@@ -1193,32 +1522,104 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                     value: _protected,
                     onChanged: (v) => _touch(() => _protected = v),
                   ),
+                  SectionTitle(t('attachments')),
+                  for (final fid in _attachments)
+                    Builder(
+                      builder: (context) {
+                        final m = ref
+                            .read(lisoOrNullProvider)
+                            ?.files
+                            .manifest(_vaultId, fid);
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Symbols.attach_file_rounded),
+                          title: Text(m?.nameValue ?? fid),
+                          trailing: IconButton(
+                            tooltip: t('detach'),
+                            icon: const Icon(Symbols.remove_circle_rounded),
+                            onPressed: () =>
+                                _touch(() => _attachments.remove(fid)),
+                          ),
+                        );
+                      },
+                    ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      key: const Key('edit.attach_file'),
+                      onPressed: _attachFile,
+                      icon: const Icon(Symbols.attach_file_add_rounded),
+                      label: Text(t('attach_file')),
+                    ),
+                  ),
                   SectionTitle(
                     _urlFieldId == null ? t('websites') : t('other_websites'),
                   ),
-                  for (final (i, u) in _urls.indexed)
+                  for (final (i, entry) in _urls.indexed)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: TextFormField(
-                        controller: u,
-                        keyboardType: TextInputType.url,
-                        autocorrect: false,
-                        decoration: InputDecoration(
-                          hintText: 'https://',
-                          suffixIcon: IconButton(
-                            tooltip: t('remove'),
-                            icon: const Icon(Symbols.remove_circle_rounded),
-                            onPressed: () =>
-                                _touch(() => _urls.removeAt(i).dispose()),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: entry.ctl,
+                              keyboardType: TextInputType.url,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              textCapitalization: TextCapitalization.none,
+                              textInputAction: i == _urls.length - 1
+                                  ? TextInputAction.done
+                                  : TextInputAction.next,
+                              decoration: InputDecoration(
+                                hintText: 'https://',
+                                suffixIcon: IconButton(
+                                  tooltip: t('remove'),
+                                  icon: const Icon(Symbols.remove_circle_rounded),
+                                  onPressed: () => _touch(
+                                    () => _urls.removeAt(i).ctl.dispose(),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 124,
+                            child: DropdownButtonFormField<UrlMatch>(
+                              initialValue: entry.match,
+                              isExpanded: true,
+                              items: [
+                                for (final m in UrlMatch.values)
+                                  DropdownMenuItem(
+                                    value: m,
+                                    child: Text(
+                                      _matchLabel(m),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                              ],
+                              onChanged: (m) {
+                                if (m == null) return;
+                                _touch(
+                                  () => _urls[i] = (ctl: entry.ctl, match: m),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton.icon(
-                      onPressed: () =>
-                          _touch(() => _urls.add(TextEditingController())),
+                      onPressed: () => _touch(
+                        () => _urls.add(
+                          (
+                            ctl: TextEditingController(),
+                            match: UrlMatch.domain,
+                          ),
+                        ),
+                      ),
                       icon: const Icon(Symbols.add_link_rounded),
                       label: Text(t('add_website')),
                     ),

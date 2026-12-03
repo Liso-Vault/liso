@@ -27,6 +27,20 @@ DateFormat _fmt(DateFormat Function(String locale) make) {
   return make('en_US');
 }
 
+/// [n] with the app language's digit grouping: "2,266,677" in English, "2.266.677" in German,
+/// "22,66,677" in Hindi-style grouping locales. Number symbols ship with intl, so no data
+/// needs loading; falls back like [_fmt].
+String formatCount(num n) {
+  for (final l in [_locale, _locale.split('_').first]) {
+    try {
+      return NumberFormat.decimalPattern(l).format(n);
+    } on Object {
+      continue;
+    }
+  }
+  return NumberFormat.decimalPattern('en_US').format(n);
+}
+
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 

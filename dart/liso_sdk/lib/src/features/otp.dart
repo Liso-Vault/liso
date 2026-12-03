@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as h;
@@ -89,6 +90,12 @@ abstract final class Otp {
       digits: v.digits,
       algorithm: v.algorithm,
     );
+  }
+
+  /// The upcoming RFC 6238 TOTP code for the next time step after [atMs].
+  static String nextTotp(TotpValue v, {int? atMs}) {
+    final base = atMs ?? DateTime.now().millisecondsSinceEpoch;
+    return totp(v, atMs: base + v.period * 1000);
   }
 
   /// Seconds until the current TOTP code changes.
@@ -222,6 +229,181 @@ abstract final class Otp {
   static String _query(Map<String, String> q) => [
     for (final e in q.entries) '${e.key}=${Uri.encodeQueryComponent(e.value)}',
   ].join('&');
+
+  /// Parses a Google Authenticator bulk export URI (`otpauth-migration://offline?data=...`).
+  /// Decodes the standard protobuf `MigrationPayload` (OtpParameters list) with zero external
+  /// dependencies. Throws [LisoSdkException] if malformed or empty.
+  static List<OtpAuth> parseMigrationUri(String uri) {
+    final u = Uri.tryParse(uri.trim());
+    if (u == null || u.scheme.toLowerCase() != 'otpauth-migration') {
+      throw const LisoSdkException('not an otpauth-migration:// URI');
+    }
+    final dataParam = u.queryParameters['data'];
+    if (dataParam == null || dataParam.isEmpty) {
+      throw const LisoSdkException('otpauth-migration URI has no data');
+    }
+    final Uint8List bytes;
+    try {
+      final norm = dataParam
+          .replaceAll(' ', '+')
+          .replaceAll('-', '+')
+          .replaceAll('_', '/');
+      final pad = (4 - norm.length % 4) % 4;
+      bytes = base64.decode(norm + '=' * pad);
+    } on FormatException {
+      throw const LisoSdkException('invalid base64 in otpauth-migration data');
+    }
+    final out = <OtpAuth>[];
+    final r = _ProtoReader(bytes);
+    while (!r.eof) {
+      final tag = r.readVarint();
+      final field = tag >> 3;
+      final wire = tag & 0x7;
+      if (field == 1 && wire == 2) {
+        final msg = r.readBytes();
+        final auth = _parseMigrationEntry(msg);
+        if (auth != null) out.add(auth);
+      } else {
+        r.skip(wire);
+      }
+    }
+    if (out.isEmpty) {
+      throw const LisoSdkException('otpauth-migration payload has no entries');
+    }
+    return out;
+  }
+
+  static OtpAuth? _parseMigrationEntry(Uint8List msg) {
+    Uint8List? secret;
+    String? name;
+    String? issuer;
+    var algVal = 1; // SHA1
+    var digitsVal = 1; // SIX
+    var typeVal = 2; // TOTP
+    var counter = 0;
+
+    final r = _ProtoReader(msg);
+    while (!r.eof) {
+      final tag = r.readVarint();
+      final field = tag >> 3;
+      final wire = tag & 0x7;
+      switch ((field, wire)) {
+        case (1, 2):
+          secret = r.readBytes();
+        case (2, 2):
+          name = utf8.decode(r.readBytes(), allowMalformed: true);
+        case (3, 2):
+          issuer = utf8.decode(r.readBytes(), allowMalformed: true);
+        case (4, 0):
+          algVal = r.readVarint();
+        case (5, 0):
+          digitsVal = r.readVarint();
+        case (6, 0):
+          typeVal = r.readVarint();
+        case (7, 0):
+          counter = r.readVarint();
+        default:
+          r.skip(wire);
+      }
+    }
+    if (secret == null || secret.isEmpty) return null;
+    final b32 = base32Encode(secret);
+    final alg = switch (algVal) {
+      2 => OtpAlgorithm.sha256,
+      3 => OtpAlgorithm.sha512,
+      _ => OtpAlgorithm.sha1,
+    };
+    final digits = digitsVal == 2 ? 8 : 6;
+    var effIssuer = issuer?.trim();
+    var effLabel = name?.trim();
+    if (effLabel != null && effLabel.contains(':')) {
+      final colon = effLabel.indexOf(':');
+      final left = effLabel.substring(0, colon).trim();
+      final right = effLabel.substring(colon + 1).trim();
+      if ((effIssuer == null || effIssuer.isEmpty) && left.isNotEmpty) {
+        effIssuer = left;
+      }
+      effLabel = right;
+    }
+    if (effIssuer != null && effIssuer.isEmpty) effIssuer = null;
+    if (effLabel != null && effLabel.isEmpty) effLabel = null;
+    if (typeVal == 1) {
+      return OtpAuth(
+        hotp: HotpValue(
+          secret: b32,
+          algorithm: alg,
+          digits: digits,
+          counter: counter,
+        ),
+        issuer: effIssuer,
+        label: effLabel,
+      );
+    }
+    return OtpAuth(
+      totp: TotpValue(
+        secret: b32,
+        algorithm: alg,
+        digits: digits,
+        period: 30,
+        issuer: effIssuer,
+        label: effLabel,
+      ),
+      issuer: effIssuer,
+      label: effLabel,
+    );
+  }
+}
+
+class _ProtoReader {
+  _ProtoReader(this._b);
+  final Uint8List _b;
+  int _i = 0;
+
+  bool get eof => _i >= _b.length;
+
+  int readVarint() {
+    var result = 0;
+    var shift = 0;
+    while (_i < _b.length && shift < 64) {
+      final byte = _b[_i++];
+      result |= (byte & 0x7f) << shift;
+      if ((byte & 0x80) == 0) return result;
+      shift += 7;
+    }
+    throw const LisoSdkException('truncated protobuf varint');
+  }
+
+  Uint8List readBytes() {
+    final len = readVarint();
+    if (len < 0 || _i + len > _b.length) {
+      throw const LisoSdkException('truncated protobuf bytes');
+    }
+    final slice = Uint8List.sublistView(_b, _i, _i + len);
+    _i += len;
+    return slice;
+  }
+
+  void skip(int wire) {
+    switch (wire) {
+      case 0:
+        readVarint();
+      case 1:
+        _skipN(8);
+      case 2:
+        readBytes();
+      case 5:
+        _skipN(4);
+      default:
+        throw const LisoSdkException('unsupported protobuf wire type');
+    }
+  }
+
+  void _skipN(int n) {
+    if (_i + n > _b.length) {
+      throw const LisoSdkException('truncated protobuf field');
+    }
+    _i += n;
+  }
 }
 
 /// Result of [Otp.parseUri]: exactly one of [totp] / [hotp].

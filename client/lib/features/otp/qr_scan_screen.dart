@@ -37,6 +37,10 @@ Future<String?> scanQrCode(BuildContext context) async {
       title: t('paste_qr_text'),
       label: t('qr_text'),
       maxLines: 4,
+      keyboardType: TextInputType.url,
+      autocorrect: false,
+      enableSuggestions: false,
+      enableIMEPersonalizedLearning: false,
     );
   }
   return Navigator.of(context, rootNavigator: true).push<String>(
@@ -75,6 +79,10 @@ class _QrScanScreenState extends State<QrScanScreen> {
               context,
               title: t('paste_qr_text'),
               maxLines: 4,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              enableSuggestions: false,
+              enableIMEPersonalizedLearning: false,
             );
             if (v != null && v.trim().isNotEmpty && context.mounted) {
               Navigator.pop(context, v.trim());

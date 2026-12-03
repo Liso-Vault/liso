@@ -14,8 +14,10 @@ import { describe, expect, it } from "vitest";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", ".output");
 const chromeDir = join(root, "chrome-mv3");
 const firefoxDir = join(root, "firefox-mv3");
+const safariDir = join(root, "safari-mv3");
 const built =
   existsSync(join(chromeDir, "manifest.json")) && existsSync(join(firefoxDir, "manifest.json"));
+const safariBuilt = existsSync(join(safariDir, "manifest.json"));
 
 const manifest = (dir: string) => JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));
 
@@ -54,6 +56,16 @@ describe.skipIf(!built)("built extension", () => {
     expect(f.browser_specific_settings.gecko.data_collection_permissions).toEqual({
       required: ["none"],
     });
+    if (safariBuilt) {
+      const s = manifest(safariDir);
+      expect(s.manifest_version).toBe(3);
+      expect(s.permissions).toEqual(base);
+      expect(s.minimum_chrome_version).toBeUndefined();
+      expect(s.host_permissions).toEqual(["https://api.lisovault.com/*"]);
+      expect(s.content_security_policy.extension_pages).toContain(
+        "script-src 'self' 'wasm-unsafe-eval'",
+      );
+    }
   });
 
   it("has a strict CSP (wasm-unsafe-eval only) and no eval-like code", () => {

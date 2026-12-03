@@ -5,17 +5,21 @@ import 'package:liso_contracts/liso_contracts.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/strength.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
+import '../../state/vault_repository.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/adaptive_sheet.dart';
+import '../../ui/humane_time.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../cloud/cloud_plan.dart';
 import '../shell/adaptive_shell.dart';
 import '../vault/field_views.dart';
+import '../vault/item_extras.dart' show bestPasswordChangeUrl;
 import '../vault/vault_state.dart';
 
 /// Null while locked, and on Liso Cloud Free (Password Health is Premium: nothing is scanned).
@@ -27,7 +31,10 @@ final healthReportProvider = Provider<HealthReport?>((ref) {
   ); // recompute once the zxcvbn dictionaries have loaded
   final liso = ref.watch(lisoOrNullProvider);
   if (liso == null || !liso.isUnlocked) return null;
-  return liso.health.report(estimator: Strength.score);
+  return liso.health.report(
+    vaultIds: liso.travelMode.isEnabled ? liso.travelMode.safeVaultIds : null,
+    estimator: Strength.score,
+  );
 });
 
 /// A breached item from the HIBP range check.
@@ -45,8 +52,14 @@ Future<List<BreachHit>> checkBreaches(Liso liso, {HibpClient? client}) async {
   final hibp = client ?? HibpClient(userAgent: 'liso-app');
   final cache = <String, int>{};
   final hits = <BreachHit>[];
+  final allowedVaults = liso.travelMode.isEnabled
+      ? liso.travelMode.safeVaultIds
+      : null;
   try {
     for (final vi in liso.items.list()) {
+      if (allowedVaults != null && !allowedVaults.contains(vi.vaultId)) {
+        continue;
+      }
       for (final f in vi.item.fields) {
         if (f is! ItemFieldPassword || f.value.isEmpty) continue;
         final n = cache[f.value] ??= await hibp.pwnedCount(f.value);
@@ -132,18 +145,29 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
     }
   }
 
+  List<BreachHit>? _visibleBreaches() {
+    final raw = _breaches;
+    if (raw == null) return null;
+    final liso = ref.read(lisoOrNullProvider);
+    if (liso == null || !liso.travelMode.isEnabled) return raw;
+    return [
+      for (final b in raw)
+        if (liso.travelMode.isVaultSafe(b.vaultId)) b,
+    ];
+  }
+
   (String, IconData, List<_Affected>) _category(HealthReport r, String key) {
     if (key == 'breaches') {
       return (
         t('breached_passwords'),
         Symbols.gpp_bad_rounded,
         [
-          for (final b in _breaches ?? const <BreachHit>[])
+          for (final b in _visibleBreaches() ?? const <BreachHit>[])
             _Affected(
               b.vaultId,
               b.itemId,
               b.title,
-              t('breach_count', args: {'n': '${b.count}'}),
+              t('breach_count', args: {'n': formatCount(b.count)}),
             ),
         ],
       );
@@ -203,6 +227,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
     final selected =
         _selected ?? (wide && kinds.isNotEmpty ? kinds.first.name : null);
 
+    final visibleBreaches = _visibleBreaches();
     final overview = ListView(
       padding: const EdgeInsets.only(bottom: 32),
       children: [
@@ -276,25 +301,25 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
               key: const Key('health.breaches'),
               icon: Symbols.travel_explore_rounded,
               title: t('check_breaches'),
-              subtitle: _breaches == null
+              subtitle: visibleBreaches == null
                   ? t('check_breaches_desc')
-                  : _breaches!.isEmpty
+                  : visibleBreaches.isEmpty
                   ? t('no_breaches_found')
-                  : tp('breached_items', _breaches!.length),
-              count: _breaches?.length,
+                  : tp('breached_items', visibleBreaches.length),
+              count: visibleBreaches?.length,
               selected: wide && selected == 'breaches',
               trailing: _scanning
                   ? const SizedBox.square(
                       dimension: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : _breaches == null
+                  : visibleBreaches == null
                   ? OutlinedButton(
                       onPressed: _checkBreaches,
                       child: Text(t('scan')),
                     )
                   : null,
-              onTap: _breaches == null
+              onTap: visibleBreaches == null
                   ? _checkBreaches
                   : () => _openCategory(r, 'breaches'),
             ),
@@ -429,7 +454,7 @@ class _CategoryRow extends StatelessWidget {
   }
 }
 
-class _AffectedList extends StatelessWidget {
+class _AffectedList extends ConsumerWidget {
   const _AffectedList({
     required this.icon,
     required this.rows,
@@ -440,23 +465,47 @@ class _AffectedList extends StatelessWidget {
   final ValueChanged<_Affected> onOpen;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (rows.isEmpty) {
       return EmptyState(
         icon: Symbols.verified_rounded,
         title: t('no_breaches_found'),
       );
     }
+    final repo = ref.watch(vaultRepositoryProvider);
+    final packs = ref.watch(packsProvider);
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
       children: [
         for (final a in rows)
-          ListTile(
-            leading: Monogram(a.title.isEmpty ? '?' : a.title, size: 40),
-            title: Text(a.title.isEmpty ? t('untitled') : a.title),
-            subtitle: a.detail == null ? null : Text(a.detail!),
-            trailing: const Icon(Symbols.chevron_right_rounded),
-            onTap: () => onOpen(a),
+          Builder(
+            builder: (context) {
+              final item = repo?.find(a.vaultId, a.itemId)?.item;
+              final changeUrl = item == null
+                  ? null
+                  : bestPasswordChangeUrl(item, packs);
+              return ListTile(
+                leading: Monogram(a.title.isEmpty ? '?' : a.title, size: 40),
+                title: Text(a.title.isEmpty ? t('untitled') : a.title),
+                subtitle: a.detail == null ? null : Text(a.detail!),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (changeUrl != null)
+                      IconButton(
+                        tooltip: t('change_password_site'),
+                        icon: const Icon(Symbols.open_in_new_rounded, size: 20),
+                        onPressed: () => launchUrl(
+                          changeUrl,
+                          mode: LaunchMode.externalApplication,
+                        ),
+                      ),
+                    const Icon(Symbols.chevron_right_rounded),
+                  ],
+                ),
+                onTap: () => onOpen(a),
+              );
+            },
           ),
       ],
     );

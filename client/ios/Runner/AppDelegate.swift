@@ -1,4 +1,6 @@
+import AuthenticationServices
 import Flutter
+import Security
 import UIKit
 
 @main
@@ -14,6 +16,9 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LisoSecurePlugin") {
       LisoSecurePlugin.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LisoAutoFillPlugin") {
+      LisoAutoFillPlugin.register(with: registrar)
     }
   }
 }

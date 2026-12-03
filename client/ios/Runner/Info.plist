@@ -109,7 +109,7 @@
 		<string>Liso uses Face ID to unlock your vault.</string>
 		<!-- Export compliance: see docs/EXPORT-COMPLIANCE.md (mass-market 5D992.c, standard algorithms). -->
 		<key>ITSAppUsesNonExemptEncryption</key>
-		<true/>
+		<false/>
 		<key>UIStatusBarHidden</key>
 		<false/>
 	</dict>

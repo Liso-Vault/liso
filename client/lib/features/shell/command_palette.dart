@@ -97,6 +97,8 @@ class _PaletteState extends ConsumerState<_Palette> {
           child: TextField(
             key: const Key('palette.search'),
             autofocus: true,
+            autocorrect: false,
+            textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               prefixIcon: const Icon(Symbols.search_rounded),
               hintText: t('command_palette_hint'),

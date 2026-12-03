@@ -1,0 +1,6 @@
+# Copy to client/android/key.properties (gitignored) and fill in your Play Store upload keystore.
+# For existing com.liso.app users, use the same signing key as Liso v1 so in-place migration works.
+storePassword=CHANGE_ME
+keyPassword=CHANGE_ME
+keyAlias=upload
+storeFile=/absolute/path/to/upload-keystore.jks

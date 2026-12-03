@@ -599,6 +599,45 @@ final List<Map<String, Object?>> toolDefinitions = [
     _ann(destructive: true, openWorld: true),
   ),
   _tool(
+    'http_with_secrets',
+    'Make an HTTP request with secrets',
+    'Performs an HTTPS request where headers or body may contain {{liso://<vault>/<item>/<field>}} placeholders. '
+        'Liso resolves the secrets in memory, verifies the destination host matches the item\'s URLs (when set), '
+        'disables automatic redirects, and redacts any echoed secret values from the response so you never see the '
+        'credentials. Needs --exec and --read; asks the user unless in trusted mode. $_denied',
+    _obj(
+      {
+        'method': {
+          'type': 'string',
+          'enum': ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'],
+          'default': 'GET',
+        },
+        'url': {
+          'type': 'string',
+          'description': 'Destination https:// URL (http:// allowed only for localhost/127.0.0.1).',
+        },
+        'headers': {
+          'type': 'object',
+          'additionalProperties': {'type': 'string'},
+          'description': 'HTTP headers; values may include {{liso://...}} placeholders.',
+        },
+        'body': {
+          'type': 'string',
+          'description': 'Optional request body; may include {{liso://...}} placeholders.',
+        },
+        'timeout_seconds': {
+          'type': 'integer',
+          'minimum': 1,
+          'maximum': 120,
+          'default': 30,
+        },
+        'reason': _reason,
+      },
+      required: ['url'],
+    ),
+    _ann(destructive: true, openWorld: true),
+  ),
+  _tool(
     'generate_password',
     'Generate a password',
     'Generates a random password, passphrase or PIN. Does not read the vault.',

@@ -92,6 +92,68 @@ void main() {
     expect((await home.run(['--json', 'list', 'folders'])).json, hasLength(1));
   });
 
+  test('identity address fields: create, edit by part, template JSON, get field', () async {
+    final id = await create([
+      '--template', 'liso.identity', '--title', 'Me', //
+      '--field', 'first_name=Ana', '--field', 'last_name=Silva',
+      '--field', 'address.street1=Rua Augusta 1, 2nd floor', '--field', 'address.city=Lisbon',
+      '--field', 'Address.zip=1100-048', '--field', 'address.country=PT',
+    ]);
+    Future<Map<String, Object?>> address([String? itemId]) async {
+      final item = (await home.run(['--json', 'get', 'item', itemId ?? id])).map;
+      final fields = (item['fields']! as List).cast<Map<String, Object?>>();
+      return fields.firstWhere((f) => f['id'] == 'address')['value']! as Map<String, Object?>;
+    }
+
+    expect(await address(), {
+      'street1': 'Rua Augusta 1, 2nd floor',
+      'city': 'Lisbon',
+      'zip': '1100-048',
+      'country': 'PT',
+    }, reason: 'empty parts are omitted');
+    expect((await home.run(['get', 'field', id, 'address.city'])).out.trim(), 'Lisbon');
+    expect((await home.run(['get', 'field', id, 'first_name'])).out.trim(), 'Ana');
+
+    // Edit one part; the others stay. An empty value clears a part.
+    final e = await home.run(['edit', 'item', id, '--field', 'address.city=Porto', '--field', 'address.zip=']);
+    expect(e.code, 0, reason: '$e');
+    final edited = await address();
+    expect(edited['city'], 'Porto');
+    expect(edited['zip'], isNull);
+    expect(edited['street1'], 'Rua Augusta 1, 2nd floor');
+
+    // The whole address as a JSON object.
+    final w = await home.run(['edit', 'item', id, '--field', 'address={"city":"Faro","state":"Algarve"}']);
+    expect(w.code, 0, reason: '$w');
+    final whole = await address();
+    expect(whole['city'], 'Faro');
+    expect(whole['state'], 'Algarve');
+    expect(whole['street1'], isNull, reason: 'a whole object replaces the address');
+
+    // Bad input is a usage error, not a silent custom field.
+    final bad = await home.run(['edit', 'item', id, '--field', 'address.planet=Mars']);
+    expect(bad.code, isNot(0));
+    expect('$bad', contains('unknown address part'));
+    final notJson = await home.run(['edit', 'item', id, '--field', 'address=Main St']);
+    expect(notJson.code, isNot(0));
+
+    // `get template` gives an address object that `create item --json` accepts.
+    final tpl = await home.run(['get', 'template', 'liso.identity']);
+    final j = jsonDecode(tpl.out) as Map<String, Object?>;
+    final fields = j['fields']! as Map<String, Object?>;
+    expect(fields['address'], {for (final p in ['street1', 'street2', 'city', 'state', 'zip', 'country']) p: ''});
+    j['title'] = 'Work identity';
+    fields['first_name'] = 'Bea';
+    (fields['address']! as Map)['city'] = 'Berlin';
+    (fields['address']! as Map)['country'] = 'DE';
+    final r = await home.run(['--json', 'create', 'item', '--json', '-'], input: [jsonEncode(j)]);
+    expect(r.code, 0, reason: '$r');
+    final fromJson = await address(r.map['id']! as String);
+    expect(fromJson['city'], 'Berlin');
+    expect(fromJson['country'], 'DE');
+    expect(fromJson['street1'], isNull);
+  });
+
   test('generate a field, custom secret fields, value from a file', () async {
     final file = File('${home.dir}/token.txt')..writeAsStringSync('tok-123\n');
     final id = await create([

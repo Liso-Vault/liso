@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:liso/app/config.dart';
 import 'package:liso/core/packs_loader.dart';
 import 'package:liso/core/prefs.dart';
@@ -51,6 +52,7 @@ Future<Liso> openTestLiso({
   String deviceName = 'Test device',
   DevicePlatform platform = DevicePlatform.macos,
   PasskeyAuthenticator? passkeyAuthenticator,
+  http.Client? httpClient,
 }) => Liso.open(
   LisoConfig(
     store: store ?? MemoryLocalStore(),
@@ -62,6 +64,7 @@ Future<Liso> openTestLiso({
     packs: bundledPacks(),
     clientVersion: '2.0.0',
     passkeyAuthenticator: passkeyAuthenticator,
+    httpClient: httpClient,
   ),
 );
 

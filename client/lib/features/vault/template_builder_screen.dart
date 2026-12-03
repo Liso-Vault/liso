@@ -237,6 +237,8 @@ class _TemplateBuilderScreenState extends ConsumerState<TemplateBuilderScreen> {
             TextField(
               key: const Key('template.title'),
               controller: _title,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
               decoration: InputDecoration(labelText: t('template_name')),
             ),
             const SizedBox(height: 16),
@@ -284,6 +286,8 @@ class _TemplateBuilderScreenState extends ConsumerState<TemplateBuilderScreen> {
                                 ),
                                 TextField(
                                   controller: f.label,
+                                  textCapitalization: TextCapitalization.words,
+                                  textInputAction: TextInputAction.done,
                                   decoration: InputDecoration(
                                     hintText: t('field_label'),
                                   ),

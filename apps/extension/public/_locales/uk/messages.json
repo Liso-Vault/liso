@@ -2,6 +2,9 @@
   "actionAddPasskey": {
     "message": "Додати ключ доступу"
   },
+  "actionApprove": {
+    "message": "Approve"
+  },
   "actionBack": {
     "message": "Назад"
   },
@@ -83,6 +86,9 @@
   "actionUnlock": {
     "message": "Розблокувати"
   },
+  "actionUnlockDesktop": {
+    "message": "Unlock with Liso Desktop"
+  },
   "actionUnlockPasskey": {
     "message": "Розблокувати ключем доступу"
   },
@@ -139,6 +145,12 @@
   },
   "error_bad_server_url": {
     "message": "Введіть дійсну адресу сервера (https або http на localhost)."
+  },
+  "error_desktop_unavailable": {
+    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+  },
+  "error_desktop_unlock_failed": {
+    "message": "Could not unlock with Liso Desktop. Use your master password instead."
   },
   "error_device_revoked": {
     "message": "Цей браузер видалено з вашого облікового запису."
@@ -287,6 +299,9 @@
   "labelPairCode": {
     "message": "6-значний код"
   },
+  "labelPasskeyProvider": {
+    "message": "Use Liso as passkey provider"
+  },
   "labelRecoveryPhrase": {
     "message": "Фраза відновлення"
   },
@@ -377,6 +392,12 @@
   },
   "passkeyPlatform": {
     "message": "Ключ доступу на цьому пристрої"
+  },
+  "passkeyPromptCreate": {
+    "message": "Save new Liso Passkey for $1?"
+  },
+  "passkeyPromptGet": {
+    "message": "Sign in with Liso Passkey for $1?"
   },
   "passkeyRoaming": {
     "message": "Ключ безпеки або телефон"

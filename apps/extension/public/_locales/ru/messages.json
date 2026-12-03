@@ -2,6 +2,9 @@
   "actionAddPasskey": {
     "message": "Добавить passkey"
   },
+  "actionApprove": {
+    "message": "Approve"
+  },
   "actionBack": {
     "message": "Назад"
   },
@@ -83,6 +86,9 @@
   "actionUnlock": {
     "message": "Разблокировать"
   },
+  "actionUnlockDesktop": {
+    "message": "Unlock with Liso Desktop"
+  },
   "actionUnlockPasskey": {
     "message": "Разблокировать с Passkey"
   },
@@ -139,6 +145,12 @@
   },
   "error_bad_server_url": {
     "message": "Введите корректный адрес сервера (https или http для localhost)."
+  },
+  "error_desktop_unavailable": {
+    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+  },
+  "error_desktop_unlock_failed": {
+    "message": "Could not unlock with Liso Desktop. Use your master password instead."
   },
   "error_device_revoked": {
     "message": "Этот браузер был удалён из вашего аккаунта."
@@ -287,6 +299,9 @@
   "labelPairCode": {
     "message": "6-значный код"
   },
+  "labelPasskeyProvider": {
+    "message": "Use Liso as passkey provider"
+  },
   "labelRecoveryPhrase": {
     "message": "Фраза восстановления"
   },
@@ -377,6 +392,12 @@
   },
   "passkeyPlatform": {
     "message": "Passkey на этом устройстве"
+  },
+  "passkeyPromptCreate": {
+    "message": "Save new Liso Passkey for $1?"
+  },
+  "passkeyPromptGet": {
+    "message": "Sign in with Liso Passkey for $1?"
   },
   "passkeyRoaming": {
     "message": "Ключ безопасности или телефон"

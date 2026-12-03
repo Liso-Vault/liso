@@ -283,6 +283,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
           focusNode: _focus,
           label: t('master_password'),
           autofocus: true,
+          textInputAction: TextInputAction.done,
           onSubmitted: (_) => _unlock(),
         ),
         const SizedBox(height: 16),

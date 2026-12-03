@@ -24,6 +24,8 @@ import { adminAccountId, registerAuthRoutes } from "./routes/auth.ts";
 import { registerEmergencyRoutes } from "./routes/emergency.ts";
 import { registerFileRoutes } from "./routes/files.ts";
 import { registerSocketRoutes } from "./routes/pairing.ts";
+import { registerSendViewerRoutes } from "./routes/send-viewer.ts";
+import { registerSendRoutes } from "./routes/sends.ts";
 import { registerVaultRoutes } from "./routes/vaults.ts";
 
 export interface SyncAppOptions {
@@ -137,6 +139,8 @@ export function createSyncApp(options: SyncAppOptions = {}): Hono<AppEnv> {
   registerVaultRoutes(app);
   registerFileRoutes(app);
   registerEmergencyRoutes(app);
+  registerSendRoutes(app);
+  registerSendViewerRoutes(app);
   registerSocketRoutes(app);
   return app;
 }

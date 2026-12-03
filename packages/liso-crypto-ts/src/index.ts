@@ -1,5 +1,6 @@
 export * from "./aead.js";
 export * from "./argon2.js";
+export * from "./armored-signing.js";
 export * from "./bip39.js";
 export * from "./chunked.js";
 export * from "./cipher-tool.js";
@@ -14,6 +15,7 @@ export * from "./keyset.js";
 export * from "./keywrap.js";
 export * from "./kit.js";
 export * from "./record.js";
+export * from "./send.js";
 export * from "./sharing.js";
 export * from "./signing.js";
 export { randomBytes, ready, wipe } from "./sodium.js";

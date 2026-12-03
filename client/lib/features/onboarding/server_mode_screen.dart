@@ -60,8 +60,9 @@ class _ServerModeScreenState extends ConsumerState<ServerModeScreen> {
   void initState() {
     super.initState();
     final prefs = ref.read(prefsProvider);
-    _mode = prefs.serverMode;
-    if (_needsServer && _mode == ServerMode.localOnly) _mode = ServerMode.cloud;
+    // Setup always starts on Liso Cloud. A mode saved by an earlier, abandoned setup on this
+    // device (e.g. "This Device Only") is not carried over; a self-hosted URL is still prefilled.
+    _mode = ServerMode.cloud;
     _url.text = prefs.selfHostedUrl;
   }
 
@@ -218,6 +219,12 @@ class _ServerModeScreenState extends ConsumerState<ServerModeScreen> {
                   controller: _url,
                   keyboardType: TextInputType.url,
                   autocorrect: false,
+                  enableSuggestions: false,
+                  textCapitalization: TextCapitalization.none,
+                  textInputAction: _showCode
+                      ? TextInputAction.next
+                      : TextInputAction.done,
+                  onSubmitted: _showCode ? null : (_) => _continue(),
                   decoration: InputDecoration(
                     labelText: t('server_url'),
                     hintText: 'https://sync.example.com',
@@ -231,6 +238,10 @@ class _ServerModeScreenState extends ConsumerState<ServerModeScreen> {
                   key: const Key('server.code'),
                   controller: _code,
                   autocorrect: false,
+                  enableSuggestions: false,
+                  textCapitalization: TextCapitalization.none,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _continue(),
                   decoration: InputDecoration(
                     labelText: t('registration_code'),
                     helperText: t('registration_code_help'),

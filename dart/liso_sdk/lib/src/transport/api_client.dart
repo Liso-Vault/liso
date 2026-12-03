@@ -598,6 +598,32 @@ class ApiClient {
   Future<void> deleteFile(String vaultId, String fileId) async =>
       _send('DELETE', LisoEndpoints.fileDelete(vaultId, fileId), auth: true);
 
+  // ------------------------------------------------------------------ sends
+
+  Future<Map<String, Object?>> createSend({
+    required String ciphertext,
+    bool hasPassword = false,
+    int? maxViews,
+    int ttlSeconds = 86400,
+  }) => _postJson('/v1/sends', {
+    'ciphertext': ciphertext,
+    'has_password': hasPassword,
+    'max_views': ?maxViews,
+    'ttl_seconds': ttlSeconds,
+  });
+
+  Future<List<Map<String, Object?>>> listSends() async {
+    final res = await _getJson('/v1/sends');
+    final list = res['sends'] as List<Object?>? ?? const [];
+    return [for (final x in list) Map<String, Object?>.from(x! as Map)];
+  }
+
+  Future<Map<String, Object?>> getSend(String id) =>
+      _getJson('/v1/sends/${Uri.encodeComponent(id)}', auth: false);
+
+  Future<void> deleteSend(String id) async =>
+      _send('DELETE', '/v1/sends/${Uri.encodeComponent(id)}', auth: true);
+
   // ------------------------------------------------------------------ pairing
 
   Future<PairingCreateResponse> createPairing(PairingCreateRequest req) async =>

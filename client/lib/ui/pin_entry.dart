@@ -283,7 +283,11 @@ class _PinDialogState extends State<_PinDialog> {
       controller: _ctl,
       autofocus: true,
       obscureText: true,
+      autocorrect: false,
+      enableSuggestions: false,
+      enableIMEPersonalizedLearning: false,
       keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.done,
       maxLength: PinPolicy.maxLength,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       decoration: InputDecoration(

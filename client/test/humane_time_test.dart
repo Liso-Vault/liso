@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Humane dates: stored formats, card expiry parsing and the relative-time buckets.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liso/l10n/l10n.dart';
 import 'package:liso/ui/humane_time.dart';
 
 import 'helpers.dart';
@@ -63,5 +64,27 @@ void main() {
     expect(isoMonthYear(2027, 3), '2027-03');
     expect(displayMonthYear('2027-03'), '03/27');
     expect(displayMonthYear('03/2027'), '03/27');
+  });
+
+  test('counts use the app language digit grouping (breach counts)', () {
+    addTearDown(() => setDateLocale('en-US'));
+    setDateLocale('en-US');
+    expect(formatCount(2266677), '2,266,677');
+    expect(formatCount(12), '12');
+    setDateLocale('de');
+    expect(formatCount(2266677), '2.266.677');
+    setDateLocale('pt-BR');
+    expect(formatCount(2266677), '2.266.677');
+    setDateLocale('xx-YY');
+    expect(formatCount(2266677), '2,266,677', reason: 'unknown: US English');
+  });
+
+  testWidgets('breach count line is grouped', (tester) async {
+    await pumpLisoApp(tester, testOverrides(prefs: await testPrefs({})));
+    expect(
+      t('breach_count', args: {'n': formatCount(2266677)}),
+      'Found in 2,266,677 breaches',
+    );
+    expect(tp('breached_items', 1200), '1,200 breached passwords');
   });
 }

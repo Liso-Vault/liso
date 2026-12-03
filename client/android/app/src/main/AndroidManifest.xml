@@ -32,6 +32,37 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Native Android AutoFill service (Liso v2.1). -->
+        <service
+            android:name=".autofill.LisoAutofillService"
+            android:exported="true"
+            android:label="Liso"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.autofill.AutofillService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.autofill"
+                android:resource="@xml/liso_autofill_service" />
+        </service>
+        <!-- Native Android 14+ Credential Manager provider (passwords + passkeys). -->
+        <activity
+            android:name=".autofill.CredentialProviderActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <service
+            android:name=".autofill.LisoCredentialProviderService"
+            android:exported="true"
+            android:label="Liso"
+            android:permission="android.permission.BIND_CREDENTIAL_PROVIDER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.credentials.CredentialProviderService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.credentials.provider"
+                android:resource="@xml/liso_credential_provider" />
+        </service>
         <!-- Links the app to https://lisovault.com (Digital Asset Links), the rp id of passkey
              unlock. The site's /.well-known/assetlinks.json must list this package and its
              signing-certificate SHA-256 fingerprints. -->

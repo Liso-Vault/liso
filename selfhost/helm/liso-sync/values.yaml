@@ -1,0 +1,77 @@
+# Default values for liso-sync.
+# Because liso-sync persists SQLite/Durable Object state on a single volume,
+# keep replicaCount at 1 with Recreate deployment strategy.
+replicaCount: 1
+
+image:
+  repository: ghcr.io/liso-vault/liso-sync
+  pullPolicy: IfNotPresent
+  tag: "2.0.0"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+service:
+  type: ClusterIP
+  port: 8787
+
+config:
+  registrationMode: "owner"
+  minClientVersion: "2.0.0"
+  corsOrigins: ""
+  rateLimits: "on"
+
+secrets:
+  # Provide an existing Kubernetes Secret name containing TOKEN_SECRET and optional SETUP_CODE
+  # to avoid storing secrets in Helm values.
+  existingSecret: ""
+  # Used only when existingSecret is empty. Pass via --set or an external secret manager.
+  tokenSecret: ""
+  setupCode: ""
+
+persistence:
+  enabled: true
+  storageClassName: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 10Gi
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: sync.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: liso-sync-tls
+  #    hosts:
+  #      - sync.example.com
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+podSecurityContext:
+  fsGroup: 10001
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

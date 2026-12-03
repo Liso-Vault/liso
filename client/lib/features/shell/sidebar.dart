@@ -270,7 +270,9 @@ class Sidebar extends ConsumerWidget {
                         onPressed: () async {
                           final liso = ref.read(lisoProvider).requireValue;
                           final vaultId =
-                              filter.vaultId ?? liso.personalVaultId;
+                              filter.vaultId ??
+                              ref.read(vaultRepositoryProvider)?.defaultVaultId() ??
+                              liso.personalVaultId;
                           final id = await newFolderDialog(
                             context,
                             ref,

@@ -155,6 +155,11 @@ export async function startOptions(app: HTMLElement): Promise<void> {
     check(t("labelInlineMenu"), settings.inlineMenu, (v) => void save({ inlineMenu: v })),
     check(t("labelOfferSave"), settings.offerSave, (v) => void save({ offerSave: v })),
     check(t("labelTotpAutoCopy"), settings.totpAutoCopy, (v) => void save({ totpAutoCopy: v })),
+    check(
+      t("labelPasskeyProvider"),
+      settings.passkeyProvider,
+      (v) => void save({ passkeyProvider: v }),
+    ),
     h("div", { class: "muted", text: t("labelNeverSave") }),
     neverList,
     settings.neverSave.length
@@ -162,9 +167,11 @@ export async function startOptions(app: HTMLElement): Promise<void> {
           class: "btn small",
           text: t("actionClearList"),
           on: {
-            click: async () => {
+            click: async (e) => {
+              const b = e.currentTarget as HTMLButtonElement;
               await save({ neverSave: [] });
               neverList.textContent = t("neverSaveEmpty");
+              b.remove();
             },
           },
         })

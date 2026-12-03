@@ -34,25 +34,74 @@ String emergencyLocation(BuildContext context, {String? grantId}) {
   return grantId == null ? base : '$base/$grantId';
 }
 
+/// Runs [load]; on a transient network failure waits [delay] and tries once more. A reload
+/// right after an action (for example Confirm Contact) used to surface a one-off connection
+/// drop as "check your internet connection" while a manual retry worked.
+Future<T> retryOnNetworkError<T>(
+  Future<T> Function() load, {
+  Duration delay = const Duration(milliseconds: 700),
+}) async {
+  try {
+    return await load();
+  } on LisoNetworkException {
+    await Future<void>.delayed(delay);
+    return load();
+  }
+}
+
+/// [grants] with [updated] in place of the grant with the same id (appended when new).
+List<EmergencyGrant> replaceGrant(
+  List<EmergencyGrant> grants,
+  EmergencyGrant updated,
+) {
+  final i = grants.indexWhere((g) => g.grantId == updated.grantId);
+  if (i < 0) return [...grants, updated];
+  return [...grants]..[i] = updated;
+}
+
 /// Grants where this account is the grantor. Loading them also uploads keys the server is
 /// missing (vaults created or keys rotated since), so contacts stay current.
+class EmergencyContacts extends AsyncNotifier<List<EmergencyGrant>> {
+  @override
+  Future<List<EmergencyGrant>> build() async {
+    final liso = ref.watch(lisoOrNullProvider);
+    if (liso == null || !liso.isUnlocked || liso.isLocalOnly) return const [];
+    final grants = await retryOnNetworkError(liso.emergency.contacts);
+    unawaited(
+      liso.emergency.syncKeys(grants: grants).then((_) {}, onError: (_) {}),
+    );
+    return grants;
+  }
+
+  /// Shows [updated] (the server's answer to an action) at once, without waiting for a reload.
+  void put(EmergencyGrant updated) {
+    final current = state.value;
+    if (current == null) return;
+    state = AsyncData(replaceGrant(current, updated));
+  }
+
+  /// Confirms an accepted contact (seals the vault keys to them) and shows the confirmed
+  /// grant the server returned.
+  Future<EmergencyGrant> confirm(EmergencyGrant grant) async {
+    final liso = ref.read(lisoProvider).requireValue;
+    final out = await liso.emergency.confirm(grant);
+    if (ref.mounted) put(out);
+    return out;
+  }
+}
+
 final emergencyContactsProvider =
-    FutureProvider.autoDispose<List<EmergencyGrant>>((ref) async {
-      final liso = ref.watch(lisoOrNullProvider);
-      if (liso == null || !liso.isUnlocked || liso.isLocalOnly) return const [];
-      final grants = await liso.emergency.contacts();
-      unawaited(
-        liso.emergency.syncKeys(grants: grants).then((_) {}, onError: (_) {}),
-      );
-      return grants;
-    }, retry: (_, _) => null);
+    AsyncNotifierProvider.autoDispose<EmergencyContacts, List<EmergencyGrant>>(
+      EmergencyContacts.new,
+      retry: (_, _) => null,
+    );
 
 /// Grants where this account is the trusted contact.
 final emergencyGrantedProvider =
     FutureProvider.autoDispose<List<EmergencyGrant>>((ref) async {
       final liso = ref.watch(lisoOrNullProvider);
       if (liso == null || !liso.isUnlocked || liso.isLocalOnly) return const [];
-      return liso.emergency.granted();
+      return retryOnNetworkError(liso.emergency.granted);
     }, retry: (_, _) => null);
 
 /// The pinned identity (Liso ID, trust) of the other side of a grant.
@@ -275,6 +324,9 @@ class _ContactsSection extends ConsumerWidget {
       title: t('emergency_add_contact'),
       label: t('liso_id'),
       confirmLabel: t('continue'),
+      autocorrect: false,
+      enableSuggestions: false,
+      monospace: true,
     );
     if (lisoId == null || lisoId.trim().isEmpty || !context.mounted) return;
     final days = await _pickWaitDays(context);
@@ -330,17 +382,20 @@ class _ContactsSection extends ConsumerWidget {
             padding: EdgeInsets.all(24),
             child: Center(child: CircularProgressIndicator()),
           )
-        else if (async.hasError)
-          ListTile(
-            leading: const Icon(Symbols.error_rounded),
-            title: Text(describeError(async.error!)),
-            trailing: TextButton(
-              onPressed: () => _refresh(ref),
-              child: Text(t('retry')),
+        else ...[
+          if (async.hasError)
+            ListTile(
+              leading: const Icon(Symbols.error_rounded),
+              title: Text(describeError(async.error!)),
+              trailing: TextButton(
+                onPressed: () => _refresh(ref),
+                child: Text(t('retry')),
+              ),
             ),
-          )
-        else
+          // A failed reload keeps the last known list (including a grant an action just
+          // updated) under the error instead of hiding it.
           for (final g in grants) _ContactTile(grant: g),
+        ],
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Align(
@@ -379,13 +434,35 @@ class _ContactTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(vaultRevisionProvider);
     final liso = ref.watch(lisoProvider).requireValue;
     final id = ref.watch(emergencyIdentityProvider(grant.granteeAccountId));
-    final name = id.value == null
-        ? grant.granteeAccountId.substring(0, 8)
+    final lisoIdText = id.value == null
+        ? (grant.granteeAccountId.length > 8
+              ? grant.granteeAccountId.substring(0, 8)
+              : grant.granteeAccountId)
         : displayLisoId(id.value!.lisoId);
+    final nick = liso.contacts.nameFor(grant.granteeAccountId);
+    final name = nick == null ? lisoIdText : '$nick ($lisoIdText)';
     final theme = Theme.of(context);
     final requested = grant.status == EmergencyStatus.recoveryRequested;
+
+    Future<void> setNickname() async {
+      final next = await textInputDialog(
+        context,
+        title: t('set_nickname'),
+        label: t('contact_nickname'),
+        initial: nick ?? '',
+        textCapitalization: TextCapitalization.words,
+      );
+      if (next != null) {
+        await liso.contacts.set(
+          grant.granteeAccountId,
+          name: next,
+          lisoId: id.value?.lisoId,
+        );
+      }
+    }
 
     Future<void> confirm() async {
       final ok = await _compareSafetyNumber(
@@ -397,7 +474,7 @@ class _ContactTile extends ConsumerWidget {
       );
       if (!ok || !context.mounted) return;
       await _guard(context, ref, () async {
-        await liso.emergency.confirm(grant);
+        await ref.read(emergencyContactsProvider.notifier).confirm(grant);
         if (context.mounted) {
           showSnack(context, t('emergency_confirmed'), kind: SnackKind.success);
         }
@@ -501,6 +578,7 @@ class _ContactTile extends ConsumerWidget {
                 PopupMenuButton<String>(
                   tooltip: t('more_options'),
                   onSelected: (a) => switch (a) {
+                    'nickname' => setNickname(),
                     'wait' => changeWait(),
                     'safety' => _compareSafetyNumber(
                       context,
@@ -512,6 +590,10 @@ class _ContactTile extends ConsumerWidget {
                     _ => remove(),
                   },
                   itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'nickname',
+                      child: Text(t('set_nickname')),
+                    ),
                     PopupMenuItem(
                       value: 'wait',
                       child: Text(t('emergency_change_wait')),
@@ -629,11 +711,16 @@ class _GrantedTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(vaultRevisionProvider);
     final liso = ref.watch(lisoProvider).requireValue;
     final id = ref.watch(emergencyIdentityProvider(grant.grantorAccountId));
-    final name = id.value == null
-        ? grant.grantorAccountId.substring(0, 8)
+    final lisoIdText = id.value == null
+        ? (grant.grantorAccountId.length > 8
+              ? grant.grantorAccountId.substring(0, 8)
+              : grant.grantorAccountId)
         : displayLisoId(id.value!.lisoId);
+    final nick = liso.contacts.nameFor(grant.grantorAccountId);
+    final name = nick == null ? lisoIdText : '$nick ($lisoIdText)';
     final theme = Theme.of(context);
 
     Future<void> accept() async {

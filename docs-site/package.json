@@ -1,0 +1,16 @@
+{
+  "name": "@liso/docs",
+  "version": "2.0.0",
+  "description": "Public documentation site for Liso v2.",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev .",
+    "build": "vitepress build .",
+    "preview": "vitepress preview ."
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.3"
+  }
+}

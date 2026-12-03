@@ -247,13 +247,16 @@ export const CARD_SLOTS = new Set<FillSlot>([
 /** The fill slot of a card / identity field, or null. Login and OTP fields are never slotted. */
 export function classifyField(el: HTMLInputElement | HTMLSelectElement): FillSlot | null {
   if (el instanceof HTMLInputElement) {
-    if (!isUsable(el) || isPasswordField(el) || isOtpField(el)) return null;
+    if (!isUsable(el) || isPasswordField(el)) return null;
   } else if (el.disabled) return null;
-  for (const tok of autocompleteTokens(el)) {
+  const ac = autocompleteTokens(el);
+  if (ac.includes("one-time-code")) return null;
+  for (const tok of ac) {
     const s = AC_SLOTS[tok];
     if (s) return s;
   }
-  if (autocompleteTokens(el).some((t) => t === "username" || t === "current-password")) return null;
+  if (el instanceof HTMLInputElement && isOtpField(el)) return null;
+  if (ac.some((t) => t === "username" || t === "current-password")) return null;
   const tx =
     el instanceof HTMLInputElement
       ? text(el)

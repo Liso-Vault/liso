@@ -2,6 +2,9 @@
   "actionAddPasskey": {
     "message": "Dodaj passkey"
   },
+  "actionApprove": {
+    "message": "Approve"
+  },
   "actionBack": {
     "message": "Natrag"
   },
@@ -83,6 +86,9 @@
   "actionUnlock": {
     "message": "Otključaj"
   },
+  "actionUnlockDesktop": {
+    "message": "Unlock with Liso Desktop"
+  },
   "actionUnlockPasskey": {
     "message": "Otključaj passkeyem"
   },
@@ -139,6 +145,12 @@
   },
   "error_bad_server_url": {
     "message": "Unesi valjanu adresu poslužitelja (https ili http na localhostu)."
+  },
+  "error_desktop_unavailable": {
+    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+  },
+  "error_desktop_unlock_failed": {
+    "message": "Could not unlock with Liso Desktop. Use your master password instead."
   },
   "error_device_revoked": {
     "message": "Ovaj preglednik uklonjen je s tvog računa."
@@ -287,6 +299,9 @@
   "labelPairCode": {
     "message": "6-znamenkasti kôd"
   },
+  "labelPasskeyProvider": {
+    "message": "Use Liso as passkey provider"
+  },
   "labelRecoveryPhrase": {
     "message": "Fraza za oporavak"
   },
@@ -377,6 +392,12 @@
   },
   "passkeyPlatform": {
     "message": "Passkey na ovom uređaju"
+  },
+  "passkeyPromptCreate": {
+    "message": "Save new Liso Passkey for $1?"
+  },
+  "passkeyPromptGet": {
+    "message": "Sign in with Liso Passkey for $1?"
   },
   "passkeyRoaming": {
     "message": "Sigurnosni ključ ili telefon"

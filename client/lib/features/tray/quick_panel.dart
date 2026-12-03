@@ -274,6 +274,7 @@ class _QuickPanelBodyState extends ConsumerState<QuickPanelBody> {
               controller: _search,
               focusNode: _searchFocus,
               autofocus: true,
+              autocorrect: false,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 isDense: true,

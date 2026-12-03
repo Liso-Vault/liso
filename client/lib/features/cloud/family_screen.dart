@@ -288,6 +288,9 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
       title: t('family_invite_liso_id'),
       label: t('liso_id'),
       confirmLabel: t('family_send_invite'),
+      autocorrect: false,
+      enableSuggestions: false,
+      monospace: true,
     );
     if (id == null || id.trim().isEmpty) return;
     await _run(
@@ -339,6 +342,10 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
       title: t('family_join_code'),
       label: t('family_code'),
       confirmLabel: t('family_join'),
+      textCapitalization: TextCapitalization.characters,
+      autocorrect: false,
+      enableSuggestions: false,
+      monospace: true,
     );
     if (code == null || code.trim().isEmpty) return;
     await _run(
@@ -682,6 +689,8 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
     final id = m.lisoId == null
         ? t('family_unknown_member')
         : displayLisoId(m.lisoId!);
+    final nick = ref.read(lisoOrNullProvider)?.contacts.nameFor(m.accountId);
+    final label = (nick != null && nick.isNotEmpty) ? '$nick ($id)' : id;
     return ListTile(
       key: Key('family.member.${m.accountId}'),
       leading: CircleAvatar(
@@ -691,7 +700,7 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
               : Symbols.person_rounded,
         ),
       ),
-      title: Text(me ? t('family_you', args: {'id': id}) : id),
+      title: Text(me ? t('family_you', args: {'id': label}) : label),
       subtitle: Text(
         t(m.isOrganizer ? 'family_role_organizer' : 'family_role_member'),
       ),

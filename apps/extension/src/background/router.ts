@@ -134,6 +134,10 @@ async function dispatch(e: BackgroundEngine, req: Request, sender: Sender): Prom
       return e.passkeyUnlockBegin();
     case "passkey.unlock":
       return e.passkeyUnlock(req.credentialId, req.prfOutput);
+    case "UNLOCK_WITH_DESKTOP":
+      return e.unlockWithDesktop();
+    case "desktop.available":
+      return e.desktopBridgeAvailable();
     // ---- content scripts (scoped to the sender frame)
     case "cs.matches":
       return e.contentMatches(sender);
@@ -150,6 +154,12 @@ async function dispatch(e: BackgroundEngine, req: Request, sender: Sender): Prom
     case "cs.openPopup":
       await openPopup();
       return true;
+    case "PASSKEY_LIST":
+      return e.passkeyProviderList(req, sender);
+    case "PASSKEY_CREATE":
+      return e.passkeyProviderCreate(req, sender);
+    case "PASSKEY_GET":
+      return e.passkeyProviderGet(req, sender);
   }
 }
 

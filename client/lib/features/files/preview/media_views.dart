@@ -198,6 +198,9 @@ class _PdfPreviewState extends State<PdfPreview> {
       label: '1 – $_pages',
       initial: '$_page',
       confirmLabel: t('open'),
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      textInputAction: TextInputAction.go,
     );
     final n = int.tryParse(v?.trim() ?? '');
     if (n != null) await _go(n);

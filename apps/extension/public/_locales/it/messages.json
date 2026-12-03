@@ -2,6 +2,9 @@
   "actionAddPasskey": {
     "message": "Aggiungi passkey"
   },
+  "actionApprove": {
+    "message": "Approve"
+  },
   "actionBack": {
     "message": "Indietro"
   },
@@ -83,6 +86,9 @@
   "actionUnlock": {
     "message": "Sblocca"
   },
+  "actionUnlockDesktop": {
+    "message": "Unlock with Liso Desktop"
+  },
   "actionUnlockPasskey": {
     "message": "Sblocca con passkey"
   },
@@ -139,6 +145,12 @@
   },
   "error_bad_server_url": {
     "message": "Inserisci un indirizzo server valido (https, oppure http su localhost)."
+  },
+  "error_desktop_unavailable": {
+    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+  },
+  "error_desktop_unlock_failed": {
+    "message": "Could not unlock with Liso Desktop. Use your master password instead."
   },
   "error_device_revoked": {
     "message": "Questo browser è stato rimosso dal tuo account."
@@ -287,6 +299,9 @@
   "labelPairCode": {
     "message": "Codice a 6 cifre"
   },
+  "labelPasskeyProvider": {
+    "message": "Use Liso as passkey provider"
+  },
   "labelRecoveryPhrase": {
     "message": "Frase di recupero"
   },
@@ -377,6 +392,12 @@
   },
   "passkeyPlatform": {
     "message": "Passkey su questo dispositivo"
+  },
+  "passkeyPromptCreate": {
+    "message": "Save new Liso Passkey for $1?"
+  },
+  "passkeyPromptGet": {
+    "message": "Sign in with Liso Passkey for $1?"
   },
   "passkeyRoaming": {
     "message": "Chiave di sicurezza o telefono"

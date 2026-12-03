@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/file_io.dart';
 import '../core/secure_platform.dart';
+import '../features/autofill/autofill_controller.dart';
 import '../features/files/preview/preview_media_source.dart';
 import '../features/tray/quick_panel_host.dart';
 import '../l10n/l10n.dart';
@@ -139,6 +140,8 @@ class _SecurityLayerState extends ConsumerState<SecurityLayer>
 
   @override
   Widget build(BuildContext context) {
+    // Keep native AutoFill credential store synced whenever the vault unlocks or changes.
+    ref.watch(autofillControllerProvider);
     ref.listen(lisoStateProvider, (prev, next) {
       _resetIdle();
       if (prev == LisoState.unlocked && next != LisoState.unlocked) {

@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:liso_packs/liso_packs.dart';
 
+import 'packs_cache.dart';
+
 /// First-party packs the app always loads; the rest can be turned off in the pack directory.
 const Set<String> corePackIds = {
   'dev.liso.core-wordlists',
@@ -23,11 +25,21 @@ List<PackFile> decodePackBundle(String json) {
   ];
 }
 
+/// Encodes a list of [PackFile] entries back into a `.lisopack.json` bundle string.
+String encodePackBundle(List<PackFile> files) => jsonEncode({
+  'files': [
+    for (final f in files) {'path': f.path, 'b64': base64Encode(f.bytes)},
+  ],
+});
+
 /// Validates and loads the bundled first-party packs (strict, as `pack-check --strict`), skipping
-/// optional packs in [disabled] (pack ids).
+/// optional packs in [disabled] (pack ids), then reloads any cached community packs from local
+/// app-support storage (re-validating each with [PackTrust.thirdParty]).
 Future<PackRegistry> loadBundledPacks({
   AssetBundle? bundle,
   Set<String> disabled = const {},
+  bool loadCachedCommunity = true,
+  String? communityCacheDirOverride,
 }) async {
   final b = bundle ?? rootBundle;
   final index = jsonDecode(
@@ -44,6 +56,26 @@ Future<PackRegistry> loadBundledPacks({
       trust: PackTrust.firstParty,
       strict: true,
     );
+  }
+  if (loadCachedCommunity) {
+    try {
+      final cached = await loadCachedCommunityPackBundles(
+        baseDirOverride: communityCacheDirOverride,
+      );
+      for (final entry in cached.entries) {
+        if (disabled.contains(entry.key)) continue;
+        try {
+          registry.loadFiles(
+            decodePackBundle(entry.value),
+            trust: PackTrust.thirdParty,
+          );
+        } on Object {
+          // Skip invalid/corrupted cached community packs; never block startup.
+        }
+      }
+    } on Object {
+      // Ignore storage errors on startup (e.g. unit test bindings without path_provider).
+    }
   }
   return registry;
 }

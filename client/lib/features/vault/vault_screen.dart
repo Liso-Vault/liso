@@ -11,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../state/vault_repository.dart';
 import '../../ui/adaptive_sheet.dart';
+import '../../ui/dialogs.dart';
 import '../../ui/icons.dart';
 import '../../ui/widgets.dart';
 import '../../ui/floating_tab_bar.dart';
@@ -101,6 +102,50 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
           if (choice == null) return;
           for (final v in picked) {
             await liso.items.moveToFolder(v.vaultId, v.item.id, choice.$1);
+          }
+        case 'vault':
+          final allVaults = ref
+              .read(vaultsProvider)
+              .where((v) => v.$1.role != VaultRole.viewer.wire)
+              .toList();
+          if (allVaults.length < 2) {
+            showSnack(context, t('no_other_vaults'));
+            return;
+          }
+          final target = await showAdaptiveSheet<String>(
+            context,
+            title: t('move_to_vault'),
+            builder: (c) => ListView(
+              shrinkWrap: true,
+              children: [
+                for (final (v, name) in allVaults)
+                  ListTile(
+                    leading: const Icon(Symbols.lock_rounded),
+                    title: Text(name),
+                    onTap: () => Navigator.pop(c, v.vaultId),
+                  ),
+              ],
+            ),
+          );
+          if (target == null) return;
+          for (final v in picked) {
+            if (v.vaultId != target) {
+              await liso.items.moveToVault(v.vaultId, v.item.id, target);
+            }
+          }
+        case 'tag':
+          final tag = await textInputDialog(
+            context,
+            title: t('add_tag'),
+            label: t('tags'),
+            autocorrect: false,
+            textCapitalization: TextCapitalization.none,
+          );
+          final clean = tag?.trim();
+          if (clean == null || clean.isEmpty) return;
+          for (final v in picked) {
+            final merged = {...v.item.tags, clean}.toList();
+            await liso.items.setTags(v.vaultId, v.item.id, merged);
           }
         case 'trash':
           for (final v in picked) {
@@ -210,6 +255,21 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                     tooltip: t('move_to_folder'),
                     icon: const Icon(Symbols.drive_file_move_rounded),
                     onPressed: count == 0 ? null : () => _bulk('folder', items),
+                  ),
+                  if (ref.watch(vaultsProvider).length > 1)
+                    IconButton(
+                      key: const Key('select.vault'),
+                      tooltip: t('move_to_vault'),
+                      icon: const Icon(Symbols.swap_horiz_rounded),
+                      onPressed: count == 0
+                          ? null
+                          : () => _bulk('vault', items),
+                    ),
+                  IconButton(
+                    key: const Key('select.tag'),
+                    tooltip: t('add_tag'),
+                    icon: const Icon(Symbols.sell_rounded),
+                    onPressed: count == 0 ? null : () => _bulk('tag', items),
                   ),
                   IconButton(
                     key: const Key('select.trash'),
@@ -398,6 +458,8 @@ class _ItemListState extends ConsumerState<_ItemList> {
           child: TextField(
             key: const Key('vault.search'),
             controller: _search,
+            autocorrect: false,
+            textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               prefixIcon: const Icon(Symbols.search_rounded),
               hintText: t('search_items'),
@@ -487,6 +549,39 @@ class _ItemListState extends ConsumerState<_ItemList> {
                 ),
                 const SizedBox(width: 8),
               ],
+              Builder(
+                builder: (context) {
+                  final usedTemplateIds = {
+                    for (final vi in ref.watch(itemsProvider(const ItemFilter())))
+                      vi.item.template.templateId,
+                  };
+                  if (usedTemplateIds.length < 2 && f.templateId == null) {
+                    return const SizedBox.shrink();
+                  }
+                  final entries = [
+                    for (final tid in usedTemplateIds)
+                      (tid, repo?.template(tid)?.title ?? tid),
+                  ]..sort((a, b) => a.$2.compareTo(b.$2));
+                  final currentLabel = f.templateId == null
+                      ? t('all_types')
+                      : (repo?.template(f.templateId!)?.title ?? f.templateId!);
+                  return Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: _MenuChip<String?>(
+                      key: const Key('vault.template_filter'),
+                      label: currentLabel,
+                      selected: f.templateId != null,
+                      options: [
+                        (null, t('all_types')),
+                        for (final e in entries) e,
+                      ],
+                      onSelected: (tid) => setF(
+                        f.copyWith(templateId: tid, clearTemplate: tid == null),
+                      ),
+                    ),
+                  );
+                },
+              ),
               _SortChip(
                 value: sort,
                 onSelected: ref.read(_vaultSortProvider.notifier).set,

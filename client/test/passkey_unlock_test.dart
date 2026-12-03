@@ -248,6 +248,21 @@ void main() {
       findsOneWidget,
     );
 
+    // Rename it.
+    await tester.tap(
+      find.byKey(Key('security.passkey_rename.${liso.passkeys.single.id}')),
+    );
+    await settle(tester, rounds: 6);
+    await tester.enterText(
+      find.byKey(const Key('security.passkey_rename.input')),
+      'Work MacBook',
+    );
+    await tester.tap(find.byKey(const Key('security.passkey_rename.save')));
+    await settle(tester, rounds: 8);
+    expect(liso.passkeys.single.label, 'Work MacBook');
+    expect(find.text('Work MacBook'), findsOneWidget);
+    expect(find.text(t('passkey_renamed')), findsOneWidget);
+
     // Remove it again.
     await tester.tap(
       find.byKey(Key('security.passkey_remove.${liso.passkeys.single.id}')),

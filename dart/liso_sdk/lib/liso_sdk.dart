@@ -22,9 +22,12 @@ export 'src/core/wire_formats.dart'
         PairingGrantPayload,
         personalVaultKeyEntry,
         openPersonalVaultKeyEntry;
+export 'src/features/aliases.dart';
 export 'src/features/cipher_tool.dart';
+export 'src/features/contacts.dart';
 export 'src/features/devices.dart';
 export 'src/features/emergency.dart';
+export 'src/features/exchange.dart';
 export 'src/features/exports.dart';
 export 'src/features/files.dart';
 export 'src/features/folders.dart';
@@ -34,7 +37,11 @@ export 'src/features/importers.dart';
 export 'src/features/items.dart';
 export 'src/features/legacy_migration.dart';
 export 'src/features/otp.dart';
+export 'src/features/sends.dart';
 export 'src/features/sharing.dart';
+export 'src/features/signing.dart';
+export 'src/features/ssh_keys.dart';
+export 'src/features/travel_mode.dart';
 export 'src/keystore/secure_key_store.dart';
 export 'src/liso.dart';
 export 'src/store/local_store.dart';

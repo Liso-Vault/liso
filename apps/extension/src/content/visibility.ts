@@ -53,7 +53,11 @@ function filterOpacity(cs: CSSStyleDeclaration): number {
   return m[2] === "%" ? n / 100 : n;
 }
 
-export function checkVisible(el: Element, win: Window = window): VisibilityResult {
+export function checkVisible(
+  el: Element,
+  win: Window = window,
+  ignore?: readonly (Element | null | undefined)[],
+): VisibilityResult {
   if (!el.isConnected) return { visible: false, reason: "not_connected" };
   const doc = el.ownerDocument;
   const own = win.getComputedStyle(el);
@@ -86,7 +90,15 @@ export function checkVisible(el: Element, win: Window = window): VisibilityResul
   const cx = r.left + r.width / 2;
   const cy = r.top + r.height / 2;
   if (cx >= 0 && cy >= 0 && cx <= win.innerWidth && cy <= win.innerHeight) {
-    const top = typeof doc.elementFromPoint === "function" ? doc.elementFromPoint(cx, cy) : null;
+    const ignored = ignore?.filter((n): n is Element => Boolean(n)) ?? [];
+    const isIgnored = (node: Element) => ignored.some((h) => node === h || h.contains(node));
+    let top: Element | null = null;
+    if (ignored.length && typeof doc.elementsFromPoint === "function") {
+      top = doc.elementsFromPoint(cx, cy).find((node) => !isIgnored(node)) ?? null;
+    } else if (typeof doc.elementFromPoint === "function") {
+      const hit = doc.elementFromPoint(cx, cy);
+      top = hit && isIgnored(hit) ? null : hit;
+    }
     if (top && top !== el && !el.contains(top) && !top.contains(el)) {
       const isLabel = top instanceof HTMLLabelElement && top.control === el;
       if (!isLabel) return { visible: false, reason: "covered" };
@@ -96,6 +108,10 @@ export function checkVisible(el: Element, win: Window = window): VisibilityResul
 }
 
 /** True when every element is visible (ignores nulls). */
-export function allVisible(els: (Element | null | undefined)[], win: Window = window): boolean {
-  return els.every((e) => !e || checkVisible(e, win).visible);
+export function allVisible(
+  els: (Element | null | undefined)[],
+  win: Window = window,
+  ignore?: readonly (Element | null | undefined)[],
+): boolean {
+  return els.every((e) => !e || checkVisible(e, win, ignore).visible);
 }

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/l10n.dart';
-import '../../ui/widgets.dart';
+import '../../ui/vault_orb.dart';
 import '../migration/legacy_detect.dart';
 import 'onboarding_layout.dart';
 
@@ -82,6 +82,7 @@ class _Wide extends StatelessWidget {
     final theme = Theme.of(context);
     return AuthScaffold(
       showBack: false,
+      orb: true,
       header: Padding(
         padding: const EdgeInsets.only(bottom: 28),
         child: Column(
@@ -154,7 +155,6 @@ class _Narrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
     final short = MediaQuery.sizeOf(context).height < 680;
     return Scaffold(
       body: SafeArea(
@@ -169,25 +169,15 @@ class _Narrow extends StatelessWidget {
                     child: FadeInUp(
                       child: Column(
                         children: [
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxHeight: short ? 180 : 280,
-                            ),
-                            child: HeroArt(dark: dark),
+                          SizedBox.square(
+                            dimension: short ? 200 : 280,
+                            child: const VaultOrb(),
                           ),
-                          const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const LisoLogo(size: 28),
-                              const SizedBox(width: 10),
-                              Text(
-                                t('app_name'),
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
+                          Text(
+                            t('app_name'),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                           const SizedBox(height: 16),
                           Text(

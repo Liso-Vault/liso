@@ -2,6 +2,9 @@
   "actionAddPasskey": {
     "message": "パスキーを追加"
   },
+  "actionApprove": {
+    "message": "Approve"
+  },
   "actionBack": {
     "message": "戻る"
   },
@@ -83,6 +86,9 @@
   "actionUnlock": {
     "message": "ロック解除"
   },
+  "actionUnlockDesktop": {
+    "message": "Unlock with Liso Desktop"
+  },
   "actionUnlockPasskey": {
     "message": "パスキーでロック解除"
   },
@@ -139,6 +145,12 @@
   },
   "error_bad_server_url": {
     "message": "有効なサーバーアドレスを入力してください（https、またはlocalhostのhttp）。"
+  },
+  "error_desktop_unavailable": {
+    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+  },
+  "error_desktop_unlock_failed": {
+    "message": "Could not unlock with Liso Desktop. Use your master password instead."
   },
   "error_device_revoked": {
     "message": "このブラウザはアカウントから削除されました。"
@@ -287,6 +299,9 @@
   "labelPairCode": {
     "message": "6桁のコード"
   },
+  "labelPasskeyProvider": {
+    "message": "Use Liso as passkey provider"
+  },
   "labelRecoveryPhrase": {
     "message": "リカバリーフレーズ"
   },
@@ -377,6 +392,12 @@
   },
   "passkeyPlatform": {
     "message": "このデバイスのパスキー"
+  },
+  "passkeyPromptCreate": {
+    "message": "Save new Liso Passkey for $1?"
+  },
+  "passkeyPromptGet": {
+    "message": "Sign in with Liso Passkey for $1?"
   },
   "passkeyRoaming": {
     "message": "セキュリティキーまたはスマートフォン"

@@ -82,6 +82,7 @@ Future<String?> newFolderDialog(
     title: t('new_folder'),
     label: t('name'),
     confirmLabel: t('create'),
+    textCapitalization: TextCapitalization.words,
   );
   if (name == null || name.trim().isEmpty || !context.mounted) return null;
   String? id;
@@ -108,6 +109,7 @@ Future<void> renameFolderDialog(
     label: t('name'),
     initial: folder.nameValue,
     confirmLabel: t('save'),
+    textCapitalization: TextCapitalization.words,
   );
   if (name == null || name.trim().isEmpty || !context.mounted) return;
   await _run(

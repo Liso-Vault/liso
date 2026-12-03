@@ -45,7 +45,15 @@ export function offscreenClipboard(): ClipboardWriter {
     async write(text) {
       await ensureOffscreen();
       const msg: OffscreenMessage = { target: "offscreen", type: "clipboard.write", text };
-      await browser.runtime.sendMessage(msg);
+      let ok: unknown;
+      try {
+        ok = await browser.runtime.sendMessage(msg);
+      } catch {
+        // Offscreen document module script may still be registering its listener right after creation.
+        await new Promise((r) => setTimeout(r, 50));
+        ok = await browser.runtime.sendMessage(msg);
+      }
+      if (ok === false) throw new Error("clipboard_write_failed");
     },
   };
 }

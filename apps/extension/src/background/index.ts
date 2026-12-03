@@ -23,10 +23,14 @@ export async function onIdleState(
   await engine.lock();
 }
 
-export function startBackground(opts: { firefox: boolean }): BackgroundEngine {
+export function startBackground(opts: { firefox: boolean; safari?: boolean }): BackgroundEngine {
+  const nonChromium = opts.firefox || opts.safari === true;
   const engine = new BackgroundEngine({
-    clipboard: opts.firefox ? domClipboard() : offscreenClipboard(),
-    keepAlive: !opts.firefox,
+    // Firefox and Safari do not implement the Chrome offscreen API; use direct DOM clipboard writes.
+    clipboard: nonChromium ? domClipboard() : offscreenClipboard(),
+    // Chrome MV3 service workers use a 20 s keepalive ping while unlocked; Firefox event pages
+    // and Safari background contexts suspend independently and rely on alarm/wake catch-up.
+    keepAlive: !nonChromium,
   });
 
   browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -84,6 +88,12 @@ export function startBackground(opts: { firefox: boolean }): BackgroundEngine {
     void engine.init().then(() => engine.catchUp("startup"));
   });
 
-  void engine.init();
+  if (opts.safari) {
+    // Safari may suspend the background context and drop WebSockets silently; trigger a catch-up
+    // sync on every wake so state recovers cleanly alongside 1-minute alarms and popup-open sync.
+    void engine.init().then(() => engine.catchUp("startup"));
+  } else {
+    void engine.init();
+  }
   return engine;
 }

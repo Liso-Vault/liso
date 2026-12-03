@@ -2,6 +2,9 @@
   "actionAddPasskey": {
     "message": "Προσθήκη passkey"
   },
+  "actionApprove": {
+    "message": "Approve"
+  },
   "actionBack": {
     "message": "Πίσω"
   },
@@ -83,6 +86,9 @@
   "actionUnlock": {
     "message": "Ξεκλείδωμα"
   },
+  "actionUnlockDesktop": {
+    "message": "Unlock with Liso Desktop"
+  },
   "actionUnlockPasskey": {
     "message": "Ξεκλείδωμα με passkey"
   },
@@ -139,6 +145,12 @@
   },
   "error_bad_server_url": {
     "message": "Εισαγάγετε έγκυρη διεύθυνση διακομιστή (https, ή http στο localhost)."
+  },
+  "error_desktop_unavailable": {
+    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+  },
+  "error_desktop_unlock_failed": {
+    "message": "Could not unlock with Liso Desktop. Use your master password instead."
   },
   "error_device_revoked": {
     "message": "Αυτό το πρόγραμμα περιήγησης αφαιρέθηκε από τον λογαριασμό σας."
@@ -287,6 +299,9 @@
   "labelPairCode": {
     "message": "6ψήφιος κωδικός"
   },
+  "labelPasskeyProvider": {
+    "message": "Use Liso as passkey provider"
+  },
   "labelRecoveryPhrase": {
     "message": "Φράση ανάκτησης"
   },
@@ -377,6 +392,12 @@
   },
   "passkeyPlatform": {
     "message": "Passkey σε αυτή τη συσκευή"
+  },
+  "passkeyPromptCreate": {
+    "message": "Save new Liso Passkey for $1?"
+  },
+  "passkeyPromptGet": {
+    "message": "Sign in with Liso Passkey for $1?"
   },
   "passkeyRoaming": {
     "message": "Κλειδί ασφαλείας ή τηλέφωνο"

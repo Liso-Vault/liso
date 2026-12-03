@@ -2,6 +2,9 @@
   "actionAddPasskey": {
     "message": "Adaugă passkey"
   },
+  "actionApprove": {
+    "message": "Approve"
+  },
   "actionBack": {
     "message": "Înapoi"
   },
@@ -83,6 +86,9 @@
   "actionUnlock": {
     "message": "Deblochează"
   },
+  "actionUnlockDesktop": {
+    "message": "Unlock with Liso Desktop"
+  },
   "actionUnlockPasskey": {
     "message": "Deblochează cu passkey"
   },
@@ -139,6 +145,12 @@
   },
   "error_bad_server_url": {
     "message": "Introdu o adresă de server validă (https sau http pe localhost)."
+  },
+  "error_desktop_unavailable": {
+    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+  },
+  "error_desktop_unlock_failed": {
+    "message": "Could not unlock with Liso Desktop. Use your master password instead."
   },
   "error_device_revoked": {
     "message": "Acest browser a fost eliminat din contul tău."
@@ -287,6 +299,9 @@
   "labelPairCode": {
     "message": "Cod din 6 cifre"
   },
+  "labelPasskeyProvider": {
+    "message": "Use Liso as passkey provider"
+  },
   "labelRecoveryPhrase": {
     "message": "Frază de recuperare"
   },
@@ -377,6 +392,12 @@
   },
   "passkeyPlatform": {
     "message": "Passkey pe acest dispozitiv"
+  },
+  "passkeyPromptCreate": {
+    "message": "Save new Liso Passkey for $1?"
+  },
+  "passkeyPromptGet": {
+    "message": "Sign in with Liso Passkey for $1?"
   },
   "passkeyRoaming": {
     "message": "Cheie de securitate sau telefon"

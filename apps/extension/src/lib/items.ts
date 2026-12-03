@@ -136,21 +136,31 @@ function put(out: FillValues, slot: FillSlot, v: unknown) {
   if (s !== undefined) out[slot] = s;
 }
 
-/** Card fill values; `cardExpiry` is `YYYY-MM`. */
+/** Card fill values; accepts `YYYY-MM`, `MM/YYYY` (core template format), or `MM/YY`. */
 export function cardValues(item: ItemRecord, template?: Template): FillValues {
   const v = valuesByRole(item, template);
   const out: FillValues = {};
   put(out, "ccName", v.cardholder);
   put(out, "ccNumber", v.cardNumber);
   put(out, "ccCsc", v.cardCvc);
-  const exp = str(v.cardExpiry);
-  const m = exp ? /^(\d{4})-(\d{2})$/.exec(exp) : null;
-  if (m?.[1] && m[2]) {
-    out.ccExpMonth = m[2];
-    out.ccExpYear = m[1];
-    out.ccExp = `${m[2]}/${m[1].slice(2)}`;
+  const exp = str(v.cardExpiry)?.trim();
+  const parsed = exp ? parseCardExpiry(exp) : null;
+  if (parsed) {
+    out.ccExpMonth = parsed.month;
+    out.ccExpYear = parsed.year;
+    out.ccExp = `${parsed.month}/${parsed.year.slice(2)}`;
   }
   return out;
+}
+
+function parseCardExpiry(exp: string): { month: string; year: string } | null {
+  const iso = /^(\d{4})[-/](0[1-9]|1[0-2])$/.exec(exp);
+  if (iso?.[1] && iso[2]) return { year: iso[1], month: iso[2] };
+  const mmyyyy = /^(0[1-9]|1[0-2])[/-](\d{4})$/.exec(exp);
+  if (mmyyyy?.[1] && mmyyyy[2]) return { month: mmyyyy[1], year: mmyyyy[2] };
+  const mmyy = /^(0[1-9]|1[0-2])[/-](\d{2})$/.exec(exp);
+  if (mmyy?.[1] && mmyy[2]) return { month: mmyy[1], year: `20${mmyy[2]}` };
+  return null;
 }
 
 export function identityValues(item: ItemRecord, template?: Template): FillValues {

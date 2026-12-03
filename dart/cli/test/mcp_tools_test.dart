@@ -355,6 +355,40 @@ void main() {
       await c.close();
     });
 
+    test('create_item and update_item set identity address parts', () async {
+      final c = await client(prof(approval: ApprovalMode.none, write: true));
+      final tpl = (await c.call('get_template', {
+        'template': 'liso.identity',
+      })).data;
+      final address = (tpl['fields']! as List).cast<Map<String, Object?>>().firstWhere(
+        (f) => f['key'] == 'address',
+      );
+      expect(address.containsKey('settable'), isFalse);
+      expect((tpl['example']! as Map)['fields'], containsPair('address.city', '<city>'));
+      final made = await c.call('create_item', {
+        'title': 'Me',
+        'template': 'liso.identity',
+        'fields': {
+          'first_name': 'Ana',
+          'address.street1': 'Rua Augusta 1',
+          'address.city': 'Lisbon',
+        },
+      });
+      expect(made.isError, isFalse, reason: made.text);
+      final id = made.data['id']! as String;
+      Map<String, Object?> value() =>
+          fx.liso.items.find(id)!.item.fields.firstWhere((f) => f.id == 'address').toJson()['value']!
+              as Map<String, Object?>;
+      expect(value(), {'street1': 'Rua Augusta 1', 'city': 'Lisbon'});
+      final upd = await c.call('update_item', {
+        'item': id,
+        'fields': {'address.country': 'PT'},
+      });
+      expect(upd.isError, isFalse, reason: upd.text);
+      expect(value(), {'street1': 'Rua Augusta 1', 'city': 'Lisbon', 'country': 'PT'});
+      await c.close();
+    });
+
     test('create_item: any template, urls with match types, custom fields, TOTP, tags, favorite', () async {
       final c = await client(prof(approval: ApprovalMode.none, write: true));
       final card = await c.call('create_item', {

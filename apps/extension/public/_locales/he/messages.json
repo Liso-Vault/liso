@@ -2,6 +2,9 @@
   "actionAddPasskey": {
     "message": "הוסף מפתח גישה"
   },
+  "actionApprove": {
+    "message": "Approve"
+  },
   "actionBack": {
     "message": "חזרה"
   },
@@ -83,6 +86,9 @@
   "actionUnlock": {
     "message": "בטל נעילה"
   },
+  "actionUnlockDesktop": {
+    "message": "Unlock with Liso Desktop"
+  },
   "actionUnlockPasskey": {
     "message": "בטל נעילה באמצעות מפתח גישה"
   },
@@ -139,6 +145,12 @@
   },
   "error_bad_server_url": {
     "message": "הזן כתובת שרת תקינה (https, או http ב-localhost)."
+  },
+  "error_desktop_unavailable": {
+    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+  },
+  "error_desktop_unlock_failed": {
+    "message": "Could not unlock with Liso Desktop. Use your master password instead."
   },
   "error_device_revoked": {
     "message": "הדפדפן הזה הוסר מהחשבון שלך."
@@ -287,6 +299,9 @@
   "labelPairCode": {
     "message": "קוד בן 6 ספרות"
   },
+  "labelPasskeyProvider": {
+    "message": "Use Liso as passkey provider"
+  },
   "labelRecoveryPhrase": {
     "message": "ביטוי שחזור"
   },
@@ -377,6 +392,12 @@
   },
   "passkeyPlatform": {
     "message": "מפתח גישה במכשיר זה"
+  },
+  "passkeyPromptCreate": {
+    "message": "Save new Liso Passkey for $1?"
+  },
+  "passkeyPromptGet": {
+    "message": "Sign in with Liso Passkey for $1?"
   },
   "passkeyRoaming": {
     "message": "מפתח אבטחה או טלפון"

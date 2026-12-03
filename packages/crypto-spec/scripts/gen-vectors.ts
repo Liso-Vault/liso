@@ -1906,6 +1906,229 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
   );
 }
 
+// ------------------------------------------------------------------ send & armored signing
+{
+  // Liso Send v1 (SPEC §16)
+  const sendKey1 = det("send/link-key-1", 32);
+  const sendNonce1 = det("send/nonce-1", 24);
+  const sendPayload1: L.SendPayload = {
+    title: "API Token",
+    text: "tok_live_987654321",
+    notes: "Rotate after use ✓",
+    createdAt: 1730000000000,
+  };
+  const sealed1 = L.sealSendPayload(sendPayload1, {
+    linkKey: sendKey1,
+    nonce: sendNonce1,
+  });
+  const opened1 = L.openSendPayload(sealed1.ciphertext, sealed1.keyB64Url);
+  assert(
+    opened1.title === sendPayload1.title &&
+      opened1.text === sendPayload1.text &&
+      opened1.notes === sendPayload1.notes &&
+      opened1.createdAt === sendPayload1.createdAt,
+    "send v1 without password round-trip",
+  );
+
+  const sendKey2 = det("send/link-key-2", 32);
+  const sendNonce2 = det("send/nonce-2", 24);
+  const sendSalt2 = det("send/salt-2", 16);
+  const sendPassword2 = "s3cr3t-passphrase ✓";
+  const sendPayload2: L.SendPayload = {
+    title: "Shared Secret",
+    text: "correct-horse-battery-staple",
+    createdAt: 1730000001000,
+  };
+  const sealed2 = L.sealSendPayload(sendPayload2, {
+    password: sendPassword2,
+    memKib: 256,
+    iterations: 2,
+    linkKey: sendKey2,
+    nonce: sendNonce2,
+    salt: sendSalt2,
+  });
+  const opened2 = L.openSendPayload(sealed2.ciphertext, sealed2.keyB64Url, {
+    password: sendPassword2,
+  });
+  assert(
+    opened2.title === sendPayload2.title &&
+      opened2.text === sendPayload2.text &&
+      opened2.notes === undefined &&
+      opened2.createdAt === sendPayload2.createdAt,
+    "send v1 with password round-trip",
+  );
+
+  // Tamper 1 bit of the inner AEAD ciphertext in sealed1
+  const env1 = JSON.parse(L.fromUtf8(L.fromBase64Url(sealed1.ciphertext))) as Record<
+    string,
+    unknown
+  >;
+  const tamperedCt = flip(L.fromBase64Url(env1.ct as string), -1);
+  const tamperedCiphertext1 = L.toBase64Url(
+    L.utf8(JSON.stringify({ ...env1, ct: L.toBase64Url(tamperedCt) })),
+  );
+  const wrongKey1 = L.toBase64Url(det("send/wrong-key-1", 32));
+
+  const sendInvalid = [
+    {
+      name: "tampered ciphertext (no password)",
+      ciphertext: tamperedCiphertext1,
+      key_b64url: sealed1.keyB64Url,
+      password: null as string | null,
+    },
+    {
+      name: "wrong key (no password)",
+      ciphertext: sealed1.ciphertext,
+      key_b64url: wrongKey1,
+      password: null as string | null,
+    },
+    {
+      name: "wrong password",
+      ciphertext: sealed2.ciphertext,
+      key_b64url: sealed2.keyB64Url,
+      password: "wrong-password",
+    },
+    {
+      name: "missing password",
+      ciphertext: sealed2.ciphertext,
+      key_b64url: sealed2.keyB64Url,
+      password: null as string | null,
+    },
+  ].map((c) => ({
+    ...c,
+    error: errorOf(() =>
+      L.openSendPayload(c.ciphertext, c.key_b64url, c.password ? { password: c.password } : {}),
+    ),
+  }));
+
+  // Armored Ed25519 Signed Messages (SPEC §17)
+  const signKp = L.signingKeyPairFromSeed(det("armored-signing/identity-seed", 32));
+  const otherKp = L.signingKeyPairFromSeed(det("armored-signing/other-seed", 32));
+  const signerId = L.lisoId(signKp.publicKey);
+  const pubB64Url = L.toBase64Url(signKp.publicKey);
+
+  const msgBasic = "Hello from Liso v2!\nLine 2 ✓";
+  const armoredBasic = L.signArmoredText(msgBasic, signKp.secretKey, {
+    signer: signerId,
+    publicKey: signKp.publicKey,
+  });
+  const verifiedBasic = L.verifyArmoredText(armoredBasic, { expectedPublicKey: pubB64Url });
+  assert(
+    verifiedBasic.message === msgBasic &&
+      verifiedBasic.signer === signerId &&
+      verifiedBasic.publicKey === pubB64Url,
+    "armored basic round-trip",
+  );
+
+  const msgCrlf = "Line one\nLine two\nLine three";
+  const armoredCrlf = L.signArmoredText(msgCrlf, signKp.secretKey, {
+    signer: signerId,
+    publicKey: signKp.publicKey,
+  }).replaceAll("\n", "\r\n");
+  const verifiedCrlf = L.verifyArmoredText(armoredCrlf, { expectedPublicKey: pubB64Url });
+  assert(verifiedCrlf.message === msgCrlf, "armored CRLF round-trip");
+
+  const msgQuoted =
+    'Here is an example:\n-----BEGIN LISO SIGNATURE-----\n{"fake":true}\nEnd of quote.';
+  const armoredQuoted = L.signArmoredText(msgQuoted, signKp.secretKey, {
+    signer: signerId,
+    publicKey: signKp.publicKey,
+  });
+  const verifiedQuoted = L.verifyArmoredText(armoredQuoted, { expectedPublicKey: pubB64Url });
+  assert(verifiedQuoted.message === msgQuoted, "armored quoted marker round-trip");
+
+  const armoredTampered = armoredBasic.replace("Hello from Liso v2!", "Hello from Liso v3!");
+  const armoredInvalid = [
+    {
+      name: "tampered message",
+      armored: armoredTampered,
+      expected_public_key: null as string | null,
+    },
+    {
+      name: "wrong expected public key",
+      armored: armoredBasic,
+      expected_public_key: L.toBase64Url(otherKp.publicKey),
+    },
+  ].map((c) => ({
+    ...c,
+    error: errorOf(() =>
+      L.verifyArmoredText(
+        c.armored,
+        c.expected_public_key ? { expectedPublicKey: c.expected_public_key } : {},
+      ),
+    ),
+  }));
+
+  files["send-and-signing.json"] = doc(
+    "send-and-signing",
+    "Liso Send v1 (SPEC §16) and Armored Ed25519 Signed Messages (SPEC §17).",
+    {
+      send: {
+        valid: [
+          {
+            name: "send without password",
+            payload: {
+              title: sendPayload1.title,
+              text: sendPayload1.text,
+              notes: sendPayload1.notes,
+              created_at: sendPayload1.createdAt,
+            },
+            password: null,
+            link_key: hex(sendKey1),
+            key_b64url: sealed1.keyB64Url,
+            nonce: hex(sendNonce1),
+            ciphertext: sealed1.ciphertext,
+          },
+          {
+            name: "send with password",
+            payload: {
+              title: sendPayload2.title,
+              text: sendPayload2.text,
+              created_at: sendPayload2.createdAt,
+            },
+            password: sendPassword2,
+            mem_kib: 256,
+            iterations: 2,
+            salt: hex(sendSalt2),
+            link_key: hex(sendKey2),
+            key_b64url: sealed2.keyB64Url,
+            nonce: hex(sendNonce2),
+            ciphertext: sealed2.ciphertext,
+          },
+        ],
+        invalid: sendInvalid,
+      },
+      armored_signing: {
+        identity_seed: hex(signKp.seed),
+        identity_public_key: hex(signKp.publicKey),
+        public_key_b64url: pubB64Url,
+        signer: signerId,
+        valid: [
+          {
+            name: "basic message",
+            message: msgBasic,
+            armored: armoredBasic,
+            expected_message: msgBasic,
+          },
+          {
+            name: "CRLF line endings",
+            message: msgCrlf,
+            armored: armoredCrlf,
+            expected_message: msgCrlf,
+          },
+          {
+            name: "message containing quoted signature marker",
+            message: msgQuoted,
+            armored: armoredQuoted,
+            expected_message: msgQuoted,
+          },
+        ],
+        invalid: armoredInvalid,
+      },
+    },
+  );
+}
+
 // ------------------------------------------------------------------ write / check
 let mismatches = 0;
 for (const [name, content] of Object.entries(files)) {

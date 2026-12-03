@@ -7,6 +7,7 @@ import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/agents/agents_screen.dart' deferred as agents;
+import '../features/autofill/autofill_screen.dart';
 import '../features/cipher/cipher_tool_screen.dart' deferred as cipher;
 import '../features/cloud/cloud_screens.dart' deferred as cloud;
 import '../features/devices/devices_screen.dart';
@@ -24,8 +25,11 @@ import '../features/onboarding/server_mode_screen.dart';
 import '../features/onboarding/welcome_screen.dart';
 import '../features/otp/otp_screen.dart';
 import '../features/packs/pack_directory_screen.dart' deferred as packs;
+import '../features/sends/sends_screen.dart';
 import '../features/settings/account_screen.dart';
+import '../features/settings/aliases_screen.dart';
 import '../features/settings/appearance_screen.dart';
+import '../features/settings/diagnostics_screen.dart';
 import '../features/settings/security_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/adaptive_shell.dart';
@@ -264,6 +268,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                         (_) => const AppearanceScreen(),
                       ),
                       settingsRoute('security', (_) => const SecurityScreen()),
+                      settingsRoute('sends', (_) => const SendsScreen()),
+                      settingsRoute('aliases', (_) => const AliasesScreen()),
+                      settingsRoute(
+                        'diagnostics',
+                        (_) => const DiagnosticsScreen(),
+                      ),
+                      settingsRoute('autofill', (_) => const AutofillScreen()),
                       settingsRoute('account', (_) => const AccountScreen()),
                       settingsRoute(
                         'cloud',
@@ -326,38 +337,55 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(
-                path: '/account',
-                builder: (_, _) => const AccountScreen(),
+              ShellRoute(
+                builder: (_, s, child) =>
+                    AccountShell(location: s.uri.path, child: child),
                 routes: [
                   GoRoute(
-                    path: 'cloud',
-                    builder: (_, _) => deferred(
-                      cloud.loadLibrary,
-                      () => cloud.CloudAccountScreen(),
-                    ),
-                  ),
-                  GoRoute(
-                    path: 'paywall',
-                    builder: (_, _) => deferred(
-                      cloud.loadLibrary,
-                      () => cloud.PaywallScreen(),
-                    ),
-                  ),
-                  GoRoute(
-                    path: 'family',
-                    builder: (_, _) =>
-                        deferred(cloud.loadLibrary, () => cloud.FamilyScreen()),
-                  ),
-                  GoRoute(
-                    path: 'emergency',
-                    builder: (_, _) => const EmergencyAccessScreen(),
+                    path: '/account',
+                    builder: (_, _) => const AccountScreen(),
                     routes: [
                       GoRoute(
-                        path: ':grantId',
-                        builder: (_, s) => EmergencyVaultViewer(
-                          grantId: s.pathParameters['grantId']!,
+                        path: 'cloud',
+                        builder: (_, _) => SettingsPane(
+                          name: 'cloud',
+                          child: deferred(
+                            cloud.loadLibrary,
+                            () => cloud.CloudAccountScreen(),
+                          ),
                         ),
+                      ),
+                      GoRoute(
+                        path: 'paywall',
+                        builder: (_, _) => deferred(
+                          cloud.loadLibrary,
+                          () => cloud.PaywallScreen(),
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'family',
+                        builder: (_, _) => SettingsPane(
+                          name: 'family',
+                          child: deferred(
+                            cloud.loadLibrary,
+                            () => cloud.FamilyScreen(),
+                          ),
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'emergency',
+                        builder: (_, _) => const SettingsPane(
+                          name: 'emergency',
+                          child: EmergencyAccessScreen(),
+                        ),
+                        routes: [
+                          GoRoute(
+                            path: ':grantId',
+                            builder: (_, s) => EmergencyVaultViewer(
+                              grantId: s.pathParameters['grantId']!,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

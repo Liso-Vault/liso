@@ -10,6 +10,8 @@ import 'package:material_ui/material_ui.dart'
     as mui
     show GlobalMaterialLocalizations;
 
+import '../ui/humane_time.dart' show formatCount;
+
 const String translationsPath = 'assets/translations';
 const Locale fallbackLocale = Locale('en');
 
@@ -55,9 +57,10 @@ const List<Locale> supportedLocales = [
 String t(String key, {Map<String, String>? args}) =>
     el.tr(key, namedArgs: args);
 
-/// Plural form of [key] for [count] (`zero`/`one`/`other` in the JSON); `{count}` is filled in.
+/// Plural form of [key] for [count] (`zero`/`one`/`other` in the JSON); `{count}` is filled in
+/// with the app language's digit grouping ([formatCount]).
 String tp(String key, num count, {Map<String, String>? args}) =>
-    el.plural(key, count, namedArgs: {'count': '$count', ...?args});
+    el.plural(key, count, namedArgs: {'count': formatCount(count), ...?args});
 
 Future<void> initLocalization({bool quiet = false}) async {
   if (quiet) el.EasyLocalization.logger.enableBuildModes = [];

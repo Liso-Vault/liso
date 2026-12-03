@@ -29,4 +29,23 @@ void main() {
     );
     expect(File('web/_headers').existsSync(), isTrue);
   });
+
+  test('pages are no-cache and no-transform (no edge-injected scripts)', () {
+    // The first rule ("/*") covers index.html, deep links (served index.html) and scripts.
+    final lines = File('web/_headers').readAsLinesSync();
+    final start = lines.indexOf('/*');
+    expect(start, greaterThanOrEqualTo(0));
+    final block = lines
+        .skip(start + 1)
+        .takeWhile((l) => l.startsWith('  '))
+        .map((l) => l.trim());
+    final cc = block.firstWhere((l) => l.startsWith('Cache-Control:'));
+    final directives = cc
+        .substring('Cache-Control:'.length)
+        .split(',')
+        .map((d) => d.trim())
+        .toSet();
+    expect(directives, containsAll(['no-cache', 'no-transform']));
+    expect(block, contains(startsWith('Content-Security-Policy:')));
+  });
 }

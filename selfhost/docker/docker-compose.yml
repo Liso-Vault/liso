@@ -1,0 +1,71 @@
+services:
+  liso-sync:
+    build:
+      context: ../..
+      dockerfile: selfhost/docker/Dockerfile
+    image: liso-sync:latest
+    container_name: liso-sync
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:uid=10001,gid=10001,size=64m
+      - /tmp/wrangler:uid=10001,gid=10001,size=128m
+      - /app/server/sync/.wrangler:uid=10001,gid=10001,size=128m
+    environment:
+      LISO_DATA_DIR: /data
+      LISO_PORT: "8787"
+      # Provide TOKEN_SECRET and SETUP_CODE via your shell environment or an untracked env file
+      # based on selfhost/docker/docker.env.example.
+      TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET to a random string of at least 32 characters}
+      SETUP_CODE: ${SETUP_CODE:-}
+      REGISTRATION_MODE: ${REGISTRATION_MODE:-owner}
+      MIN_CLIENT_VERSION: ${MIN_CLIENT_VERSION:-2.0.0}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      RATE_LIMITS: ${RATE_LIMITS:-on}
+    volumes:
+      - liso_data:/data
+    ports:
+      - "127.0.0.1:8787:8787"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8787/v1/meta >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # Optional automatic HTTPS reverse proxy. Enable with:
+  #   docker compose --profile proxy up -d
+  caddy:
+    image: caddy:2.9-alpine
+    container_name: liso-caddy
+    profiles: ["proxy"]
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      liso-sync:
+        condition: service_healthy
+    environment:
+      LISO_DOMAIN: ${LISO_DOMAIN:-sync.example.com}
+      CADDY_EMAIL: ${CADDY_EMAIL:-admin@example.com}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  liso_data:
+    driver: local
+  caddy_data:
+    driver: local
+  caddy_config:
+    driver: local

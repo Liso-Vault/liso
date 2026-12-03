@@ -253,6 +253,8 @@ class PreviewSearchField extends StatelessWidget {
     child: TextField(
       controller: controller,
       autofocus: autofocus,
+      autocorrect: false,
+      textInputAction: TextInputAction.search,
       style: Theme.of(context).textTheme.bodySmall,
       decoration: InputDecoration(
         isDense: true,

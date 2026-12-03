@@ -12,7 +12,10 @@ import 'commands/device.dart';
 import 'commands/items.dart';
 import 'commands/files.dart';
 import 'commands/mcp.dart';
+import 'commands/native_host.dart';
+import 'commands/sends_and_signing.dart';
 import 'commands/serve.dart';
+import 'commands/ssh_agent.dart';
 import 'commands/vault.dart';
 import 'commands/tools.dart';
 import 'config.dart';
@@ -63,7 +66,13 @@ class _Runner extends LisoRunnerBase {
       RunCommand(),
       DeviceCommand(),
       McpCommand(),
+      NativeHostCommand(),
       ServeCommand(),
+      SshAgentCommand(),
+      SendCommand(),
+      SignCommand(),
+      VerifyCommand(),
+      CxfCommand(),
     ]) {
       addCommand(c);
     }

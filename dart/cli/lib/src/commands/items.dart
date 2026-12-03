@@ -317,8 +317,22 @@ class _GetField extends _ItemLookup {
   Future<int> run() async {
     if (rest.length != 2) usageException('expected <item> <field>');
     final (l, vi) = await lookup(rest[0]);
-    final f = findField(l, vi.item, rest[1]) ??
-        (throw CliException(ExitCodes.notFound, 'no field "${rest[1]}"'));
+    final name = rest[1];
+    final dot = name.lastIndexOf('.');
+    if (findField(l, vi.item, name) == null && dot > 0) {
+      // `address.city`: one part of an address field
+      final base = findField(l, vi.item, name.substring(0, dot));
+      final part = name.substring(dot + 1).trim().toLowerCase();
+      if (base != null && base.type == 'address' && addressParts.contains(part)) {
+        final value = fieldValue(base);
+        final v = value is Map && value[part] is String ? value[part]! as String : '';
+        out.result({'id': vi.item.id, 'field': '${base.id}.$part', 'value': v},
+            () => ctx.io.out.writeln(v), rawValue: v);
+        return 0;
+      }
+    }
+    final f = findField(l, vi.item, name) ??
+        (throw CliException(ExitCodes.notFound, 'no field "$name"'));
     var v = fieldValue(f);
     if (f.type == 'totp' && v is Map<String, Object?>) {
       // Free plan: the stored seed, not a code (store yes, generate no)
@@ -386,7 +400,8 @@ class _GetTemplate extends LisoCommand {
       'notes': '',
       'fields': {
         for (final f in t.fields)
-          if (f.key != null && !f.isLayout) f.key!: '',
+          if (f.key != null && !f.isLayout)
+            f.key!: f.type == 'address' ? {for (final p in addressParts) p: ''} : '',
       },
     });
     return 0;
@@ -399,8 +414,14 @@ void _addItemFlags(LisoCommand c, {required bool create}) {
   c.argParser
     ..addOption('json', help: 'Item JSON from a file, or - for stdin (see `liso get template`).', valueHelp: 'FILE|-')
     ..addOption('title')
-    ..addMultiOption('field', help: 'key=value, key=@file or key=@- (stdin). Template key or label.', valueHelp: 'K=V')
-    ..addMultiOption('secret', help: 'Like --field; an unknown key becomes a hidden custom field.', valueHelp: 'K=V')
+    // Values may contain commas (addresses, notes, JSON): never split them.
+    ..addMultiOption('field',
+        help: 'key=value, key=@file or key=@- (stdin). Template key or label; '
+            'address parts as address.city=... (street1, street2, city, state, zip, country).',
+        valueHelp: 'K=V',
+        splitCommas: false)
+    ..addMultiOption('secret',
+        help: 'Like --field; an unknown key becomes a hidden custom field.', valueHelp: 'K=V', splitCommas: false)
     ..addMultiOption('generate', help: 'Generate a password for this field.', valueHelp: 'FIELD')
     ..addOption('folder', help: 'Folder id or name${create ? '' : ' (none to remove)'}.')
     ..addMultiOption('url')

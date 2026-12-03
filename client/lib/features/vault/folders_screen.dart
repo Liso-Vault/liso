@@ -55,6 +55,7 @@ class FoldersScreen extends ConsumerWidget {
                                   title: t('rename'),
                                   label: t('name'),
                                   initial: f.nameValue,
+                                  textCapitalization: TextCapitalization.words,
                                 );
                                 if (n != null && n.trim().isNotEmpty) {
                                   await liso.folders.update(
@@ -94,6 +95,7 @@ class FoldersScreen extends ConsumerWidget {
                       context,
                       title: t('new_folder'),
                       label: t('name'),
+                      textCapitalization: TextCapitalization.words,
                     );
                     if (n != null && n.trim().isNotEmpty) {
                       await liso.folders.create(v.vaultId, n.trim());

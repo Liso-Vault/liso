@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -393,6 +394,11 @@ class PasswordField extends StatefulWidget {
     this.showStrength = false,
     this.fieldKey,
     this.focusNode,
+    this.keyboardType = TextInputType.visiblePassword,
+    this.textCapitalization = TextCapitalization.none,
+    this.textInputAction,
+    this.inputFormatters,
+    this.monospace = false,
   });
 
   final TextEditingController controller;
@@ -404,6 +410,11 @@ class PasswordField extends StatefulWidget {
   final FormFieldValidator<String>? validator;
   final bool showStrength;
   final Key? fieldKey;
+  final TextInputType keyboardType;
+  final TextCapitalization textCapitalization;
+  final TextInputAction? textInputAction;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool monospace;
 
   @override
   State<PasswordField> createState() => _PasswordFieldState();
@@ -446,7 +457,14 @@ class _PasswordFieldState extends State<PasswordField> {
         autofocus: widget.autofocus,
         autocorrect: false,
         enableSuggestions: false,
-        keyboardType: TextInputType.visiblePassword,
+        enableIMEPersonalizedLearning: false,
+        keyboardType: widget.keyboardType,
+        textCapitalization: widget.textCapitalization,
+        textInputAction: widget.textInputAction,
+        inputFormatters: widget.inputFormatters,
+        style: widget.monospace
+            ? const TextStyle(fontFamily: 'monospace')
+            : null,
         validator: widget.validator,
         onFieldSubmitted: widget.onSubmitted,
         onChanged: (v) {

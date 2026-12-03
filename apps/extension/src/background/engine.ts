@@ -5,7 +5,7 @@
  * content script may receive. Runs in the Chrome service worker or the Firefox event page, and in
  * Node for tests (with fake-browser, fake-indexeddb and a real sync server).
  */
-import type { GeneratorSettings, ItemRecord, SettingsRecord } from "@liso/contracts";
+import type { GeneratorSettings, ItemRecord, PasskeyValue, SettingsRecord } from "@liso/contracts";
 import {
   createPasskeySlot,
   openPasskeySlot,
@@ -16,6 +16,7 @@ import {
 } from "@liso/crypto-ts";
 import {
   b64,
+  buildItemFromTemplate,
   type FetchLike,
   findSlot,
   generateFromSettings,
@@ -33,6 +34,11 @@ import {
 } from "@liso/sync-ts";
 import { browser } from "wxt/browser";
 import { CLIPBOARD_ALARM, ClipboardService, type ClipboardWriter } from "../lib/clipboard.ts";
+import {
+  checkDesktopBridgeAvailable,
+  type NativeMessagingRuntime,
+  requestDesktopUnlock,
+} from "../lib/desktop-bridge.ts";
 import { decideFill, TOP_FRAME_ONLY_SLOTS } from "../lib/fill-policy.ts";
 import {
   cardValues,
@@ -53,6 +59,10 @@ import type {
   FillResult,
   ItemDetail,
   PairStatus,
+  PasskeyCandidate,
+  PasskeyCreateResponse,
+  PasskeyGetResponse,
+  PasskeyListResponse,
   PendingSaveView,
   StatusData,
   TabMessage,
@@ -88,6 +98,13 @@ import {
   saveSettings,
 } from "../lib/settings.ts";
 import { parsePage } from "../lib/url.ts";
+import {
+  COSE_ALG_ES256,
+  createPasskeyCredential,
+  isRpIdValidForPage,
+  rpIdMatches,
+  signPasskeyAssertion,
+} from "../lib/webauthn.ts";
 import { type MetaStore, PasskeyStore } from "./passkeys.ts";
 
 export interface Sender {
@@ -113,6 +130,8 @@ export interface EngineDeps {
   passkeyStore?: MetaStore;
   /** `GET /cloud/v1/entitlements` (tests pass a fake). Defaults to the vault's API client. */
   cloudPlan?: (vault: LisoVault) => Promise<{ premium?: unknown }>;
+  /** Injectable native messaging runtime for Desktop biometric unlock bridge. */
+  nativeMessaging?: NativeMessagingRuntime | null;
 }
 
 export class EngineError extends Error {
@@ -186,6 +205,7 @@ export class BackgroundEngine {
   private pairing: NewDevicePairing | null = null;
   private pairStatus: PairStatus = { state: "idle" };
   private ready: Promise<void> | null = null;
+  private desktopAvailCache: { value: boolean; at: number } | null = null;
   /**
    * Liso Cloud Premium (2FA codes). null = unknown, which allows codes: nobody gets locked out
    * of a login because the plan couldn't be checked. Servers without `/cloud/v1/entitlements`
@@ -268,6 +288,7 @@ export class BackgroundEngine {
     });
     v.on("realtime", () => this.broadcast({ type: "bg.changed" }));
     v.on("revoked", () => {
+      this.premium = null;
       void this.sessions.clear();
       void this.wipePasskeys();
       this.broadcast({ type: "bg.changed" });
@@ -422,6 +443,46 @@ export class BackgroundEngine {
     return this.status();
   }
 
+  async desktopBridgeAvailable(): Promise<boolean> {
+    const now = this.now();
+    if (this.desktopAvailCache && now - this.desktopAvailCache.at < 15_000) {
+      return this.desktopAvailCache.value;
+    }
+    const available = await checkDesktopBridgeAvailable(this.deps.nativeMessaging);
+    this.desktopAvailCache = { value: available, at: now };
+    return available;
+  }
+
+  /** Requests biometric unlock from Liso Desktop over Native Messaging. */
+  async unlockWithDesktop(): Promise<StatusData> {
+    const v = this.current;
+    if (!v.isEnrolled) throw new EngineError("not_enrolled");
+    if (v.isUnlocked) return this.status();
+    const res = await requestDesktopUnlock(this.deps.nativeMessaging);
+    if (!res.ok) throw new EngineError(res.error);
+    if (res.amk) {
+      const amk = decodeB64(res.amk);
+      if (amk.length !== 32) {
+        amk.fill(0);
+        throw new EngineError("desktop_unlock_failed");
+      }
+      try {
+        await v.unlockWithAmk(amk);
+      } catch {
+        amk.fill(0);
+        throw new EngineError("desktop_unlock_failed");
+      }
+      await this.afterUnlock();
+      void this.catchUp("manual");
+      void this.refreshPlan();
+      return this.status();
+    }
+    if (res.password) {
+      return this.unlock(res.password);
+    }
+    throw new EngineError("desktop_unlock_failed");
+  }
+
   /** Whether 2FA codes may be generated (false only for a known Liso Cloud Free account). */
   codesAllowed(): boolean {
     return this.premium !== false;
@@ -492,6 +553,7 @@ export class BackgroundEngine {
   }
 
   async signOut(): Promise<void> {
+    this.premium = null;
     await this.lock();
     await this.wipePasskeys();
     await this.current.signOut();
@@ -737,6 +799,7 @@ export class BackgroundEngine {
     }
     await this.afterUnlock();
     void this.catchUp("manual");
+    void this.refreshPlan();
     return this.status();
   }
 
@@ -769,6 +832,7 @@ export class BackgroundEngine {
     await this.markPasswordUsed();
     await this.afterUnlock();
     this.lastSyncAt = this.now();
+    void this.refreshPlan();
     return this.status();
   }
 
@@ -798,6 +862,7 @@ export class BackgroundEngine {
         await this.markPasswordUsed();
         await this.afterUnlock();
         this.lastSyncAt = this.now();
+        void this.refreshPlan();
         this.pairStatus = { state: "done" };
       })
       .catch((err: unknown) => {
@@ -913,15 +978,18 @@ export class BackgroundEngine {
             ? raw
             : f.type === "address"
               ? addressText(raw)
-              : f.type === "totp"
-                ? ""
-                : null;
+              : f.type === "passkey"
+                ? passkeySummaryText(raw)
+                : f.type === "totp"
+                  ? ""
+                  : null;
+        const isPasskey = f.type === "passkey";
         return {
           id: f.id,
           label: f.label ?? labels.get(f.id) ?? f.id,
           type: f.type,
-          sensitive: f.sensitive || f.type === "totp",
-          value: f.sensitive || f.type === "totp" ? null : plain,
+          sensitive: !isPasskey && (f.sensitive || f.type === "totp"),
+          value: !isPasskey && (f.sensitive || f.type === "totp") ? null : plain,
         };
       });
     return {
@@ -1118,7 +1186,11 @@ export class BackgroundEngine {
       const t = totpOf(entry.payload, tpl);
       const s = await this.prefs();
       if (t && s.totpAutoCopy && this.codesAllowed()) {
-        await this.copyText(totp(t, this.now()).code);
+        try {
+          await this.copyText(totp(t, this.now()).code);
+        } catch {
+          // Clipboard failure must not block filling the login form.
+        }
       }
     }
     await this.activity();
@@ -1235,6 +1307,211 @@ export class BackgroundEngine {
     return this.generate();
   }
 
+  // ------------------------------------------------------------------------------- WebAuthn passkey provider
+
+  private passkeyOriginAllowed(
+    sender: Sender,
+    rpId: string,
+  ): { origin: string; host: string } | null {
+    if (!this.frameAllowed(sender)) return null;
+    const page = parsePage(sender.url);
+    if (!page) return null;
+    if (!isRpIdValidForPage(page, rpId)) return null;
+    return { origin: page.origin, host: page.host };
+  }
+
+  private findMatchingPasskeys(
+    rpId: string,
+    allowCredentialIds?: string[],
+  ): { entry: ItemEntry; fieldId: string; passkey: PasskeyValue }[] {
+    const v = this.current;
+    if (!v.isUnlocked) return [];
+    const allow = allowCredentialIds?.length ? new Set(allowCredentialIds) : null;
+    const matches: { entry: ItemEntry; fieldId: string; passkey: PasskeyValue }[] = [];
+    for (const entry of v.items()) {
+      for (const f of entry.payload.fields) {
+        if (f.type !== "passkey" || !f.value) continue;
+        // WebAuthn §6.3.3: exact rpId equality required.
+        if (!rpIdMatches(rpId, f.value.rp_id)) continue;
+        if (allow && !allow.has(f.value.credential_id)) continue;
+        matches.push({ entry, fieldId: f.id, passkey: f.value });
+      }
+    }
+    matches.sort(
+      (a, b) =>
+        Number(b.entry.payload.favorite) - Number(a.entry.payload.favorite) ||
+        b.passkey.created_at - a.passkey.created_at,
+    );
+    return matches;
+  }
+
+  /** Lists non-sensitive passkey candidates for the isolated-world user confirmation prompt. */
+  async passkeyProviderList(
+    req: Extract<ContentRequest, { type: "PASSKEY_LIST" }>,
+    sender: Sender,
+  ): Promise<PasskeyListResponse> {
+    const s = await this.prefs();
+    if (!s.passkeyProvider) return { available: false, reason: "disabled", matches: [] };
+    if (!this.current.isUnlocked) return { available: false, reason: "locked", matches: [] };
+    const ctx = this.passkeyOriginAllowed(sender, req.rpId);
+    if (!ctx) return { available: false, reason: "origin_disallowed", matches: [] };
+
+    if (
+      req.pubKeyCredParams &&
+      req.pubKeyCredParams.length > 0 &&
+      !req.pubKeyCredParams.includes(COSE_ALG_ES256)
+    ) {
+      return { available: false, reason: "unsupported_algorithm", matches: [] };
+    }
+
+    if (req.excludeCredentialIds && req.excludeCredentialIds.length > 0) {
+      const existing = this.findMatchingPasskeys(req.rpId, req.excludeCredentialIds);
+      if (existing.length > 0) {
+        return { available: false, reason: "excluded", excluded: true, matches: [] };
+      }
+    }
+
+    const matches: PasskeyCandidate[] = this.findMatchingPasskeys(
+      req.rpId,
+      req.allowCredentialIds,
+    ).map((m) => ({
+      credentialId: m.passkey.credential_id,
+      rpId: m.passkey.rp_id,
+      userName: m.passkey.user_name,
+      ...(m.passkey.user_display_name ? { userDisplayName: m.passkey.user_display_name } : {}),
+    }));
+    return { available: true, matches };
+  }
+
+  /** Creates a WebAuthn ES256 passkey and stores it in the unlocked vault. */
+  async passkeyProviderCreate(
+    req: Extract<ContentRequest, { type: "PASSKEY_CREATE" }>,
+    sender: Sender,
+  ): Promise<PasskeyCreateResponse> {
+    const s = await this.prefs();
+    if (!s.passkeyProvider) return { handled: false, reason: "disabled" };
+    const v = this.current;
+    if (!v.isUnlocked) return { handled: false, reason: "locked" };
+    const ctx = this.passkeyOriginAllowed(sender, req.rpId);
+    if (!ctx) return { handled: false, reason: "origin_disallowed" };
+
+    if (
+      req.pubKeyCredParams &&
+      req.pubKeyCredParams.length > 0 &&
+      !req.pubKeyCredParams.includes(COSE_ALG_ES256)
+    ) {
+      return { handled: false, reason: "unsupported_algorithm" };
+    }
+
+    if (req.excludeCredentialIds && req.excludeCredentialIds.length > 0) {
+      const excluded = this.findMatchingPasskeys(req.rpId, req.excludeCredentialIds);
+      if (excluded.length > 0) {
+        return { handled: false, reason: "excluded", error: "InvalidStateError" };
+      }
+    }
+
+    const vaultId = await v.personalVaultId();
+    if (!vaultId) return { handled: false, reason: "no_vault" };
+
+    const { credential, passkey } = await createPasskeyCredential({
+      rpId: req.rpId,
+      ...(req.rpName ? { rpName: req.rpName } : {}),
+      userId: req.userId,
+      userName: req.userName,
+      ...(req.userDisplayName ? { userDisplayName: req.userDisplayName } : {}),
+      challenge: req.challenge,
+      origin: ctx.origin,
+      ...(req.discoverable !== undefined ? { discoverable: req.discoverable } : {}),
+      now: this.now(),
+    });
+
+    const template = this.packs.template("liso.login");
+    const templateRef = this.packs.templateRef("liso.login");
+    if (!template || !templateRef) return { handled: false, reason: "no_template" };
+
+    // Attach to an existing login item for this rpId + username if one exists; else create one.
+    const existing = v.items().find((entry) => {
+      const item = entry.payload;
+      const tpl = this.templates(item.template.template_id);
+      const creds = loginValues(item, tpl);
+      const userMatch =
+        (creds.username && creds.username.toLowerCase() === req.userName.toLowerCase()) ||
+        (creds.email && creds.email.toLowerCase() === req.userName.toLowerCase());
+      if (!userMatch) return false;
+      return item.urls.some((u) => {
+        const parsed = parsePage(u.url);
+        return parsed ? isRpIdValidForPage(parsed, req.rpId) : false;
+      });
+    });
+
+    if (existing) {
+      const next: ItemRecord = structuredClone(existing.payload);
+      const hasPasskeyId = next.fields.some((f) => f.id === "passkey");
+      const fieldId = hasPasskeyId ? `pk_${passkey.credential_id.slice(0, 12)}` : "passkey";
+      next.fields.push({
+        id: fieldId,
+        type: "passkey",
+        label: "Passkey",
+        sensitive: true,
+        value: passkey,
+      });
+      next.updated_at = Math.max(this.now(), existing.payload.updated_at);
+      await v.put(existing.vaultId, next);
+    } else {
+      const item = buildItemFromTemplate({
+        template,
+        templateRef,
+        values: { username: req.userName, url: ctx.origin },
+        title: req.rpName || req.rpId,
+        url: ctx.origin,
+        now: this.now(),
+      });
+      item.fields.push({
+        id: "passkey",
+        type: "passkey",
+        label: "Passkey",
+        sensitive: true,
+        value: passkey,
+      });
+      await v.put(vaultId, item);
+    }
+
+    await this.activity();
+    return { handled: true, credential };
+  }
+
+  /** Signs a WebAuthn assertion using a matching passkey in the unlocked vault. */
+  async passkeyProviderGet(
+    req: Extract<ContentRequest, { type: "PASSKEY_GET" }>,
+    sender: Sender,
+  ): Promise<PasskeyGetResponse> {
+    const s = await this.prefs();
+    if (!s.passkeyProvider) return { handled: false, reason: "disabled" };
+    const v = this.current;
+    if (!v.isUnlocked) return { handled: false, reason: "locked" };
+    const ctx = this.passkeyOriginAllowed(sender, req.rpId);
+    if (!ctx) return { handled: false, reason: "origin_disallowed" };
+
+    const matches = this.findMatchingPasskeys(req.rpId, req.allowCredentialIds);
+    if (matches.length === 0) return { handled: false, reason: "no_match" };
+
+    const chosen = req.selectedCredentialId
+      ? matches.find((m) => m.passkey.credential_id === req.selectedCredentialId)
+      : matches[0];
+    if (!chosen) return { handled: false, reason: "no_match" };
+
+    const { credential } = await signPasskeyAssertion({
+      passkey: chosen.passkey,
+      challenge: req.challenge,
+      origin: ctx.origin,
+      rpId: req.rpId,
+    });
+
+    // Synced passkeys keep signCount = 0; no vault write-back needed (supports read-only vaults).
+    await this.activity();
+    return { handled: true, credential };
+  }
+
   // ------------------------------------------------------------------------------- tabs
 
   private async activeTab(): Promise<
@@ -1287,4 +1564,11 @@ function addressText(v: unknown): string | null {
   if (!v || typeof v !== "object") return null;
   const a = v as Record<string, string | undefined>;
   return [a.street1, a.street2, a.city, a.state, a.zip, a.country].filter(Boolean).join(", ");
+}
+
+function passkeySummaryText(v: unknown): string | null {
+  if (!v || typeof v !== "object") return null;
+  const pk = v as Partial<PasskeyValue>;
+  const parts = [pk.rp_id, pk.user_name].filter((s): s is string => typeof s === "string" && !!s);
+  return parts.length > 0 ? parts.join(" · ") : null;
 }

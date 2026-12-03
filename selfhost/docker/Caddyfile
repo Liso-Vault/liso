@@ -1,0 +1,38 @@
+{
+	email {$CADDY_EMAIL:admin@example.com}
+}
+
+{$LISO_DOMAIN:sync.example.com} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Convenience health endpoint backed by liso-sync metadata.
+	# Overwrite CF-Connecting-IP with the real peer address so clients cannot spoof it.
+	handle /health {
+		rewrite * /v1/meta
+		reverse_proxy liso-sync:8787 {
+			header_up CF-Connecting-IP {remote_host}
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	# Reverse proxy HTTP API and WebSocket realtime sync / device pairing upgrades.
+	reverse_proxy liso-sync:8787 {
+		flush_interval -1
+		header_up Host {upstream_hostport}
+		header_up CF-Connecting-IP {remote_host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		transport http {
+			versions h1
+			keepalive 90s
+		}
+	}
+}

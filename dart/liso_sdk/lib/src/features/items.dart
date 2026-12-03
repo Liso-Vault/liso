@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:liso_contracts/liso_contracts.dart';
+import 'package:liso_crypto/liso_crypto.dart' as cr;
 import 'package:liso_packs/liso_packs.dart';
 
 import '../core/errors.dart';
 import '../core/ids.dart';
 import '../liso.dart';
+import '../vault/vault_engine.dart';
 
 /// Trash retention before [ItemService.purgeTrash] deletes items for good (v1: 30 days).
 const Duration trashRetention = Duration(days: 30);
@@ -14,6 +16,28 @@ class VaultItem {
   const VaultItem(this.vaultId, this.item);
   final String vaultId;
   final ItemRecord item;
+}
+
+/// One historical revision of an item returned by the sync server (`record_revisions`) and
+/// decrypted locally using the revision's `keyEpoch` vault key.
+class ItemRevision {
+  const ItemRevision({
+    required this.rev,
+    required this.keyEpoch,
+    required this.updatedByDevice,
+    required this.createdAt,
+    required this.item,
+    this.deleted = false,
+  });
+
+  final int rev;
+  final int keyEpoch;
+  final String updatedByDevice;
+  final int createdAt;
+
+  /// Decrypted item snapshot, or null when [deleted] is true.
+  final ItemRecord? item;
+  final bool deleted;
 }
 
 /// Field types whose values are secrets (password history, health checks).
@@ -413,4 +437,188 @@ class ItemService {
   /// Deletes everything in the trash now.
   Future<int> emptyTrash({String? vaultId}) =>
       purgeTrash(olderThan: Duration.zero, vaultId: vaultId);
+
+  /// Clones an item under a fresh id in the same vault (clears trash, conflicts and history).
+  Future<ItemRecord> duplicate(
+    String vaultId,
+    String itemId, {
+    String suffix = ' (Copy)',
+  }) async {
+    final src = _require(vaultId, itemId);
+    final now = liso.clock.nowMs();
+    final json = Map<String, Object?>.from(src.toJson())
+      ..['id'] = newUuidV7(clock: liso.clock)
+      ..['title'] = '${src.title}$suffix'
+      ..['trashed_at'] = null
+      ..['password_history'] = const <Object?>[]
+      ..['created_at'] = now
+      ..['updated_at'] = now
+      ..remove('conflicts');
+    final copy = ItemRecord.fromJson(json);
+    await liso.engine.put(vaultId, copy);
+    return copy;
+  }
+
+  /// Fetches and decrypts server revision history for [itemId] (newest first).
+  /// Returns an empty list for local-only vaults.
+  Future<List<ItemRevision>> revisions(String vaultId, String itemId) async {
+    final v = liso.engine.vaultOrNull(vaultId);
+    if (v == null || v.localOnly || liso.api == null) return const [];
+    final raw = await liso.requireApi.revisions(vaultId, itemId);
+    final out = <ItemRevision>[];
+    for (final r in raw) {
+      if (r.ciphertext == null) {
+        out.add(
+          ItemRevision(
+            rev: r.rev,
+            keyEpoch: r.keyEpoch,
+            updatedByDevice: r.updatedByDevice,
+            createdAt: r.createdAt,
+            item: null,
+            deleted: true,
+          ),
+        );
+        continue;
+      }
+      if (!liso.keyring.has(vaultId, r.keyEpoch)) continue;
+      try {
+        final payload = openRecord(
+          liso.keyring.epoch(vaultId, r.keyEpoch),
+          vaultId: vaultId,
+          recordId: itemId,
+          recordType: 'item',
+          rev: r.rev,
+          blob: unb64(r.ciphertext!),
+        );
+        if (payload is ItemRecord) {
+          out.add(
+            ItemRevision(
+              rev: r.rev,
+              keyEpoch: r.keyEpoch,
+              updatedByDevice: r.updatedByDevice,
+              createdAt: r.createdAt,
+              item: payload,
+            ),
+          );
+        }
+      } on RecordCodecException {
+        // Skip schema_too_new or undecodable historical frames.
+      } on cr.LisoCryptoException {
+        // Skip undecryptable historical frames.
+      }
+    }
+    out.sort((a, b) => b.rev.compareTo(a.rev));
+    return out;
+  }
+
+  /// Restores [snapshot] as the live version of [itemId], preserving `created_at` and letting
+  /// [save] record any replaced secrets in `password_history`.
+  Future<ItemRecord> restoreRevision(
+    String vaultId,
+    String itemId,
+    ItemRecord snapshot,
+  ) async {
+    final current = get(vaultId, itemId);
+    final json = Map<String, Object?>.from(snapshot.toJson())
+      ..['id'] = itemId
+      ..['trashed_at'] = null
+      ..['created_at'] = current?.createdAt ?? snapshot.createdAt
+      ..['password_history'] = [
+        for (final h in current?.passwordHistory ?? snapshot.passwordHistory)
+          h.toJson(),
+      ]
+      ..remove('conflicts');
+    return save(vaultId, ItemRecord.fromJson(json));
+  }
+
+  /// Resolves one sync conflict entry (RECORDS.md §5). When [useRemote] is false ("Keep mine"),
+  /// keeps the current value and drops the conflict entry; when true ("Use theirs"), writes the
+  /// conflict's `remote` value at `path` and drops the entry.
+  Future<ItemRecord> resolveConflict(
+    String vaultId,
+    String itemId,
+    int conflictIndex, {
+    required bool useRemote,
+  }) async {
+    final item = _require(vaultId, itemId);
+    final conflicts = [...?item.conflicts];
+    if (conflictIndex < 0 || conflictIndex >= conflicts.length) {
+      throw RangeError.index(conflictIndex, conflicts, 'conflictIndex');
+    }
+    final conflict = conflicts.removeAt(conflictIndex);
+    final json = Map<String, Object?>.from(item.toJson());
+    if (useRemote) {
+      _applyConflictValue(json, conflict.path, conflict.remote);
+    }
+    if (conflicts.isEmpty) {
+      json.remove('conflicts');
+    } else {
+      json['conflicts'] = [for (final c in conflicts) c.toJson()];
+    }
+    return save(vaultId, ItemRecord.fromJson(json));
+  }
+
+  static void _applyConflictValue(
+    Map<String, Object?> json,
+    List<String> path,
+    Object? value,
+  ) {
+    if (path.isEmpty) return;
+    if (path.length == 1) {
+      json[path[0]] = value;
+      return;
+    }
+    if (path[0] == 'fields' && path.length >= 2) {
+      final fieldId = path[1];
+      final fields = [
+        for (final f in json['fields'] as List<Object?>)
+          Map<String, Object?>.from(f! as Map<String, Object?>),
+      ];
+      final idx = fields.indexWhere((f) => f['id'] == fieldId);
+      if (path.length == 2) {
+        if (value == null) {
+          if (idx >= 0) fields.removeAt(idx);
+        } else if (value is Map) {
+          final next = Map<String, Object?>.from(value);
+          if (idx >= 0) {
+            fields[idx] = next;
+          } else {
+            fields.add(next);
+          }
+        }
+      } else if (idx >= 0) {
+        final member = path[2];
+        if (value == null && (member == 'label' || member == 'section')) {
+          fields[idx].remove(member);
+        } else {
+          fields[idx][member] = value;
+        }
+      }
+      json['fields'] = fields;
+      return;
+    }
+    if (path[0] == 'urls' && path.length >= 2) {
+      final urlStr = path[1];
+      final urls = [
+        for (final u in json['urls'] as List<Object?>)
+          Map<String, Object?>.from(u! as Map<String, Object?>),
+      ];
+      final idx = urls.indexWhere((u) => u['url'] == urlStr);
+      if (path.length == 2) {
+        if (value == null) {
+          if (idx >= 0) urls.removeAt(idx);
+        } else if (value is Map) {
+          final next = Map<String, Object?>.from(value);
+          if (idx >= 0) {
+            urls[idx] = next;
+          } else {
+            urls.add(next);
+          }
+        }
+      } else if (idx >= 0 && path[2] == 'match' && value is String) {
+        urls[idx]['match'] = value;
+      }
+      json['urls'] = urls;
+    }
+  }
 }

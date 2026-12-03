@@ -409,6 +409,11 @@ export class InlineMenu {
     return this.iso !== null;
   }
 
+  /** The mounted shadow-root host element, if open. */
+  get hostElement(): HTMLElement | null {
+    return this.iso?.host ?? null;
+  }
+
   /** True when an event target is inside our host (focus moves into the menu). */
   owns(node: EventTarget | null): boolean {
     return !!this.iso && node === this.iso.host;
@@ -545,6 +550,11 @@ export class SaveBar {
 
   get open(): boolean {
     return this.iso !== null;
+  }
+
+  /** The mounted shadow-root host element, if open. */
+  get hostElement(): HTMLElement | null {
+    return this.iso?.host ?? null;
   }
 
   show(view: SaveBarView): void {

@@ -104,6 +104,7 @@ class _CreatePasswordScreenState extends ConsumerState<CreatePasswordScreen> {
           label: t('master_password'),
           autofocus: isAuthSplit(context),
           showStrength: true,
+          textInputAction: TextInputAction.next,
           validator: (v) {
             if (v == null || v.length < minPasswordLength) {
               return t(
@@ -120,6 +121,7 @@ class _CreatePasswordScreenState extends ConsumerState<CreatePasswordScreen> {
           fieldKey: const Key('create.confirm'),
           controller: _confirm,
           label: t('confirm_password'),
+          textInputAction: TextInputAction.done,
           onSubmitted: (_) => _create(),
           validator: (v) => v != _pw.text ? t('passwords_do_not_match') : null,
         ),
@@ -395,6 +397,8 @@ class _PhraseConfirmScreenState extends ConsumerState<PhraseConfirmScreen> {
           autofocus: i == 0 && isAuthSplit(context),
           autocorrect: false,
           enableSuggestions: false,
+          enableIMEPersonalizedLearning: false,
+          textCapitalization: TextCapitalization.none,
           textInputAction: i < 2 ? TextInputAction.next : TextInputAction.done,
           onSubmitted: i < 2 ? null : (_) => _verify(),
           style: const TextStyle(fontFamily: 'monospace', fontSize: 16),

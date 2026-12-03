@@ -22,7 +22,26 @@ static void my_application_activate(GApplication* application) {
 
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
-  gtk_window_set_default_size(window, 1280, 720);
+  // Sized for the sidebar, list and detail panels on the primary monitor's work area (panels
+  // excluded), centered; never smaller than 420 x 560.
+  gint area_w = 1440, area_h = 900;
+  GdkDisplay* display = gdk_display_get_default();
+  GdkMonitor* monitor = display != nullptr ? gdk_display_get_primary_monitor(display) : nullptr;
+  if (monitor == nullptr && display != nullptr) monitor = gdk_display_get_monitor(display, 0);
+  if (monitor != nullptr) {
+    GdkRectangle area;
+    gdk_monitor_get_workarea(monitor, &area);
+    area_w = area.width;
+    area_h = area.height;
+  }
+  const gint width = MIN(MIN(MAX(area_w - 80, 960), 1440), area_w);
+  const gint height = MIN(MIN(MAX(area_h - 60, 640), 960), area_h);
+  gtk_window_set_default_size(window, width, height);
+  gtk_window_set_position(window, GTK_WIN_POS_CENTER);
+  GdkGeometry hints = {};
+  hints.min_width = 420;
+  hints.min_height = 560;
+  gtk_window_set_geometry_hints(window, nullptr, &hints, GDK_HINT_MIN_SIZE);
 
   // If you want to use a header bar, uncomment the following lines.
   // Header bars are commonly used in GNOME based desktop environments and

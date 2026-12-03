@@ -29,8 +29,14 @@ const List<String> _routes = [
   '/settings/packs',
   '/settings/appearance',
   '/settings/security',
+  '/settings/sends',
+  '/settings/aliases',
+  '/settings/diagnostics',
+  '/settings/autofill',
   '/settings/account',
   '/settings/cloud',
+  '/settings/emergency',
+  '/settings/family',
   '/settings/paywall',
 ];
 

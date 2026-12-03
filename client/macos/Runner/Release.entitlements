@@ -6,6 +6,11 @@
 	<array>
 		<string>webcredentials:lisovault.com</string>
 	</array>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.liso.app</string>
+		<string>$(AppIdentifierPrefix)com.liso.app.autofill</string>
+	</array>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
 	<key>com.apple.security.network.client</key>

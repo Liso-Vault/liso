@@ -4,11 +4,16 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
+import android.provider.Settings
 import android.view.WindowManager
+import android.view.autofill.AutofillManager
+import com.liso.app.autofill.AutofillStore
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -49,6 +54,60 @@ class MainActivity : FlutterFragmentActivity() {
                         result.success(0)
                     }
                     "clearIfOurs" -> result.success(clearIfOurs())
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.liso.app/autofill")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isSupported" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            val afm = getSystemService(AutofillManager::class.java)
+                            result.success(afm != null && afm.isAutofillSupported)
+                        } else {
+                            result.success(false)
+                        }
+                    }
+                    "isEnabled" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            val afm = getSystemService(AutofillManager::class.java)
+                            result.success(afm != null && afm.hasEnabledAutofillServices())
+                        } else {
+                            result.success(false)
+                        }
+                    }
+                    "openSettings" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            try {
+                                val intent = Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE).apply {
+                                    data = Uri.parse("package:$packageName")
+                                }
+                                startActivity(intent)
+                                result.success(true)
+                            } catch (_: Exception) {
+                                result.success(false)
+                            }
+                        } else {
+                            result.success(false)
+                        }
+                    }
+                    "syncCredentials" -> {
+                        val args = call.arguments as? Map<*, *>
+                        @Suppress("UNCHECKED_CAST")
+                        val creds = (args?.get("credentials") as? List<Map<*, *>>) ?: emptyList()
+                        @Suppress("UNCHECKED_CAST")
+                        val passkeys = (args?.get("passkeys") as? List<Map<*, *>>) ?: emptyList()
+                        AutofillStore.saveCredentials(applicationContext, creds)
+                        AutofillStore.savePasskeys(applicationContext, passkeys)
+                        result.success(null)
+                    }
+                    "clearCredentials" -> {
+                        AutofillStore.clearCredentials(applicationContext)
+                        result.success(null)
+                    }
+                    "consumePendingSaves" -> {
+                        result.success(AutofillStore.consumePendingSaves(applicationContext))
+                    }
                     else -> result.notImplemented()
                 }
             }

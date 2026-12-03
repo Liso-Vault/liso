@@ -37,7 +37,13 @@ class ExportScreen extends ConsumerWidget {
       }
       return;
     }
-    final bytes = await liso.exports.exportEncryptedAsync(pass);
+    final travelVaultIds = liso.travelMode.isEnabled
+        ? liso.travelMode.visibleVaultIds()
+        : null;
+    final bytes = await liso.exports.exportEncryptedAsync(
+      pass,
+      vaultIds: travelVaultIds,
+    );
     if (await saveBytes('liso-backup-${_stamp()}.liso', bytes) &&
         context.mounted) {
       showSnack(context, t('export_successful'), kind: SnackKind.success);
@@ -65,14 +71,55 @@ class ExportScreen extends ConsumerWidget {
       return;
     }
     final liso = ref.read(lisoProvider).requireValue;
+    final travelVaultIds = liso.travelMode.isEnabled
+        ? liso.travelMode.visibleVaultIds()
+        : null;
     final text = csv
-        ? liso.exports.exportCsv(acknowledgePlaintext: true)
-        : liso.exports.exportPlainJson(acknowledgePlaintext: true);
+        ? liso.exports.exportCsv(
+            acknowledgePlaintext: true,
+            vaultIds: travelVaultIds,
+          )
+        : liso.exports.exportPlainJson(
+            acknowledgePlaintext: true,
+            vaultIds: travelVaultIds,
+          );
     final bytes = Uint8List.fromList(utf8.encode(text));
     if (await saveBytes(
           'liso-export-${_stamp()}.${csv ? 'csv' : 'json'}',
           bytes,
           mime: csv ? 'text/csv' : 'application/json',
+        ) &&
+        context.mounted) {
+      showSnack(context, t('export_successful'), kind: SnackKind.success);
+    }
+  }
+
+  Future<void> _cxf(BuildContext context, WidgetRef ref) async {
+    final ok = await confirmDialog(
+      context,
+      title: t('unencrypted_export'),
+      message: t('unencrypted_export_warning'),
+      confirmLabel: t('export'),
+      destructive: true,
+    );
+    if (!ok || !context.mounted) return;
+    if (!await reauthenticate(
+      context,
+      ref,
+      reason: t('authenticate_to_export'),
+    )) {
+      return;
+    }
+    final liso = ref.read(lisoProvider).requireValue;
+    final visibleIds = liso.travelMode.visibleVaultIds().toSet();
+    final text = const JsonEncoder.withIndent(
+      '  ',
+    ).convert(liso.exchange.exportCxf(vaultIds: visibleIds));
+    final bytes = Uint8List.fromList(utf8.encode(text));
+    if (await saveBytes(
+          'liso-cxf-${_stamp()}.json',
+          bytes,
+          mime: 'application/json',
         ) &&
         context.mounted) {
       showSnack(context, t('export_successful'), kind: SnackKind.success);
@@ -110,6 +157,13 @@ class ExportScreen extends ConsumerWidget {
               leading: const Icon(Symbols.table_chart_rounded),
               title: Text(t('export_csv')),
               onTap: () => guard(() => _plain(context, ref, csv: true)),
+            ),
+            ListTile(
+              key: const Key('export.cxf'),
+              leading: const Icon(Symbols.swap_horiz_rounded),
+              title: Text(t('export_cxf')),
+              subtitle: Text(t('export_cxf_desc')),
+              onTap: () => guard(() => _cxf(context, ref)),
             ),
           ],
         ),
