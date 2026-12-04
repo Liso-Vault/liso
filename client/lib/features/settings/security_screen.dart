@@ -189,7 +189,9 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                 title: Text(
                   _seconds(o),
                   style: Theme.of(c).textTheme.titleMedium?.copyWith(
-                    fontWeight: o == current ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: o == current
+                        ? FontWeight.w700
+                        : FontWeight.w500,
                   ),
                 ),
                 trailing: o == current
@@ -441,7 +443,11 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     );
     if (entered == null || entered.trim().isEmpty || !mounted) return;
     final liso = ref.read(lisoProvider).requireValue;
-    final normalized = entered.trim().toLowerCase().split(RegExp(r'\s+')).join(' ');
+    final normalized = entered
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .join(' ');
     final ok = await liso.verifyRecoveryPhrase(normalized);
     if (!mounted) return;
     if (!ok) {
@@ -660,10 +666,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                 child: Text(
                   t('unlock_with_passkey_desc'),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    height: 1.35,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
                 ),
               ),
               SettingsSection(
@@ -708,9 +712,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                       ),
                       child: Text(
                         t('passkey_none'),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: scheme.onSurfaceVariant),
                       ),
                     ),
                   if (_passkeyAvailable ?? false)
@@ -804,6 +807,21 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                 ),
               ],
             ),
+            // Read-only: every account is post-quantum (SPEC v2.2), so there is nothing to
+            // switch or upgrade.
+            SettingsSection(
+              children: [
+                SettingsRow(
+                  tileKey: const Key('security.post_quantum'),
+                  icon: Symbols.verified_user_rounded,
+                  title: t('post_quantum_protection'),
+                  subtitle: t('post_quantum_protection_desc'),
+                  trailingValue: t('post_quantum_on'),
+                  showChevron: false,
+                  badgeColor: SettingsAccent.emerald(context),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -813,10 +831,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
 
 /// Adaptive bottom sheet / dialog for renaming an enrolled passkey with one-tap suggestions.
 class _RenamePasskeySheet extends StatefulWidget {
-  const _RenamePasskeySheet({
-    required this.passkey,
-    required this.suggestions,
-  });
+  const _RenamePasskeySheet({required this.passkey, required this.suggestions});
 
   final PasskeyInfo passkey;
   final List<String> suggestions;

@@ -30,6 +30,7 @@ import {
   saveLogin,
   totp,
   unb64,
+  WebCryptoDeviceKeyStore,
   type WebSocketFactory,
 } from "@liso/sync-ts";
 import { browser } from "wxt/browser";
@@ -190,6 +191,12 @@ const DEFAULT_GENERATOR: GeneratorSettings = {
   separator: "-",
 };
 
+/** The account and this device hold X-Wing sharing and ML-DSA-65 identity/device keys. */
+function hasPostQuantumKeys(v: LisoVault): boolean {
+  const a = v.account;
+  return !!(a?.pq_sharing_pubkey && a.pq_identity_pubkey && a.pq_device_public_key);
+}
+
 export class BackgroundEngine {
   private vault: LisoVault | null = null;
   private readonly sessions = new SessionKeyStore();
@@ -270,13 +277,15 @@ export class BackgroundEngine {
       ? await this.deps.openVault(serverUrl)
       : await LisoVault.open({
           storage: new IndexedDbStorage({ name: "liso-vault" }),
+          // Audit E1b: non-extractable WebCrypto device keys where supported.
+          deviceKeyStore: new WebCryptoDeviceKeyStore(),
           ...(serverUrl ? { serverUrl } : {}),
           ...(this.deps.fetch ? { fetch: this.deps.fetch } : {}),
           ...(this.deps.webSocket ? { webSocket: this.deps.webSocket } : {}),
           ...(this.deps.kdf ? { kdf: this.deps.kdf } : {}),
           platform: "extension",
           deviceName: "Browser extension",
-          clientVersion: this.deps.clientVersion ?? "2.0.0",
+          clientVersion: this.deps.clientVersion ?? "2.1.0",
         });
     this.wire(v);
     return v;
@@ -336,6 +345,7 @@ export class BackgroundEngine {
       lastSyncAt: this.lastSyncAt,
       pairing: this.pairing !== null,
       totpCodes: this.codesAllowed(),
+      postQuantum: hasPostQuantumKeys(v),
     };
   }
 

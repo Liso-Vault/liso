@@ -45,7 +45,22 @@ PairingQr decodePairingQr(String text) {
   if (j is! Map<String, Object?>) {
     throw const LisoSecurityException('not a Liso pairing code');
   }
-  return PairingQr.fromJson(j);
+  final PairingQr qr;
+  try {
+    qr = PairingQr.fromJson(j);
+  } on Object {
+    throw const LisoSecurityException('unsupported or malformed pairing code');
+  }
+  final Uint8List hash;
+  try {
+    hash = unb64(qr.ephPubHash);
+  } on cr.LisoCryptoException {
+    throw const LisoSecurityException('malformed pairing code key hash');
+  }
+  if (qr.kem != KemAlgorithm.xwing || hash.length != 32) {
+    throw const LisoSecurityException('unsupported or malformed pairing code');
+  }
+  return qr;
 }
 
 enum PairingStatus {
@@ -180,9 +195,9 @@ abstract class _PairingChannel {
   }
 }
 
-/// The new device's side of QR pairing (PLAN §5.3): show [qr], ask the user for the 6-digit
-/// code from the approving device, then [submitCode]. On success the device enrolls itself and
-/// the [Liso] instance is unlocked.
+/// The new device's side of QR pairing v2 (SPEC §15.7, X-Wing): show [qr], ask the user for
+/// the 6-digit code from the approving device, then [submitCode]. On success the device enrolls
+/// itself with a dual-seed device key and the [Liso] instance is unlocked.
 class PairingNewDeviceSession extends _PairingChannel {
   PairingNewDeviceSession._(
     super.api,
@@ -191,6 +206,7 @@ class PairingNewDeviceSession extends _PairingChannel {
     required this.qr,
     required this.platform,
     required this.expiresAt,
+    required this._ephPublic,
     required this._ephSecret,
   });
 
@@ -201,27 +217,37 @@ class PairingNewDeviceSession extends _PairingChannel {
     String? deviceName,
     WebSocketConnector? connector,
   }) async {
-    final sk = cr.randomBytes(32);
-    final pk = cr.sharingPublicKeyFromSecret(sk);
-    final res = await api.createPairing(
-      PairingCreateRequest(
-        ephPub: b64(pk),
-        platform: platform,
-        deviceName: deviceName,
-      ),
-    );
+    final eph = cr.generateXWingKeyPair();
+    cr.wipe(eph.seed);
+    final ephPubHash = b64(cr.sha256(eph.publicKey));
+    final PairingCreateResponse res;
+    try {
+      res = await api.createPairing(
+        PairingCreateRequest(
+          kem: KemAlgorithm.xwing,
+          ephPub: b64(eph.publicKey),
+          platform: platform,
+          deviceName: deviceName,
+        ),
+      );
+    } on Object {
+      cr.wipe(eph.secretKey);
+      rethrow;
+    }
     final s = PairingNewDeviceSession._(
       api,
       connector,
       liso: liso,
       qr: PairingQr(
         pairingId: res.pairingId,
-        ephPub: b64(pk),
+        kem: KemAlgorithm.xwing,
+        ephPubHash: ephPubHash,
         serverUrl: api.serverUrl.toString(),
       ),
       platform: platform,
       expiresAt: res.expiresAt,
-      ephSecret: sk,
+      ephPublic: eph.publicKey,
+      ephSecret: eph.secretKey,
     );
     await s._open(res.pairingId, PairingHelloNew(secret: res.secret));
     return s;
@@ -231,6 +257,7 @@ class PairingNewDeviceSession extends _PairingChannel {
   final PairingQr qr;
   final DevicePlatform platform;
   final int expiresAt;
+  final Uint8List _ephPublic;
   final Uint8List _ephSecret;
   Completer<bool>? _verdict;
 
@@ -252,11 +279,28 @@ class PairingNewDeviceSession extends _PairingChannel {
       case PairingGrant(:final sealedValue):
         final PairingGrantPayload grant;
         try {
-          grant = PairingGrantPayload.decode(
-            cr.openSealedBox(unb64(sealedValue), unb64(qr.ephPub), _ephSecret),
+          final opened = cr.openSealedBoxPq(
+            unb64(sealedValue),
+            _ephPublic,
+            _ephSecret,
+            contextAd: pairingGrantContextAd(qr.pairingId),
           );
+          try {
+            grant = PairingGrantPayload.decode(
+              opened,
+              expectedPairingId: qr.pairingId,
+            );
+          } finally {
+            cr.wipe(opened);
+          }
         } on cr.LisoCryptoException {
+          cr.wipe(_ephSecret);
           throw const LisoSecurityException('pairing grant does not open');
+        }
+        if (grant.pairingId != qr.pairingId) {
+          grant.dispose();
+          cr.wipe(_ephSecret);
+          throw const LisoSecurityException('pairing grant id mismatch');
         }
         try {
           await liso.completePairing(grant);
@@ -292,6 +336,7 @@ class PairingNewDeviceSession extends _PairingChannel {
 
   @override
   void _fail(Object error) {
+    cr.wipe(_ephSecret);
     _verdict?.completeError(error);
     _verdict = null;
     super._fail(error);
@@ -308,7 +353,8 @@ class PairingNewDeviceSession extends _PairingChannel {
             c,
             PairingCodeTranscript(
               pairingId: qr.pairingId,
-              ephPub: qr.ephPub,
+              kem: KemAlgorithm.xwing,
+              ephPubHash: qr.ephPubHash,
               platform: platform,
             ),
           ),
@@ -320,7 +366,7 @@ class PairingNewDeviceSession extends _PairingChannel {
 }
 
 /// The approving (unlocked) device's side: shows the new device's [peer] info and [code];
-/// when the new device proves the code, sends the sealed grant (account id, AMK, account).
+/// when the new device proves the code, sends the X-Wing-sealed v2 grant.
 class PairingApproverSession extends _PairingChannel {
   PairingApproverSession._(
     super.api,
@@ -336,7 +382,21 @@ class PairingApproverSession extends _PairingChannel {
     required PairingQr qr,
     WebSocketConnector? connector,
   }) async {
-    final s = PairingApproverSession._(api, connector, liso: liso, qr: qr);
+    final Uint8List hash;
+    try {
+      hash = unb64(qr.ephPubHash);
+    } on cr.LisoCryptoException {
+      throw const LisoSecurityException('malformed pairing code key hash');
+    }
+    if (qr.kem != KemAlgorithm.xwing || hash.length != 32) {
+      throw const LisoSecurityException('unsupported pairing code');
+    }
+    final s = PairingApproverSession._(
+      api,
+      connector,
+      liso: liso,
+      qr: qr,
+    );
     final token = await session.token();
     await s._open(qr.pairingId, PairingHelloApprover(token: token));
     return s;
@@ -348,11 +408,12 @@ class PairingApproverSession extends _PairingChannel {
   /// The 6-digit code to show; the user types it on the new device.
   final String code;
   final Completer<PairingPeerInfo> _peer = Completer<PairingPeerInfo>();
+  Uint8List? _peerEphPub;
 
   /// Platform, name and server-observed location of the new device (show with the warning).
   Future<PairingPeerInfo> get peer => _peer.future;
 
-  /// Proofs this device itself rejected (crypto-spec §15.7 step 3). The server's
+  /// Proofs this device itself rejected (crypto-spec §15.7 step 4). The server's
   /// `attempts_left` is not trusted: a hostile server could relay up to 10^6 guesses.
   int _localFailures = 0;
 
@@ -372,12 +433,26 @@ class PairingApproverSession extends _PairingChannel {
       case PairingHelloOk():
         break;
       case PairingPeerInfo():
-        if (m.pairingId != qr.pairingId || m.ephPub != qr.ephPub) {
+        Uint8List? ephPub;
+        try {
+          ephPub = unb64(m.ephPub);
+        } on Object {
+          ephPub = null;
+        }
+        final expectedHash = unb64(qr.ephPubHash);
+        final matches =
+            m.pairingId == qr.pairingId &&
+            m.kem == KemAlgorithm.xwing &&
+            ephPub != null &&
+            ephPub.length == cr.xwingPublicKeyBytes &&
+            cr.bytesEqual(cr.sha256(ephPub), expectedHash);
+        if (!matches) {
           await cancel();
           throw const LisoSecurityException(
             'pairing peer does not match the QR code',
           );
         }
+        _peerEphPub = ephPub;
         if (!_peer.isCompleted) _peer.complete(m);
         _set(PairingStatus.waitingForCode);
       case PairingCodeProof(:final mac):
@@ -389,7 +464,8 @@ class PairingApproverSession extends _PairingChannel {
           code,
           PairingCodeTranscript(
             pairingId: qr.pairingId,
-            ephPub: qr.ephPub,
+            kem: KemAlgorithm.xwing,
+            ephPubHash: qr.ephPubHash,
             platform: p.platform,
           ),
         );
@@ -397,7 +473,7 @@ class PairingApproverSession extends _PairingChannel {
         try {
           got = unb64(mac);
         } on Object {
-          // not valid base64url: a failed attempt (crypto-spec §15.7 step 3)
+          // not valid base64url: a failed attempt (crypto-spec §15.7 step 4)
           got = Uint8List(0);
         }
         final ok =
@@ -456,14 +532,26 @@ class PairingApproverSession extends _PairingChannel {
 
   void _sendGrant() {
     final acc = liso.account!;
+    final ephPub = _peerEphPub!;
     final grant = PairingGrantPayload(
+      pairingId: qr.pairingId,
       accountId: acc.accountId,
       amk: Uint8List.fromList(liso.keys.amk),
       account: acc.info,
     );
     final pt = grant.encode();
     try {
-      _send(PairingGrant(sealedValue: b64(cr.sealBox(pt, unb64(qr.ephPub)))));
+      _send(
+        PairingGrant(
+          sealedValue: b64(
+            cr.sealBoxPq(
+              pt,
+              ephPub,
+              contextAd: pairingGrantContextAd(qr.pairingId),
+            ),
+          ),
+        ),
+      );
     } finally {
       cr.wipe(pt);
       grant.dispose();

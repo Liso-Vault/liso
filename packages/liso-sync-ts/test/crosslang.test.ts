@@ -19,7 +19,7 @@ import {
   mnemonicToSeed,
   openPasswordSlot,
   openRecoverySlot,
-  openSealedBox,
+  openSealedBoxPq,
   ready,
   toHex,
   unwrapKey,
@@ -39,10 +39,13 @@ import {
   openPersonalVaultKey,
   openSharedVaultKey,
   pairingCodeMac,
+  pairingGrantContextAd,
   parsePairingQr,
   passwordSlotFromJson,
   passwordSlotToJson,
   recoverySlotToJson,
+  SHARED_ENTRY_V3_BYTES,
+  SHARED_ENTRY_V3_VERSION,
   sealSharedVaultKey,
   unb64,
   unwrapKeyset,
@@ -103,7 +106,7 @@ describe("crypto-spec vectors through the contract JSON bundle", () => {
     }
   });
 
-  it("unwraps the keyset vector from a contract AccountBundle", () => {
+  it("unwraps the v4 keyset vector from a contract AccountBundle", () => {
     const v = keywrap.keyset[0];
     const rec = keywrap.recovery_slot[0];
     const bundle = buildBundle({
@@ -113,7 +116,8 @@ describe("crypto-spec vectors through the contract JSON bundle", () => {
     expect(AccountBundle.safeParse(bundle).success).toBe(true);
     const ks = unwrapKeyset(fromHex(v.amk), bundle, fromHex(v.account_id));
     expect(toHex(ks.identityPublicKey)).toBe(v.identity_public_key);
-    expect(toHex(ks.sharingPublicKey)).toBe(v.sharing_public_key);
+    expect(toHex(ks.pqSharingPublicKey)).toBe(v.pq_sharing_public_key);
+    expect(toHex(ks.pqIdentityPublicKey)).toBe(v.pq_identity_public_key);
   });
 
   it("opens the personal vault-key vector", () => {
@@ -126,16 +130,27 @@ describe("crypto-spec vectors through the contract JSON bundle", () => {
     expect(toHex(vk)).toBe(w.key);
   });
 
-  it("opens a SPEC §8.3 signed invite as a shared vault key entry", () => {
+  it("opens a SPEC §8.3 v3 signed invite as a shared vault key entry", () => {
     const v = sharing.invite[0];
     const ks = keysetFromSecrets(
       new Uint8Array(32).fill(1),
-      fromHex(v.recipient_sharing_secret_key),
+      fromHex(v.recipient_pq_sharing_secret_key),
+      new Uint8Array(32).fill(2),
     );
     // The vector's recipient identity key belongs to another seed; rebuild the keyset view.
     const recipient = { ...ks, identityPublicKey: fromHex(v.recipient_identity_public_key) };
-    const entry = b64(concatBytes(fromHex(v.sealed), fromHex(v.signature)));
-    const signer = fromHex(v.inviter_identity_public_key);
+    const entry = b64(
+      concatBytes(
+        Uint8Array.of(SHARED_ENTRY_V3_VERSION),
+        fromHex(v.sealed),
+        fromHex(v.signature),
+        fromHex(v.pq_signature),
+      ),
+    );
+    const signer = {
+      identityPublicKey: fromHex(v.inviter_identity_public_key),
+      pqIdentityPublicKey: fromHex(v.inviter_pq_identity_public_key),
+    };
     const vk = openSharedVaultKey(recipient, fromHex(v.vault_id), Number(v.key_epoch), entry, [
       signer,
     ]);
@@ -143,7 +158,7 @@ describe("crypto-spec vectors through the contract JSON bundle", () => {
     expect(() =>
       openSharedVaultKey(recipient, fromHex(v.vault_id), Number(v.key_epoch) + 1, entry, [signer]),
     ).toThrow(/auth_failed/);
-    // Without the signature (the old unsigned TS form) the entry is rejected.
+    // Without the hybrid signatures (wrong length) the entry is rejected as malformed.
     expect(() =>
       openSharedVaultKey(
         recipient,
@@ -199,7 +214,12 @@ describe("contracts record fixtures through the engine's record path", () => {
 describe("crypto-spec wire.json (SPEC §15)", () => {
   const acc = wire.account;
   const accountId = uuidToBytes(acc.account_id);
-  const ks = () => keysetFromSecrets(fromHex(acc.identity_seed), fromHex(acc.sharing_secret_key));
+  const ks = () =>
+    keysetFromSecrets(
+      fromHex(acc.identity_seed),
+      fromHex(acc.pq_sharing_seed),
+      fromHex(acc.pq_identity_seed),
+    );
 
   it("maps WrappedKeys to the exact contract JSON and back", () => {
     for (const c of wire.wrapped_key) {
@@ -255,15 +275,18 @@ describe("crypto-spec wire.json (SPEC §15)", () => {
     expect(toHex(vk)).toBe(p.vault_key);
   });
 
-  it("opens signed shared vault key entries and rejects the negative cases", () => {
+  it("opens v3 signed shared vault key entries and rejects the negative cases", () => {
     const me = ks();
     for (const c of wire.shared_vault_key) {
       const vk = openSharedVaultKey(me, uuidToBytes(c.vault_id), c.epoch, c.entry, [
-        fromHex(c.signer_identity_public_key),
+        {
+          identityPublicKey: fromHex(c.signer_identity_public_key),
+          pqIdentityPublicKey: fromHex(c.signer_pq_identity_public_key),
+        },
       ]);
       expect(toHex(vk)).toBe(c.vault_key);
     }
-    // The self-signed entry opens with the default signer (own key).
+    // The self-signed entry opens with the default signer (own hybrid keys).
     const self = wire.shared_vault_key[1];
     expect(toHex(openSharedVaultKey(me, uuidToBytes(self.vault_id), self.epoch, self.entry))).toBe(
       self.vault_key,
@@ -272,15 +295,22 @@ describe("crypto-spec wire.json (SPEC §15)", () => {
       expect(
         () =>
           openSharedVaultKey(me, uuidToBytes(c.vault_id), c.epoch, c.entry, [
-            fromHex(c.signer_identity_public_key),
+            {
+              identityPublicKey: fromHex(c.signer_identity_public_key),
+              pqIdentityPublicKey: fromHex(c.signer_pq_identity_public_key),
+            },
           ]),
         c.name,
       ).toThrow(new RegExp(c.error));
     }
-    // What this SDK writes has the same shape and opens with the signer's key.
-    const signer = keysetFromSecrets(new Uint8Array(32).fill(9), new Uint8Array(32).fill(8));
+    // What this SDK writes has the exact v3 shape (4593 bytes / 6124 chars) and opens with the signer's hybrid keys.
+    const signer = keysetFromSecrets(
+      new Uint8Array(32).fill(9),
+      new Uint8Array(32).fill(8),
+      new Uint8Array(32).fill(7),
+    );
     const e = sealSharedVaultKey(
-      me.sharingPublicKey,
+      me.pqSharingPublicKey,
       uuidToBytes(self.vault_id),
       4,
       fromHex(self.vault_key),
@@ -289,13 +319,21 @@ describe("crypto-spec wire.json (SPEC §15)", () => {
         recipientIdentityPublicKey: me.identityPublicKey,
       },
     );
-    expect(unb64(e).length).toBe(169);
+    expect(unb64(e).length).toBe(SHARED_ENTRY_V3_BYTES);
+    expect(e.length).toBe(6124);
     expect(
-      toHex(openSharedVaultKey(me, uuidToBytes(self.vault_id), 4, e, [signer.identityPublicKey])),
+      toHex(
+        openSharedVaultKey(me, uuidToBytes(self.vault_id), 4, e, [
+          {
+            identityPublicKey: signer.identityPublicKey,
+            pqIdentityPublicKey: signer.pqIdentityPublicKey,
+          },
+        ]),
+      ),
     ).toBe(self.vault_key);
     expect(() =>
       sealSharedVaultKey(
-        me.sharingPublicKey,
+        me.pqSharingPublicKey,
         uuidToBytes(self.vault_id),
         4,
         fromHex(self.vault_key),
@@ -303,12 +341,17 @@ describe("crypto-spec wire.json (SPEC §15)", () => {
     ).toThrow(/invalid_argument/);
   });
 
-  it("writes the Liso ID without dashes", () => {
-    expect(lisoId(fromHex(wire.liso_id.identity_public_key))).toBe(wire.liso_id.display);
+  it("writes the hybrid Liso ID without dashes", () => {
+    expect(
+      lisoId(
+        fromHex(wire.liso_id.identity_public_key),
+        fromHex(wire.liso_id.pq_identity_public_key),
+      ),
+    ).toBe(wire.liso_id.display);
     expect(wire.liso_id.display.replaceAll("-", "")).toBe(wire.liso_id.wire);
   });
 
-  it("matches the pairing QR text, code MACs and grant", () => {
+  it("matches the pairing v2 QR text, code MACs and SealPQ grant", () => {
     const p = wire.pairing;
     expect(canonicalJson(p.qr)).toBe(p.qr_text);
     expect(parsePairingQr(p.qr_text)).toEqual(p.qr);
@@ -328,24 +371,30 @@ describe("crypto-spec wire.json (SPEC §15)", () => {
     }
     const me = ks();
     const plaintext = encodePairingGrant({
+      pairingId: p.qr.pairing_id,
       accountId: acc.account_id,
       amk: fromHex(acc.amk),
       keyset: me,
       account: p.grant.json.account,
     });
     expect(new TextDecoder().decode(plaintext)).toBe(p.grant.plaintext);
-    const opened = openSealedBox(
+    const opened = openSealedBoxPq(
       unb64(p.grant.sealed),
       fromHex(p.eph_public_key),
       fromHex(p.eph_secret_key),
+      pairingGrantContextAd(p.qr.pairing_id),
     );
-    const g = decodePairingGrant(opened);
+    const g = decodePairingGrant(opened, p.qr.pairing_id);
+    expect(g.pairingId).toBe(p.qr.pairing_id);
     expect(g.accountId).toBe(acc.account_id);
     expect(toHex(g.amk)).toBe(acc.amk);
     expect(toHex(g.keyset.identityPublicKey)).toBe(acc.identity_public_key);
+    expect(toHex(g.keyset.pqIdentityPublicKey)).toBe(acc.pq_identity_public_key);
     expect(g.account).toEqual(p.grant.json.account);
     for (const c of p.grant_invalid) {
-      expect(() => decodePairingGrant(utf8(c.plaintext)), c.name).toThrow(LisoSyncError);
+      expect(() => decodePairingGrant(utf8(c.plaintext), p.qr.pairing_id), c.name).toThrow(
+        LisoSyncError,
+      );
     }
   });
 });

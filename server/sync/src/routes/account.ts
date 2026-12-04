@@ -12,11 +12,26 @@ import {
   type RegistrationInviteResponse,
 } from "@liso/contracts";
 import type { Hono } from "hono";
+import { deleteAccountCascade } from "../lib/account-deletion.ts";
 import { registrationMode } from "../lib/config.ts";
-import { checkChallenge, randomBytes, requireSecret, sha256B64 } from "../lib/crypto.ts";
+import {
+  checkChallenge,
+  randomBytes,
+  requireHybridStatement,
+  requireSecret,
+  sha256B64,
+} from "../lib/crypto.ts";
 import { fail } from "../lib/errors.ts";
-import { type AppEnv, accountStub, param, parseJson, requireAuth, vaultStub } from "../lib/http.ts";
-import { deleteEmergencyAccessFor, deleteEmergencyKeysForVault } from "./emergency.ts";
+import {
+  type AppEnv,
+  accountStub,
+  type Ctx,
+  param,
+  parseJson,
+  requireActiveAuth,
+  requireAuth,
+  vaultStub,
+} from "../lib/http.ts";
 
 const BASE32 = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -25,6 +40,31 @@ function inviteCode(): string {
   let out = "";
   for (const b of bytes) out += BASE32[b % 32];
   return `LISO-${out.slice(0, 5)}-${out.slice(5, 10)}-${out.slice(10, 15)}`;
+}
+
+/**
+ * 409 before any state changes when another account already holds one of these recovery keys.
+ * The D1 unique indexes stay as the backstop for races.
+ */
+async function requireUnclaimedRecoveryKeys(
+  c: Ctx,
+  accountId: string,
+  keys: { recovery: string; pqRecovery: string },
+): Promise<void> {
+  const taken = await c.env.DB.prepare(
+    "SELECT 1 AS taken FROM accounts WHERE recovery_auth_pubkey = ? AND account_id != ?",
+  )
+    .bind(keys.recovery, accountId)
+    .first();
+  if (taken) fail("conflict", "recovery key already registered to another account");
+  const pqTaken = await c.env.DB.prepare(
+    "SELECT 1 AS taken FROM accounts WHERE pq_recovery_auth_pubkey = ? AND account_id != ?",
+  )
+    .bind(keys.pqRecovery, accountId)
+    .first();
+  if (pqTaken) {
+    fail("conflict", "post-quantum recovery key already registered to another account");
+  }
 }
 
 export function registerAccountRoutes(app: Hono<AppEnv>): void {
@@ -36,24 +76,67 @@ export function registerAccountRoutes(app: Hono<AppEnv>): void {
   app.put("/v1/account/bundle", async (c) => {
     const caller = await requireAuth(c);
     const req = await parseJson(c, BundleUpdateRequest);
-    const checked = req.recovery_rotation
-      ? await checkChallenge(
-          requireSecret(c.env.TOKEN_SECRET),
-          req.recovery_rotation.challenge,
-          c.var.deps.clock.now(),
-        )
-      : null;
-    const info = await accountStub(c.env, caller.accountId).updateBundle(caller, req, checked);
-    if (req.recovery_rotation) {
-      try {
-        await c.env.DB.prepare("UPDATE accounts SET recovery_auth_pubkey = ? WHERE account_id = ?")
-          .bind(info.recovery_auth_pubkey, caller.accountId)
-          .run();
-      } catch {
-        fail("conflict", "recovery key already registered to another account");
-      }
+    if (!req.recovery_rotation) {
+      const info = await accountStub(c.env, caller.accountId).updateBundle(caller, req, null);
+      return c.json(info);
     }
-    return c.json(info);
+    const rot = req.recovery_rotation;
+    // S5b: refuse a revoked device before the rotation touches D1 (the DO would reject it later).
+    if (!(await accountStub(c.env, caller.accountId).isDeviceActive(caller.deviceId))) {
+      fail("device_revoked", "device was revoked");
+    }
+    const checked = await checkChallenge(
+      requireSecret(c.env.TOKEN_SECRET),
+      rot.challenge,
+      c.var.deps.clock.now(),
+    );
+    // S7b: verify signatures before touching D1, then update D1 before the DO so a D1 failure
+    // never leaves the DO rotated with a stale D1 index; compensate D1 if the DO rejects.
+    await requireHybridStatement({
+      edPub: rot.new_recovery_auth_pubkey,
+      edSig: rot.signature,
+      pqPub: rot.new_pq_recovery_auth_pubkey,
+      pqSig: rot.pq_signature,
+      purpose: "recovery_rotate",
+      statement: {
+        challenge: rot.challenge,
+        account_id: caller.accountId,
+        new_recovery_auth_pubkey: rot.new_recovery_auth_pubkey,
+        new_pq_recovery_auth_pubkey: rot.new_pq_recovery_auth_pubkey,
+      },
+      what: "recovery rotation signature",
+    });
+    await requireUnclaimedRecoveryKeys(c, caller.accountId, {
+      recovery: rot.new_recovery_auth_pubkey,
+      pqRecovery: rot.new_pq_recovery_auth_pubkey,
+    });
+    const prev = await c.env.DB.prepare(
+      "SELECT recovery_auth_pubkey, pq_recovery_auth_pubkey FROM accounts WHERE account_id = ?",
+    )
+      .bind(caller.accountId)
+      .first<{ recovery_auth_pubkey: string; pq_recovery_auth_pubkey: string }>();
+    if (!prev) fail("not_found", "account not found");
+    try {
+      await c.env.DB.prepare(
+        "UPDATE accounts SET recovery_auth_pubkey = ?, pq_recovery_auth_pubkey = ? WHERE account_id = ?",
+      )
+        .bind(rot.new_recovery_auth_pubkey, rot.new_pq_recovery_auth_pubkey, caller.accountId)
+        .run();
+    } catch {
+      fail("conflict", "recovery key already registered to another account");
+    }
+    try {
+      const info = await accountStub(c.env, caller.accountId).updateBundle(caller, req, checked);
+      return c.json(info);
+    } catch (err) {
+      await c.env.DB.prepare(
+        "UPDATE accounts SET recovery_auth_pubkey = ?, pq_recovery_auth_pubkey = ? WHERE account_id = ?",
+      )
+        .bind(prev.recovery_auth_pubkey, prev.pq_recovery_auth_pubkey, caller.accountId)
+        .run()
+        .catch(() => {});
+      throw err;
+    }
   });
 
   app.get("/v1/account/invites", async (c) => {
@@ -63,27 +146,26 @@ export function registerAccountRoutes(app: Hono<AppEnv>): void {
   });
 
   app.get("/v1/accounts/lookup", async (c) => {
-    await requireAuth(c);
+    await requireActiveAuth(c);
     const lisoId = c.req.query("liso_id");
     const accountId = c.req.query("account_id");
-    let row: AccountLookupResponse | null = null;
+    let row: { account_id: string } | null = null;
     if (lisoId) {
-      row = await c.env.DB.prepare(
-        "SELECT account_id, liso_id, identity_pubkey, sharing_pubkey FROM accounts WHERE liso_id = ?",
-      )
+      row = await c.env.DB.prepare("SELECT account_id FROM accounts WHERE liso_id = ?")
         .bind(lisoId.toUpperCase())
-        .first<AccountLookupResponse>();
+        .first<{ account_id: string }>();
     } else if (accountId && AccountId.safeParse(accountId).success) {
-      row = await c.env.DB.prepare(
-        "SELECT account_id, liso_id, identity_pubkey, sharing_pubkey FROM accounts WHERE account_id = ?",
-      )
+      row = await c.env.DB.prepare("SELECT account_id FROM accounts WHERE account_id = ?")
         .bind(accountId)
-        .first<AccountLookupResponse>();
+        .first<{ account_id: string }>();
     } else {
       fail("validation_failed", "pass liso_id or account_id");
     }
     if (!row) fail("not_found", "account not found");
-    return c.json(row);
+    // Keys come from the AccountDO, which verified them; the D1 columns are only a mirror.
+    const keys = await accountStub(c.env, row.account_id).publicKeys();
+    if (!keys) fail("not_found", "account not found");
+    return c.json(keys satisfies AccountLookupResponse);
   });
 
   app.post("/v1/registration-invites", async (c) => {
@@ -139,7 +221,7 @@ export function registerAccountRoutes(app: Hono<AppEnv>): void {
    * Account deletion (PLAN §5.2, Apple 5.1.1(v)): requires a fresh identity signature. Deletes
    * owned vaults (with their files), leaves shared ones, declines pending invites, removes D1
    * rows (and the deployment's own per-account rows via PolicyHook.accountDeleted) and wipes
-   * the AccountDO.
+   * the AccountDO. The cascade is `deleteAccountCascade`, shared with operator deletion.
    */
   app.delete("/v1/account", async (c) => {
     const caller = await requireAuth(c);
@@ -150,67 +232,14 @@ export function registerAccountRoutes(app: Hono<AppEnv>): void {
       c.var.deps.clock.now(),
     );
     const account = accountStub(c.env, caller.accountId);
-    await account.verifyDeletion(caller, req.challenge, checked, req.signature);
-    const force = req.delete_owned_shared_vaults === true;
-
-    const mirrored = await account.vaultIds();
-    const indexed = await c.env.DB.prepare(
-      "SELECT vault_id FROM vault_members_index WHERE account_id = ?",
-    )
-      .bind(caller.accountId)
-      .all<{ vault_id: string }>();
-    const vaultIds = [...new Set([...mirrored, ...indexed.results.map((r) => r.vault_id)])];
-
-    if (!force) {
-      const blocked: string[] = [];
-      for (const v of vaultIds) {
-        if (await vaultStub(c.env, v).ownedWithOtherMembers(caller.accountId)) blocked.push(v);
-      }
-      if (blocked.length)
-        fail("owner_transfer_required", "transfer ownership of shared vaults first", {
-          vaults: blocked,
-        });
-    }
-
-    const deleted: string[] = [];
-    const left: string[] = [];
-    for (const v of vaultIds) {
-      const r = await vaultStub(c.env, v).removeAccount(caller.accountId, force);
-      if (r.action === "deleted") {
-        deleted.push(v);
-        await c.env.DB.batch([
-          c.env.DB.prepare("DELETE FROM vault_index WHERE vault_id = ?").bind(v),
-          c.env.DB.prepare("DELETE FROM vault_members_index WHERE vault_id = ?").bind(v),
-          deleteEmergencyKeysForVault(c, v),
-        ]);
-      } else if (r.action === "left") {
-        left.push(v);
-      }
-    }
-    for (const inv of await account.listInvites(caller)) {
-      try {
-        await vaultStub(c.env, inv.vault_id).declineInvite(caller);
-      } catch {}
-    }
-    await c.env.DB.batch([
-      c.env.DB.prepare("DELETE FROM vault_members_index WHERE account_id = ?").bind(
-        caller.accountId,
-      ),
-      c.env.DB.prepare("DELETE FROM usage_rollups WHERE account_id = ?").bind(caller.accountId),
-      c.env.DB.prepare("DELETE FROM sends WHERE owner_account_id = ?").bind(caller.accountId),
-      c.env.DB.prepare("DELETE FROM accounts WHERE account_id = ?").bind(caller.accountId),
-      // Keep the code spent (used_by stays non-NULL) but drop the link to the deleted account.
-      c.env.DB.prepare(
-        "UPDATE registration_invites SET used_by = 'deleted' WHERE used_by = ?",
-      ).bind(caller.accountId),
-    ]);
-    await deleteEmergencyAccessFor(c, caller.accountId);
-    await c.var.deps.policy.accountDeleted?.(caller.accountId, c.env);
-    await account.destroy();
+    await account.verifyDeletion(caller, req.challenge, checked, req.signature, req.pq_signature);
+    const result = await deleteAccountCascade(c.env, c.var.deps.policy, caller.accountId, {
+      force: req.delete_owned_shared_vaults === true,
+    });
     return c.json({
       deleted: true,
-      vaults_deleted: deleted,
-      vaults_left: left,
+      vaults_deleted: result.vaults_deleted,
+      vaults_left: result.vaults_left,
     } satisfies AccountDeleteResponse);
   });
 }

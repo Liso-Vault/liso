@@ -50,16 +50,19 @@ void main() {
   late _Relay relay;
   late Liso liso;
   late PairingQr qr;
+  late String ephPubB64;
   late SessionManager session;
   late ApiClient api;
 
   setUp(() async {
     relay = await _Relay.start();
     liso = await openLiso();
-    final eph = cr.sharingPublicKeyFromSecret(cr.randomBytes(32));
+    final eph = cr.generateXWingKeyPair();
+    ephPubB64 = b64(eph.publicKey);
     qr = PairingQr(
       pairingId: 'ab' * 32,
-      ephPub: b64(eph),
+      kem: KemAlgorithm.xwing,
+      ephPubHash: b64(cr.sha256(eph.publicKey)),
       serverUrl: relay.url.toString(),
     );
     api = ApiClient(serverUrl: relay.url);
@@ -69,6 +72,7 @@ void main() {
           accountId: '0190a5b0-0000-7000-8000-000000000001',
           deviceId: '0190a5b0-0000-7000-8000-000000000002',
           deviceSecretKey: Uint8List(64),
+          pqDeviceSecretKey: Uint8List(cr.mldsa65SecretKeyBytes),
         )..adopt(
           SessionResponse(
             accessToken: 'tok',
@@ -89,7 +93,8 @@ void main() {
   Map<String, Object?> peerInfo() => {
     'type': 'peer_info',
     'pairing_id': qr.pairingId,
-    'eph_pub': qr.ephPub,
+    'kem': 'xwing',
+    'eph_pub': ephPubB64,
     'platform': 'ios',
     'device_name': 'attacker',
     'country': null,

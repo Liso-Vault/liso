@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "הועתק"
   },
+  "statusPostQuantum": {
+    "message": "הגנה פוסט-קוונטית: פעילה ($1)"
+  },
   "statusSaved": {
     "message": "נשמר"
   },

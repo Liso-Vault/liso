@@ -29,6 +29,7 @@ void main() {
       amk: amk,
       accountId: accountId,
       params: params,
+      allowWeakForTesting: true,
     );
     expect(
       openPasswordSlot(password: 'pw', slot: pw, accountId: accountId),
@@ -52,7 +53,8 @@ void main() {
       ),
     );
     expect(ks2.identityPublicKey, ks.identityPublicKey);
-    expect(ks2.sharingPublicKey, ks.sharingPublicKey);
+    expect(ks2.pqSharingPublicKey, ks.pqSharingPublicKey);
+    expect(ks2.pqIdentityPublicKey, ks.pqIdentityPublicKey);
 
     final stmt = EnrollmentStatement(
       accountId: accountId,
@@ -90,6 +92,7 @@ void main() {
     final b = cipherToolEncryptText(
       key: CipherToolPassphraseKey('p', params),
       text: 'yo',
+      allowWeakForTesting: true,
     );
     expect(cipherToolDecryptText(armored: b, passphrase: 'p'), 'yo');
     expect(detectFormatText(b), DetectedFormat.liso2t);

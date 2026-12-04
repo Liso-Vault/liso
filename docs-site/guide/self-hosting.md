@@ -1,3 +1,8 @@
+---
+title: "Self-Hosting Liso Sync Server"
+description: "Deploy the AGPL-3.0 zero-knowledge Liso v2 sync server on Cloudflare Workers Free (D1 + Durable Objects + R2), hardened Docker Compose with Caddy, or Kubernetes Helm."
+---
+
 # Self-Hosting
 
 The Liso v2 sync server (`server/sync`, AGPL-3.0-only) is completely zero-knowledge: it stores

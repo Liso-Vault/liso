@@ -311,7 +311,7 @@ class _Web3ItemSectionState extends State<Web3ItemSection> {
                                   onPressed: () => _showReceiveQr(
                                     context,
                                     address: _derivedSolana!.address,
-                                    title: 'Solana Receive Address',
+                                    title: t('web3_solana_receive_address'),
                                     subtitle: _derivedSolana!.derivationPath,
                                   ),
                                 ),
@@ -353,18 +353,20 @@ class _Web3ItemSectionState extends State<Web3ItemSection> {
   }
 
   String _seedStatusDetail(MnemonicInspection r) {
-    if (r.isValid) return '${r.wordCount} words · BIP-39 checksum OK';
-    if (r.hasNonAscii) return 'Non-ASCII characters detected';
+    if (r.isValid) {
+      return t('web3_seed_valid_detail', args: {'count': '${r.wordCount}'});
+    }
+    if (r.hasNonAscii) return t('web3_seed_non_ascii');
     if (!r.validWordCount) {
-      return '${r.wordCount} words (expected 12, 15, 18, 21, or 24)';
+      return t('web3_seed_bad_count', args: {'count': '${r.wordCount}'});
     }
     if (r.unknownWords.isNotEmpty) {
       final preview = r.unknownWords
           .take(3)
           .map((w) => '#${w.index} "${w.word}"')
           .join(', ');
-      return 'Unknown word(s): $preview';
+      return t('web3_seed_unknown_words', args: {'words': preview});
     }
-    return 'All ${r.wordCount} words recognized, but checksum does not match';
+    return t('web3_seed_bad_checksum', args: {'count': '${r.wordCount}'});
   }
 }

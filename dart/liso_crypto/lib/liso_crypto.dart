@@ -20,6 +20,8 @@ export 'src/identity.dart';
 export 'src/keyset.dart';
 export 'src/keywrap.dart';
 export 'src/kit.dart';
+export 'src/pq_kem.dart';
+export 'src/pq_sign.dart';
 export 'src/record.dart';
 export 'src/sharing.dart';
 export 'src/signing.dart';

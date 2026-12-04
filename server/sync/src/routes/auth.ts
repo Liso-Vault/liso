@@ -2,6 +2,7 @@ import {
   AuthChallengeRequest,
   type AuthChallengeResponse,
   DeviceEnrollRequest,
+  LIMITS,
   RecoveryLoginRequest,
   type RecoveryLoginResponse,
   RegisterRequest,
@@ -13,10 +14,13 @@ import { registrationMode } from "../lib/config.ts";
 import {
   checkChallenge,
   issueChallenge,
+  requireHybridStatement,
   requireSecret,
   requireStatement,
   sha256B64,
   timingSafeEqualStr,
+  verifyMlDsa65Statement,
+  verifyStatement,
 } from "../lib/crypto.ts";
 import { fail } from "../lib/errors.ts";
 import { type AppEnv, accountStub, type Ctx, clientIp, parseJson, rateLimit } from "../lib/http.ts";
@@ -30,10 +34,41 @@ export async function adminAccountId(c: Ctx): Promise<string | null> {
   return row?.value ?? null;
 }
 
+/**
+ * Verifies the v2 cross-signed key binding statement (SPEC §8.4, §10.3) binding the account's
+ * Ed25519 identity key, X-Wing sharing key, and ML-DSA-65 identity key.
+ */
+async function verifyRegistrationKeyBinding(req: RegisterRequest): Promise<void> {
+  const binding = {
+    v: 2,
+    account_id: req.account_id,
+    identity_pubkey: req.identity_pubkey,
+    pq_sharing_pubkey: req.pq_sharing_pubkey,
+    pq_identity_pubkey: req.pq_identity_pubkey,
+  };
+  await requireStatement(
+    req.identity_pubkey,
+    req.key_binding_sig,
+    "key_binding",
+    binding,
+    "key binding signature",
+  );
+  if (
+    !(await verifyMlDsa65Statement(
+      req.pq_identity_pubkey,
+      req.pq_key_binding_sig,
+      "key_binding_pq",
+      binding,
+    ))
+  ) {
+    fail("invalid_signature", "post-quantum key binding signature does not verify");
+  }
+}
+
 export function registerAuthRoutes(app: Hono<AppEnv>): void {
   app.post("/v1/auth/challenge", async (c) => {
-    await parseJson(c, AuthChallengeRequest);
     await rateLimit(c, "auth", clientIp(c) ?? "unknown");
+    await parseJson(c, AuthChallengeRequest);
     const { challenge, expiresAt } = await issueChallenge(
       requireSecret(c.env.TOKEN_SECRET),
       c.var.deps.clock.now(),
@@ -42,49 +77,83 @@ export function registerAuthRoutes(app: Hono<AppEnv>): void {
   });
 
   app.post("/v1/auth/session", async (c) => {
+    const ip = clientIp(c) ?? "unknown";
+    await rateLimit(c, "auth", ip);
     const req = await parseJson(c, SessionRequest);
-    await rateLimit(c, "auth", req.device_id);
+    await rateLimit(c, "auth", `${ip}:${req.device_id}`);
     const checked = await checkChallenge(
       requireSecret(c.env.TOKEN_SECRET),
       req.challenge,
       c.var.deps.clock.now(),
     );
+    // S14: check D1 before instantiating AccountDO; S4b: uniform unauthorized error.
+    const exists = await c.env.DB.prepare("SELECT 1 AS ok FROM accounts WHERE account_id = ?")
+      .bind(req.account_id)
+      .first<{ ok: number }>();
+    if (!exists) fail("unauthorized", "authentication failed");
     const session = await accountStub(c.env, req.account_id).createSession(
       req.device_id,
       req.challenge,
       checked,
       req.signature,
+      req.pq_signature,
     );
     return c.json(session);
   });
 
   app.post("/v1/auth/recovery", async (c) => {
+    const ip = clientIp(c) ?? "unknown";
+    await rateLimit(c, "recovery", ip);
     const req = await parseJson(c, RecoveryLoginRequest);
     await rateLimit(c, "recovery", req.recovery_auth_pubkey);
-    await rateLimit(c, "recovery", clientIp(c) ?? "unknown");
     const checked = await checkChallenge(
       requireSecret(c.env.TOKEN_SECRET),
       req.challenge,
       c.var.deps.clock.now(),
     );
     const row = await c.env.DB.prepare(
-      "SELECT account_id FROM accounts WHERE recovery_auth_pubkey = ?",
+      "SELECT account_id FROM accounts WHERE recovery_auth_pubkey = ? AND pq_recovery_auth_pubkey = ?",
     )
-      .bind(req.recovery_auth_pubkey)
+      .bind(req.recovery_auth_pubkey, req.pq_recovery_auth_pubkey)
       .first<{ account_id: string }>();
-    if (!row) fail("unauthorized", "unknown recovery key");
+    // S4b: uniform unauthorized error until signature verification passes.
+    if (!row) fail("unauthorized", "authentication failed");
     const account = await accountStub(c.env, row.account_id).recoveryLogin(
       req.recovery_auth_pubkey,
+      req.pq_recovery_auth_pubkey,
       req.challenge,
       checked,
       req.signature,
+      req.pq_signature,
     );
     return c.json({ account } satisfies RecoveryLoginResponse);
   });
 
   app.post("/v1/devices/enroll", async (c) => {
+    const ip = clientIp(c) ?? "unknown";
+    await rateLimit(c, "enroll", ip);
     const req = await parseJson(c, DeviceEnrollRequest);
-    await rateLimit(c, "enroll", req.statement.account_id);
+    await rateLimit(c, "enroll", `${ip}:${req.statement.account_id}`);
+    // Same window check the AccountDO makes first, so a stale statement reads the same for any id.
+    const skew = LIMITS.statementSkewSeconds * 1000;
+    if (Math.abs(req.statement.created_at - c.var.deps.clock.now()) > skew)
+      fail("bad_request", "statement created_at outside the allowed window");
+    // S14: check D1 before instantiating AccountDO.
+    const exists = await c.env.DB.prepare("SELECT 1 AS ok FROM accounts WHERE account_id = ?")
+      .bind(req.statement.account_id)
+      .first<{ ok: number }>();
+    if (!exists) {
+      // S4b: answer like a wrong identity signature on a real account. Do the same Ed25519
+      // verification (against the request's device key; it cannot authorize anything) so the
+      // reply is not a shortcut, then fail with the error `requireHybridStatement` gives.
+      await verifyStatement(
+        req.statement.device_pubkey,
+        req.identity_signature,
+        "device_enroll",
+        req.statement,
+      );
+      fail("invalid_signature", "identity signature does not verify");
+    }
     const res = await accountStub(c.env, req.statement.account_id).enrollDevice(req);
     return c.json(res, 201);
   });
@@ -94,26 +163,33 @@ export function registerAuthRoutes(app: Hono<AppEnv>): void {
    * becomes admin; later accounts need an invite code. `open`: anyone (policy permitting).
    */
   app.post("/v1/accounts", async (c) => {
-    const req = await parseJson(c, RegisterRequest);
     const ip = clientIp(c);
     await rateLimit(c, "registration", ip ?? "unknown");
+    const req = await parseJson(c, RegisterRequest);
     const now = c.var.deps.clock.now();
     const secret = requireSecret(c.env.TOKEN_SECRET);
     const checked = await checkChallenge(secret, req.challenge, now);
-    await requireStatement(
-      req.recovery_auth_pubkey,
-      req.recovery_signature,
-      "register",
-      {
+    await verifyRegistrationKeyBinding(req);
+    await requireHybridStatement({
+      edPub: req.recovery_auth_pubkey,
+      edSig: req.recovery_signature,
+      pqPub: req.pq_recovery_auth_pubkey,
+      pqSig: req.pq_recovery_signature,
+      purpose: "register",
+      statement: {
         challenge: req.challenge,
         account_id: req.account_id,
         liso_id: req.liso_id,
         identity_pubkey: req.identity_pubkey,
-        sharing_pubkey: req.sharing_pubkey,
         recovery_auth_pubkey: req.recovery_auth_pubkey,
+        pq_sharing_pubkey: req.pq_sharing_pubkey,
+        pq_identity_pubkey: req.pq_identity_pubkey,
+        pq_recovery_auth_pubkey: req.pq_recovery_auth_pubkey,
+        key_binding_sig: req.key_binding_sig,
+        pq_key_binding_sig: req.pq_key_binding_sig,
       },
-      "recovery signature",
-    );
+      what: "recovery signature",
+    });
     if (req.device.statement.account_id !== req.account_id)
       fail("bad_request", "device statement is for another account");
 
@@ -153,14 +229,20 @@ export function registerAuthRoutes(app: Hono<AppEnv>): void {
 
     const stmts = [
       c.env.DB.prepare(
-        `INSERT INTO accounts (account_id, liso_id, recovery_auth_pubkey, identity_pubkey, sharing_pubkey, is_admin, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO accounts (account_id, liso_id, recovery_auth_pubkey, identity_pubkey,
+           pq_sharing_pubkey, key_binding_sig, pq_identity_pubkey, pq_recovery_auth_pubkey, pq_key_binding_sig,
+           is_admin, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(
         req.account_id,
         req.liso_id,
         req.recovery_auth_pubkey,
         req.identity_pubkey,
-        req.sharing_pubkey,
+        req.pq_sharing_pubkey,
+        req.key_binding_sig,
+        req.pq_identity_pubkey,
+        req.pq_recovery_auth_pubkey,
+        req.pq_key_binding_sig,
         becomesAdmin ? 1 : 0,
         now,
       ),
@@ -216,8 +298,12 @@ export function registerAuthRoutes(app: Hono<AppEnv>): void {
       account_id: req.account_id,
       liso_id: req.liso_id,
       identity_pubkey: req.identity_pubkey,
-      sharing_pubkey: req.sharing_pubkey,
       recovery_auth_pubkey: req.recovery_auth_pubkey,
+      pq_sharing_pubkey: req.pq_sharing_pubkey,
+      pq_identity_pubkey: req.pq_identity_pubkey,
+      pq_recovery_auth_pubkey: req.pq_recovery_auth_pubkey,
+      key_binding_sig: req.key_binding_sig,
+      pq_key_binding_sig: req.pq_key_binding_sig,
       bundle: req.bundle,
       bundle_version: 1,
       is_admin: becomesAdmin,

@@ -12,9 +12,10 @@ PinnedIdentity _identity(
   bool verified = false,
 }) => PinnedIdentity(
   accountId: accountId,
-  lisoId: wireLisoId(ks.identityPublicKey),
+  lisoId: wireLisoId(ks.identityPublicKey, ks.pqIdentityPublicKey),
   identityPubkey: cr.toBase64Url(ks.identityPublicKey),
-  sharingPubkey: cr.toBase64Url(ks.sharingPublicKey),
+  pqIdentityPubkey: cr.toBase64Url(ks.pqIdentityPublicKey),
+  pqSharingPubkey: cr.toBase64Url(ks.pqSharingPublicKey),
   verified: verified,
 );
 
@@ -47,9 +48,10 @@ void main() {
         );
         final forged = PinnedIdentity(
           accountId: 'acc-b',
-          lisoId: wireLisoId(a.identityPublicKey),
+          lisoId: wireLisoId(a.identityPublicKey, a.pqIdentityPublicKey),
           identityPubkey: cr.toBase64Url(other.identityPublicKey),
-          sharingPubkey: cr.toBase64Url(other.sharingPublicKey),
+          pqIdentityPubkey: cr.toBase64Url(other.pqIdentityPublicKey),
+          pqSharingPubkey: cr.toBase64Url(other.pqSharingPublicKey),
         );
         await expectLater(
           dir.pin(forged),
@@ -89,8 +91,17 @@ void main() {
       expect(p.identityPubkey, cr.toBase64Url(a.identityPublicKey));
       // The Safety Number to compare is the new key's.
       expect(
-        await dir.safetyNumber(me.identityPublicKey, 'acc-a'),
-        cr.safetyNumber(me.identityPublicKey, b.identityPublicKey),
+        await dir.safetyNumber(
+          me.identityPublicKey,
+          me.pqIdentityPublicKey,
+          'acc-a',
+        ),
+        cr.safetyNumberV2(
+          me.identityPublicKey,
+          me.pqIdentityPublicKey,
+          b.identityPublicKey,
+          b.pqIdentityPublicKey,
+        ),
       );
       // Survives a restart, and going back to the old key does not hide the change.
       final again = IdentityDirectory(store: store);
@@ -137,12 +148,21 @@ void main() {
         vaultKey: cr.generateKey(),
         signerIdentityPublicKey: signer.identityPublicKey,
         signerIdentitySecretKey: signer.identitySecretKey,
+        signerPqIdentityPublicKey: signer.pqIdentityPublicKey,
+        signerPqIdentitySecretKey: signer.pqIdentitySecretKey,
         recipientIdentityPublicKey: meKs.identityPublicKey,
-        recipientSharingPublicKey: meKs.sharingPublicKey,
+        recipientPqSharingPublicKey: meKs.pqSharingPublicKey,
       );
       await dir.pin(_identity(owner, old));
-      final open = dir.opener(me);
+      final unverifiedWarnings = <String>[];
+      final open = dir.opener(
+        me,
+        onUnverifiedSigner: (vid, ep, signer) =>
+            unverifiedWarnings.add('$vid:$ep:${signer.accountId}'),
+      );
       expect(await open(vault, 1, entry(old, 1)), hasLength(32));
+      // Audit C6d (D3 default): unverified signer does not block, but fires warning callback.
+      expect(unverifiedWarnings, ['$vaultId:1:$owner']);
 
       await expectLater(
         dir.pin(_identity(owner, rotated)),

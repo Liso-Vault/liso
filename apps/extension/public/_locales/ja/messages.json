@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "コピーしました"
   },
+  "statusPostQuantum": {
+    "message": "ポスト量子保護:有効($1)"
+  },
   "statusSaved": {
     "message": "保存しました"
   },

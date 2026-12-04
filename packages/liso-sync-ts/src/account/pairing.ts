@@ -1,34 +1,40 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * QR device pairing (PLAN §5.3, contracts `pairing.ts`, SPEC §15.7). The grant the approver
- * seals to the new device's ephemeral X25519 key is UTF-8 canonical JSON:
+ * QR device pairing v2 (PLAN §5.3, contracts `pairing.ts`, SPEC §15.7). The grant the approver
+ * seals to the new device's ephemeral X-Wing key (`SealPQ` with AAD `T("liso/v2/pairing-grant",
+ * fromHex(pairing_id))`) is UTF-8 canonical JSON:
  *
  *     {"account": <AccountInfo>, "account_id": <uuid>, "amk": <b64url 32>,
- *      "kind": "liso-pairing-grant", "v": 1}
+ *      "kind": "liso-pairing-grant", "pairing_id": <64 hex>, "v": 2}
  *
- * The new device unwraps the keyset from `account.bundle` with the AMK, checks it matches
- * `account.identity_pubkey`, signs its own enrollment with the identity key and enrolls
- * (`POST /v1/devices/enroll`).
+ * The new device unwraps the keyset from `account.bundle` with the AMK, checks it matches both
+ * `account.identity_pubkey` and `account.pq_identity_pubkey`, signs its own dual-seed enrollment
+ * with the hybrid identity keys and enrolls (`POST /v1/devices/enroll`).
  */
 import {
   AccountInfo,
   canonicalJson,
   type DevicePlatform,
+  type PairingCodeTranscript,
   PairingQr,
   PairingServerMessage,
   signingBytes,
 } from "@liso/contracts";
 import {
   type AccountKeyset,
+  encodeTuple,
+  fromHex,
   fromUtf8,
+  generateXWingKeyPair,
   hmacSha256,
   LisoCryptoError,
-  openSealedBox,
-  randomBytes,
-  sealBox,
-  sharingPublicKeyFromSecret,
+  openSealedBoxPq,
+  sealBoxPq,
+  sha256,
   utf8,
   uuidToBytes,
+  wipeAccountKeyset,
+  XWING_PUBLIC_KEY_BYTES,
 } from "@liso/crypto-ts";
 import type { ApiClient } from "../api/client.js";
 import {
@@ -41,8 +47,27 @@ import { b64, constantTimeEqual, Emitter, randomInt, unb64 } from "../util.js";
 import { unwrapKeyset } from "./bundle.js";
 
 export const PAIRING_GRANT_KIND = "liso-pairing-grant";
+const PAIRING_ID_RE = /^[0-9a-f]{64}$/;
+
+/** Account payload carried inside a pairing grant (`key_binding_sig`/`pq_key_binding_sig` optional for spec vector compatibility; verified on live `GET /v1/account`). */
+const PairingGrantAccountSchema = AccountInfo.partial({
+  key_binding_sig: true,
+  pq_key_binding_sig: true,
+});
+export type PairingGrantAccount = Omit<AccountInfo, "key_binding_sig" | "pq_key_binding_sig"> & {
+  key_binding_sig?: string | undefined;
+  pq_key_binding_sig?: string | undefined;
+};
+
+/** SPEC §15.7 SealPQ context_ad for pairing grants. */
+export function pairingGrantContextAd(pairingId: string): Uint8Array {
+  if (!PAIRING_ID_RE.test(pairingId)) syncFail("invalid_argument", "invalid pairing_id");
+  return encodeTuple(["liso/v2/pairing-grant", fromHex(pairingId)]);
+}
 
 export interface PairingGrantPayload {
+  /** 64-char lowercase hex pairing session id (bound inside the grant & SealPQ AAD). */
+  pairingId: string;
   accountId: string;
   amk: Uint8Array;
   /** The account keyset (decoded grants: unwrapped from `account.bundle` and checked). */
@@ -51,18 +76,20 @@ export interface PairingGrantPayload {
    * The account as `GET /v1/account` returns it. Required to encode; `ApproverPairing.approve`
    * fetches it when the caller leaves it out.
    */
-  account?: AccountInfo;
+  account?: PairingGrantAccount;
 }
 
-/** UTF-8 canonical JSON of the grant (SPEC §15.7). */
+/** UTF-8 canonical JSON of the v2 grant (SPEC §15.7). */
 export function encodePairingGrant(g: PairingGrantPayload): Uint8Array {
   const account = g.account ?? syncFail("invalid_argument", "pairing grant needs the account");
+  if (!PAIRING_ID_RE.test(g.pairingId)) syncFail("invalid_argument", "invalid pairing_id");
   if (account.account_id !== g.accountId) syncFail("invalid_argument", "grant account mismatch");
   if (g.amk.length !== 32) syncFail("invalid_argument", "AMK length");
   return utf8(
     canonicalJson({
-      v: 1,
+      v: 2,
       kind: PAIRING_GRANT_KIND,
+      pairing_id: g.pairingId,
       account_id: g.accountId,
       amk: b64(g.amk),
       account: account as never,
@@ -71,10 +98,14 @@ export function encodePairingGrant(g: PairingGrantPayload): Uint8Array {
 }
 
 /**
- * Decodes and checks a grant: version, kind, account id, AMK length, and that the keyset in
- * `account.bundle` opens with the AMK and matches `account.identity_pubkey`.
+ * Decodes and checks a v2 grant: version, kind, pairing_id, account_id, AMK length, and that the
+ * keyset in `account.bundle` opens with the AMK and matches both `account.identity_pubkey` and
+ * `account.pq_identity_pubkey` (and `account.pq_sharing_pubkey`).
  */
-export function decodePairingGrant(bytes: Uint8Array): PairingGrantPayload {
+export function decodePairingGrant(
+  bytes: Uint8Array,
+  expectedPairingId?: string,
+): PairingGrantPayload {
   let j: Record<string, unknown>;
   try {
     const parsed: unknown = JSON.parse(fromUtf8(bytes));
@@ -83,11 +114,21 @@ export function decodePairingGrant(bytes: Uint8Array): PairingGrantPayload {
   } catch {
     return syncFail("pairing_failed", "malformed grant");
   }
-  if (j.v !== 1 || j.kind !== PAIRING_GRANT_KIND || typeof j.account_id !== "string")
+  if (
+    j.v !== 2 ||
+    j.kind !== PAIRING_GRANT_KIND ||
+    typeof j.pairing_id !== "string" ||
+    !PAIRING_ID_RE.test(j.pairing_id) ||
+    typeof j.account_id !== "string"
+  ) {
     syncFail("pairing_failed", "unknown pairing grant format");
-  const parsed = AccountInfo.safeParse(j.account);
+  }
+  if (expectedPairingId !== undefined && j.pairing_id !== expectedPairingId) {
+    syncFail("pairing_failed", "grant pairing_id mismatch");
+  }
+  const parsed = PairingGrantAccountSchema.safeParse(j.account);
   if (!parsed.success) syncFail("pairing_failed", "malformed grant account");
-  const account = parsed.data;
+  const account: PairingGrantAccount = parsed.data;
   if (account.account_id !== j.account_id) syncFail("pairing_failed", "grant account mismatch");
   let amk: Uint8Array;
   try {
@@ -104,11 +145,16 @@ export function decodePairingGrant(bytes: Uint8Array): PairingGrantPayload {
     if (err instanceof LisoCryptoError) syncFail("pairing_failed", `grant keyset: ${err.code}`);
     throw err;
   }
-  if (b64(keyset.identityPublicKey) !== account.identity_pubkey) {
+  if (
+    b64(keyset.identityPublicKey) !== account.identity_pubkey ||
+    b64(keyset.pqIdentityPublicKey) !== account.pq_identity_pubkey ||
+    b64(keyset.pqSharingPublicKey) !== account.pq_sharing_pubkey
+  ) {
     amk.fill(0);
-    syncFail("pairing_failed", "grant keyset does not match the account identity key");
+    wipeAccountKeyset(keyset);
+    syncFail("pairing_failed", "grant keyset does not match the account identity keys");
   }
-  return { accountId: account.account_id, amk, keyset, account };
+  return { pairingId: j.pairing_id, accountId: account.account_id, amk, keyset, account };
 }
 
 /** The code as typed: every whitespace character removed (SPEC §15.7). */
@@ -117,15 +163,13 @@ export function normalizePairingCode(code: string): string {
 }
 
 /** HMAC-SHA256(key = utf8(code), msg = signingBytes("pairing_code", transcript)). */
-export function pairingCodeMac(
-  code: string,
-  t: { pairing_id: string; eph_pub: string; platform: DevicePlatform },
-): Uint8Array {
+export function pairingCodeMac(code: string, t: PairingCodeTranscript): Uint8Array {
   return hmacSha256(
     utf8(code),
     signingBytes("pairing_code", {
       pairing_id: t.pairing_id,
-      eph_pub: t.eph_pub,
+      kem: t.kem,
+      eph_pub_hash: t.eph_pub_hash,
       platform: t.platform,
     }),
   );
@@ -157,7 +201,7 @@ export function newPairingCode(): string {
   return String(randomInt(1_000_000)).padStart(6, "0");
 }
 
-/** Parses the QR text (JSON `PairingQr`). */
+/** Parses the QR text (JSON `PairingQr` v2). */
 export function parsePairingQr(text: string): PairingQr {
   return PairingQr.parse(JSON.parse(text));
 }
@@ -267,8 +311,8 @@ export interface NewDevicePairingEvents extends Record<string, unknown> {
 }
 
 /**
- * The NEW device side: shows `qrText`, waits for the approver, sends the typed code's proof and
- * receives the sealed grant.
+ * The NEW device side: generates an ephemeral X-Wing keypair, shows `qrText` (v2), waits for the
+ * approver, sends the typed code's proof and receives the SealPQ grant.
  */
 export class NewDevicePairing extends Emitter<NewDevicePairingEvents> {
   private grantResolve!: (g: PairingGrantPayload) => void;
@@ -279,6 +323,7 @@ export class NewDevicePairing extends Emitter<NewDevicePairingEvents> {
 
   private constructor(
     private readonly channel: PairingChannel,
+    private readonly ephPublic: Uint8Array,
     private readonly ephSecret: Uint8Array,
     readonly qr: PairingQr,
     readonly platform: DevicePlatform,
@@ -308,31 +353,53 @@ export class NewDevicePairing extends Emitter<NewDevicePairingEvents> {
     deviceName?: string;
     webSocket?: WebSocketFactory;
   }): Promise<NewDevicePairing> {
-    const ephSecret = randomBytes(32);
-    const ephPub = b64(sharingPublicKeyFromSecret(ephSecret));
-    const created = await opts.api.createPairing({
-      eph_pub: ephPub,
-      platform: opts.platform,
-      ...(opts.deviceName ? { device_name: opts.deviceName } : {}),
-    });
+    const eph = generateXWingKeyPair();
+    eph.seed.fill(0);
+    const ephPubB64 = b64(eph.publicKey);
+    const ephPubHash = b64(sha256(eph.publicKey));
+    let created: Awaited<ReturnType<ApiClient["createPairing"]>>;
+    try {
+      created = await opts.api.createPairing({
+        kem: "xwing",
+        eph_pub: ephPubB64,
+        platform: opts.platform,
+        ...(opts.deviceName ? { device_name: opts.deviceName } : {}),
+      });
+    } catch (err) {
+      eph.secretKey.fill(0);
+      throw err;
+    }
     const channel = new PairingChannel(
       opts.webSocket ?? defaultWebSocketFactory(),
       opts.api.pairingSocketUrl(created.pairing_id),
     );
-    await channel.opened();
-    channel.send({ type: "hello_new", secret: created.secret });
-    const hello = await channel.next((m) => m.type === "hello_ok" || isFailure(m), 10_000);
-    if (hello.type !== "hello_ok") {
-      channel.close();
-      throw failureOf(hello);
+    try {
+      await channel.opened();
+      channel.send({ type: "hello_new", secret: created.secret });
+      const hello = await channel.next((m) => m.type === "hello_ok" || isFailure(m), 10_000);
+      if (hello.type !== "hello_ok") {
+        channel.close();
+        throw failureOf(hello);
+      }
+    } catch (err) {
+      eph.secretKey.fill(0);
+      throw err;
     }
     const qr: PairingQr = {
-      v: 1,
+      v: 2,
       pairing_id: created.pairing_id,
-      eph_pub: ephPub,
+      kem: "xwing",
+      eph_pub_hash: ephPubHash,
       server_url: opts.api.serverUrl,
     };
-    return new NewDevicePairing(channel, ephSecret, qr, opts.platform, created.expires_at);
+    return new NewDevicePairing(
+      channel,
+      eph.publicKey,
+      eph.secretKey,
+      qr,
+      opts.platform,
+      created.expires_at,
+    );
   }
 
   private onMessage(m: PairingServerMessage): void {
@@ -343,17 +410,22 @@ export class NewDevicePairing extends Emitter<NewDevicePairingEvents> {
       case "code_verdict":
         this.emit("verdict", { ok: m.ok, attemptsLeft: m.attempts_left });
         break;
-      case "grant":
+      case "grant": {
+        let opened: Uint8Array | null = null;
         try {
-          const opened = openSealedBox(unb64(m.sealed), unb64(this.qr.eph_pub), this.ephSecret);
-          const g = decodePairingGrant(opened);
-          opened.fill(0);
+          const aad = pairingGrantContextAd(this.qr.pairing_id);
+          opened = openSealedBoxPq(unb64(m.sealed), this.ephPublic, this.ephSecret, aad);
+          const g = decodePairingGrant(opened, this.qr.pairing_id);
           this.done = true;
           this.grantResolve(g);
         } catch (err) {
           this.grantReject(err);
+        } finally {
+          opened?.fill(0);
+          this.ephSecret.fill(0);
         }
         break;
+      }
       case "closed":
         this.emit("closed", m.reason);
         if (!this.done) this.grantReject(failureOf(m));
@@ -367,13 +439,15 @@ export class NewDevicePairing extends Emitter<NewDevicePairingEvents> {
   submitCode(code: string): void {
     const mac = pairingCodeMac(normalizePairingCode(code), {
       pairing_id: this.qr.pairing_id,
-      eph_pub: this.qr.eph_pub,
+      kem: this.qr.kem,
+      eph_pub_hash: this.qr.eph_pub_hash,
       platform: this.platform,
     });
     this.channel.send({ type: "code_proof", mac: b64(mac) });
   }
 
   cancel(): void {
+    this.ephSecret.fill(0);
     try {
       this.channel.send({ type: "cancel" });
     } catch {}
@@ -398,7 +472,7 @@ export interface ApproverPairingEvents extends Record<string, unknown> {
  * The APPROVER side (an unlocked, signed-in device). After `start`, show `peer` (platform,
  * server-observed location) with the full-access warning, re-authenticate the user, then show
  * `code` and call `approve(grant)`; it verifies each typed-code proof and only then sends the
- * sealed grant.
+ * SealPQ grant.
  */
 export class ApproverPairing extends Emitter<ApproverPairingEvents> {
   /** The 6-digit code to show to the user. */
@@ -408,6 +482,7 @@ export class ApproverPairing extends Emitter<ApproverPairingEvents> {
     private readonly channel: PairingChannel,
     private readonly api: ApiClient,
     readonly qr: PairingQr,
+    private readonly ephPublic: Uint8Array,
     readonly peer: PeerInfo,
   ) {
     super();
@@ -441,13 +516,30 @@ export class ApproverPairing extends Emitter<ApproverPairingEvents> {
       channel.close();
       throw failureOf(info);
     }
-    // The server relays; the QR (scanned in person) is the source of truth for the key.
-    if (info.eph_pub !== qr.eph_pub || info.pairing_id !== qr.pairing_id) {
+    // The server relays; the QR (scanned in person) is the source of truth for the key hash.
+    let ephPubBytes: Uint8Array;
+    let wantHash: Uint8Array;
+    try {
+      ephPubBytes = unb64(info.eph_pub);
+      wantHash = unb64(qr.eph_pub_hash);
+    } catch {
+      channel.send({ type: "cancel" });
+      channel.close();
+      throw new LisoSyncError("pairing_mismatch", "server peer info has malformed ephemeral key");
+    }
+    const gotHash = sha256(ephPubBytes);
+    if (
+      info.pairing_id !== qr.pairing_id ||
+      info.kem !== "xwing" ||
+      ephPubBytes.length !== XWING_PUBLIC_KEY_BYTES ||
+      gotHash.length !== wantHash.length ||
+      !constantTimeEqual(gotHash, wantHash)
+    ) {
       channel.send({ type: "cancel" });
       channel.close();
       throw new LisoSyncError("pairing_mismatch", "server peer info does not match the QR code");
     }
-    return new ApproverPairing(channel, opts.api, qr, {
+    return new ApproverPairing(channel, opts.api, qr, ephPubBytes, {
       pairingId: info.pairing_id,
       platform: info.platform,
       deviceName: info.device_name,
@@ -458,17 +550,18 @@ export class ApproverPairing extends Emitter<ApproverPairingEvents> {
 
   /**
    * Verifies typed-code proofs and, only when this device's own constant-time check of the MAC
-   * over the QR transcript succeeds (SPEC §15.7), seals the grant to the QR's ephemeral key. The
-   * server's verdict can only make this stricter: a server `ok` never releases the grant without
-   * a local match, and after {@link PAIRING_MAX_CODE_ATTEMPTS} failed proofs the approver cancels
-   * the session itself, whatever `attempts_left` the server reports. Resolves when the grant was
-   * sent.
+   * over the QR transcript succeeds (SPEC §15.7), seals the grant to the peer's verified X-Wing
+   * key. The server's verdict can only make this stricter: a server `ok` never releases the grant
+   * without a local match, and after {@link PAIRING_MAX_CODE_ATTEMPTS} failed proofs the approver
+   * cancels the session itself, whatever `attempts_left` the server reports. Resolves when the
+   * grant was sent.
    */
-  async approve(grant: PairingGrantPayload): Promise<void> {
+  async approve(grant: Omit<PairingGrantPayload, "pairingId">): Promise<void> {
     const account = grant.account ?? (await this.api.account());
     const expected = pairingCodeMac(this.code, {
       pairing_id: this.qr.pairing_id,
-      eph_pub: this.qr.eph_pub,
+      kem: this.qr.kem,
+      eph_pub_hash: this.qr.eph_pub_hash,
       platform: this.peer.platform,
     });
     let failures = 0;
@@ -503,11 +596,12 @@ export class ApproverPairing extends Emitter<ApproverPairingEvents> {
           this.cancel();
           throw new LisoSyncError("pairing_failed", "server rejected a verified code");
         }
-        const payload = encodePairingGrant({ ...grant, account });
+        const payload = encodePairingGrant({ ...grant, pairingId: this.qr.pairing_id, account });
         try {
+          const aad = pairingGrantContextAd(this.qr.pairing_id);
           this.channel.send({
             type: "grant",
-            sealed: b64(sealBox(payload, unb64(this.qr.eph_pub))),
+            sealed: b64(sealBoxPq(payload, this.ephPublic, aad)),
           });
         } finally {
           payload.fill(0);

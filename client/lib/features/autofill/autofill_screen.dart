@@ -84,19 +84,22 @@ class _AutofillScreenState extends ConsumerState<AutofillScreen>
                             children: [
                               Text(
                                 !status.supported
-                                    ? 'Not available on this platform'
+                                    ? t('autofill_not_available')
                                     : status.enabled
-                                    ? 'Liso AutoFill is active'
-                                    : 'Enable Liso AutoFill',
+                                    ? t('autofill_active')
+                                    : t('autofill_enable_title'),
                                 style: text.titleMedium,
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 !status.supported
-                                    ? 'Use the Liso browser extension on desktop browsers.'
+                                    ? t('autofill_use_extension')
                                     : status.enabled
-                                    ? '${status.credentialCount} credentials synced to the system AutoFill provider.'
-                                    : 'Select Liso in your device AutoFill settings to fill logins in apps and browsers.',
+                                    ? tp(
+                                        'autofill_credentials_synced',
+                                        status.credentialCount,
+                                      )
+                                    : t('autofill_enable_desc'),
                                 style: text.bodySmall?.copyWith(
                                   color: scheme.onSurfaceVariant,
                                 ),
@@ -118,8 +121,8 @@ class _AutofillScreenState extends ConsumerState<AutofillScreen>
                             icon: const Icon(Symbols.settings_rounded),
                             label: Text(
                               status.enabled
-                                  ? 'AutoFill settings'
-                                  : 'Enable AutoFill',
+                                  ? t('autofill_settings')
+                                  : t('autofill_enable'),
                             ),
                           ),
                           OutlinedButton.icon(
@@ -143,7 +146,7 @@ class _AutofillScreenState extends ConsumerState<AutofillScreen>
             ),
             if (status.pendingSaves.isNotEmpty) ...[
               const SizedBox(height: 16),
-              const SectionTitle('Pending saves from AutoFill'),
+              SectionTitle(t('autofill_pending_saves')),
               for (var i = 0; i < status.pendingSaves.length; i++)
                 Card(
                   child: ListTile(
@@ -164,7 +167,7 @@ class _AutofillScreenState extends ConsumerState<AutofillScreen>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: 'Dismiss',
+                          tooltip: t('dismiss'),
                           onPressed: () => ctrl.dismissPendingSave(i),
                           icon: const Icon(Symbols.close_rounded),
                         ),
@@ -178,7 +181,7 @@ class _AutofillScreenState extends ConsumerState<AutofillScreen>
                 ),
             ],
             const SizedBox(height: 16),
-            const SectionTitle('Test AutoFill'),
+            SectionTitle(t('autofill_test_title')),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -187,7 +190,7 @@ class _AutofillScreenState extends ConsumerState<AutofillScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Tap a field below to verify that Liso suggests your saved logins.',
+                        t('autofill_test_desc'),
                         style: text.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -205,9 +208,9 @@ class _AutofillScreenState extends ConsumerState<AutofillScreen>
                         enableSuggestions: false,
                         textCapitalization: TextCapitalization.none,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Username or email',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: t('username_or_email'),
+                          border: const OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -224,7 +227,7 @@ class _AutofillScreenState extends ConsumerState<AutofillScreen>
                         onEditingComplete: () =>
                             TextInput.finishAutofillContext(),
                         decoration: InputDecoration(
-                          labelText: 'Password',
+                          labelText: t('password'),
                           border: const OutlineInputBorder(),
                           suffixIcon: IconButton(
                             onPressed: () => setState(
@@ -248,10 +251,8 @@ class _AutofillScreenState extends ConsumerState<AutofillScreen>
                             onPressed: () {
                               TextInput.finishAutofillContext();
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Submitted test form (Autofill context finished)',
-                                  ),
+                                SnackBar(
+                                  content: Text(t('autofill_test_submitted')),
                                 ),
                               );
                             },

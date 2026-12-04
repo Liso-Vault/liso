@@ -7,9 +7,11 @@ import {
   DeviceId,
   Ed25519PublicKey,
   Ed25519Signature,
+  MlDsa65PublicKey,
+  MlDsa65Signature,
   TimestampMs,
   VaultId,
-  X25519PublicKey,
+  XWingPublicKey,
 } from "./common.ts";
 import { DeviceEnrollRequest, DeviceInfo } from "./devices.ts";
 import { def } from "./registry.ts";
@@ -47,6 +49,7 @@ export const SessionRequest = def(
     device_id: DeviceId,
     challenge: B64Url,
     signature: Ed25519Signature,
+    pq_signature: MlDsa65Signature,
   }),
 );
 export type SessionRequest = z.infer<typeof SessionRequest>;
@@ -75,8 +78,10 @@ export const RecoveryLoginRequest = def(
   "RecoveryLoginRequest",
   z.object({
     recovery_auth_pubkey: Ed25519PublicKey,
+    pq_recovery_auth_pubkey: MlDsa65PublicKey,
     challenge: B64Url,
     signature: Ed25519Signature,
+    pq_signature: MlDsa65Signature,
   }),
 );
 export type RecoveryLoginRequest = z.infer<typeof RecoveryLoginRequest>;
@@ -146,8 +151,12 @@ export const AccountInfo = def(
     account_id: AccountId,
     liso_id: LisoId,
     identity_pubkey: Ed25519PublicKey,
-    sharing_pubkey: X25519PublicKey,
     recovery_auth_pubkey: Ed25519PublicKey,
+    pq_sharing_pubkey: XWingPublicKey,
+    pq_identity_pubkey: MlDsa65PublicKey,
+    pq_recovery_auth_pubkey: MlDsa65PublicKey,
+    key_binding_sig: Ed25519Signature,
+    pq_key_binding_sig: MlDsa65Signature,
     bundle: AccountBundle,
     /** Incremented by the server on every bundle change; used for optimistic concurrency. */
     bundle_version: Counter,
@@ -175,8 +184,12 @@ export const RegisterStatement = def(
     account_id: AccountId,
     liso_id: LisoId,
     identity_pubkey: Ed25519PublicKey,
-    sharing_pubkey: X25519PublicKey,
     recovery_auth_pubkey: Ed25519PublicKey,
+    pq_sharing_pubkey: XWingPublicKey,
+    pq_identity_pubkey: MlDsa65PublicKey,
+    pq_recovery_auth_pubkey: MlDsa65PublicKey,
+    key_binding_sig: Ed25519Signature,
+    pq_key_binding_sig: MlDsa65Signature,
   }),
 );
 export type RegisterStatement = z.infer<typeof RegisterStatement>;
@@ -191,11 +204,16 @@ export const RegisterRequest = def(
     account_id: AccountId,
     liso_id: LisoId,
     identity_pubkey: Ed25519PublicKey,
-    sharing_pubkey: X25519PublicKey,
     recovery_auth_pubkey: Ed25519PublicKey,
+    pq_sharing_pubkey: XWingPublicKey,
+    pq_identity_pubkey: MlDsa65PublicKey,
+    pq_recovery_auth_pubkey: MlDsa65PublicKey,
+    key_binding_sig: Ed25519Signature,
+    pq_key_binding_sig: MlDsa65Signature,
     bundle: AccountBundle,
     challenge: B64Url,
     recovery_signature: Ed25519Signature,
+    pq_recovery_signature: MlDsa65Signature,
     device: DeviceEnrollRequest,
     setup_code: z.string().min(6).max(128).optional(),
     invite_code: z.string().min(6).max(128).optional(),
@@ -240,6 +258,7 @@ export const RecoveryRotateStatement = def(
     challenge: B64Url,
     account_id: AccountId,
     new_recovery_auth_pubkey: Ed25519PublicKey,
+    new_pq_recovery_auth_pubkey: MlDsa65PublicKey,
   }),
 );
 export type RecoveryRotateStatement = z.infer<typeof RecoveryRotateStatement>;
@@ -248,11 +267,26 @@ export const RecoveryRotation = def(
   "RecoveryRotation",
   z.object({
     new_recovery_auth_pubkey: Ed25519PublicKey,
+    new_pq_recovery_auth_pubkey: MlDsa65PublicKey,
     challenge: B64Url,
     signature: Ed25519Signature,
+    pq_signature: MlDsa65Signature,
   }),
 );
 export type RecoveryRotation = z.infer<typeof RecoveryRotation>;
+
+/** Signed by identity keys binding PQ public keys to the account (SPEC §8.4). */
+export const KeyBindingStatement = def(
+  "KeyBindingStatement",
+  z.object({
+    v: z.literal(2),
+    account_id: AccountId,
+    identity_pubkey: Ed25519PublicKey,
+    pq_sharing_pubkey: XWingPublicKey,
+    pq_identity_pubkey: MlDsa65PublicKey,
+  }),
+);
+export type KeyBindingStatement = z.infer<typeof KeyBindingStatement>;
 
 /** `PUT /v1/account/bundle`: password change, slot change or recovery phrase rotation. */
 export const BundleUpdateRequest = def(
@@ -278,6 +312,7 @@ export const AccountDeleteRequest = def(
   z.object({
     challenge: B64Url,
     signature: Ed25519Signature,
+    pq_signature: MlDsa65Signature,
     delete_owned_shared_vaults: z.boolean().optional(),
   }),
 );
@@ -300,7 +335,10 @@ export const AccountLookupResponse = def(
     account_id: AccountId,
     liso_id: LisoId,
     identity_pubkey: Ed25519PublicKey,
-    sharing_pubkey: X25519PublicKey,
+    pq_sharing_pubkey: XWingPublicKey,
+    pq_identity_pubkey: MlDsa65PublicKey,
+    key_binding_sig: Ed25519Signature,
+    pq_key_binding_sig: MlDsa65Signature,
   }),
 );
 export type AccountLookupResponse = z.infer<typeof AccountLookupResponse>;

@@ -1,3 +1,8 @@
+---
+title: "Migrating to Liso"
+description: "Import vaults locally on-device from 1Password, Bitwarden, KeePass 2.x, Google Authenticator, FIDO CXF, or legacy Liso v1 backups with zero plaintext uploads."
+---
+
 # Migrating to Liso
 
 All imports in Liso v2 run **100% locally on your device**. Your exported files are parsed in

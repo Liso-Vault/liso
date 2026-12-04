@@ -466,6 +466,29 @@ Map<String, String> itemFieldStrings(Liso l, ItemRecord item, {bool totp = true}
   return m;
 }
 
+const _sensitiveFlagParts = ['token', 'passw', 'secret', 'credential', 'bearer', 'cookie', 'apikey', 'auth'];
+const _sensitiveFlagWords = {'key', 'pass', 'pwd', 'pin', 'otp', 'session', 'cert'};
+
+/// Whether a flag name (`--token`, `--api-key`, `--pin`...) suggests a credential. A heuristic for
+/// the `liso run` warning; the bound field's sensitivity counts too.
+bool isSensitiveFlagName(String flag) {
+  final n = flag.replaceFirst(RegExp('^-+'), '').toLowerCase();
+  if (_sensitiveFlagParts.any(n.contains)) return true;
+  return n.split(RegExp('[-_.]')).any(_sensitiveFlagWords.contains);
+}
+
+/// Trust of the pack that ships [recipe] (third-party when it cannot be found).
+PackTrust recipeTrust(PackRegistry packs, CliPlugin recipe) {
+  for (final pk in packs.packs) {
+    if (pk.cliPlugins.any((c) => identical(c, recipe))) return pk.trust;
+  }
+  return PackTrust.thirdParty;
+}
+
+/// Flag bindings put values in the child's argv, which other local users can read in the process
+/// list. Only first-party and reviewed packs may bind flags without the user's confirmation.
+bool recipeMayBindFlags(PackTrust trust) => trust == PackTrust.firstParty || trust == PackTrust.reviewed;
+
 class RunCommand extends LisoCommand {
   RunCommand() {
     argParser
@@ -473,6 +496,10 @@ class RunCommand extends LisoCommand {
       ..addOption('item', abbr: 'i', help: 'Item id or search text (default: the only item of the recipe template).')
       ..addMultiOption('env', abbr: 'e', help: 'NAME=field from the item, or NAME=liso://<vault>/<item>/<field>.', valueHelp: 'NAME=FIELD|REF')
       ..addOption('vault', help: 'Only look in this vault (id or name).')
+      ..addFlag('allow-flags',
+          negatable: false,
+          help: 'Confirm that a third-party recipe may pass item fields as command-line flags '
+              '(visible to other local users in the process list).')
       ..addFlag('list', negatable: false, help: 'List the available recipes.');
   }
   @override
@@ -485,11 +512,20 @@ class RunCommand extends LisoCommand {
 
   @override
   Future<int> run() async {
-    final recipes = ctx.packs.cliPlugins;
+    final packs = ctx.packs;
+    final recipes = packs.cliPlugins;
     if (flag('list')) {
       final rows = [
         for (final r in recipes)
-          {'id': r.id, 'command': r.command, 'template': r.templateId, 'title': r.title, 'env': [for (final b in r.bindings) if (!b.isFlag) b.name], 'flags': [for (final b in r.bindings) if (b.isFlag) b.name]},
+          {
+            'id': r.id,
+            'command': r.command,
+            'template': r.templateId,
+            'title': r.title,
+            'trust': recipeTrust(packs, r).label,
+            'env': [for (final b in r.bindings) if (!b.isFlag) b.name],
+            'flags': [for (final b in r.bindings) if (b.isFlag) b.name],
+          },
       ];
       out.result(rows, () => out.table(['ID', 'COMMAND', 'TEMPLATE'], [for (final r in rows) ['${r['id']}', '${r['command']}', '${r['template']}']]));
       return 0;
@@ -534,6 +570,17 @@ class RunCommand extends LisoCommand {
       }
       recipe = matches.single;
     }
+    if (recipe != null && recipe.bindings.any((b) => b.isFlag)) {
+      final trust = recipeTrust(packs, recipe);
+      if (!recipeMayBindFlags(trust) && !flag('allow-flags')) {
+        throw CliException(
+          ExitCodes.denied,
+          'recipe ${recipe.id} comes from a ${trust.label} pack and passes item fields as command-line flags '
+          '(${[for (final b in recipe.bindings) if (b.isFlag) b.name].join(', ')}), which other local users can '
+          'see in the process list. Pass --allow-flags to confirm, or use --env NAME=field instead.',
+        );
+      }
+    }
     final l = await ctx.unlocked();
     final env = <String, String>{};
     final extraArgs = <String>[];
@@ -563,6 +610,15 @@ class RunCommand extends LisoCommand {
           final r = recipe.resolve(fields);
           env.addAll(r.env);
           extraArgs.addAll(r.args);
+          for (final b in recipe.bindings) {
+            if (!b.isFlag || (fields[b.field]?.isEmpty ?? true)) continue;
+            final f = findField(l, vi.item, b.field);
+            final secret = f != null && (f.sensitive || secretFieldTypes.contains(f.type));
+            if (secret || isSensitiveFlagName(b.name)) {
+              out.note('warning: ${recipe.id} passes field "${sanitizeText(b.field)}" as ${sanitizeText(b.name)}: '
+                  'other local users can read it in the process list while ${sanitizeText(p.basename(command))} runs.');
+            }
+          }
         } on StateError catch (e) {
           throw CliException(ExitCodes.usage, 'item "${sanitizeText(vi.item.title)}": ${e.message}');
         }

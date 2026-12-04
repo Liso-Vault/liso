@@ -6,6 +6,7 @@ export 'src/cli.dart' show runLiso;
 export 'src/commands/mcp_setup.dart' show McpServerEntry, clientConfigPath, clientSnippet, codexSection, mergeClientConfig, mcpClients, shellQuote;
 export 'src/commands/native_host.dart';
 export 'src/commands/ssh_agent.dart';
+export 'src/commands/tools.dart' show isSensitiveFlagName, recipeMayBindFlags, recipeTrust;
 export 'src/config.dart';
 export 'src/context.dart' show CliOverrides;
 export 'src/io.dart';

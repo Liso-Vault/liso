@@ -42,6 +42,7 @@ final class AccountDeleteRequest {
   const AccountDeleteRequest({
     required this.challenge,
     required this.signature,
+    required this.pqSignature,
     this.deleteOwnedSharedVaults,
   });
 
@@ -49,6 +50,7 @@ final class AccountDeleteRequest {
       AccountDeleteRequest(
         challenge: json['challenge'] as String,
         signature: json['signature'] as String,
+        pqSignature: json['pq_signature'] as String,
         deleteOwnedSharedVaults: json['delete_owned_shared_vaults'] == null
             ? null
             : json['delete_owned_shared_vaults'] as bool,
@@ -58,11 +60,14 @@ final class AccountDeleteRequest {
 
   final String signature;
 
+  final String pqSignature;
+
   final bool? deleteOwnedSharedVaults;
 
   Map<String, Object?> toJson() => <String, Object?>{
     'challenge': challenge,
     'signature': signature,
+    'pq_signature': pqSignature,
     'delete_owned_shared_vaults': ?deleteOwnedSharedVaults,
   };
 
@@ -136,8 +141,12 @@ final class AccountInfo {
     required this.accountId,
     required this.lisoId,
     required this.identityPubkey,
-    required this.sharingPubkey,
     required this.recoveryAuthPubkey,
+    required this.pqSharingPubkey,
+    required this.pqIdentityPubkey,
+    required this.pqRecoveryAuthPubkey,
+    required this.keyBindingSig,
+    required this.pqKeyBindingSig,
     required this.bundle,
     required this.bundleVersion,
     required this.isAdmin,
@@ -148,8 +157,12 @@ final class AccountInfo {
     accountId: json['account_id'] as String,
     lisoId: json['liso_id'] as String,
     identityPubkey: json['identity_pubkey'] as String,
-    sharingPubkey: json['sharing_pubkey'] as String,
     recoveryAuthPubkey: json['recovery_auth_pubkey'] as String,
+    pqSharingPubkey: json['pq_sharing_pubkey'] as String,
+    pqIdentityPubkey: json['pq_identity_pubkey'] as String,
+    pqRecoveryAuthPubkey: json['pq_recovery_auth_pubkey'] as String,
+    keyBindingSig: json['key_binding_sig'] as String,
+    pqKeyBindingSig: json['pq_key_binding_sig'] as String,
     bundle: AccountBundle.fromJson(json['bundle'] as Map<String, Object?>),
     bundleVersion: (json['bundle_version'] as num).toInt(),
     isAdmin: json['is_admin'] as bool,
@@ -162,9 +175,17 @@ final class AccountInfo {
 
   final String identityPubkey;
 
-  final String sharingPubkey;
-
   final String recoveryAuthPubkey;
+
+  final String pqSharingPubkey;
+
+  final String pqIdentityPubkey;
+
+  final String pqRecoveryAuthPubkey;
+
+  final String keyBindingSig;
+
+  final String pqKeyBindingSig;
 
   final AccountBundle bundle;
 
@@ -178,8 +199,12 @@ final class AccountInfo {
     'account_id': accountId,
     'liso_id': lisoId,
     'identity_pubkey': identityPubkey,
-    'sharing_pubkey': sharingPubkey,
     'recovery_auth_pubkey': recoveryAuthPubkey,
+    'pq_sharing_pubkey': pqSharingPubkey,
+    'pq_identity_pubkey': pqIdentityPubkey,
+    'pq_recovery_auth_pubkey': pqRecoveryAuthPubkey,
+    'key_binding_sig': keyBindingSig,
+    'pq_key_binding_sig': pqKeyBindingSig,
     'bundle': bundle.toJson(),
     'bundle_version': bundleVersion,
     'is_admin': isAdmin,
@@ -195,7 +220,10 @@ final class AccountLookupResponse {
     required this.accountId,
     required this.lisoId,
     required this.identityPubkey,
-    required this.sharingPubkey,
+    required this.pqSharingPubkey,
+    required this.pqIdentityPubkey,
+    required this.keyBindingSig,
+    required this.pqKeyBindingSig,
   });
 
   factory AccountLookupResponse.fromJson(Map<String, Object?> json) =>
@@ -203,7 +231,10 @@ final class AccountLookupResponse {
         accountId: json['account_id'] as String,
         lisoId: json['liso_id'] as String,
         identityPubkey: json['identity_pubkey'] as String,
-        sharingPubkey: json['sharing_pubkey'] as String,
+        pqSharingPubkey: json['pq_sharing_pubkey'] as String,
+        pqIdentityPubkey: json['pq_identity_pubkey'] as String,
+        keyBindingSig: json['key_binding_sig'] as String,
+        pqKeyBindingSig: json['pq_key_binding_sig'] as String,
       );
 
   final String accountId;
@@ -212,13 +243,22 @@ final class AccountLookupResponse {
 
   final String identityPubkey;
 
-  final String sharingPubkey;
+  final String pqSharingPubkey;
+
+  final String pqIdentityPubkey;
+
+  final String keyBindingSig;
+
+  final String pqKeyBindingSig;
 
   Map<String, Object?> toJson() => <String, Object?>{
     'account_id': accountId,
     'liso_id': lisoId,
     'identity_pubkey': identityPubkey,
-    'sharing_pubkey': sharingPubkey,
+    'pq_sharing_pubkey': pqSharingPubkey,
+    'pq_identity_pubkey': pqIdentityPubkey,
+    'key_binding_sig': keyBindingSig,
+    'pq_key_binding_sig': pqKeyBindingSig,
   };
 
   @override
@@ -614,6 +654,8 @@ final class DeviceEnrollRequest {
     required this.statement,
     required this.identitySignature,
     required this.deviceSignature,
+    required this.pqIdentitySignature,
+    required this.pqDeviceSignature,
   });
 
   factory DeviceEnrollRequest.fromJson(Map<String, Object?> json) =>
@@ -623,6 +665,8 @@ final class DeviceEnrollRequest {
         ),
         identitySignature: json['identity_signature'] as String,
         deviceSignature: json['device_signature'] as String,
+        pqIdentitySignature: json['pq_identity_signature'] as String,
+        pqDeviceSignature: json['pq_device_signature'] as String,
       );
 
   final DeviceStatement statement;
@@ -631,10 +675,16 @@ final class DeviceEnrollRequest {
 
   final String deviceSignature;
 
+  final String pqIdentitySignature;
+
+  final String pqDeviceSignature;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'statement': statement.toJson(),
     'identity_signature': identitySignature,
     'device_signature': deviceSignature,
+    'pq_identity_signature': pqIdentitySignature,
+    'pq_device_signature': pqDeviceSignature,
   };
 
   @override
@@ -669,6 +719,7 @@ final class DeviceInfo {
   const DeviceInfo({
     required this.deviceId,
     required this.devicePubkey,
+    required this.pqDevicePubkey,
     required this.platform,
     required this.nameValue,
     required this.createdAt,
@@ -676,11 +727,13 @@ final class DeviceInfo {
     required this.revokedAt,
     required this.statement,
     required this.identitySignature,
+    required this.pqIdentitySignature,
   });
 
   factory DeviceInfo.fromJson(Map<String, Object?> json) => DeviceInfo(
     deviceId: json['device_id'] as String,
     devicePubkey: json['device_pubkey'] as String,
+    pqDevicePubkey: json['pq_device_pubkey'] as String,
     platform: DevicePlatform.fromJson(json['platform'] as String),
     nameValue: json['name'] == null ? null : json['name'] as String,
     createdAt: (json['created_at'] as num).toInt(),
@@ -694,11 +747,14 @@ final class DeviceInfo {
       json['statement'] as Map<String, Object?>,
     ),
     identitySignature: json['identity_signature'] as String,
+    pqIdentitySignature: json['pq_identity_signature'] as String,
   );
 
   final String deviceId;
 
   final String devicePubkey;
+
+  final String pqDevicePubkey;
 
   final DevicePlatform platform;
 
@@ -714,9 +770,12 @@ final class DeviceInfo {
 
   final String identitySignature;
 
+  final String pqIdentitySignature;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'device_id': deviceId,
     'device_pubkey': devicePubkey,
+    'pq_device_pubkey': pqDevicePubkey,
     'platform': platform.toJson(),
     'name': nameValue,
     'created_at': createdAt,
@@ -724,6 +783,7 @@ final class DeviceInfo {
     'revoked_at': revokedAt,
     'statement': statement.toJson(),
     'identity_signature': identitySignature,
+    'pq_identity_signature': pqIdentitySignature,
   };
 
   @override
@@ -827,6 +887,7 @@ final class DeviceStatement {
     required this.accountId,
     required this.deviceId,
     required this.devicePubkey,
+    required this.pqDevicePubkey,
     required this.platform,
     required this.createdAt,
     this.nameValue,
@@ -837,6 +898,7 @@ final class DeviceStatement {
         accountId: json['account_id'] as String,
         deviceId: json['device_id'] as String,
         devicePubkey: json['device_pubkey'] as String,
+        pqDevicePubkey: json['pq_device_pubkey'] as String,
         platform: DevicePlatform.fromJson(json['platform'] as String),
         createdAt: (json['created_at'] as num).toInt(),
         nameValue: json['name'] == null ? null : json['name'] as String,
@@ -848,6 +910,8 @@ final class DeviceStatement {
 
   final String devicePubkey;
 
+  final String pqDevicePubkey;
+
   final DevicePlatform platform;
 
   final int createdAt;
@@ -858,6 +922,7 @@ final class DeviceStatement {
     'account_id': accountId,
     'device_id': deviceId,
     'device_pubkey': devicePubkey,
+    'pq_device_pubkey': pqDevicePubkey,
     'platform': platform.toJson(),
     'created_at': createdAt,
     'name': ?nameValue,
@@ -4001,6 +4066,66 @@ final class KdfParams {
   String toString() => 'KdfParams(${toJson()})';
 }
 
+enum KemAlgorithm {
+  xwing('xwing');
+
+  const KemAlgorithm(this.wire);
+
+  /// The value on the wire.
+  final String wire;
+
+  static KemAlgorithm fromJson(String value) {
+    for (final v in values) {
+      if (v.wire == value) return v;
+    }
+    throw FormatException('Unknown KemAlgorithm: $value');
+  }
+
+  String toJson() => wire;
+}
+
+final class KeyBindingStatement {
+  const KeyBindingStatement({
+    required this.accountId,
+    required this.identityPubkey,
+    required this.pqSharingPubkey,
+    required this.pqIdentityPubkey,
+  });
+
+  factory KeyBindingStatement.fromJson(Map<String, Object?> json) {
+    if (json['v'] != 2) {
+      throw FormatException('KeyBindingStatement.v must be 2');
+    }
+    return KeyBindingStatement(
+      accountId: json['account_id'] as String,
+      identityPubkey: json['identity_pubkey'] as String,
+      pqSharingPubkey: json['pq_sharing_pubkey'] as String,
+      pqIdentityPubkey: json['pq_identity_pubkey'] as String,
+    );
+  }
+
+  int get v => 2;
+
+  final String accountId;
+
+  final String identityPubkey;
+
+  final String pqSharingPubkey;
+
+  final String pqIdentityPubkey;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'v': 2,
+    'account_id': accountId,
+    'identity_pubkey': identityPubkey,
+    'pq_sharing_pubkey': pqSharingPubkey,
+    'pq_identity_pubkey': pqIdentityPubkey,
+  };
+
+  @override
+  String toString() => 'KeyBindingStatement(${toJson()})';
+}
+
 final class KeyRotation {
   const KeyRotation({required this.newEpoch, required this.sealedVaultKeys});
 
@@ -4033,6 +4158,7 @@ final class MemberInfo {
     required this.status,
     required this.invitedBy,
     required this.inviteSig,
+    required this.pqInviteSig,
     required this.inviteCreatedAt,
     this.sealedVaultKeys,
     required this.updatedAt,
@@ -4044,6 +4170,9 @@ final class MemberInfo {
     status: MemberStatus.fromJson(json['status'] as String),
     invitedBy: json['invited_by'] == null ? null : json['invited_by'] as String,
     inviteSig: json['invite_sig'] == null ? null : json['invite_sig'] as String,
+    pqInviteSig: json['pq_invite_sig'] == null
+        ? null
+        : json['pq_invite_sig'] as String,
     inviteCreatedAt: json['invite_created_at'] == null
         ? null
         : (json['invite_created_at'] as num).toInt(),
@@ -4067,6 +4196,8 @@ final class MemberInfo {
 
   final String? inviteSig;
 
+  final String? pqInviteSig;
+
   final int? inviteCreatedAt;
 
   final Map<String, String>? sealedVaultKeys;
@@ -4079,6 +4210,7 @@ final class MemberInfo {
     'status': status.toJson(),
     'invited_by': invitedBy,
     'invite_sig': inviteSig,
+    'pq_invite_sig': pqInviteSig,
     'invite_created_at': inviteCreatedAt,
     'sealed_vault_keys': ?sealedVaultKeys,
     'updated_at': updatedAt,
@@ -4685,26 +4817,31 @@ final class PairingCodeResult implements PairingClientMessage {
 final class PairingCodeTranscript {
   const PairingCodeTranscript({
     required this.pairingId,
-    required this.ephPub,
+    required this.kem,
+    required this.ephPubHash,
     required this.platform,
   });
 
   factory PairingCodeTranscript.fromJson(Map<String, Object?> json) =>
       PairingCodeTranscript(
         pairingId: json['pairing_id'] as String,
-        ephPub: json['eph_pub'] as String,
+        kem: KemAlgorithm.fromJson(json['kem'] as String),
+        ephPubHash: json['eph_pub_hash'] as String,
         platform: DevicePlatform.fromJson(json['platform'] as String),
       );
 
   final String pairingId;
 
-  final String ephPub;
+  final KemAlgorithm kem;
+
+  final String ephPubHash;
 
   final DevicePlatform platform;
 
   Map<String, Object?> toJson() => <String, Object?>{
     'pairing_id': pairingId,
-    'eph_pub': ephPub,
+    'kem': kem.toJson(),
+    'eph_pub_hash': ephPubHash,
     'platform': platform.toJson(),
   };
 
@@ -4745,6 +4882,7 @@ final class PairingCodeVerdict implements PairingServerMessage {
 
 final class PairingCreateRequest {
   const PairingCreateRequest({
+    required this.kem,
     required this.ephPub,
     required this.platform,
     this.deviceName,
@@ -4752,12 +4890,15 @@ final class PairingCreateRequest {
 
   factory PairingCreateRequest.fromJson(Map<String, Object?> json) =>
       PairingCreateRequest(
+        kem: KemAlgorithm.fromJson(json['kem'] as String),
         ephPub: json['eph_pub'] as String,
         platform: DevicePlatform.fromJson(json['platform'] as String),
         deviceName: json['device_name'] == null
             ? null
             : json['device_name'] as String,
       );
+
+  final KemAlgorithm kem;
 
   final String ephPub;
 
@@ -4766,6 +4907,7 @@ final class PairingCreateRequest {
   final String? deviceName;
 
   Map<String, Object?> toJson() => <String, Object?>{
+    'kem': kem.toJson(),
     'eph_pub': ephPub,
     'platform': platform.toJson(),
     'device_name': ?deviceName,
@@ -4945,6 +5087,7 @@ final class PairingHelloOk implements PairingServerMessage {
 final class PairingPeerInfo implements PairingServerMessage {
   const PairingPeerInfo({
     required this.pairingId,
+    required this.kem,
     required this.ephPub,
     required this.platform,
     required this.deviceName,
@@ -4958,6 +5101,7 @@ final class PairingPeerInfo implements PairingServerMessage {
     }
     return PairingPeerInfo(
       pairingId: json['pairing_id'] as String,
+      kem: KemAlgorithm.fromJson(json['kem'] as String),
       ephPub: json['eph_pub'] as String,
       platform: DevicePlatform.fromJson(json['platform'] as String),
       deviceName: json['device_name'] == null
@@ -4973,6 +5117,8 @@ final class PairingPeerInfo implements PairingServerMessage {
 
   final String pairingId;
 
+  final KemAlgorithm kem;
+
   final String ephPub;
 
   final DevicePlatform platform;
@@ -4987,6 +5133,7 @@ final class PairingPeerInfo implements PairingServerMessage {
   Map<String, Object?> toJson() => <String, Object?>{
     'type': 'peer_info',
     'pairing_id': pairingId,
+    'kem': kem.toJson(),
     'eph_pub': ephPub,
     'platform': platform.toJson(),
     'device_name': deviceName,
@@ -5041,33 +5188,38 @@ final class PairingPong implements PairingServerMessage {
 final class PairingQr {
   const PairingQr({
     required this.pairingId,
-    required this.ephPub,
+    required this.kem,
+    required this.ephPubHash,
     required this.serverUrl,
   });
 
   factory PairingQr.fromJson(Map<String, Object?> json) {
-    if (json['v'] != 1) {
-      throw FormatException('PairingQr.v must be 1');
+    if (json['v'] != 2) {
+      throw FormatException('PairingQr.v must be 2');
     }
     return PairingQr(
       pairingId: json['pairing_id'] as String,
-      ephPub: json['eph_pub'] as String,
+      kem: KemAlgorithm.fromJson(json['kem'] as String),
+      ephPubHash: json['eph_pub_hash'] as String,
       serverUrl: json['server_url'] as String,
     );
   }
 
-  int get v => 1;
+  int get v => 2;
 
   final String pairingId;
 
-  final String ephPub;
+  final KemAlgorithm kem;
+
+  final String ephPubHash;
 
   final String serverUrl;
 
   Map<String, Object?> toJson() => <String, Object?>{
-    'v': 1,
+    'v': 2,
     'pairing_id': pairingId,
-    'eph_pub': ephPub,
+    'kem': kem.toJson(),
+    'eph_pub_hash': ephPubHash,
     'server_url': serverUrl,
   };
 
@@ -5371,27 +5523,37 @@ final class RecoveryAuthStatement {
 final class RecoveryLoginRequest {
   const RecoveryLoginRequest({
     required this.recoveryAuthPubkey,
+    required this.pqRecoveryAuthPubkey,
     required this.challenge,
     required this.signature,
+    required this.pqSignature,
   });
 
   factory RecoveryLoginRequest.fromJson(Map<String, Object?> json) =>
       RecoveryLoginRequest(
         recoveryAuthPubkey: json['recovery_auth_pubkey'] as String,
+        pqRecoveryAuthPubkey: json['pq_recovery_auth_pubkey'] as String,
         challenge: json['challenge'] as String,
         signature: json['signature'] as String,
+        pqSignature: json['pq_signature'] as String,
       );
 
   final String recoveryAuthPubkey;
+
+  final String pqRecoveryAuthPubkey;
 
   final String challenge;
 
   final String signature;
 
+  final String pqSignature;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'recovery_auth_pubkey': recoveryAuthPubkey,
+    'pq_recovery_auth_pubkey': pqRecoveryAuthPubkey,
     'challenge': challenge,
     'signature': signature,
+    'pq_signature': pqSignature,
   };
 
   @override
@@ -5421,6 +5583,7 @@ final class RecoveryRotateStatement {
     required this.challenge,
     required this.accountId,
     required this.newRecoveryAuthPubkey,
+    required this.newPqRecoveryAuthPubkey,
   });
 
   factory RecoveryRotateStatement.fromJson(Map<String, Object?> json) =>
@@ -5428,6 +5591,7 @@ final class RecoveryRotateStatement {
         challenge: json['challenge'] as String,
         accountId: json['account_id'] as String,
         newRecoveryAuthPubkey: json['new_recovery_auth_pubkey'] as String,
+        newPqRecoveryAuthPubkey: json['new_pq_recovery_auth_pubkey'] as String,
       );
 
   final String challenge;
@@ -5436,10 +5600,13 @@ final class RecoveryRotateStatement {
 
   final String newRecoveryAuthPubkey;
 
+  final String newPqRecoveryAuthPubkey;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'challenge': challenge,
     'account_id': accountId,
     'new_recovery_auth_pubkey': newRecoveryAuthPubkey,
+    'new_pq_recovery_auth_pubkey': newPqRecoveryAuthPubkey,
   };
 
   @override
@@ -5449,27 +5616,37 @@ final class RecoveryRotateStatement {
 final class RecoveryRotation {
   const RecoveryRotation({
     required this.newRecoveryAuthPubkey,
+    required this.newPqRecoveryAuthPubkey,
     required this.challenge,
     required this.signature,
+    required this.pqSignature,
   });
 
   factory RecoveryRotation.fromJson(Map<String, Object?> json) =>
       RecoveryRotation(
         newRecoveryAuthPubkey: json['new_recovery_auth_pubkey'] as String,
+        newPqRecoveryAuthPubkey: json['new_pq_recovery_auth_pubkey'] as String,
         challenge: json['challenge'] as String,
         signature: json['signature'] as String,
+        pqSignature: json['pq_signature'] as String,
       );
 
   final String newRecoveryAuthPubkey;
+
+  final String newPqRecoveryAuthPubkey;
 
   final String challenge;
 
   final String signature;
 
+  final String pqSignature;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'new_recovery_auth_pubkey': newRecoveryAuthPubkey,
+    'new_pq_recovery_auth_pubkey': newPqRecoveryAuthPubkey,
     'challenge': challenge,
     'signature': signature,
+    'pq_signature': pqSignature,
   };
 
   @override
@@ -5481,11 +5658,16 @@ final class RegisterRequest {
     required this.accountId,
     required this.lisoId,
     required this.identityPubkey,
-    required this.sharingPubkey,
     required this.recoveryAuthPubkey,
+    required this.pqSharingPubkey,
+    required this.pqIdentityPubkey,
+    required this.pqRecoveryAuthPubkey,
+    required this.keyBindingSig,
+    required this.pqKeyBindingSig,
     required this.bundle,
     required this.challenge,
     required this.recoverySignature,
+    required this.pqRecoverySignature,
     required this.device,
     this.setupCode,
     this.inviteCode,
@@ -5496,11 +5678,16 @@ final class RegisterRequest {
         accountId: json['account_id'] as String,
         lisoId: json['liso_id'] as String,
         identityPubkey: json['identity_pubkey'] as String,
-        sharingPubkey: json['sharing_pubkey'] as String,
         recoveryAuthPubkey: json['recovery_auth_pubkey'] as String,
+        pqSharingPubkey: json['pq_sharing_pubkey'] as String,
+        pqIdentityPubkey: json['pq_identity_pubkey'] as String,
+        pqRecoveryAuthPubkey: json['pq_recovery_auth_pubkey'] as String,
+        keyBindingSig: json['key_binding_sig'] as String,
+        pqKeyBindingSig: json['pq_key_binding_sig'] as String,
         bundle: AccountBundle.fromJson(json['bundle'] as Map<String, Object?>),
         challenge: json['challenge'] as String,
         recoverySignature: json['recovery_signature'] as String,
+        pqRecoverySignature: json['pq_recovery_signature'] as String,
         device: DeviceEnrollRequest.fromJson(
           json['device'] as Map<String, Object?>,
         ),
@@ -5518,15 +5705,25 @@ final class RegisterRequest {
 
   final String identityPubkey;
 
-  final String sharingPubkey;
-
   final String recoveryAuthPubkey;
+
+  final String pqSharingPubkey;
+
+  final String pqIdentityPubkey;
+
+  final String pqRecoveryAuthPubkey;
+
+  final String keyBindingSig;
+
+  final String pqKeyBindingSig;
 
   final AccountBundle bundle;
 
   final String challenge;
 
   final String recoverySignature;
+
+  final String pqRecoverySignature;
 
   final DeviceEnrollRequest device;
 
@@ -5538,11 +5735,16 @@ final class RegisterRequest {
     'account_id': accountId,
     'liso_id': lisoId,
     'identity_pubkey': identityPubkey,
-    'sharing_pubkey': sharingPubkey,
     'recovery_auth_pubkey': recoveryAuthPubkey,
+    'pq_sharing_pubkey': pqSharingPubkey,
+    'pq_identity_pubkey': pqIdentityPubkey,
+    'pq_recovery_auth_pubkey': pqRecoveryAuthPubkey,
+    'key_binding_sig': keyBindingSig,
+    'pq_key_binding_sig': pqKeyBindingSig,
     'bundle': bundle.toJson(),
     'challenge': challenge,
     'recovery_signature': recoverySignature,
+    'pq_recovery_signature': pqRecoverySignature,
     'device': device.toJson(),
     'setup_code': ?setupCode,
     'invite_code': ?inviteCode,
@@ -5590,8 +5792,12 @@ final class RegisterStatement {
     required this.accountId,
     required this.lisoId,
     required this.identityPubkey,
-    required this.sharingPubkey,
     required this.recoveryAuthPubkey,
+    required this.pqSharingPubkey,
+    required this.pqIdentityPubkey,
+    required this.pqRecoveryAuthPubkey,
+    required this.keyBindingSig,
+    required this.pqKeyBindingSig,
   });
 
   factory RegisterStatement.fromJson(Map<String, Object?> json) =>
@@ -5600,8 +5806,12 @@ final class RegisterStatement {
         accountId: json['account_id'] as String,
         lisoId: json['liso_id'] as String,
         identityPubkey: json['identity_pubkey'] as String,
-        sharingPubkey: json['sharing_pubkey'] as String,
         recoveryAuthPubkey: json['recovery_auth_pubkey'] as String,
+        pqSharingPubkey: json['pq_sharing_pubkey'] as String,
+        pqIdentityPubkey: json['pq_identity_pubkey'] as String,
+        pqRecoveryAuthPubkey: json['pq_recovery_auth_pubkey'] as String,
+        keyBindingSig: json['key_binding_sig'] as String,
+        pqKeyBindingSig: json['pq_key_binding_sig'] as String,
       );
 
   final String challenge;
@@ -5612,17 +5822,29 @@ final class RegisterStatement {
 
   final String identityPubkey;
 
-  final String sharingPubkey;
-
   final String recoveryAuthPubkey;
+
+  final String pqSharingPubkey;
+
+  final String pqIdentityPubkey;
+
+  final String pqRecoveryAuthPubkey;
+
+  final String keyBindingSig;
+
+  final String pqKeyBindingSig;
 
   Map<String, Object?> toJson() => <String, Object?>{
     'challenge': challenge,
     'account_id': accountId,
     'liso_id': lisoId,
     'identity_pubkey': identityPubkey,
-    'sharing_pubkey': sharingPubkey,
     'recovery_auth_pubkey': recoveryAuthPubkey,
+    'pq_sharing_pubkey': pqSharingPubkey,
+    'pq_identity_pubkey': pqIdentityPubkey,
+    'pq_recovery_auth_pubkey': pqRecoveryAuthPubkey,
+    'key_binding_sig': keyBindingSig,
+    'pq_key_binding_sig': pqKeyBindingSig,
   };
 
   @override
@@ -5762,6 +5984,7 @@ final class SessionRequest {
     required this.deviceId,
     required this.challenge,
     required this.signature,
+    required this.pqSignature,
   });
 
   factory SessionRequest.fromJson(Map<String, Object?> json) => SessionRequest(
@@ -5769,6 +5992,7 @@ final class SessionRequest {
     deviceId: json['device_id'] as String,
     challenge: json['challenge'] as String,
     signature: json['signature'] as String,
+    pqSignature: json['pq_signature'] as String,
   );
 
   final String accountId;
@@ -5779,11 +6003,14 @@ final class SessionRequest {
 
   final String signature;
 
+  final String pqSignature;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'account_id': accountId,
     'device_id': deviceId,
     'challenge': challenge,
     'signature': signature,
+    'pq_signature': pqSignature,
   };
 
   @override
@@ -6522,6 +6749,7 @@ final class VaultInvite {
     required this.sealedVaultKeys,
     required this.createdAt,
     required this.inviteSig,
+    required this.pqInviteSig,
   });
 
   factory VaultInvite.fromJson(Map<String, Object?> json) => VaultInvite(
@@ -6537,6 +6765,7 @@ final class VaultInvite {
     },
     createdAt: (json['created_at'] as num).toInt(),
     inviteSig: json['invite_sig'] as String,
+    pqInviteSig: json['pq_invite_sig'] as String,
   );
 
   final String vaultId;
@@ -6555,6 +6784,8 @@ final class VaultInvite {
 
   final String inviteSig;
 
+  final String pqInviteSig;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'vault_id': vaultId,
     'kind': kind.toJson(),
@@ -6564,6 +6795,7 @@ final class VaultInvite {
     'sealed_vault_keys': sealedVaultKeys,
     'created_at': createdAt,
     'invite_sig': inviteSig,
+    'pq_invite_sig': pqInviteSig,
   };
 
   @override
@@ -6577,6 +6809,7 @@ final class VaultInviteRequest {
     required this.sealedVaultKeys,
     required this.createdAt,
     required this.inviteSig,
+    required this.pqInviteSig,
   });
 
   factory VaultInviteRequest.fromJson(Map<String, Object?> json) =>
@@ -6590,6 +6823,7 @@ final class VaultInviteRequest {
         },
         createdAt: (json['created_at'] as num).toInt(),
         inviteSig: json['invite_sig'] as String,
+        pqInviteSig: json['pq_invite_sig'] as String,
       );
 
   final String inviteeAccountId;
@@ -6602,12 +6836,15 @@ final class VaultInviteRequest {
 
   final String inviteSig;
 
+  final String pqInviteSig;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'invitee_account_id': inviteeAccountId,
     'role': role.toJson(),
     'sealed_vault_keys': sealedVaultKeys,
     'created_at': createdAt,
     'invite_sig': inviteSig,
+    'pq_invite_sig': pqInviteSig,
   };
 
   @override

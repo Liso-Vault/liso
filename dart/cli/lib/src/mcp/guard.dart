@@ -333,7 +333,10 @@ class SecretGuard {
       keys.amk,
       keys.keyset.identitySeed,
       keys.keyset.identitySecretKey,
-      keys.keyset.sharingSecretKey,
+      keys.keyset.pqSharingSeed,
+      keys.keyset.pqSharingSecretKey,
+      keys.keyset.pqIdentitySeed,
+      keys.keyset.pqIdentitySecretKey,
       cr.encodeAccountKeyset(keys.keyset),
     ];
     final ring = liso.keyring;

@@ -31,20 +31,24 @@ Uint8List hkdfSha256(
       : fail(LisoErrorCode.invalidArgument, 'info must be String or Uint8List');
   final s = (salt == null || salt.isEmpty) ? Uint8List(32) : salt;
   final prk = hmacSha256(s, ikm);
-  final out = BytesBuilder(copy: false);
-  var t = Uint8List(0);
-  for (var i = 1; out.length < length; i++) {
-    t = hmacSha256(
-      prk,
-      concatBytes([
-        t,
-        infoBytes,
-        Uint8List.fromList([i]),
-      ]),
-    );
-    out.add(t);
+  try {
+    final out = BytesBuilder(copy: false);
+    var t = Uint8List(0);
+    for (var i = 1; out.length < length; i++) {
+      t = hmacSha256(
+        prk,
+        concatBytes([
+          t,
+          infoBytes,
+          Uint8List.fromList([i]),
+        ]),
+      );
+      out.add(t);
+    }
+    return Uint8List.sublistView(out.toBytes(), 0, length);
+  } finally {
+    prk.fillRange(0, prk.length, 0);
   }
-  return Uint8List.sublistView(out.toBytes(), 0, length);
 }
 
 /// PBKDF2-HMAC-SHA512 (RFC 8018), used by BIP-39.

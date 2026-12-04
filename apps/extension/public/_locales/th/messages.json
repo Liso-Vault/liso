@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "คัดลอกแล้ว"
   },
+  "statusPostQuantum": {
+    "message": "การป้องกันหลังยุคควอนตัม: เปิดอยู่ ($1)"
+  },
   "statusSaved": {
     "message": "บันทึกแล้ว"
   },

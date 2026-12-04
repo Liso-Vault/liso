@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "Kopyalandı"
   },
+  "statusPostQuantum": {
+    "message": "Kuantum sonrası koruma: açık ($1)"
+  },
   "statusSaved": {
     "message": "Kaydedildi"
   },

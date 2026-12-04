@@ -10,32 +10,42 @@
  *   `0x01 ‖ KdfParams(26) ‖ WrappedKey` with `kdf {alg: "argon2id", m_kib, t, p, salt}`.
  * - Contract recovery slot ⇔ SPEC §4.4; `wrapped_keyset` ⇔ SPEC §5 under slot `keyset`.
  * - `sealed_vault_keys[epoch]` (base64url) is, for a **personal** vault, a SPEC §4.2 `vault-key`
- *   WrappedKey under the AMK (kid `amk`, scope vault_id); for a **shared** vault,
- *   `sealed(105) ‖ signature(64)`: the SPEC §8.2 sealed Grant to the member's sharing key and the
- *   SPEC §8.3 signature by the signer (creator, inviter or rotating admin). See SPEC §15.
+ *   WrappedKey under the AMK (kid `amk`, scope vault_id); for a **shared** vault or emergency
+ *   grant, `0x03 ‖ sealed_pq(1219) ‖ ed25519_sig(64) ‖ mldsa65_sig(3309)` (4593 bytes / 6124 chars):
+ *   the SPEC §8.3 v3 sealed Grant to the member's X-Wing sharing key and hybrid Ed25519+ML-DSA-65
+ *   signatures by the signer (creator, inviter or rotating admin). See SPEC §15.5, §15.9.
  */
-import type {
-  AccountBundle,
-  AccountSlot,
-  KdfParams as ContractKdfParams,
-  WrappedKey as ContractWrappedKey,
+import {
+  type AccountBundle,
+  type AccountSlot,
+  type KdfParams as ContractKdfParams,
+  type WrappedKey as ContractWrappedKey,
+  type KeyBindingStatement,
+  signingBytes,
 } from "@liso/contracts";
 import {
   type AccountKeyset,
   concatBytes,
-  createVaultInvite,
+  createVaultInviteV3,
   decodeAccountKeyset,
   encodeAccountKeyset,
   encodeKdfParams,
   type KdfParams,
   LisoCryptoError,
-  openVaultInvite,
+  lisoId,
+  MLDSA65_SIGNATURE_BYTES,
+  mldsa65Sign,
+  mldsa65Verify,
+  openVaultInviteV3,
   PASSWORD_SLOT_VERSION,
   parseWrappedKeyHeader,
+  SEAL_PQ_OVERHEAD,
   SLOT_KEYSET,
   SLOT_VAULT_KEY,
+  signDetached,
   unwrapKey,
   utf8,
+  verifyDetached,
   wrapKey,
 } from "@liso/crypto-ts";
 import { b64, unb64 } from "../util.js";
@@ -140,6 +150,76 @@ export function withPasswordSlot(bundle: AccountBundle, passwordSlot: Uint8Array
   };
 }
 
+/** Replaces (or adds) the recovery slot, keeping every other slot. */
+export function withRecoverySlot(bundle: AccountBundle, recoverySlot: Uint8Array): AccountBundle {
+  return {
+    ...bundle,
+    slots: [recoverySlotToJson(recoverySlot), ...bundle.slots.filter((s) => s.type !== "recovery")],
+  };
+}
+
+// ---------------------------------------------------------------- account key binding (SPEC §8.4)
+
+export function signAccountKeyBinding(
+  accountId: string,
+  keyset: AccountKeyset,
+): { key_binding_sig: string; pq_key_binding_sig: string } {
+  const statement: KeyBindingStatement = {
+    v: 2,
+    account_id: accountId,
+    identity_pubkey: b64(keyset.identityPublicKey),
+    pq_sharing_pubkey: b64(keyset.pqSharingPublicKey),
+    pq_identity_pubkey: b64(keyset.pqIdentityPublicKey),
+  };
+  return {
+    key_binding_sig: b64(
+      signDetached(signingBytes("key_binding", statement), keyset.identitySecretKey),
+    ),
+    pq_key_binding_sig: b64(
+      mldsa65Sign(signingBytes("key_binding_pq", statement), keyset.pqIdentitySecretKey),
+    ),
+  };
+}
+
+export function verifyAccountKeyBinding(info: {
+  account_id: string;
+  liso_id: string;
+  identity_pubkey: string;
+  pq_sharing_pubkey: string;
+  pq_identity_pubkey: string;
+  key_binding_sig: string;
+  pq_key_binding_sig: string;
+}): void {
+  let edPub: Uint8Array;
+  let pqPub: Uint8Array;
+  let edSig: Uint8Array;
+  let pqSig: Uint8Array;
+  try {
+    edPub = unb64(info.identity_pubkey);
+    pqPub = unb64(info.pq_identity_pubkey);
+    unb64(info.pq_sharing_pubkey);
+    edSig = unb64(info.key_binding_sig);
+    pqSig = unb64(info.pq_key_binding_sig);
+  } catch {
+    throw new LisoCryptoError("auth_failed", "malformed account key binding fields");
+  }
+  if (lisoId(edPub, pqPub).replaceAll("-", "") !== info.liso_id) {
+    throw new LisoCryptoError("auth_failed", "Liso ID does not match the identity keys");
+  }
+  const statement: KeyBindingStatement = {
+    v: 2,
+    account_id: info.account_id,
+    identity_pubkey: info.identity_pubkey,
+    pq_sharing_pubkey: info.pq_sharing_pubkey,
+    pq_identity_pubkey: info.pq_identity_pubkey,
+  };
+  const edOk = verifyDetached(edSig, signingBytes("key_binding", statement), edPub);
+  const pqOk = mldsa65Verify(pqSig, signingBytes("key_binding_pq", statement), pqPub);
+  if (!edOk || !pqOk) {
+    throw new LisoCryptoError("auth_failed", "account key binding signature failed");
+  }
+}
+
 export function wrapKeyset(amk: Uint8Array, keyset: AccountKeyset, accountId: Uint8Array) {
   const encoded = encodeAccountKeyset(keyset);
   try {
@@ -196,23 +276,33 @@ export function openPersonalVaultKey(amk: Uint8Array, vaultId: Uint8Array, seale
   });
 }
 
-const SEALED_GRANT_BYTES = 105;
-const SIGNATURE_BYTES = 64;
+export const SHARED_ENTRY_V3_VERSION = 0x03;
+const SEALED_PQ_GRANT_BYTES = SEAL_PQ_OVERHEAD + 57; // 1162 + 57 = 1219
+const ED25519_SIGNATURE_BYTES = 64;
+export const SHARED_ENTRY_V3_BYTES =
+  1 + SEALED_PQ_GRANT_BYTES + ED25519_SIGNATURE_BYTES + MLDSA65_SIGNATURE_BYTES; // 4593
 
 /** Who signs a shared vault key entry and for which recipient identity (SPEC §15.5). */
 export interface SharedEntrySigning {
   /** The signer's keyset (vault creator, inviter or the admin rotating the key). */
   signer: AccountKeyset;
-  /** The recipient's identity public key (bound into the signature). */
+  /** The recipient's Ed25519 identity public key (bound into the signature). */
   recipientIdentityPublicKey: Uint8Array;
 }
 
+/** A trusted signer's hybrid identity public keys for opening a v3 shared vault key entry. */
+export interface SharedEntrySigner {
+  identityPublicKey: Uint8Array;
+  pqIdentityPublicKey: Uint8Array;
+}
+
 /**
- * A signed, sealed shared vault key entry: `b64url(sealed(105) ‖ signature(64))` (SPEC §15.5).
- * `signing` is required: entries without a signature are rejected by every reader.
+ * A signed, sealed v3 shared vault key entry (SPEC §15.5, §15.9):
+ * `b64url(0x03 ‖ sealed_pq(1219) ‖ ed25519_sig(64) ‖ mldsa65_sig(3309))` (4593 bytes / 6124 chars).
+ * `signing` is required: entries without hybrid signatures are rejected by every reader.
  */
 export function sealSharedVaultKey(
-  recipientSharingPublicKey: Uint8Array,
+  recipientPqSharingPublicKey: Uint8Array,
   vaultId: Uint8Array,
   epoch: number,
   vaultKey: Uint8Array,
@@ -223,46 +313,69 @@ export function sealSharedVaultKey(
       "invalid_argument",
       "shared vault key entries are signed: pass the signer keyset and recipient identity key",
     );
-  const inv = createVaultInvite({
+  const inv = createVaultInviteV3({
     vaultId,
     keyEpoch: epoch,
     inviterIdentityPublicKey: signing.signer.identityPublicKey,
+    inviterPqIdentityPublicKey: signing.signer.pqIdentityPublicKey,
     recipientIdentityPublicKey: signing.recipientIdentityPublicKey,
-    recipientSharingPublicKey,
+    recipientPqSharingPublicKey,
     vaultKey,
     inviterIdentitySecretKey: signing.signer.identitySecretKey,
+    inviterPqIdentitySecretKey: signing.signer.pqIdentitySecretKey,
   });
-  return b64(concatBytes(inv.sealed, inv.signature));
+  return b64(
+    concatBytes(Uint8Array.of(SHARED_ENTRY_V3_VERSION), inv.sealed, inv.signature, inv.pqSignature),
+  );
 }
 
 /**
- * Opens a shared vault key entry (SPEC §15.5): checks its length, then tries each signer key
- * (the recipient's own identity key when `signers` is omitted) and returns the vault key of the
- * first one whose signature verifies. Throws `malformed` for a bad length and `auth_failed` when
- * no signer matches or the grant does not match the vault id and epoch.
+ * Opens a v3 shared vault key entry (SPEC §15.5, §15.9): checks its length (4593 bytes, else
+ * `malformed`) and version byte (`0x03`, else `unsupported`), then tries each hybrid signer
+ * (the recipient's own identity keys when `signers` is omitted) and returns the vault key of the
+ * first one whose hybrid signatures verify. Throws `auth_failed` when no signer matches or the
+ * grant does not match the vault id and epoch.
  */
 export function openSharedVaultKey(
   keyset: AccountKeyset,
   vaultId: Uint8Array,
   epoch: number,
   sealed: string,
-  signers?: readonly Uint8Array[],
+  signers?: readonly SharedEntrySigner[],
 ): Uint8Array {
   const raw = unb64(sealed);
-  if (raw.length !== SEALED_GRANT_BYTES + SIGNATURE_BYTES) bad("shared vault key entry length");
-  const candidates = signers?.length ? signers : [keyset.identityPublicKey];
+  if (raw.length !== SHARED_ENTRY_V3_BYTES) bad("shared vault key entry length");
+  if (raw[0] !== SHARED_ENTRY_V3_VERSION) {
+    throw new LisoCryptoError("unsupported", "shared vault key entry version");
+  }
+  const sealedPq = raw.subarray(1, 1 + SEALED_PQ_GRANT_BYTES);
+  const edSig = raw.subarray(
+    1 + SEALED_PQ_GRANT_BYTES,
+    1 + SEALED_PQ_GRANT_BYTES + ED25519_SIGNATURE_BYTES,
+  );
+  const pqSig = raw.subarray(1 + SEALED_PQ_GRANT_BYTES + ED25519_SIGNATURE_BYTES);
+  const candidates: readonly SharedEntrySigner[] = signers?.length
+    ? signers
+    : [
+        {
+          identityPublicKey: keyset.identityPublicKey,
+          pqIdentityPublicKey: keyset.pqIdentityPublicKey,
+        },
+      ];
   let last: unknown = new LisoCryptoError("auth_failed", "no trusted signer");
   for (const signer of candidates) {
     try {
-      return openVaultInvite({
+      return openVaultInviteV3({
         vaultId,
         keyEpoch: epoch,
-        inviterIdentityPublicKey: signer,
+        inviterIdentityPublicKey: signer.identityPublicKey,
+        inviterPqIdentityPublicKey: signer.pqIdentityPublicKey,
         recipientIdentityPublicKey: keyset.identityPublicKey,
-        recipientSharingPublicKey: keyset.sharingPublicKey,
-        sealed: raw.subarray(0, SEALED_GRANT_BYTES),
-        signature: raw.subarray(SEALED_GRANT_BYTES),
-        recipientSharingSecretKey: keyset.sharingSecretKey,
+        recipientPqSharingPublicKey: keyset.pqSharingPublicKey,
+        sealed: sealedPq,
+        signature: edSig,
+        pqSignature: pqSig,
+        recipientPqSharingSecretKey: keyset.pqSharingSecretKey,
       });
     } catch (err) {
       last = err;

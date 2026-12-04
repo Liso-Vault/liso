@@ -72,7 +72,11 @@ void main() {
     expect(liso.pinAttemptsLeft, PinPolicy.maxAttempts);
     // The slot lives in the secure store only, never in the local store.
     expect(keyStore.plainKeys, contains('liso.quick.pin.${liso.accountId}'));
-    expect(await store.getMeta(StoredAccount.metaKey), isNot(contains('pin')));
+    // No JSON key mentions the PIN (base64 key material can contain the letters by chance).
+    expect(
+      await store.getMeta(StoredAccount.metaKey),
+      isNot(matches(RegExp(r'"[a-z_]*pin[a-z_]*"\s*:'))),
+    );
 
     await restart();
     expect(liso.state, LisoState.locked);

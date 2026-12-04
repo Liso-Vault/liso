@@ -241,7 +241,8 @@ void main() {
     test('pairing code proof is bound to the transcript', () async {
       final t = PairingCodeTranscript(
         pairingId: '0190a5b0-0000-7000-8000-000000000000',
-        ephPub: 'AAAA',
+        kem: KemAlgorithm.xwing,
+        ephPubHash: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
         platform: DevicePlatform.ios,
       );
       expect(pairingCodeMac('123456', t), isNot(pairingCodeMac('123457', t)));

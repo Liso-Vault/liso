@@ -1,0 +1,17 @@
+# GitGuardian secret-scan config.
+# Ignored paths hold public, reproducible crypto test data only: NIST ACVP known-answer
+# tests and vectors derived by HKDF from fixed public labels (packages/crypto-spec/scripts/
+# gen-vectors.ts). They contain no real keys or credentials. Never put real secrets here.
+version: 2
+secret:
+  ignored_paths:
+    - "packages/crypto-spec/vectors/**"
+    - "packages/crypto-spec/scripts/gen-vectors.ts"
+    - "packages/contracts/fixtures/merge-vectors.json"
+    - "packages/liso-crypto-ts/test/**"
+    - "packages/liso-sync-ts/test/pqc.test.ts"
+    - "dart/liso_crypto/test/**"
+    - "dart/liso_contracts/test/fixtures/merge-vectors.json"
+    - "dart/liso_legacy_v1/test/fixtures/vectors.json"
+    - "dart/liso_sdk/test/*vectors_test.dart"
+    - "dart/liso_packs/test/vectors_test.dart"

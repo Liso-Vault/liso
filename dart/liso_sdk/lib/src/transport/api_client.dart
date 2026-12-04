@@ -9,7 +9,7 @@ import 'package:liso_contracts/liso_contracts.dart';
 import '../core/errors.dart';
 
 /// Version sent in `X-Liso-Client-Version` unless the app passes its own.
-const String lisoSdkVersion = '2.0.0';
+const String lisoSdkVersion = '2.1.0';
 
 /// Supplies a bearer token; [forceRefresh] asks for a new one (after a 401).
 typedef TokenProvider = Future<String> Function({bool forceRefresh});

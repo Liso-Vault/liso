@@ -1164,6 +1164,9 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
           enableIMEPersonalizedLearning: cfg.enableIMEPersonalizedLearning,
           textInputAction: cfg.textInputAction,
           inputFormatters: cfg.inputFormatters,
+          onTapOutside: keyboardHasNoReturnKey(cfg.keyboardType)
+              ? dismissKeyboard
+              : null,
           style: cfg.monospace
               ? const TextStyle(fontFamily: 'monospace')
               : null,

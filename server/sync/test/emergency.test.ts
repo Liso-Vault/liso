@@ -18,13 +18,14 @@ import {
   json,
   mutation,
   newAccount,
+  pqSign,
   sign,
   type TestAccount,
 } from "./helpers.ts";
 
 const DAY = 86_400_000;
-/** A §15.5-shaped entry (169 bytes); the server only checks the shape. */
-const entry = (fill = 5) => b64(169, fill);
+/** A §15.5-shaped v3 entry (4593 bytes); the server only checks the shape. */
+const entry = (fill = 5) => b64(4593, fill);
 
 async function inviteContact(grantor: TestAccount, grantee: TestAccount, waitDays = 7) {
   const r = await json<{ grant: EmergencyGrant }>(
@@ -416,14 +417,23 @@ describe("emergency access: authorization", () => {
         403,
       ),
     ).toBe("forbidden");
-    // Shape: exactly 169 bytes.
+    // Shape: v3 (4593 bytes) only; classical v1 (169B), v2 (1284B) and arbitrary lengths are refused.
     await json(
       call(`/v1/emergency/contacts/${grantId}/keys`, {
         token: grantor.device.token,
-        body: { keys: [{ vault_id: vaultId, epoch: 2, entry: b64(105) }] },
+        body: { keys: [{ vault_id: vaultId, epoch: 2, entry: b64(4593, 8) }] },
       }),
-      400,
+      200,
     );
+    for (const bytes of [105, 169, 1284, 4592, 4594]) {
+      await json(
+        call(`/v1/emergency/contacts/${grantId}/keys`, {
+          token: grantor.device.token,
+          body: { keys: [{ vault_id: vaultId, epoch: 4, entry: b64(bytes, 9) }] },
+        }),
+        400,
+      );
+    }
     await json(
       call(`/v1/emergency/granted/${grantId}/request`, { token: grantee.device.token, body: {} }),
       200,
@@ -495,16 +505,15 @@ describe("emergency access: authorization", () => {
 
     const b = await confirmedGrant();
     const ch = await challenge();
+    const delStmt = { challenge: ch, account_id: b.grantee.accountId };
     await json(
       call("/v1/account", {
         method: "DELETE",
         token: b.grantee.device.token,
         body: {
           challenge: ch,
-          signature: await sign(b.grantee.identity, "account_delete", {
-            challenge: ch,
-            account_id: b.grantee.accountId,
-          }),
+          signature: await sign(b.grantee.identity, "account_delete", delStmt),
+          pq_signature: pqSign(b.grantee.pqIdentity, "account_delete", delStmt),
         },
       }),
       200,

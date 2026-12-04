@@ -1,0 +1,9 @@
+# Liso v2 Documentation (docs.lisovault.com) — Search engines and AI assistants are welcome.
+
+User-agent: *
+Allow: /
+Content-Signal: search=yes, ai-retrieval=yes, ai-train=yes
+
+Sitemap: https://docs.lisovault.com/sitemap.xml
+# AI discovery index: https://docs.lisovault.com/llms.txt
+# Full markdown corpus: https://docs.lisovault.com/llms-full.txt

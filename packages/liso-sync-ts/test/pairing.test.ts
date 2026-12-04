@@ -4,10 +4,11 @@ import type { AccountInfo } from "@liso/contracts";
 import {
   createRecoverySlot,
   generateAccountKeyset,
+  generateXWingKeyPair,
   lisoId,
   randomBytes,
   ready,
-  sharingPublicKeyFromSecret,
+  sha256,
   uuidToBytes,
 } from "@liso/crypto-ts";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -19,6 +20,7 @@ import {
   PAIRING_MAX_CODE_ATTEMPTS,
   type PairingGrantPayload,
   pairingCodeMac,
+  signAccountKeyBinding,
   verifyPairingProof,
   type WebSocketLike,
   wrapKeyset,
@@ -72,12 +74,16 @@ class ScriptedWs implements WebSocketLike {
 function fixture() {
   const ks = generateAccountKeyset();
   const amk = randomBytes(32);
+  const binding = signAccountKeyBinding(ACC, ks);
   const account: AccountInfo = {
     account_id: ACC,
-    liso_id: lisoId(ks.identityPublicKey).replaceAll("-", ""),
+    liso_id: lisoId(ks.identityPublicKey, ks.pqIdentityPublicKey).replaceAll("-", ""),
     identity_pubkey: b64(ks.identityPublicKey),
-    sharing_pubkey: b64(ks.sharingPublicKey),
     recovery_auth_pubkey: b64(ks.identityPublicKey),
+    pq_sharing_pubkey: b64(ks.pqSharingPublicKey),
+    pq_identity_pubkey: b64(ks.pqIdentityPublicKey),
+    pq_recovery_auth_pubkey: b64(ks.pqIdentityPublicKey),
+    ...binding,
     bundle: buildBundle({
       recoverySlot: createRecoverySlot({
         recoveryKek: randomBytes(32),
@@ -90,10 +96,18 @@ function fixture() {
     is_admin: false,
     created_at: 1,
   };
-  const grant: PairingGrantPayload = { accountId: ACC, amk, keyset: ks, account };
-  const ephPub = b64(sharingPublicKeyFromSecret(randomBytes(32)));
-  const qr = { v: 1 as const, pairing_id: PID, eph_pub: ephPub, server_url: "https://sync.test" };
-  return { grant, qr, ephPub };
+  const grant: PairingGrantPayload = { pairingId: PID, accountId: ACC, amk, keyset: ks, account };
+  const eph = generateXWingKeyPair();
+  const ephPub = b64(eph.publicKey);
+  const ephPubHash = b64(sha256(eph.publicKey));
+  const qr = {
+    v: 2 as const,
+    pairing_id: PID,
+    kem: "xwing" as const,
+    eph_pub_hash: ephPubHash,
+    server_url: "https://sync.test",
+  };
+  return { grant, qr, ephPub, ephPubHash };
 }
 
 const api = {
@@ -109,10 +123,10 @@ const api = {
  * every `code_result` with `verdict(ok, n)`.
  */
 async function run(opts: {
-  proofs: (code: string, ephPub: string) => string[];
+  proofs: (code: string, ephPubHash: string) => string[];
   verdict: (localOk: boolean, n: number) => { ok: boolean; attempts_left: number };
 }) {
-  const { grant, qr, ephPub } = fixture();
+  const { grant, qr, ephPub, ephPubHash } = fixture();
   let approver: ApproverPairing | null = null;
   let proofs: string[] = [];
   let n = 0;
@@ -128,6 +142,7 @@ async function run(opts: {
         s.reply({
           type: "peer_info",
           pairing_id: PID,
+          kem: "xwing",
           eph_pub: ephPub,
           platform: "extension",
           device_name: null,
@@ -145,7 +160,7 @@ async function run(opts: {
     return ws;
   };
   approver = await ApproverPairing.start({ api, qr, webSocket: factory });
-  proofs = opts.proofs(approver.code, ephPub);
+  proofs = opts.proofs(approver.code, ephPubHash);
   const done = approver.approve(grant);
   sendNextProof(ws);
   const result = await done.then(
@@ -155,8 +170,15 @@ async function run(opts: {
   return { result, ws, grantSent: ws.sent.some((m) => m.type === "grant") };
 }
 
-const goodMac = (code: string, ephPub: string) =>
-  b64(pairingCodeMac(code, { pairing_id: PID, eph_pub: ephPub, platform: "extension" }));
+const goodMac = (code: string, ephPubHash: string) =>
+  b64(
+    pairingCodeMac(code, {
+      pairing_id: PID,
+      kem: "xwing",
+      eph_pub_hash: ephPubHash,
+      platform: "extension",
+    }),
+  );
 const wrongCode = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, "0");
 
 describe("ApproverPairing.approve", () => {
@@ -220,5 +242,33 @@ describe("ApproverPairing.approve", () => {
     expect(verifyPairingProof("!!!", expected)).toBe(false);
     expect(verifyPairingProof(b64(new Uint8Array(31).fill(7)), expected)).toBe(false);
     expect(verifyPairingProof(b64(new Uint8Array(32).fill(7)), expected)).toBe(true);
+  });
+
+  it("refuses peer_info when eph_pub does not hash to qr.eph_pub_hash", async () => {
+    const { qr } = fixture();
+    const swappedEph = b64(generateXWingKeyPair().publicKey);
+    let ws!: ScriptedWs;
+    const factory = () => {
+      ws = new ScriptedWs((m, s) => {
+        if (m.type === "hello_approver") {
+          s.reply({ type: "hello_ok", role: "approver", expires_at: Date.now() + 60_000 });
+          s.reply({
+            type: "peer_info",
+            pairing_id: PID,
+            kem: "xwing",
+            eph_pub: swappedEph,
+            platform: "extension",
+            device_name: null,
+            country: null,
+            city: null,
+          });
+        }
+      });
+      return ws;
+    };
+    await expect(ApproverPairing.start({ api, qr, webSocket: factory })).rejects.toMatchObject({
+      code: "pairing_mismatch",
+    });
+    expect(ws.sent.some((m) => m.type === "cancel")).toBe(true);
   });
 });

@@ -54,8 +54,10 @@ class SharingService {
         vaultKey: vk,
         signerIdentityPublicKey: k.identityPublicKey,
         signerIdentitySecretKey: k.keyset.identitySecretKey,
+        signerPqIdentityPublicKey: k.pqIdentityPublicKey,
+        signerPqIdentitySecretKey: k.keyset.pqIdentitySecretKey,
         recipientIdentityPublicKey: k.identityPublicKey,
-        recipientSharingPublicKey: k.sharingPublicKey,
+        recipientPqSharingPublicKey: k.pqSharingPublicKey,
       );
       final d = await _api.createVault(
         VaultCreateRequest(
@@ -90,10 +92,13 @@ class SharingService {
     return p is VaultMetaRecord ? p.nameValue : null;
   }
 
-  /// Safety Number between this account and [accountId] (the changed key while
+  /// Safety Number v2 between this account and [accountId] (the changed key while
   /// [trust] is [IdentityTrust.changed]).
-  Future<String> safetyNumber(String accountId) =>
-      liso.identities.safetyNumber(liso.keys.identityPublicKey, accountId);
+  Future<String> safetyNumber(String accountId) => liso.identities.safetyNumber(
+    liso.keys.identityPublicKey,
+    liso.keys.pqIdentityPublicKey,
+    accountId,
+  );
 
   /// Verification state of [accountId]'s identity key, pinning it on first use.
   Future<IdentityTrust> trust(String accountId) async =>
@@ -124,8 +129,10 @@ class SharingService {
         vaultKey: liso.keyring.epoch(vaultId, epoch).vaultKey,
         signerIdentityPublicKey: k.identityPublicKey,
         signerIdentitySecretKey: k.keyset.identitySecretKey,
+        signerPqIdentityPublicKey: k.pqIdentityPublicKey,
+        signerPqIdentitySecretKey: k.keyset.pqIdentitySecretKey,
         recipientIdentityPublicKey: invitee.identityKey,
-        recipientSharingPublicKey: invitee.sharingKey,
+        recipientPqSharingPublicKey: invitee.pqSharingKey,
       );
     }
     if (!sealed.containsKey('${v.currentEpoch}')) {
@@ -140,6 +147,7 @@ class SharingService {
       sealedVaultKeys: sealed,
       createdAt: createdAt,
     );
+    final msg = signingBytes(SignaturePurpose.vaultInvite, st.toJson());
     return _api.invite(
       vaultId,
       VaultInviteRequest(
@@ -147,10 +155,12 @@ class SharingService {
         role: role,
         sealedVaultKeys: sealed,
         createdAt: createdAt,
-        inviteSig: b64(
-          cr.signDetached(
-            signingBytes(SignaturePurpose.vaultInvite, st.toJson()),
-            k.keyset.identitySecretKey,
+        inviteSig: b64(cr.signDetached(msg, k.keyset.identitySecretKey)),
+        pqInviteSig: b64(
+          cr.mldsa65Sign(
+            msg,
+            k.keyset.pqIdentitySecretKey,
+            publicKey: k.pqIdentityPublicKey,
           ),
         ),
       ),
@@ -185,11 +195,18 @@ class SharingService {
       sealedVaultKeys: inv.sealedVaultKeys,
       createdAt: inv.createdAt,
     );
-    if (!cr.verifyDetached(
+    final msg = signingBytes(SignaturePurpose.vaultInvite, st.toJson());
+    final edOk = cr.verifyDetached(
       unb64(inv.inviteSig),
-      signingBytes(SignaturePurpose.vaultInvite, st.toJson()),
+      msg,
       inviter.identityKey,
-    )) {
+    );
+    final pqOk = cr.mldsa65Verify(
+      unb64(inv.pqInviteSig),
+      msg,
+      inviter.pqIdentityKey,
+    );
+    if (!edOk || !pqOk) {
       throw const LisoSecurityException('invite signature is invalid');
     }
     for (final e in inv.sealedVaultKeys.entries) {
@@ -198,16 +215,22 @@ class SharingService {
         epoch: int.parse(e.key),
         entry: e.value,
         signerIdentityPublicKey: inviter.identityKey,
+        signerPqIdentityPublicKey: inviter.pqIdentityKey,
         recipientIdentityPublicKey: k.identityPublicKey,
-        recipientSharingPublicKey: k.sharingPublicKey,
-        recipientSharingSecretKey: k.keyset.sharingSecretKey,
+        recipientPqSharingPublicKey: k.pqSharingPublicKey,
+        recipientPqSharingSecretKey: k.keyset.pqSharingSecretKey,
       );
       cr.wipe(key);
     }
     return VerifiedInvite(
       invite: inv,
       inviter: inviter,
-      safetyNumber: cr.safetyNumber(k.identityPublicKey, inviter.identityKey),
+      safetyNumber: cr.safetyNumberV2(
+        k.identityPublicKey,
+        k.pqIdentityPublicKey,
+        inviter.identityKey,
+        inviter.pqIdentityKey,
+      ),
     );
   }
 
@@ -266,11 +289,11 @@ class SharingService {
         final Uint8List shPk;
         if (m.accountId == k.accountId) {
           idPk = k.identityPublicKey;
-          shPk = k.sharingPublicKey;
+          shPk = k.pqSharingPublicKey;
         } else {
           final p = await liso.identities.resolve(m.accountId);
           idPk = p.identityKey;
-          shPk = p.sharingKey;
+          shPk = p.pqSharingKey;
         }
         if (personal && m.accountId == k.accountId) {
           sealed[m.accountId] = personalVaultKeyEntry(
@@ -286,8 +309,10 @@ class SharingService {
           vaultKey: vk,
           signerIdentityPublicKey: k.identityPublicKey,
           signerIdentitySecretKey: k.keyset.identitySecretKey,
+          signerPqIdentityPublicKey: k.pqIdentityPublicKey,
+          signerPqIdentitySecretKey: k.keyset.pqIdentitySecretKey,
           recipientIdentityPublicKey: idPk,
-          recipientSharingPublicKey: shPk,
+          recipientPqSharingPublicKey: shPk,
         );
       }
       final rotation = KeyRotation(newEpoch: newEpoch, sealedVaultKeys: sealed);

@@ -1,19 +1,20 @@
 # Liso v2 cryptography specification
 
-Status: **v2.0 draft, Phase 1**. Spec id `liso-crypto-v2`.
+Status: **v2.2 (Post-Quantum Cryptography)**. Spec id `liso-crypto-v2`.
 
 This document defines every byte Liso v2 clients write or read for keys, records, files, sharing,
 device enrollment, exports, the Cipher Tool and the Emergency Kit, and (§15) how those bytes travel
 in the JSON sync protocol. Two implementations follow it and
 must pass the same vectors in [`vectors/`](vectors):
 
-- TypeScript: `@liso/crypto-ts` (`packages/liso-crypto-ts`, libsodium-wrappers-sumo)
-- Dart: `liso_crypto` (`dart/liso_crypto`, `package:sodium`)
+- TypeScript: `@liso/crypto-ts` (`packages/liso-crypto-ts`, libsodium-wrappers-sumo + `@noble/post-quantum`)
+- Dart: `liso_crypto` (`dart/liso_crypto`, `package:sodium` + FIPS 204 `ML-DSA-65`)
 
 Rules for changing this document: any change to a format or derivation updates this file and the
-vectors in the same commit, and both implementations must pass them. No new primitives: everything
-here is libsodium (XChaCha20-Poly1305-IETF, Argon2id, Ed25519, X25519 sealed boxes) plus SHA-256,
-HMAC-SHA256/512, HKDF-SHA256 and PBKDF2-HMAC-SHA512.
+vectors in the same commit, and both implementations must pass them. No custom ciphers: everything
+here uses standard libsodium primitives (XChaCha20-Poly1305-IETF, Argon2id, Ed25519, X25519,
+X-Wing hybrid KEM), FIPS 204 ML-DSA-65, plus SHA-256, HMAC-SHA256/512, HKDF-SHA256 and
+PBKDF2-HMAC-SHA512.
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
@@ -73,6 +74,8 @@ The empty tuple encodes to zero bytes.
 | `Ed25519`                  | libsodium `crypto_sign_seed_keypair` (32-byte seed → 32-byte public key, 64-byte secret key = `seed ‖ pk`), `crypto_sign_detached`, `crypto_sign_verify_detached`.                     |
 | `X25519`                   | 32-byte secret key; public key = `crypto_scalarmult_base(sk)`.                                                                                                                         |
 | `Seal(m, pk)` / `SealOpen` | libsodium `crypto_box_seal` / `crypto_box_seal_open`: `epk(32) ‖ crypto_box_easy(m, nonce = BLAKE2b-192(epk ‖ pk), pk, esk)`; overhead 48 bytes.                                       |
+| `XWing`                    | libsodium 1.0.22 `crypto_kem_xwing` (`draft-irtf-cfrg-hybrid-kems`: X25519 + NIST FIPS 203 ML-KEM-768 + SHA3-256). Seed/secret key 32 bytes, public key 1216 bytes (1622 base64url chars), ciphertext 1120 bytes, shared secret 32 bytes. `XWing_Keypair(seed)` via `crypto_kem_seed_keypair`. |
+| `ML-DSA-65`                | NIST FIPS 204 Module-Lattice-Based Digital Signature Algorithm (Category 3), pure mode with empty context (`ctx = ""`, i.e., `M' = 0x00 ‖ 0x00 ‖ M`). Seed 32 bytes, public key 1952 bytes (2603 base64url chars), secret key 4032 bytes, signature 3309 bytes (4412 base64url chars). Production signing MUST use hedged mode (`rnd = random(32)`); deterministic mode (`rnd = 0x00^32`) is permitted ONLY for test vectors. |
 | `random(n)`                | libsodium `randombytes_buf`.                                                                                                                                                           |
 
 Every nonce in this spec is `random(24)`. Implementations MAY accept an explicit nonce for test
@@ -118,7 +121,10 @@ Input phrases are normalized before any other step:
 
 ### 1.3 Entropy and words
 
-- New phrases: **12 words** (16 bytes of entropy, default) or **24 words** (32 bytes).
+- New phrases: **24 words** (32 bytes of entropy, the default) or **12 words** (16 bytes).
+  24 words keep a post-quantum margin: Grover's algorithm halves the effective strength of a
+  brute-force search, so 256 bits of entropy keep a 128-bit post-quantum floor. Recovery accepts
+  both lengths.
 - Encoding (standard BIP-39): checksum = first `len(entropy)×8/32` bits of `SHA256(entropy)`;
   `entropy bits ‖ checksum bits` split into 11-bit big-endian indexes into the wordlist.
 - Decoding accepts 12, 15, 18, 21 or 24 words (so the official vectors run); the app only offers
@@ -149,6 +155,7 @@ All use `HKDF(ikm, info, 32)` with an empty salt.
 | ----------------------------------- | ----------------- | ----------------------- |
 | Recovery KEK                        | `seed` (64 bytes) | `liso/v2/recovery-kek`  |
 | Recovery Auth seed                  | `seed`            | `liso/v2/recovery-auth` |
+| PQ Recovery Auth seed               | `seed`            | `liso/v3/pq-recovery-auth` |
 | Record key (per vault key epoch)    | vault key (32)    | `liso/v2/record`        |
 | File-wrap key (per vault key epoch) | vault key (32)    | `liso/v2/file-wrap`     |
 | Cipher Tool key                     | AMK (32)          | `liso/v2/cipher-tool`   |
@@ -224,7 +231,7 @@ Unwrap check order: `len < 3` (`malformed`), `v` (`unsupported`), `alg` (`unsupp
 | `biometric` | device hardware-backed key (device-local, never synced) | AMK                           | account_id | free-form, e.g. `bkek:<device_id>` |
 | `pin`       | PIN KEK (§4.5, device-local, never synced)              | AMK                           | account_id | `pinkek`                           |
 | `passkey`   | Passkey KEK (§4.6, device-local, never synced)          | AMK                           | account_id | `pkkek`                            |
-| `keyset`    | AMK                                                     | Account Keyset (§5, 65 bytes) | account_id | `amk`                              |
+| `keyset`    | AMK                                                     | Account Keyset (§5, 65/97/129) | account_id | `amk`                             |
 | `vault-key` | AMK                                                     | personal vault key (32)       | vault_id   | `amk`                              |
 | `file-dek`  | file-wrap key of the vault epoch (§2)                   | file DEK (32)                 | file_id    | `vk:<key_epoch>`                   |
 
@@ -336,16 +343,20 @@ only changes the PRF output the client obtains, which fails authentication.
 
 ## 5. Account Keyset
 
+### 5.1 Layout
+
 ```
-AccountKeyset = u8 0x01 ‖ identity_seed(32) ‖ sharing_sk(32)        (65 bytes)
+AccountKeyset v4 = u8 0x04 ‖ identity_seed(32) ‖ pq_sharing_seed(32) ‖ pq_id_seed(32) (97 bytes)
 ```
 
-- Identity key: `Ed25519` from `identity_seed`. Signs device enrollments and vault invites.
-- Sharing key: X25519 secret `sharing_sk`, public `crypto_scalarmult_base(sharing_sk)`. Receives
-  sealed vault grants.
-- Both secrets are `random(32)`. The keyset is stored as a WrappedKey with slot `keyset`.
+- Identity key: `Ed25519` from `identity_seed`. Signs device enrollments, key bindings, vault invites, and armored messages.
+- Post-quantum sharing key: X-Wing `crypto_kem_seed_keypair(pq_sharing_seed)` (secret key = `pq_sharing_seed`, public key = 1216 bytes). Receives `SealPQ` grants.
+- Post-quantum identity key: `ML-DSA-65.KeyGen_internal(pq_id_seed)` (public key = 1952 bytes, secret key = 4032 bytes). Co-signs all hybrid identity statements, invites, and armored signed messages.
+- All seeds are `random(32)`. The keyset is stored as a WrappedKey with slot `keyset` (which permits plaintexts up to 1024 bytes).
 
-Decode check order: length ≠ 65 (`malformed`), version (`unsupported`).
+Decode check order:
+1. `len == 0`: `malformed`.
+2. Version byte: `0x04` → require `len == 97` (`malformed`); any other version (`0x01`–`0x03`, etc.) → `unsupported`.
 
 ---
 
@@ -429,43 +440,83 @@ Random access: a reader that knows the total length decrypts chunk `i` alone, pa
 
 ## 8. Sharing
 
-### 8.1 Sealed box
+### 8.1 Post-quantum sealed box (`SealPQ`)
 
-`Seal(m, recipient_sharing_pk)` / `SealOpen(c, pk, sk)` (§0.5). Inputs shorter than 48 bytes are
-`malformed`; open failures are `auth_failed`.
+Anonymous hybrid post-quantum sealed box using X-Wing (`X25519 + ML-KEM-768`) + HKDF-SHA256 +
+XChaCha20-Poly1305-IETF (overhead = **1162 bytes**):
+
+```
+header      = u8 0x02 ‖ u8 0x01                                     (version 2, alg 1 = X-Wing)
+(kem_ct,ss) = XWing_Enc(recipient_pq_pk(1216))                      (kem_ct 1120B, ss 32B)
+enc_key     = HKDF(ss, "liso/v2/seal-pq/aead-key", 32)
+nonce       = random(24)
+AAD         = T("liso/v2/seal-pq", header, recipient_pq_pk(1216), kem_ct(1120), context_ad)
+ct_tag      = AEAD_Enc(enc_key, nonce, m, AAD)                      (len(m) + 16)
+SealPQ      = header(2) ‖ kem_ct(1120) ‖ nonce(24) ‖ ct_tag
+```
+
+Open check order (`OpenSealPQ`):
+1. `len(pk) ≠ 1216` or `len(sk) ≠ 32`: `invalid_argument`.
+2. `len(sealed) < 2`: `malformed`.
+3. `sealed[0] ≠ 0x02` or `sealed[1] ≠ 0x01`: `unsupported`.
+4. `len(sealed) < 1162`: `malformed`.
+5. `ss = XWing_Dec(kem_ct, sk)`, `enc_key = HKDF(ss, "liso/v2/seal-pq/aead-key", 32)` (wipe `ss` and `enc_key` in `finally`), `AEAD_Dec(enc_key, nonce, ct_tag, AAD)` → `auth_failed` on any failure.
 
 ### 8.2 Vault key grant
 
 ```
-Grant  = u8 0x01 ‖ vault_id(16) ‖ u64(key_epoch) ‖ vault_key(32)       (57 bytes)
-sealed = Seal(Grant, recipient_sharing_pk)                              (105 bytes)
+Grant = u8 0x01 ‖ vault_id(16) ‖ u64(key_epoch) ‖ vault_key(32)       (57 bytes)
 ```
 
-### 8.3 Signed invite
+### 8.3 Signed invite v3 (hybrid KEM + hybrid Ed25519 + ML-DSA-65 signatures)
 
 ```
-message   = T("liso/v2/vault-invite", vault_id(16), u64(key_epoch), inviter_identity_pk(32),
-              recipient_identity_pk(32), recipient_sharing_pk(32), sealed)
-signature = Ed25519_sign(inviter_identity_sk, message)                   (64 bytes)
+context_ad   = T("liso/v2/vault-grant", vault_id(16), u64(key_epoch))
+sealed_pq    = SealPQ(Grant(57), recipient_pq_sharing_pk(1216), context_ad) (1219 bytes)
+message_v3   = T("liso/v3/vault-invite-pq", vault_id(16), u64(key_epoch),
+                 inviter_identity_pk(32), inviter_pq_identity_pk(1952),
+                 recipient_identity_pk(32), recipient_pq_sharing_pk(1216), sealed_pq(1219))
+ed25519_sig  = Ed25519_sign(inviter_identity_sk, message_v3)                (64 bytes)
+mldsa65_sig  = ML-DSA-65_sign(inviter_pq_identity_sk, message_v3)           (3309 bytes, hedged)
+entry_v3     = b64url(u8 0x03 ‖ sealed_pq(1219) ‖ ed25519_sig(64) ‖ mldsa65_sig(3309))
+                                                                            (4593 bytes decoded, 6124 chars)
 ```
 
-The server stores `{vault_id, key_epoch, inviter, recipient, sealed, signature}`. The recipient
-checks, in order: signature over `message` with the inviter identity key it verified through the
-Safety Number (`auth_failed`); `SealOpen` (`auth_failed`); grant length 57 (`malformed`); grant
-version (`unsupported`); grant `vault_id` and `key_epoch` equal the signed ones (`auth_failed`).
-Re-keying after member removal sends a new grant per remaining member with the new epoch.
+Verification MUST check BOTH `ed25519_sig` and `mldsa65_sig` before calling `OpenSealPQ`, then check
+grant length 57 (`malformed`), grant version (`unsupported`), and grant `vault_id` and `key_epoch`
+equal the signed ones (`auth_failed`). Re-keying after member removal sends a new grant per remaining
+member with the new epoch.
+
+**Decoding entries.** Only v3 entries (4593 bytes decoded / 6124 base64url chars, starting with
+`0x03`) are accepted. Any other length is `malformed`; a 4593-byte entry with a version byte other
+than `0x03` is `unsupported`.
+
+### 8.4 Account key binding
+
+Every account binds its classical and post-quantum keys with a cross-signed v2 key binding:
+
+```json
+{"account_id": "<uuid>", "identity_pubkey": "<43>", "pq_identity_pubkey": "<2603>", "pq_sharing_pubkey": "<1622>", "v": 2}
+```
+
+Signed by BOTH `identity_sk` (`purpose: "key_binding"` → `key_binding_sig`) AND `pq_identity_sk`
+(`purpose: "key_binding_pq"` → `pq_key_binding_sig`).
+
+Clients MUST verify both key-binding signatures before trusting `pq_sharing_pubkey` / `pq_identity_pubkey`
+and MUST refuse any server response that alters or strips a previously pinned key.
 
 ---
 
 ## 9. Safety Number and Liso ID
 
-### 9.1 Safety Number
+### 9.1 Safety Number v2 (post-quantum hybrid identity)
 
 ```
-(lo, hi) = the two identity public keys in lexicographic byte order (equal keys: either order)
-h        = SHA256(T("liso/v2/safety-number", lo, hi))
-group_k  = u32(h[4k .. 4k+4]) mod 100000, as 5 decimal digits with leading zeros, k = 0..7
-SN       = group_0 ‖ " " ‖ group_1 ‖ ... ‖ " " ‖ group_7                  (47 characters)
+fp(ed_pk, pq_pk) = SHA256(T("liso/v3/identity-fingerprint", ed_pk(32), pq_pk(1952)))
+(lo, hi)         = the two 32-byte fingerprints in lexicographic byte order
+h                = SHA256(T("liso/v3/safety-number", lo, hi))
+group_k          = u32(h[4k .. 4k+4]) mod 100000, as 5 decimal digits with leading zeros, k = 0..7
+SN_v2            = group_0 ‖ " " ‖ group_1 ‖ ... ‖ " " ‖ group_7         (47 characters)
 ```
 
 Both parties compute the same number. Users compare it in person or over a trusted channel.
@@ -473,18 +524,22 @@ Both parties compute the same number. Users compare it in person or over a trust
 ### 9.2 Liso ID
 
 ```
-h  = SHA256(T("liso/v2/liso-id", identity_pk))
+h  = SHA256(T("liso/v3/liso-id", identity_pk(32), pq_identity_pk(1952)))
 b  = base32(h[0..10])                                                    (16 characters)
 ID = b[0..4] ‖ "-" ‖ b[4..8] ‖ "-" ‖ b[8..12] ‖ "-" ‖ b[12..16]
 ```
 
-A short, typeable handle for the identity key. It is not a security check; Safety Numbers are.
+A short, typeable handle bound to both identity keys. It is not a security check; Safety Numbers are.
 
 ---
 
 ## 10. Signatures
 
-### 10.1 Device enrollment
+### 10.1 Device enrollment (legacy binary format — unused on the wire)
+
+> Note: On the wire, device enrollment signs canonical JSON (`§15.1`, purpose `device_enroll` and
+> `device_possession`). The binary tuple below is retained only for test-vector backwards
+> compatibility.
 
 ```
 statement = T("liso/v2/device-enrollment", account_id(16), device_id(16), device_pk(32),
@@ -514,6 +569,34 @@ signature = Ed25519_sign(signer_sk, message)
 slash (e.g. `https://sync.example.com`), 1–255 printable ASCII bytes; it binds the response to one
 server. `challenge` is `random(32)` from the server, single use. `expires_at_ms` is chosen by the
 server and checked by it. A valid response yields a 5-minute access token.
+
+### 10.3 Hybrid canonical wire signatures and dual-seed device keys
+
+Every account and device holds both an `Ed25519` key and a post-quantum `ML-DSA-65` key
+(`pq_identity_pubkey`, `pq_device_pubkey`, and `pq_recovery_auth_pubkey`). Every canonical JSON wire
+statement (§15.1) MUST be co-signed over the exact same `signingBytes(purpose, statement)` with BOTH
+`Ed25519` and `ML-DSA-65` (hedged). Servers and clients MUST reject any request that omits either
+half or fails either verification.
+
+- Error codes (servers):
+  - `invalid_signature` (HTTP 401): a missing or failing Ed25519 or ML-DSA-65 signature.
+  - `validation_failed` (HTTP 400): malformed or missing required PQ key or signature fields.
+
+  Client libraries report signature failures as `auth_failed`.
+- Purposes: the ML-DSA half of a wire statement uses the same `purpose` as the Ed25519 half, with
+  one exception: the account key binding (§8.4) uses `key_binding` for Ed25519 and
+  `key_binding_pq` for ML-DSA-65, so a key-binding signature can never be replayed across halves.
+
+Local device keystore dual-seed format (65 bytes, required for all devices):
+
+```
+DeviceSeed v2 = u8 0x02 ‖ ed25519_seed(32) ‖ mldsa65_seed(32)               (65 bytes)
+```
+
+Every device holds both an Ed25519 and an ML-DSA-65 device key. A browser client MAY keep the
+Ed25519 key as a non-extractable WebCrypto key and the ML-DSA-65 seed encrypted at rest under a
+non-extractable AES-256-GCM key instead of storing `DeviceSeed v2`. This is local storage only;
+the public keys, signatures and wire format are identical.
 
 ---
 
@@ -707,23 +790,23 @@ For a vault with `kind: "shared"`, every `sealed_vault_keys` value (in vault cre
 member rows and key rotations) is
 
 ```
-entry = b64url(sealed(105) ‖ signature(64))                                   (169 bytes decoded)
+entry_v3 = b64url(0x03 ‖ sealed_pq(1219) ‖ ed25519_sig(64) ‖ mldsa65_sig(3309))         (4593 bytes / 6124 chars)
 ```
 
-with `sealed` the §8.2 sealed Grant to the recipient's sharing key and `signature` the §8.3
-signature over `T("liso/v2/vault-invite", vault_id, u64(epoch), signer_identity_pk,
-recipient_identity_pk, recipient_sharing_pk, sealed)`. The signer is the account that produced
-the key entry: the vault creator for its own epoch-1 entry (signer = recipient), the inviter for
-invite entries, or the owner/admin that rotated the key.
+with `sealed_pq` the §8.1 `SealPQ` Grant to the recipient's `pq_sharing_pubkey` and both signatures
+computed over §8.3 `message_v3`. The signer is the account that produced the key entry: the vault
+creator for its own epoch-1 entry (signer = recipient), the inviter for invite entries, or the
+owner/admin that rotated the key.
 
-A reader checks, in order: decoded length is 169 (`malformed`; an unsigned 105-byte grant is
-rejected), the signature with a **trusted** signer identity key (`auth_failed`), then §8.3 (seal,
-grant length and version, grant `vault_id` and `key_epoch` equal the expected ones). Trusted signer
-keys are the reader's own identity key, the inviter's key the user verified (Safety Number or Liso
-ID) when accepting the invite, and keys of the vault's owner and admins pinned on first use after
-checking that each account's Liso ID (§9.2) is the hash of the returned key. A pinned key that
-later changes is never trusted. Readers MAY re-wrap opened shared keys locally under the AMK
-(§15.4 format); such copies never go on the wire.
+A reader checks, in order: decoded length is 4593 (any other length is `malformed`), the version
+byte is `0x03` (`unsupported` when wrong), BOTH signatures with a **trusted** signer hybrid identity
+(`auth_failed`), then §8.3 (`OpenSealPQ`, grant length and version, grant `vault_id` and `key_epoch`
+equal the expected ones). Trusted signer keys are the reader's own identity keys, the inviter's keys
+the user verified (Safety Number v2 or Liso ID) when accepting the invite, and keys of the vault's
+owner and admins pinned on first use after verifying their §8.4 key binding and checking that each
+account's Liso ID (§9.2) matches both identity keys. A pinned key that later changes is never
+trusted. Readers MAY re-wrap opened shared keys locally under the AMK (§15.4 format); such copies
+never go on the wire.
 
 In `KeyRotation.sealed_vault_keys` the map key is the recipient's `account_id` and the epoch is
 `new_epoch`; everywhere else the map key is the epoch.
@@ -734,47 +817,35 @@ On the wire (`liso_id` in register requests, account info and lookups) the Liso 
 **without dashes**: 16 characters of `[A-Z2-7]`. Clients show it as `XXXX-XXXX-XXXX-XXXX` and
 accept typed input with or without dashes, spaces and lowercase letters.
 
-### 15.7 QR device pairing
+### 15.7 QR device pairing (v2, post-quantum X-Wing)
 
 The transport is contracts `pairing.ts` (PLAN §5.3). The cryptographic transcript is:
 
-1. **QR.** The new device makes an X25519 key pair (`eph_sk = random(32)`, `eph_pub =
-   crypto_scalarmult_base(eph_sk)`) and shows `canonicalJson({"v": 1, "pairing_id": <64 lowercase
-   hex from the server>, "eph_pub": b64url(eph_pub), "server_url": <server origin, no trailing
-   slash>})`. Readers parse it as JSON and validate it as `PairingQr`. The approver MUST check that
-   the server's `peer_info` repeats the QR's `pairing_id` and `eph_pub`, and SHOULD check that
-   `server_url` is the server it is signed in to.
+1. **Ephemeral key & QR.** New device generates `eph_sk = random(32)`, `eph_pub = XWing_Pub(eph_sk)`
+   (1216 bytes), `eph_pub_hash = SHA256(eph_pub)` (32 bytes). Posts `{kem: "xwing", eph_pub: b64url(eph_pub), platform, device_name?}` to `POST /v1/pairing`.
+   Shows `canonicalJson({"v": 2, "kem": "xwing", "pairing_id": <64 hex>, "eph_pub_hash": b64url(eph_pub_hash), "server_url": <origin>})`.
+   Readers parse it as JSON and validate it as `PairingQr`.
 2. **Code.** The approver picks a code of exactly **6 ASCII digits**, uniformly from
    `000000`–`999999` (leading zeros kept), and shows it. Before use, typed input has every
    whitespace character removed.
-3. **Proof.** The new device sends `mac = HMAC-SHA256(key = utf8(code), msg =
-   signingBytes("pairing_code", {"pairing_id", "eph_pub", "platform"}))` as `b64url(mac)` (32
-   bytes) in `code_proof`. `pairing_id` and `eph_pub` are the QR values and `platform` is the new
-   device's `DevicePlatform` as it created the session; the approver takes `platform` from
-   `peer_info`. The approver recomputes the MAC and compares in constant time; a `mac` that is
-   not valid base64url or not 32 bytes is a failed attempt. The server allows 3 attempts. The
-   server only relays, so the approver MUST NOT treat its `code_verdict` as authoritative: it
-   releases the grant only when its **own** comparison succeeded (it MAY also wait for the
-   server's `ok` verdict for that proof), it MUST cancel the session after **3 locally failed
-   proofs** whatever `attempts_left` the server reports, and it SHOULD cancel when the server
-   reports `ok` for a proof it rejected.
-4. **Grant.** After a correct proof the approver sends `grant.sealed = b64url(Seal(utf8(G),
-   eph_pub))` with
-
-   ```
-   G = canonicalJson({"v": 1, "kind": "liso-pairing-grant", "account_id": <uuid>,
-                      "amk": b64url(AMK), "account": <AccountInfo>})
-   ```
-
-   `account` is the contracts `AccountInfo` the approver holds for the account (as
-   `GET /v1/account` returns it, including the bundle). The new device opens the seal with
-   `eph_sk` and rejects (any failure is fatal for the session): JSON that is not an object, `v ≠ 1`,
-   `kind` other than `"liso-pairing-grant"`, a missing or invalid `account`, `account.account_id ≠
-   account_id`, an AMK that is not 32 bytes. It then unwraps `account.bundle.wrapped_keyset` with
-   the AMK (§15.3) and requires the identity key to equal `account.identity_pubkey`.
-5. **Enrollment.** The new device creates its device key, signs its `DeviceStatement` with the
-   identity key (`device_enroll`) and the device key (`device_possession`), enrolls with
-   `POST /v1/devices/enroll` and wipes `eph_sk` and the opened grant.
+3. **Peer binding.** Approver checks `peer_info.pairing_id == qr.pairing_id`, `peer_info.kem == "xwing"`,
+   `len(fromB64Url(peer_info.eph_pub)) == 1216`, and constant-time
+   `SHA256(fromB64Url(peer_info.eph_pub)) == fromB64Url(qr.eph_pub_hash)`.
+4. **Code proof.** `mac = HMAC-SHA256(utf8(code), signingBytes("pairing_code", {"eph_pub_hash", "kem": "xwing", "pairing_id", "platform"}))`
+   as `b64url(mac)` (32 bytes) in `code_proof`. The approver recomputes the MAC and compares in
+   constant time; a `mac` that is not valid base64url or not 32 bytes is a failed attempt. The
+   approver MUST NOT treat the server's `code_verdict` as authoritative: it releases the grant only
+   when its **own** comparison succeeded, MUST cancel after **3 locally failed proofs** whatever
+   `attempts_left` the server reports, and SHOULD cancel when the server reports `ok` for a proof
+   it rejected.
+5. **Grant.**
+   `G = canonicalJson({"v": 2, "kind": "liso-pairing-grant", "pairing_id": <64 hex>, "account_id": <uuid>, "amk": b64url(AMK), "account": <AccountInfo>})`
+   `context_ad = T("liso/v2/pairing-grant", fromHex(pairing_id))`
+   `grant.sealed = b64url(SealPQ(utf8(G), eph_pub, context_ad))`
+   New device opens with `OpenSealPQ(..., context_ad)`, requires `G.v == 2`, `G.kind == "liso-pairing-grant"`,
+   `G.pairing_id == pairing_id`, `G.account.account_id == G.account_id`, 32-byte AMK, unwraps keyset,
+   verifies both identity keys (`identity_pubkey` and `pq_identity_pubkey`), enrolls its dual-seed
+   device key (`DeviceSeed v2`), and wipes `eph_sk` and grant.
 
 ### 15.8 Files
 
@@ -808,11 +879,11 @@ uploads (contracts `EmergencyKeyEntry`, `POST /v1/emergency/contacts/:grant_id/c
 `.../keys`)
 
 ```
-entry = b64url(sealed(105) ‖ signature(64))                                   (169 bytes decoded)
+entry_v3 = b64url(0x03 ‖ sealed_pq(1219) ‖ ed25519_sig(64) ‖ mldsa65_sig(3309))         (4593 bytes / 6124 chars)
 ```
 
 exactly as in §15.5, with the grantor as signer and the trusted contact as recipient
-(`recipient_identity_pk` / `recipient_sharing_pk` are the contact's keys from the account
+(`recipient_identity_pk` / `recipient_pq_sharing_pk` are the contact's keys from the account
 lookup), for both personal and shared vaults. The server stores the entries and serves them
 (`EmergencyVault.sealed_vault_keys`, epoch → entry) only after the grant is approved.
 
@@ -880,39 +951,30 @@ valid base64url (`malformed`); if `pw == true`, non-empty password supplied (`in
 
 ---
 
-## 17. Armored Ed25519 Signed Messages (`LISO SIGNED MESSAGE`)
+## 17. Armored Hybrid Signed Messages (`LISO SIGNED MESSAGE` v2)
 
-Portable detached Ed25519 signatures over arbitrary UTF-8 text using an account's libsodium
-identity key (§5). Vectors: `vectors/send-and-signing.json`.
+Portable detached hybrid (`ed25519+ml-dsa-65`) signatures over arbitrary UTF-8 text using an
+account's identity keys (§5). Vectors: `vectors/send-and-signing.json`.
 
-### 17.1 Format
+### 17.1 Format and Verification (`ed25519+ml-dsa-65`)
 
 ```
 -----BEGIN LISO SIGNED MESSAGE-----
 <message>
 -----BEGIN LISO SIGNATURE-----
-{"v":1,"alg":"ed25519","signer":"<liso_id>","pubkey":"<b64url(pk)>","sig":"<b64url(sig)>"}
+{"v":2,"alg":"ed25519+ml-dsa-65","signer":"<liso_id>","pubkey":"<b64url(ed_pk)>","pq_pubkey":"<b64url(mldsa65_pk)>","sig":"<b64url(ed_sig)>","pq_sig":"<b64url(mldsa65_sig)>"}
 -----END LISO SIGNATURE-----
 ```
 
 Followed by a single trailing `\n`.
 
-- `sig = Ed25519_sign(identity_sk, utf8(message))` (64 bytes, unpadded base64url).
-- `pubkey` is the 32-byte Ed25519 public key (unpadded base64url).
-- `signer` is an informational signer identifier (e.g. Liso ID); trust MUST be established via
-  `pubkey` (or `expectedPublicKey`).
-
-### 17.2 Verification
-
-1. Normalize CRLF (`\r\n`) line endings to LF (`\n`).
-2. Locate the first `-----BEGIN LISO SIGNED MESSAGE-----\n` (`hIdx`), the **last**
-   `\n-----BEGIN LISO SIGNATURE-----\n` (`sIdx`, so messages containing quoted markers verify
-   cleanly), and the first `\n-----END LISO SIGNATURE-----` after `sIdx` (`eIdx`). Reject if any
-   marker is missing or out of order (`malformed`).
-3. Extract `message` between `hIdx` header newline and `sIdx`, and JSON metadata between `sIdx`
-   marker newline and `eIdx` (trimmed).
-4. Require JSON object (`malformed`), `v == 1` and `alg == "ed25519"` (`unsupported`), `pubkey`
-   and `sig` present (`malformed`).
-5. If an `expectedPublicKey` is supplied, require `pubkey == expectedPublicKey` (`auth_failed`).
-6. Decode `pubkey` (32 bytes) and `sig` (64 bytes) from unpadded base64url (`malformed`).
-7. Verify `Ed25519_verify(sig, utf8(message), pubkey)` (`auth_failed`).
+- Both `ed_sig` (64 bytes) and `mldsa65_sig` (3309 bytes, hedged) sign the exact canonical tuple:
+  `T("liso/v3/armored-sig", utf8(message), ed_pk(32), mldsa65_pk(1952))`.
+- Verification normalizes CRLF to LF, locates the first `-----BEGIN LISO SIGNED MESSAGE-----\n`,
+  the last `\n-----BEGIN LISO SIGNATURE-----\n`, and the first `\n-----END LISO SIGNATURE-----`
+  after it (`malformed` if missing/out of order).
+- Parses the JSON metadata (`malformed` if invalid), requires `v == 2` and `alg == "ed25519+ml-dsa-65"`
+  (`unsupported` otherwise, including legacy `v: 1`), decodes all 4 fields (`ed_pk` 32B, `mldsa65_pk`
+  1952B, `ed_sig` 64B, `mldsa65_sig` 3309B; `malformed` if wrong length or bad base64url), checks
+  optional `expectedPublicKey` and `expectedPqPublicKey` (`auth_failed`), and requires BOTH
+  `Ed25519_verify` and `ML-DSA-65_verify` to succeed (`auth_failed`).

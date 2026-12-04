@@ -25,28 +25,32 @@ enum IdentityTrust {
   changed,
 }
 
-/// Another account's public keys as this device pinned them.
+/// Another account's post-quantum hybrid public keys as this device pinned them.
 class PinnedIdentity {
   const PinnedIdentity({
     required this.accountId,
     required this.lisoId,
     required this.identityPubkey,
-    required this.sharingPubkey,
+    required this.pqIdentityPubkey,
+    required this.pqSharingPubkey,
     this.verified = false,
     this.changedLisoId,
     this.changedIdentityPubkey,
-    this.changedSharingPubkey,
+    this.changedPqIdentityPubkey,
+    this.changedPqSharingPubkey,
   });
 
   factory PinnedIdentity.fromJson(Map<String, Object?> j) => PinnedIdentity(
     accountId: j['account_id']! as String,
     lisoId: j['liso_id']! as String,
     identityPubkey: j['identity_pubkey']! as String,
-    sharingPubkey: j['sharing_pubkey']! as String,
+    pqIdentityPubkey: j['pq_identity_pubkey']! as String,
+    pqSharingPubkey: j['pq_sharing_pubkey']! as String,
     verified: j['verified'] == true,
     changedLisoId: j['changed_liso_id'] as String?,
     changedIdentityPubkey: j['changed_identity_pubkey'] as String?,
-    changedSharingPubkey: j['changed_sharing_pubkey'] as String?,
+    changedPqIdentityPubkey: j['changed_pq_identity_pubkey'] as String?,
+    changedPqSharingPubkey: j['changed_pq_sharing_pubkey'] as String?,
   );
 
   final String accountId;
@@ -54,16 +58,18 @@ class PinnedIdentity {
   /// Wire form (no dashes); [displayLisoId] formats it.
   final String lisoId;
   final String identityPubkey;
-  final String sharingPubkey;
+  final String pqIdentityPubkey;
+  final String pqSharingPubkey;
 
-  /// True when the user compared the Safety Number or typed the Liso ID (which is a hash of
-  /// the identity key, so a match proves the key).
+  /// True when the user compared the Safety Number v2 or typed the Liso ID (which is a hash of
+  /// both identity keys, so a match proves the keys).
   final bool verified;
 
-  /// The different key the server presented later (see [IdentityTrust.changed]).
+  /// The different keys the server presented later (see [IdentityTrust.changed]).
   final String? changedLisoId;
   final String? changedIdentityPubkey;
-  final String? changedSharingPubkey;
+  final String? changedPqIdentityPubkey;
+  final String? changedPqSharingPubkey;
 
   IdentityTrust get trust => changedIdentityPubkey != null
       ? IdentityTrust.changed
@@ -72,32 +78,41 @@ class PinnedIdentity {
       : IdentityTrust.unverified;
 
   Uint8List get identityKey => unb64(identityPubkey);
-  Uint8List get sharingKey => unb64(sharingPubkey);
+  Uint8List get pqIdentityKey => unb64(pqIdentityPubkey);
+  Uint8List get pqSharingKey => unb64(pqSharingPubkey);
 
-  /// The key the user has to verify now: the changed key when there is one.
+  /// The Ed25519 key the user has to verify now: the changed key when there is one.
   Uint8List get keyToVerify => unb64(changedIdentityPubkey ?? identityPubkey);
+
+  /// The ML-DSA-65 key the user has to verify now: the changed key when there is one.
+  Uint8List get pqKeyToVerify =>
+      unb64(changedPqIdentityPubkey ?? pqIdentityPubkey);
 
   PinnedIdentity _withChange(PinnedIdentity presented) => PinnedIdentity(
     accountId: accountId,
     lisoId: lisoId,
     identityPubkey: identityPubkey,
-    sharingPubkey: sharingPubkey,
+    pqIdentityPubkey: pqIdentityPubkey,
+    pqSharingPubkey: pqSharingPubkey,
     verified: verified,
     changedLisoId: presented.lisoId,
     changedIdentityPubkey: presented.identityPubkey,
-    changedSharingPubkey: presented.sharingPubkey,
+    changedPqIdentityPubkey: presented.pqIdentityPubkey,
+    changedPqSharingPubkey: presented.pqSharingPubkey,
   );
 
   Map<String, Object?> toJson() => {
     'account_id': accountId,
     'liso_id': lisoId,
     'identity_pubkey': identityPubkey,
-    'sharing_pubkey': sharingPubkey,
+    'pq_identity_pubkey': pqIdentityPubkey,
+    'pq_sharing_pubkey': pqSharingPubkey,
     'verified': verified,
     if (changedIdentityPubkey != null) ...{
       'changed_liso_id': changedLisoId,
       'changed_identity_pubkey': changedIdentityPubkey,
-      'changed_sharing_pubkey': changedSharingPubkey,
+      'changed_pq_identity_pubkey': changedPqIdentityPubkey,
+      'changed_pq_sharing_pubkey': changedPqSharingPubkey,
     },
   };
 }
@@ -157,16 +172,18 @@ class IdentityDirectory {
   /// Pins [id]. When another key is already pinned, records [id] as the changed key and
   /// throws [LisoIdentityChangedException].
   Future<PinnedIdentity> pin(PinnedIdentity id) async {
-    if (wireLisoId(id.identityKey) != id.lisoId) {
-      throw const LisoSecurityException('Liso ID does not match identity key');
+    if (wireLisoId(id.identityKey, id.pqIdentityKey) != id.lisoId) {
+      throw const LisoSecurityException('Liso ID does not match identity keys');
     }
     final m = await _all();
     final old = m[id.accountId];
     if (old != null) {
       if (old.identityPubkey != id.identityPubkey ||
-          old.sharingPubkey != id.sharingPubkey) {
+          old.pqIdentityPubkey != id.pqIdentityPubkey ||
+          old.pqSharingPubkey != id.pqSharingPubkey) {
         if (old.changedIdentityPubkey != id.identityPubkey ||
-            old.changedSharingPubkey != id.sharingPubkey) {
+            old.changedPqIdentityPubkey != id.pqIdentityPubkey ||
+            old.changedPqSharingPubkey != id.pqSharingPubkey) {
           m[id.accountId] = old._withChange(id);
           await _save();
         }
@@ -188,8 +205,8 @@ class IdentityDirectory {
       (await pinned(accountId))?.trust;
 
   /// Marks a pinned identity as verified after the user compared the Safety Number of
-  /// [PinnedIdentity.keyToVerify]. For a [IdentityTrust.changed] identity this accepts the new
-  /// key in place of the old one.
+  /// [PinnedIdentity.keyToVerify] / [PinnedIdentity.pqKeyToVerify]. For a
+  /// [IdentityTrust.changed] identity this accepts the new keys in place of the old ones.
   Future<void> markVerified(String accountId) async {
     final m = await _all();
     final old = m[accountId];
@@ -199,25 +216,63 @@ class IdentityDirectory {
       accountId: old.accountId,
       lisoId: changed ? old.changedLisoId! : old.lisoId,
       identityPubkey: changed ? old.changedIdentityPubkey! : old.identityPubkey,
-      sharingPubkey: changed ? old.changedSharingPubkey! : old.sharingPubkey,
+      pqIdentityPubkey: changed
+          ? old.changedPqIdentityPubkey!
+          : old.pqIdentityPubkey,
+      pqSharingPubkey: changed
+          ? old.changedPqSharingPubkey!
+          : old.pqSharingPubkey,
       verified: true,
     );
     await _save();
   }
 
-  /// Fetches [accountId]'s current keys from the server and compares them with the pin (TOFU
-  /// for an unknown account). Throws [LisoIdentityChangedException] when they differ.
+  /// Verifies the cross-signed v2 key binding (SPEC §8.4) and hybrid Liso ID (SPEC §9.2)
+  /// on an [AccountLookupResponse].
+  void _verifyLookup(AccountLookupResponse r) {
+    if (!verifyKeyBinding(
+      accountId: r.accountId,
+      identityPubkey: r.identityPubkey,
+      pqSharingPubkey: r.pqSharingPubkey,
+      pqIdentityPubkey: r.pqIdentityPubkey,
+      keyBindingSig: r.keyBindingSig,
+      pqKeyBindingSig: r.pqKeyBindingSig,
+    )) {
+      throw const LisoSecurityException(
+        'account key binding signature verification failed',
+      );
+    }
+    final Uint8List edPk;
+    final Uint8List pqPk;
+    try {
+      edPk = unb64(r.identityPubkey);
+      pqPk = unb64(r.pqIdentityPubkey);
+    } on cr.LisoCryptoException {
+      throw const LisoSecurityException('malformed identity keys in lookup');
+    }
+    if (wireLisoId(edPk, pqPk) != r.lisoId) {
+      throw const LisoSecurityException(
+        'server returned keys that do not match the Liso ID',
+      );
+    }
+  }
+
+  /// Fetches [accountId]'s current keys from the server, verifies both key-binding signatures
+  /// and hybrid Liso ID, and compares them with the pin (TOFU for an unknown account).
+  /// Throws [LisoIdentityChangedException] when they differ.
   Future<PinnedIdentity> refresh(String accountId) async {
     final r = await _api.lookup(accountId: accountId);
     if (r.accountId != accountId) {
       throw const LisoSecurityException('lookup returned another account');
     }
+    _verifyLookup(r);
     return pin(
       PinnedIdentity(
         accountId: r.accountId,
         lisoId: r.lisoId,
         identityPubkey: r.identityPubkey,
-        sharingPubkey: r.sharingPubkey,
+        pqIdentityPubkey: r.pqIdentityPubkey,
+        pqSharingPubkey: r.pqSharingPubkey,
       ),
     );
   }
@@ -225,12 +280,14 @@ class IdentityDirectory {
   ApiClient get _api =>
       api ?? (throw const LisoStateException('no server (local-only mode)'));
 
-  /// Looks up an account by the Liso ID the user typed. The returned key is proven by the ID
-  /// itself, so it is pinned as verified.
+  /// Looks up an account by the Liso ID the user typed. Both key-binding signatures and the
+  /// hybrid Liso ID are verified; because the Liso ID hashes both identity keys, a match proves
+  /// them and pins the account as verified.
   Future<PinnedIdentity> lookupLisoId(String lisoId) async {
     final wire = lisoId.replaceAll('-', '').replaceAll(' ', '').toUpperCase();
     final r = await _api.lookup(lisoId: wire);
-    if (wireLisoId(unb64(r.identityPubkey)) != wire) {
+    _verifyLookup(r);
+    if (r.lisoId != wire) {
       throw const LisoSecurityException(
         'server returned a key that does not match the Liso ID',
       );
@@ -240,7 +297,8 @@ class IdentityDirectory {
         accountId: r.accountId,
         lisoId: wire,
         identityPubkey: r.identityPubkey,
-        sharingPubkey: r.sharingPubkey,
+        pqIdentityPubkey: r.pqIdentityPubkey,
+        pqSharingPubkey: r.pqSharingPubkey,
         verified: true,
       ),
     );
@@ -253,22 +311,32 @@ class IdentityDirectory {
     return refresh(accountId);
   }
 
-  /// Safety Number between [mine] and [accountId]'s key to verify (SPEC §9.1): the pinned key,
-  /// or the changed key while the identity is [IdentityTrust.changed].
-  Future<String> safetyNumber(Uint8List mine, String accountId) async {
+  /// Safety Number v2 between ([mineEd], [minePq]) and [accountId]'s keys to verify
+  /// (SPEC §9.1): the pinned keys, or the changed keys while the identity is
+  /// [IdentityTrust.changed].
+  Future<String> safetyNumber(
+    Uint8List mineEd,
+    Uint8List minePq,
+    String accountId,
+  ) async {
     final p = await resolve(accountId);
-    return cr.safetyNumber(mine, p.keyToVerify);
+    return cr.safetyNumberV2(mineEd, minePq, p.keyToVerify, p.pqKeyToVerify);
   }
 
   /// A [SharedGrantOpener] that tries the vault's owner and admins (and whoever invited us) as
   /// signers of a shared vault key entry. Verified signers are tried first; a signer whose key
-  /// [IdentityTrust.changed] is never used. When [requireVerifiedSigners] is true (C6d strict
-  /// mode), unverified TOFU signers are also refused until verified out-of-band via Safety
-  /// Number or Liso ID. When no pinned signer opens the entry, the candidates' keys are
-  /// re-fetched so a changed key is recorded and reported instead of failing silently.
+  /// [IdentityTrust.changed] is never used. Under Audit C6d (D3 default), when
+  /// [requireVerifiedSigners] is false, unverified TOFU signers are allowed without blocking and
+  /// [onUnverifiedSigner] is called so the caller can surface a warning. When
+  /// [requireVerifiedSigners] is true, unverified TOFU signers are refused until verified
+  /// out-of-band via Safety Number v2 or Liso ID. When no pinned signer opens the entry, the
+  /// candidates' keys are re-fetched so a changed key is recorded and reported instead of failing
+  /// silently.
   SharedGrantOpener opener(
     AccountKeys me, {
     bool requireVerifiedSigners = false,
+    void Function(String vaultId, int epoch, PinnedIdentity signer)?
+    onUnverifiedSigner,
   }) => (vault, epoch, entry) async {
     final candidates = <String>{vault.ownerAccountId};
     try {
@@ -309,9 +377,10 @@ class IdentityDirectory {
           epoch: epoch,
           entry: entry,
           signerIdentityPublicKey: signer.identityKey,
+          signerPqIdentityPublicKey: signer.pqIdentityKey,
           recipientIdentityPublicKey: me.identityPublicKey,
-          recipientSharingPublicKey: me.sharingPublicKey,
-          recipientSharingSecretKey: me.keyset.sharingSecretKey,
+          recipientPqSharingPublicKey: me.pqSharingPublicKey,
+          recipientPqSharingSecretKey: me.keyset.pqSharingSecretKey,
         );
       } on LisoSecurityException {
         return null;
@@ -320,7 +389,12 @@ class IdentityDirectory {
 
     for (final s in signers) {
       final k = tryOpen(s);
-      if (k != null) return k;
+      if (k != null) {
+        if (s.trust == IdentityTrust.unverified) {
+          onUnverifiedSigner?.call(vault.vaultId, epoch, s);
+        }
+        return k;
+      }
     }
     // Maybe a signer's key changed (account recovery on their side, or a hostile server).
     // Record it so the UI shows "changed"; keys it signed stay refused until re-verified.

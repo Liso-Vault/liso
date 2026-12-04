@@ -35,7 +35,8 @@ void main() {
       accountId: accountId,
       lisoId: 'abcdefghjkmnpqrstvwx',
       identityPubkey: 'AAAA',
-      sharingPubkey: 'BBBB',
+      pqIdentityPubkey: 'CCCC',
+      pqSharingPubkey: 'BBBB',
     );
 
     test('full formatted Liso ID when there is no nickname', () {

@@ -121,7 +121,7 @@ void main() {
         'ok': true,
         'protocol': 1,
         'app': 'liso',
-        'version': '2.0.0',
+        'version': '2.1.0',
         'unlocked': true,
       });
 

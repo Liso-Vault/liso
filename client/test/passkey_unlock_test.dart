@@ -248,10 +248,13 @@ void main() {
       findsOneWidget,
     );
 
-    // Rename it.
-    await tester.tap(
-      find.byKey(Key('security.passkey_rename.${liso.passkeys.single.id}')),
+    // Rename it. The list grew under the add button, so bring the row back into view.
+    final rename = find.byKey(
+      Key('security.passkey_rename.${liso.passkeys.single.id}'),
     );
+    await tester.ensureVisible(rename);
+    await tester.pump();
+    await tester.tap(rename);
     await settle(tester, rounds: 6);
     await tester.enterText(
       find.byKey(const Key('security.passkey_rename.input')),
@@ -264,9 +267,12 @@ void main() {
     expect(find.text(t('passkey_renamed')), findsOneWidget);
 
     // Remove it again.
-    await tester.tap(
-      find.byKey(Key('security.passkey_remove.${liso.passkeys.single.id}')),
+    final remove = find.byKey(
+      Key('security.passkey_remove.${liso.passkeys.single.id}'),
     );
+    await tester.ensureVisible(remove);
+    await tester.pump();
+    await tester.tap(remove);
     await settle(tester, rounds: 6);
     await tester.tap(
       find.descendant(

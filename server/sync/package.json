@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@liso/contracts": "workspace:*",
+    "@noble/post-quantum": "^0.5.4",
     "hono": "^4.13.23",
     "zod": "^4.6.7"
   },

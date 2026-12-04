@@ -20,8 +20,10 @@ import {
   json,
   mutation,
   newAccount,
+  pqSign,
   sign,
   type TestAccount,
+  v3SealedKey,
   withTimeout,
 } from "./helpers.ts";
 
@@ -294,6 +296,54 @@ describe("AccountDO fan-out", () => {
 });
 
 describe("device revocation (PLAN §6.5)", () => {
+  it("refuses a revoked device's live token on lookup, invite decline and sends (S5b)", async () => {
+    const acc = await newAccount();
+    const laptop = await addDevice(acc, "linux");
+    const owner = await newAccount();
+    const vaultId = await createVault(owner);
+    await json(invite(owner, vaultId, acc), 201);
+    const send = await json(
+      call("/v1/sends", {
+        token: acc.device.token,
+        body: { ciphertext: "eyJ2IjoxLCJjdCI6ImFiY2QifQ", has_password: false, ttl_seconds: 3600 },
+      }),
+      201,
+    );
+    // Works before revocation.
+    await json(call(`/v1/accounts/lookup?liso_id=${owner.lisoId}`, { token: laptop.token }), 200);
+
+    await json(
+      call(`/v1/devices/${laptop.deviceId}/revoke`, { token: acc.device.token, body: {} }),
+      200,
+    );
+    const refused = async (res: Promise<Response>) =>
+      expect((await json(res, 403)).error.code).toBe("device_revoked");
+    await refused(call(`/v1/accounts/lookup?liso_id=${owner.lisoId}`, { token: laptop.token }));
+    await refused(
+      call(`/v1/accounts/lookup?account_id=${owner.accountId}`, { token: laptop.token }),
+    );
+    // An unknown id gets the same answer, so a revoked device learns nothing.
+    await refused(
+      call(`/v1/accounts/lookup?account_id=${crypto.randomUUID()}`, { token: laptop.token }),
+    );
+    await refused(call(`/v1/vaults/${vaultId}/invites/decline`, { token: laptop.token, body: {} }));
+    await refused(
+      call("/v1/sends", {
+        token: laptop.token,
+        body: { ciphertext: "eyJ2IjoxLCJjdCI6ImFiY2QifQ", has_password: false, ttl_seconds: 3600 },
+      }),
+    );
+    await refused(call("/v1/sends", { token: laptop.token }));
+    await refused(call(`/v1/sends/${send.id}`, { method: "DELETE", token: laptop.token }));
+
+    // The invite is still pending and the send still exists; the active device can act.
+    await json(
+      call(`/v1/vaults/${vaultId}/invites/decline`, { token: acc.device.token, body: {} }),
+      200,
+    );
+    await json(call(`/v1/sends/${send.id}`, { method: "DELETE", token: acc.device.token }), 200);
+  });
+
   it("closes the socket with 4001, refuses writes and renewal", async () => {
     const acc = await newAccount();
     const laptop = await addDevice(acc, "linux");
@@ -342,6 +392,11 @@ describe("device revocation (PLAN §6.5)", () => {
           device_id: laptop.deviceId,
           challenge: ch,
           signature: sig,
+          pq_signature: pqSign(laptop.pqKey, "auth", {
+            challenge: ch,
+            account_id: acc.accountId,
+            device_id: laptop.deviceId,
+          }),
         },
       }),
       403,
@@ -394,15 +449,21 @@ describe("device revocation (PLAN §6.5)", () => {
 
     // The attacker enrolls the same device id in their own account and revokes it.
     const { deviceEnrollment } = await import("./helpers.ts");
-    const e = await deviceEnrollment(attacker.accountId, attacker.identity, "linux");
+    const e = await deviceEnrollment(
+      attacker.accountId,
+      attacker.identity,
+      attacker.pqIdentity,
+      "linux",
+    );
     const statement = { ...e.statement, device_id: stolenId };
-    const { sign } = await import("./helpers.ts");
     await json(
       call("/v1/devices/enroll", {
         body: {
           statement,
           identity_signature: await sign(attacker.identity, "device_enroll", statement as never),
           device_signature: await sign(e.key, "device_possession", statement as never),
+          pq_identity_signature: pqSign(attacker.pqIdentity, "device_enroll", statement as never),
+          pq_device_signature: pqSign(e.pqKey, "device_possession", statement as never),
         },
       }),
       201,
@@ -468,9 +529,10 @@ describe("membership, invites and key epochs", () => {
       body: {
         invitee_account_id: bob.accountId,
         role: "editor",
-        sealed_vault_keys: { "1": b64(80) },
+        sealed_vault_keys: { "1": v3SealedKey() },
         created_at: Date.now(),
         invite_sig: b64(64),
+        pq_invite_sig: b64(3309),
       },
     });
     expect(forged.status).toBe(401);
@@ -490,7 +552,10 @@ describe("membership, invites and key epochs", () => {
       call(`/v1/vaults/${vaultId}/invites/accept`, { token: bob.device.token, body: {} }),
       200,
     );
-    expect(detail).toMatchObject({ my_role: "editor", my_sealed_vault_keys: { "1": b64(80, 3) } });
+    expect(detail).toMatchObject({
+      my_role: "editor",
+      my_sealed_vault_keys: { "1": v3SealedKey(3) },
+    });
     await bobSock.next((m) => m.type === "membership_changed" && m.change === "joined");
     expect(
       (await json(call("/v1/account/invites", { token: bob.device.token }), 200)).invites,
@@ -527,7 +592,9 @@ describe("membership, invites and key epochs", () => {
     const bad = await json(
       call(`/v1/vaults/${vaultId}/members/${bob.accountId}/remove`, {
         token: owner.device.token,
-        body: { rotation: { new_epoch: 2, sealed_vault_keys: { [owner.accountId]: b64(80, 5) } } },
+        body: {
+          rotation: { new_epoch: 2, sealed_vault_keys: { [owner.accountId]: v3SealedKey(5) } },
+        },
       }),
       400,
     );
@@ -539,7 +606,10 @@ describe("membership, invites and key epochs", () => {
         body: {
           rotation: {
             new_epoch: 2,
-            sealed_vault_keys: { [owner.accountId]: b64(80, 5), [carol.accountId]: b64(80, 6) },
+            sealed_vault_keys: {
+              [owner.accountId]: v3SealedKey(5),
+              [carol.accountId]: v3SealedKey(6),
+            },
           },
         },
       }),
@@ -556,7 +626,10 @@ describe("membership, invites and key epochs", () => {
     ).toMatchObject({ current_epoch: 2 });
 
     const carolView = await json(call(`/v1/vaults/${vaultId}`, { token: carol.device.token }), 200);
-    expect(carolView.my_sealed_vault_keys).toEqual({ "1": b64(80, 3), "2": b64(80, 6) });
+    expect(carolView.my_sealed_vault_keys).toEqual({
+      "1": v3SealedKey(3),
+      "2": v3SealedKey(6),
+    });
     expect(
       (await json(call(`/v1/vaults/${vaultId}/changes`, { token: bob.device.token }), 403)).error
         .code,
@@ -603,7 +676,10 @@ describe("membership, invites and key epochs", () => {
         body: {
           rotation: {
             new_epoch: 2,
-            sealed_vault_keys: { [owner.accountId]: b64(80, 1), [bob.accountId]: b64(80, 2) },
+            sealed_vault_keys: {
+              [owner.accountId]: v3SealedKey(1),
+              [bob.accountId]: v3SealedKey(2),
+            },
           },
         },
       }),
@@ -696,7 +772,7 @@ describe("canAddMember policy hook", () => {
     invitee: TestAccount,
   ) {
     const created_at = Date.now();
-    const sealed_vault_keys = { "1": b64(80, 3) };
+    const sealed_vault_keys = { "1": v3SealedKey(3) };
     const statement = {
       vault_id: vaultId,
       inviter_account_id: owner.accountId,
@@ -718,6 +794,7 @@ describe("canAddMember policy hook", () => {
           sealed_vault_keys,
           created_at,
           invite_sig: await sign(owner.identity, "vault_invite", statement),
+          pq_invite_sig: pqSign(owner.pqIdentity, "vault_invite", statement),
         }),
       }),
       env,

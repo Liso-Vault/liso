@@ -18,6 +18,9 @@
       "!packages/pack-formats/schemas",
       "!packages/pack-formats/fixtures",
       "!packages/pack-formats/data/protected-domains.json",
+      "!packages/contracts/fixtures",
+      "!packages/contracts/json-schema",
+      "!selfhost/helm/**/templates",
       "!dart",
       "!**/test/fixtures"
     ]

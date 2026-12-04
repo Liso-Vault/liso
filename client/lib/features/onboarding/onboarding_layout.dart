@@ -598,11 +598,15 @@ class Callout extends StatelessWidget {
     required this.text,
     this.title,
     this.tone = CalloutTone.info,
+    this.action,
   });
   final IconData icon;
   final String text;
   final String? title;
   final CalloutTone tone;
+
+  /// Optional button shown under the text.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -642,6 +646,7 @@ class Callout extends StatelessWidget {
                       height: 1.4,
                     ),
                   ),
+                  if (action != null) ...[const SizedBox(height: 10), action!],
                 ],
               ),
             ),
@@ -668,12 +673,18 @@ class OrDivider extends StatelessWidget {
     return Row(
       children: [
         line,
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+        // Long labels (and longer locales) wrap instead of overflowing; the lines keep
+        // at least a sixth of the width each.
+        Flexible(
+          flex: 4,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ),

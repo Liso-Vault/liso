@@ -34,7 +34,7 @@ import {
 } from "../hooks/blobstore.ts";
 import { systemClock } from "../hooks/clock.ts";
 import { staleUploadMs } from "../lib/config.ts";
-import { requireStatement } from "../lib/crypto.ts";
+import { requireHybridStatement } from "../lib/crypto.ts";
 import { fail } from "../lib/errors.ts";
 import { exposeRpc, rpcStub } from "../lib/rpc.ts";
 import type { Caller } from "./account.ts";
@@ -50,6 +50,16 @@ const MANAGE_ROLES: VaultRole[] = ["owner", "admin"];
 export const CHANGES_PAGE_BYTES = 4 * 1024 * 1024;
 /** Serialized size estimate of one record besides its ciphertext (ids, numbers, JSON keys). */
 const CHANGE_ROW_OVERHEAD_BYTES = 512;
+/** Crypto-spec §15.5 shared vault key entry v3: 4593 bytes decoded = 6124 base64url chars. */
+const V3_SEALED_KEY_LENGTH = 6124;
+
+function requireV3SealedEntries(entries: Iterable<string>): void {
+  for (const entry of entries) {
+    if (entry.length !== V3_SEALED_KEY_LENGTH) {
+      fail("validation_failed", "shared vault key entries must be v3 (4593B)");
+    }
+  }
+}
 
 type RecordRow = {
   record_id: string;
@@ -69,6 +79,7 @@ type MemberRow = {
   sealed_vault_keys: string;
   invited_by: string | null;
   invite_sig: string | null;
+  pq_invite_sig: string | null;
   invite_created_at: number | null;
   status: MemberStatus;
   updated_at: number;
@@ -199,6 +210,14 @@ export class VaultDO extends DurableObject<Env> {
          SELECT account_id, device_id, revoked_at FROM revoked_devices`,
       );
     }
+    // SPEC §10.3: hybrid ML-DSA-65 co-signature on invites from accounts with a PQ identity key.
+    const memberCols = this.sql
+      .exec<{ name: string }>("PRAGMA table_info(members)")
+      .toArray()
+      .map((c) => c.name);
+    if (!memberCols.includes("pq_invite_sig")) {
+      this.sql.exec("ALTER TABLE members ADD COLUMN pq_invite_sig TEXT");
+    }
   }
 
   private recordRevocation(accountId: string, deviceId: string): void {
@@ -289,6 +308,7 @@ export class VaultDO extends DurableObject<Env> {
       status: m.status,
       invited_by: m.invited_by,
       invite_sig: m.invite_sig,
+      pq_invite_sig: m.pq_invite_sig,
       invite_created_at: m.invite_created_at,
       updated_at: m.updated_at,
     };
@@ -379,6 +399,7 @@ export class VaultDO extends DurableObject<Env> {
     }
     if (!req.sealed_vault_keys["1"])
       fail("validation_failed", "sealed_vault_keys must contain epoch 1");
+    if (req.kind === "shared") requireV3SealedEntries(Object.values(req.sealed_vault_keys));
     const now = this.clock.now();
     const meta: VaultMeta = {
       vault_id: req.vault_id,
@@ -416,8 +437,11 @@ export class VaultDO extends DurableObject<Env> {
     return this.membersResponse(caller);
   }
 
-  /** Owner only. Deletes records, files (R2) and storage; returns every account to unlink. */
-  async deleteVault(caller: Caller | null): Promise<{ accounts: string[] }> {
+  /**
+   * Owner only. Deletes records, files (R2) and storage; returns every account to unlink and
+   * how many file rows had their R2 object deleted or upload aborted.
+   */
+  async deleteVault(caller: Caller | null): Promise<{ accounts: string[]; files: number }> {
     const meta = this.requireMeta();
     if (caller) this.authorize(caller, ["owner"]);
     const all = this.sql.exec<MemberRow>("SELECT * FROM members").toArray();
@@ -442,19 +466,40 @@ export class VaultDO extends DurableObject<Env> {
         rpcStub(this.env.ACCOUNT.get(this.env.ACCOUNT.idFromName(id))).dropVault(meta.vault_id),
       ),
     );
+    const files = await this.deleteFileObjects(meta.vault_id);
+    await this.wipeStorage();
+    return { accounts: all.map((m) => m.account_id), files };
+  }
+
+  /** Deletes (or aborts) the R2 object of every file row; returns how many rows were handled. */
+  private async deleteFileObjects(vaultId: string): Promise<number> {
     const store = this.blobStore();
-    if (store) {
-      const files = this.sql.exec<FileRow>("SELECT * FROM files").toArray();
-      for (const f of files) {
-        const key = fileObjectKey(meta.vault_id, f.file_id);
-        if (f.uploaded) await store.delete([key]);
-        else await store.abortMultipart(key, f.upload_id);
-      }
+    if (!store) return 0;
+    const files = this.sql.exec<FileRow>("SELECT * FROM files").toArray();
+    for (const f of files) {
+      const key = fileObjectKey(vaultId, f.file_id);
+      if (f.uploaded) await store.delete([key]);
+      else await store.abortMultipart(key, f.upload_id);
     }
+    return files.length;
+  }
+
+  private async wipeStorage(): Promise<void> {
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
     this.migrate();
-    return { accounts: all.map((m) => m.account_id) };
+  }
+
+  /**
+   * Operator account deletion only (`deleteAccountCascade` with `operator: true`): wipes a vault
+   * whose D1 index names the deleted account as owner but whose storage has no vault meta
+   * (partial data). Deletes any file objects still listed, then all storage.
+   */
+  async purgeOrphan(vaultId: string): Promise<{ files: number }> {
+    if (this.loadMeta()) fail("conflict", "vault has meta; use removeAccount");
+    const files = await this.deleteFileObjects(vaultId);
+    await this.wipeStorage();
+    return { files };
   }
 
   // -------------------------------------------------------------------------------------------
@@ -465,6 +510,7 @@ export class VaultDO extends DurableObject<Env> {
     caller: Caller,
     req: VaultInviteRequest,
     inviterIdentityPub: string,
+    inviterPqIdentityPub: string,
   ): Promise<{ members: VaultMembersResponse; invite: VaultInvite }> {
     const { meta, me } = this.authorize(caller, MANAGE_ROLES);
     if (req.role === "owner")
@@ -481,11 +527,14 @@ export class VaultDO extends DurableObject<Env> {
         `sealed_vault_keys must include the current epoch ${meta.current_epoch}`,
       );
     }
-    await requireStatement(
-      inviterIdentityPub,
-      req.invite_sig,
-      "vault_invite",
-      {
+    requireV3SealedEntries(Object.values(req.sealed_vault_keys));
+    await requireHybridStatement({
+      edPub: inviterIdentityPub,
+      edSig: req.invite_sig,
+      pqPub: inviterPqIdentityPub,
+      pqSig: req.pq_invite_sig,
+      purpose: "vault_invite",
+      statement: {
         vault_id: meta.vault_id,
         inviter_account_id: caller.accountId,
         invitee_account_id: req.invitee_account_id,
@@ -493,20 +542,21 @@ export class VaultDO extends DurableObject<Env> {
         sealed_vault_keys: req.sealed_vault_keys,
         created_at: req.created_at,
       },
-      "invite signature",
-    );
+      what: "invite signature",
+    });
     const now = this.clock.now();
     this.sql.exec(
-      `INSERT INTO members (account_id, role, sealed_vault_keys, invited_by, invite_sig, invite_created_at, status, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'invited', ?)
+      `INSERT INTO members (account_id, role, sealed_vault_keys, invited_by, invite_sig, pq_invite_sig, invite_created_at, status, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'invited', ?)
        ON CONFLICT(account_id) DO UPDATE SET role = excluded.role, sealed_vault_keys = excluded.sealed_vault_keys,
-         invited_by = excluded.invited_by, invite_sig = excluded.invite_sig, invite_created_at = excluded.invite_created_at,
-         status = 'invited', updated_at = excluded.updated_at`,
+         invited_by = excluded.invited_by, invite_sig = excluded.invite_sig, pq_invite_sig = excluded.pq_invite_sig,
+         invite_created_at = excluded.invite_created_at, status = 'invited', updated_at = excluded.updated_at`,
       req.invitee_account_id,
       req.role,
       JSON.stringify(req.sealed_vault_keys),
       caller.accountId,
       req.invite_sig,
+      req.pq_invite_sig,
       req.created_at,
       now,
     );
@@ -519,6 +569,7 @@ export class VaultDO extends DurableObject<Env> {
       sealed_vault_keys: req.sealed_vault_keys,
       created_at: req.created_at,
       invite_sig: req.invite_sig,
+      pq_invite_sig: req.pq_invite_sig,
     };
     await rpcStub(
       this.env.ACCOUNT.get(this.env.ACCOUNT.idFromName(req.invitee_account_id)),
@@ -550,18 +601,31 @@ export class VaultDO extends DurableObject<Env> {
   }
 
   async declineInvite(caller: Caller): Promise<void> {
+    await this.decline(caller.accountId);
+  }
+
+  /**
+   * Declines `accountId`'s pending invite without a device caller. Only account deletion calls
+   * it (`deleteAccountCascade`), after the deletion itself was authorized.
+   */
+  async declineInviteFor(accountId: string): Promise<void> {
+    await this.decline(accountId);
+  }
+
+  // Public RPC methods are wrapped by exposeRpc (errors become values), so they share this.
+  private async decline(accountId: string): Promise<void> {
     const meta = this.requireMeta();
-    const m = this.member(caller.accountId);
+    const m = this.member(accountId);
     if (m?.status !== "invited") fail("not_found", "no pending invite");
     this.sql.exec(
       "UPDATE members SET status = 'declined', updated_at = ? WHERE account_id = ?",
       this.clock.now(),
-      caller.accountId,
+      accountId,
     );
-    await rpcStub(this.env.ACCOUNT.get(this.env.ACCOUNT.idFromName(caller.accountId))).removeInvite(
+    await rpcStub(this.env.ACCOUNT.get(this.env.ACCOUNT.idFromName(accountId))).removeInvite(
       meta.vault_id,
     );
-    await this.membershipEvent("declined", caller.accountId, null);
+    await this.membershipEvent("declined", accountId, null);
   }
 
   /**
@@ -583,6 +647,7 @@ export class VaultDO extends DurableObject<Env> {
         extra,
       });
     }
+    if (meta.kind === "shared") requireV3SealedEntries(Object.values(rotation.sealed_vault_keys));
     const now = this.clock.now();
     for (const m of active) {
       const keys = JSON.parse(m.sealed_vault_keys) as SealedKeys;
@@ -738,18 +803,19 @@ export class VaultDO extends DurableObject<Env> {
   async removeAccount(
     accountId: string,
     force: boolean,
-  ): Promise<{ action: "deleted" | "left" | "none"; accounts: string[] }> {
+  ): Promise<{ action: "deleted" | "left" | "none"; accounts: string[]; files: number }> {
     const meta = this.loadMeta();
-    if (!meta) return { action: "none", accounts: [] };
-    const m = this.member(accountId);
-    if (!m) return { action: "none", accounts: [] };
+    if (!meta) return { action: "none", accounts: [], files: 0 };
+    // Owner first: a vault the account owns is deleted even if its member row is missing.
     if (meta.owner_account_id === accountId) {
       const others = this.activeMembers().filter((x) => x.account_id !== accountId);
       if (others.length && !force)
         fail("owner_transfer_required", `vault ${meta.vault_id} has other members`);
-      const { accounts } = await this.deleteVault(null);
-      return { action: "deleted", accounts };
+      const { accounts, files } = await this.deleteVault(null);
+      return { action: "deleted", accounts, files };
     }
+    const m = this.member(accountId);
+    if (!m) return { action: "none", accounts: [], files: 0 };
     if (m.status === "active" || m.status === "invited") {
       this.sql.exec(
         "UPDATE members SET status = 'left', updated_at = ? WHERE account_id = ?",
@@ -758,7 +824,7 @@ export class VaultDO extends DurableObject<Env> {
       );
       await this.membershipEvent("left", accountId, null);
     }
-    return { action: "left", accounts: [accountId] };
+    return { action: "left", accounts: [accountId], files: 0 };
   }
 
   /** Read-only check used before account deletion. */
@@ -1228,11 +1294,13 @@ exposeRpc(VaultDO, [
   "invite",
   "acceptInvite",
   "declineInvite",
+  "declineInviteFor",
   "removeMember",
   "rotate",
   "setRole",
   "leave",
   "removeAccount",
+  "purgeOrphan",
   "ownedWithOtherMembers",
   "revokeDevice",
   "authorizeStorage",

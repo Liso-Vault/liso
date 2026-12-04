@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "Kopierat"
   },
+  "statusPostQuantum": {
+    "message": "Postkvantskydd: aktivt ($1)"
+  },
   "statusSaved": {
     "message": "Sparat"
   },

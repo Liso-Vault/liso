@@ -169,13 +169,17 @@ void main() {
   });
 
   test('export liso and json, import back', () async {
-    await create(['--title', 'One', '--field', 'password=p1']);
+    // A long, unique plaintext marker: random ciphertext would contain a 2-byte one by chance.
+    await create(['--title', 'One', '--field', 'password=plaintext-canary-7Hq2xZ']);
     await create(['--title', 'Two', '--field', 'password=p2']);
     final out = '${home.dir}/backup.liso';
     final ex = await home.run(['export', '--output', out, '--passphraseenv', 'XP'], env: {'XP': 'export pass'});
     expect(ex.code, 0, reason: '$ex');
     expect(File(out).readAsBytesSync().length, greaterThan(100));
-    expect(utf8.decode(File(out).readAsBytesSync(), allowMalformed: true), isNot(contains('p1')));
+    expect(
+      utf8.decode(File(out).readAsBytesSync(), allowMalformed: true),
+      isNot(contains('plaintext-canary-7Hq2xZ')),
+    );
     expect((await home.run(['export', '--format', 'json', '--output', '${home.dir}/x.json'])).code, ExitCodes.denied);
     final js = await home.run(['export', '--format', 'json', '--yes', '--output', '${home.dir}/x.json']);
     expect(js.code, 0, reason: '$js');

@@ -135,12 +135,12 @@ class _DeviceApprove extends LisoCommand {
       }
     }
     ctx.io.err.writeln('Type this code on the new device:  ${s.code.substring(0, 3)} ${s.code.substring(3)}');
-    if (ctx.json) out.printJson({'code': s.code, 'peer_platform': peer.platform.wire});
+    if (ctx.json) out.printJson({'code': s.code, 'peer_platform': peer.platform.wire, 'kem': qr.kem.wire});
     await s.done.timeout(timeout, onTimeout: () {
       unawaited(s.cancel());
       throw const CliException(ExitCodes.network, 'pairing timed out');
     });
-    out.result({'paired': true}, () => out.say('Device paired.'));
+    out.result({'paired': true, 'kem': qr.kem.wire}, () => out.say('Device paired (${qr.kem.wire}).'));
     return 0;
   }
 }

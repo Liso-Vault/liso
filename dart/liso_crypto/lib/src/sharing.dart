@@ -1,48 +1,13 @@
 import 'dart:typed_data';
 
-import 'package:sodium/sodium_sumo.dart' show SodiumException;
-
 import 'encoding.dart';
 import 'errors.dart';
+import 'pq_kem.dart';
+import 'pq_sign.dart';
 import 'signing.dart';
-import 'sodium_loader.dart';
+import 'sodium_loader.dart' show wipe;
 
-const sealOverhead = 48;
 const vaultGrantVersion = 0x01;
-
-/// crypto_box_seal to an X25519 public key.
-Uint8List sealBox(Uint8List message, Uint8List recipientPublicKey) {
-  requireLength(recipientPublicKey, 32, 'recipientPublicKey');
-  return sodium.crypto.box.seal(
-    message: message,
-    publicKey: recipientPublicKey,
-  );
-}
-
-/// crypto_box_seal_open; throws `auth_failed`.
-Uint8List openSealedBox(
-  Uint8List sealed,
-  Uint8List recipientPublicKey,
-  Uint8List recipientSecretKey,
-) {
-  requireLength(recipientPublicKey, 32, 'recipientPublicKey');
-  requireLength(recipientSecretKey, 32, 'recipientSecretKey');
-  if (sealed.length < sealOverhead) {
-    fail(LisoErrorCode.malformed, 'sealed box too short');
-  }
-  try {
-    return withSecureKey(
-      recipientSecretKey,
-      (sk) => sodium.crypto.box.sealOpen(
-        cipherText: sealed,
-        publicKey: recipientPublicKey,
-        secretKey: sk,
-      ),
-    );
-  } on SodiumException {
-    fail(LisoErrorCode.authFailed);
-  }
-}
 
 /// SPEC §8.2 grant payload: v ‖ vault_id(16) ‖ u64 key_epoch ‖ vault_key(32).
 Uint8List encodeVaultKeyGrant(
@@ -60,101 +25,148 @@ Uint8List encodeVaultKeyGrant(
   ]);
 }
 
-class VaultInviteContext {
-  VaultInviteContext({
+Uint8List _parseGrantPayload(Uint8List grant, Uint8List vaultId, int keyEpoch) {
+  if (grant.length != 57) fail(LisoErrorCode.malformed, 'grant length');
+  if (grant[0] != vaultGrantVersion) {
+    fail(LisoErrorCode.unsupported, 'grant version');
+  }
+  if (!bytesEqual(Uint8List.sublistView(grant, 1, 17), vaultId) ||
+      !bytesEqual(Uint8List.sublistView(grant, 17, 25), u64(keyEpoch))) {
+    fail(LisoErrorCode.authFailed, 'grant does not match invite');
+  }
+  return grant.sublist(25, 57);
+}
+
+/// SPEC §8.3 context_ad for SealPQ vault grants.
+Uint8List vaultGrantPqContextAd(Uint8List vaultId, int keyEpoch) {
+  requireLength(vaultId, 16, 'vaultId');
+  return encodeTuple(['liso/v2/vault-grant', vaultId, u64(keyEpoch)]);
+}
+
+// ---------------------------------------------------------------- Invite v3 (X-Wing + Ed25519 + ML-DSA-65)
+
+class VaultInviteV3Context {
+  VaultInviteV3Context({
     required this.vaultId,
     required this.keyEpoch,
     required this.inviterIdentityPublicKey,
+    required this.inviterPqIdentityPublicKey,
     required this.recipientIdentityPublicKey,
-    required this.recipientSharingPublicKey,
+    required this.recipientPqSharingPublicKey,
   });
 
   final Uint8List vaultId;
   final int keyEpoch;
   final Uint8List inviterIdentityPublicKey;
+  final Uint8List inviterPqIdentityPublicKey;
   final Uint8List recipientIdentityPublicKey;
-  final Uint8List recipientSharingPublicKey;
+  final Uint8List recipientPqSharingPublicKey;
 }
 
-class VaultInvite {
-  VaultInvite({required this.sealed, required this.signature});
+class VaultInviteV3 {
+  VaultInviteV3({
+    required this.sealed,
+    required this.signature,
+    required this.pqSignature,
+  });
 
   final Uint8List sealed;
   final Uint8List signature;
+  final Uint8List pqSignature;
 }
 
-/// Bytes the inviter signs (SPEC §8.3).
-Uint8List vaultInviteMessage(VaultInviteContext ctx, Uint8List sealed) {
+/// SPEC §8.3 signed transcript for Invite v3.
+Uint8List vaultInviteV3Message(VaultInviteV3Context ctx, Uint8List sealedPq) {
   requireLength(ctx.vaultId, 16, 'vaultId');
   requireLength(ctx.inviterIdentityPublicKey, 32, 'inviterIdentityPublicKey');
+  requireLength(
+    ctx.inviterPqIdentityPublicKey,
+    mldsa65PublicKeyBytes,
+    'inviterPqIdentityPublicKey',
+  );
   requireLength(
     ctx.recipientIdentityPublicKey,
     32,
     'recipientIdentityPublicKey',
   );
-  requireLength(ctx.recipientSharingPublicKey, 32, 'recipientSharingPublicKey');
+  requireLength(
+    ctx.recipientPqSharingPublicKey,
+    xwingPublicKeyBytes,
+    'recipientPqSharingPublicKey',
+  );
   return encodeTuple([
-    'liso/v2/vault-invite',
+    'liso/v3/vault-invite-pq',
     ctx.vaultId,
     u64(ctx.keyEpoch),
     ctx.inviterIdentityPublicKey,
+    ctx.inviterPqIdentityPublicKey,
     ctx.recipientIdentityPublicKey,
-    ctx.recipientSharingPublicKey,
-    sealed,
+    ctx.recipientPqSharingPublicKey,
+    sealedPq,
   ]);
 }
 
-VaultInvite createVaultInvite({
-  required VaultInviteContext context,
+VaultInviteV3 createVaultInviteV3({
+  required VaultInviteV3Context context,
   required Uint8List vaultKey,
   required Uint8List inviterIdentitySecretKey,
+  required Uint8List inviterPqIdentitySecretKey,
+  bool deterministicSig = false,
 }) {
   final grant = encodeVaultKeyGrant(
     context.vaultId,
     context.keyEpoch,
     vaultKey,
   );
-  final sealed = sealBox(grant, context.recipientSharingPublicKey);
-  wipe(grant);
-  return VaultInvite(
+  final Uint8List sealed;
+  try {
+    sealed = sealBoxPq(
+      grant,
+      context.recipientPqSharingPublicKey,
+      contextAd: vaultGrantPqContextAd(context.vaultId, context.keyEpoch),
+    );
+  } finally {
+    wipe(grant);
+  }
+  final msg = vaultInviteV3Message(context, sealed);
+  return VaultInviteV3(
     sealed: sealed,
-    signature: signDetached(
-      vaultInviteMessage(context, sealed),
-      inviterIdentitySecretKey,
+    signature: signDetached(msg, inviterIdentitySecretKey),
+    pqSignature: mldsa65Sign(
+      msg,
+      inviterPqIdentitySecretKey,
+      deterministic: deterministicSig,
+      publicKey: context.inviterPqIdentityPublicKey,
     ),
   );
 }
 
-/// Verifies the inviter signature (`auth_failed` if invalid), opens the seal and
-/// checks the grant matches the invite. Returns the vault key.
-Uint8List openVaultInvite({
-  required VaultInviteContext context,
+Uint8List openVaultInviteV3({
+  required VaultInviteV3Context context,
   required Uint8List sealed,
   required Uint8List signature,
-  required Uint8List recipientSharingSecretKey,
+  required Uint8List pqSignature,
+  required Uint8List recipientPqSharingSecretKey,
 }) {
-  if (!verifyDetached(
-    signature,
-    vaultInviteMessage(context, sealed),
-    context.inviterIdentityPublicKey,
-  )) {
-    fail(LisoErrorCode.authFailed, 'invite signature');
-  }
-  final grant = openSealedBox(
-    sealed,
-    context.recipientSharingPublicKey,
-    recipientSharingSecretKey,
+  final msg = vaultInviteV3Message(context, sealed);
+  final edOk = verifyDetached(signature, msg, context.inviterIdentityPublicKey);
+  final pqOk = mldsa65Verify(
+    pqSignature,
+    msg,
+    context.inviterPqIdentityPublicKey,
   );
-  if (grant.length != 57) fail(LisoErrorCode.malformed, 'grant length');
-  if (grant[0] != vaultGrantVersion) {
-    fail(LisoErrorCode.unsupported, 'grant version');
+  if (!edOk || !pqOk) {
+    fail(LisoErrorCode.authFailed, 'invite hybrid signature');
   }
-  if (!bytesEqual(Uint8List.sublistView(grant, 1, 17), context.vaultId) ||
-      !bytesEqual(
-        Uint8List.sublistView(grant, 17, 25),
-        u64(context.keyEpoch),
-      )) {
-    fail(LisoErrorCode.authFailed, 'grant does not match invite');
+  final grant = openSealedBoxPq(
+    sealed,
+    context.recipientPqSharingPublicKey,
+    recipientPqSharingSecretKey,
+    contextAd: vaultGrantPqContextAd(context.vaultId, context.keyEpoch),
+  );
+  try {
+    return _parseGrantPayload(grant, context.vaultId, context.keyEpoch);
+  } finally {
+    wipe(grant);
   }
-  return Uint8List.fromList(grant.sublist(25, 57));
 }

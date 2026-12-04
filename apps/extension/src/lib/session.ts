@@ -45,7 +45,11 @@ export function lockDeadline(blob: SessionBlob, autoLockMinutes: number): number
 export class SessionKeyStore {
   private lastTouchWrite = 0;
 
-  /** Keeps content scripts away from the session area (Chrome; Firefox already does). */
+  /**
+   * Keeps content scripts away from the session area on Chrome. Firefox never exposes
+   * `storage.session` to content scripts and has no `setAccessLevel` (bug 1724754), so this is
+   * a no-op there.
+   */
   async restrict(): Promise<void> {
     try {
       await sessionArea().setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" });

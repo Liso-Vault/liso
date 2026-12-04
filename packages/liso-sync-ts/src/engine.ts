@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
   type AccountBundle,
+  type AccountDeleteResponse,
   type AccountEvent,
   type AccountInfo,
+  type DeviceEnrollRequest,
   type DevicePlatform,
   type DeviceStatement,
   type FileManifestRecord,
@@ -26,40 +28,64 @@ import {
   type AccountKeyset,
   createPasswordSlot,
   createRecoverySlot,
+  derivePqRecoveryAuthKeyPair,
   deriveRecoveryAuthKeyPair,
   deriveRecoveryKek,
   generateAccountKeyset,
   generateKey,
   generateMnemonic,
-  generateSigningKeyPair,
   LisoCryptoError,
   lisoId,
+  mldsa65Sign,
+  mldsa65Verify,
   mnemonicToSeed,
   newKdfParams,
   openPasswordSlot,
   openRecoverySlot,
   ready,
+  safetyNumberV2,
+  signArmoredTextV2,
   signDetached,
   uuidToBytes,
   verifyDetached,
+  wipeAccountKeyset,
 } from "@liso/crypto-ts";
 import {
   buildBundle,
   findSlot,
   openSharedVaultKey,
   passwordSlotFromJson,
+  type SharedEntrySigner,
   sealPersonalVaultKey,
   sealSharedVaultKey,
+  signAccountKeyBinding,
   unwrapKeyset,
+  verifyAccountKeyBinding,
   withPasswordSlot,
+  withRecoverySlot,
   wrapKeyset,
   wrappedKeyFromJson,
 } from "./account/bundle.js";
+import {
+  type DeviceKeyStore,
+  type DeviceSigner,
+  decodeDeviceSeed,
+  deviceKeyPairFromSeed,
+  generateDeviceKeyPair,
+  seedDeviceSigner,
+  wipeDeviceKeyPair,
+} from "./account/device.js";
 import { ApproverPairing, NewDevicePairing, type PairingGrantPayload } from "./account/pairing.js";
 import { ApiClient, type FetchLike } from "./api/client.js";
 import { AccountSocket, type WebSocketFactory } from "./api/socket.js";
 import { LisoApiError, LisoSyncError, syncFail } from "./errors.js";
-import type { PendingWrite, StorageAdapter, StoredRecord, StoredVault } from "./storage/types.js";
+import type {
+  PendingWrite,
+  StorageAdapter,
+  StoredRecord,
+  StoredSigner,
+  StoredVault,
+} from "./storage/types.js";
 import { b64, Emitter, Mutex, unb64, uuidv7 } from "./util.js";
 import { UnlockedKeys, VaultKeyring } from "./vault/crypto.js";
 import {
@@ -82,18 +108,28 @@ import {
 
 /** Persisted (meta `account`) device enrollment and the opaque account bundle. */
 export interface AccountState {
-  v: 1;
+  v: 2;
   server_url: string;
   account_id: string;
   device_id: string;
-  /** base64url 64-byte Ed25519 secret key of this device (mints access tokens only). */
-  device_secret_key: string;
+  /**
+   * base64url 65-byte DeviceSeed v2 (`0x02 ‖ ed25519_seed(32) ‖ mldsa65_seed(32)`). Absent when
+   * `device_key` names the `DeviceKeyStore` that holds this device's keys instead.
+   */
+  device_seed?: string;
+  /** `DeviceKeyStore.kind` holding the device keys (Audit E1b); set instead of `device_seed`. */
+  device_key?: string;
   device_public_key: string;
+  pq_device_public_key: string;
   platform: DevicePlatform;
   liso_id: string;
   identity_pubkey: string;
-  sharing_pubkey: string;
+  pq_sharing_pubkey: string;
+  pq_identity_pubkey: string;
   recovery_auth_pubkey: string;
+  pq_recovery_auth_pubkey: string;
+  key_binding_sig: string;
+  pq_key_binding_sig: string;
   bundle: AccountBundle;
   bundle_version: number;
 }
@@ -107,6 +143,8 @@ export interface VaultInfo {
   ownerAccountId: string | null;
   /** All epoch keys opened (false when locked or a key failed to open). */
   keysLoaded: boolean;
+  /** Identity public keys of shared vault signers pinned on first use without Safety Number check (Audit C6d). */
+  unverifiedSigners: string[];
 }
 
 export interface ConflictEvent {
@@ -129,6 +167,13 @@ export interface LisoVaultEvents extends Record<string, unknown> {
   invite: VaultInvite;
   /** Rev or seq went backwards (PLAN §5.4: the server may roll back; warn the user). */
   regression: { vaultId: string; recordId?: string; known: number; got: number };
+  /** Audit C6d (D3): a shared vault epoch was opened with a first-seen (unverified) signer. */
+  unverifiedSigner: {
+    vaultId: string;
+    accountId: string;
+    identityPubkey: string;
+    pqIdentityPubkey: string;
+  };
   syncError: unknown;
   /** This device was revoked: local data has been wiped. */
   revoked: undefined;
@@ -147,7 +192,13 @@ export interface LisoVaultOptions {
   platform?: DevicePlatform;
   deviceName?: string;
   /** Argon2id parameters for new password slots (default m = 64 MiB, t = 3). */
-  kdf?: { memKib?: number; iterations?: number };
+  kdf?: { memKib?: number; iterations?: number; allowWeakForTesting?: boolean };
+  /**
+   * Where new device keys live (Audit E1b), e.g. `WebCryptoDeviceKeyStore` for non-extractable
+   * browser keys. Without it, or when its `create` returns null, the device keeps a dual seed
+   * in the account state.
+   */
+  deviceKeyStore?: DeviceKeyStore;
   /** Debounce for automatic flushes after local writes (default 250 ms; `-1` disables). */
   flushDebounceMs?: number;
   now?: () => number;
@@ -158,12 +209,23 @@ const ACCOUNT_KEY = "account";
 const IDENTITIES_KEY = "identities";
 const FILE_HEADER_BYTES = 28;
 
-/** Another account's public keys as this device pinned them (trust on first use). */
+/** Another account's hybrid public keys as this device pinned them (trust on first use). */
 export interface PinnedIdentity {
   account_id: string;
   liso_id: string;
   identity_pubkey: string;
-  sharing_pubkey: string;
+  pq_identity_pubkey: string;
+  pq_sharing_pubkey: string;
+}
+
+/** A device being enrolled: its signer, how its keys are saved, and the enrollment request. */
+interface NewDevice {
+  deviceId: string;
+  signer: DeviceSigner;
+  /** True when `deviceKeyStore` holds the keys. */
+  external: boolean;
+  keyFields: { device_seed: string } | { device_key: string };
+  request: DeviceEnrollRequest;
 }
 
 function hasUpdatedAt(p: RecordPayload): p is RecordPayload & { updated_at: number } {
@@ -196,12 +258,44 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
     this.now = opts.now ?? Date.now;
   }
 
-  /** Loads libsodium and any enrollment saved in `storage`. */
+  /**
+   * Loads libsodium and any enrollment saved in `storage`.
+   * If `storage` holds leftover Liso 2.0 data (v1 account state or a 32-byte v1 device seed),
+   * clears local storage and throws `LisoSyncError("legacy_data_cleared")`.
+   */
   static async open(opts: LisoVaultOptions): Promise<LisoVault> {
     await ready();
     const v = new LisoVault(opts);
-    v.state = (await opts.storage.getMeta<AccountState>(ACCOUNT_KEY)) ?? null;
-    if (v.state) v.installApi(v.state);
+    const raw = await opts.storage.getMeta<Record<string, unknown>>(ACCOUNT_KEY);
+    if (raw) {
+      let legacy =
+        raw.v !== 2 ||
+        (typeof raw.device_seed !== "string" && typeof raw.device_key !== "string") ||
+        typeof raw.pq_identity_pubkey !== "string" ||
+        typeof raw.pq_sharing_pubkey !== "string";
+      if (!legacy && typeof raw.device_seed === "string") {
+        try {
+          const { edSeed, pqSeed } = decodeDeviceSeed(unb64(raw.device_seed as string));
+          edSeed.fill(0);
+          pqSeed.fill(0);
+        } catch (err) {
+          if (err instanceof LisoCryptoError && err.code === "unsupported") {
+            legacy = true;
+          } else {
+            throw err;
+          }
+        }
+      }
+      if (legacy) {
+        await opts.storage.clear();
+        syncFail(
+          "legacy_data_cleared",
+          "This device held data from Liso 2.0, which has been cleared. Please sign in again on Liso 2.1.",
+        );
+      }
+      v.state = raw as unknown as AccountState;
+      await v.installApi(v.state);
+    }
     return v;
   }
 
@@ -246,14 +340,29 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
     });
   }
 
-  private installApi(st: AccountState): void {
+  private async installApi(st: AccountState): Promise<void> {
     if (!this.apiClient || this.apiClient.serverUrl !== st.server_url.replace(/\/+$/, "")) {
+      this.apiClient?.dispose();
       this.apiClient = this.newApi(st.server_url);
     }
+    if (st.device_key !== undefined) {
+      const store = this.opts.deviceKeyStore;
+      if (!store || store.kind !== st.device_key) {
+        syncFail("device_key_unavailable", `no device key store "${st.device_key}"`);
+      }
+      const signer = await store.load(this.storage, st.device_id);
+      this.apiClient.setCredential({ accountId: st.account_id, deviceId: st.device_id, signer });
+      return;
+    }
+    const kp = deviceKeyPairFromSeed(
+      unb64(st.device_seed ?? syncFail("device_key_unavailable", "no device seed")),
+    );
+    kp.seed.fill(0);
     this.apiClient.setCredential({
       accountId: st.account_id,
       deviceId: st.device_id,
-      deviceSecretKey: unb64(st.device_secret_key),
+      deviceSecretKey: kp.secretKey,
+      pqDeviceSecretKey: kp.pqSecretKey,
     });
   }
 
@@ -268,7 +377,7 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
   private async saveState(st: AccountState): Promise<void> {
     this.state = st;
     await this.storage.setMeta(ACCOUNT_KEY, st);
-    this.installApi(st);
+    await this.installApi(st);
   }
 
   private kdfParams() {
@@ -279,7 +388,8 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
 
   /**
    * Creates a new account on the server with this device as its first device, a recovery slot,
-   * a password slot and a personal vault. Returns the recovery phrase: show it once.
+   * a password slot and a personal vault. Returns the recovery phrase (24 words by default):
+   * show it once.
    */
   async createAccount(input: {
     password: string;
@@ -290,122 +400,210 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
   }): Promise<{ recoveryPhrase: string; accountId: string; personalVaultId: string }> {
     if (this.state) syncFail("invalid_argument", "this storage already holds an account");
     const api = this.api;
-    const phrase = generateMnemonic(input.words ?? 12);
+    const phrase = generateMnemonic(input.words ?? 24);
     const seed = mnemonicToSeed(phrase);
     const rkek = deriveRecoveryKek(seed);
     const rauth = deriveRecoveryAuthKeyPair(seed);
+    const pqRauth = derivePqRecoveryAuthKeyPair(seed);
     seed.fill(0);
     const amk = generateKey();
     const keyset = generateAccountKeyset();
     const accountId = uuidv7(this.now());
     const accountIdBytes = uuidToBytes(accountId);
-    const bundle = buildBundle({
-      recoverySlot: createRecoverySlot({ recoveryKek: rkek, amk, accountId: accountIdBytes }),
-      passwordSlot: createPasswordSlot({
-        password: input.password,
-        amk,
-        accountId: accountIdBytes,
-        params: this.kdfParams(),
-      }),
-      wrappedKeyset: wrapKeyset(amk, keyset, accountIdBytes),
-    });
-    rkek.fill(0);
-    const id = lisoId(keyset.identityPublicKey).replaceAll("-", "");
-    const { challenge } = await api.authChallenge();
-    const pubs = {
-      account_id: accountId,
-      liso_id: id,
-      identity_pubkey: b64(keyset.identityPublicKey),
-      sharing_pubkey: b64(keyset.sharingPublicKey),
-      recovery_auth_pubkey: b64(rauth.publicKey),
-    };
-    const recoverySignature = b64(
-      signDetached(signingBytes("register", { challenge, ...pubs }), rauth.secretKey),
-    );
-    rauth.secretKey.fill(0);
-    const device = this.newDevice(accountId, keyset);
-    const res = await api.register({
-      ...pubs,
-      bundle,
-      challenge,
-      recovery_signature: recoverySignature,
-      device: device.request,
-      ...(input.setupCode ? { setup_code: input.setupCode } : {}),
-      ...(input.inviteCode ? { invite_code: input.inviteCode } : {}),
-    });
-    await this.saveState({
-      v: 1,
-      server_url: api.serverUrl,
-      device_id: device.deviceId,
-      device_secret_key: b64(device.secretKey),
-      device_public_key: device.request.statement.device_pubkey,
-      platform: device.request.statement.platform,
-      ...pubs,
-      bundle: res.account.bundle,
-      bundle_version: res.account.bundle_version,
-    });
-    this.api.setSession(res.session);
-    this.setUnlocked(new UnlockedKeys(accountId, amk, keyset));
+    let device: NewDevice;
+    try {
+      device = await this.newDevice(accountId, keyset);
+    } catch (err) {
+      rkek.fill(0);
+      rauth.seed.fill(0);
+      rauth.secretKey.fill(0);
+      pqRauth.seed.fill(0);
+      pqRauth.secretKey.fill(0);
+      amk.fill(0);
+      wipeAccountKeyset(keyset);
+      throw err;
+    }
+    try {
+      const bundle = buildBundle({
+        recoverySlot: createRecoverySlot({ recoveryKek: rkek, amk, accountId: accountIdBytes }),
+        passwordSlot: createPasswordSlot({
+          password: input.password,
+          amk,
+          accountId: accountIdBytes,
+          params: this.kdfParams(),
+          ...(this.opts.kdf?.allowWeakForTesting ? { allowWeakForTesting: true } : {}),
+        }),
+        wrappedKeyset: wrapKeyset(amk, keyset, accountIdBytes),
+      });
+      const id = lisoId(keyset.identityPublicKey, keyset.pqIdentityPublicKey).replaceAll("-", "");
+      const { key_binding_sig, pq_key_binding_sig } = signAccountKeyBinding(accountId, keyset);
+      const { challenge } = await api.authChallenge();
+      const pubs = {
+        account_id: accountId,
+        liso_id: id,
+        identity_pubkey: b64(keyset.identityPublicKey),
+        recovery_auth_pubkey: b64(rauth.publicKey),
+        pq_sharing_pubkey: b64(keyset.pqSharingPublicKey),
+        pq_identity_pubkey: b64(keyset.pqIdentityPublicKey),
+        pq_recovery_auth_pubkey: b64(pqRauth.publicKey),
+        key_binding_sig,
+        pq_key_binding_sig,
+      };
+      const regMsg = signingBytes("register", { challenge, ...pubs });
+      const recoverySignature = b64(signDetached(regMsg, rauth.secretKey));
+      const pqRecoverySignature = b64(mldsa65Sign(regMsg, pqRauth.secretKey));
+      const res = await api.register({
+        ...pubs,
+        bundle,
+        challenge,
+        recovery_signature: recoverySignature,
+        pq_recovery_signature: pqRecoverySignature,
+        device: device.request,
+        ...(input.setupCode ? { setup_code: input.setupCode } : {}),
+        ...(input.inviteCode ? { invite_code: input.inviteCode } : {}),
+      });
+      await this.saveState({
+        v: 2,
+        server_url: api.serverUrl,
+        device_id: device.deviceId,
+        ...device.keyFields,
+        device_public_key: device.request.statement.device_pubkey,
+        pq_device_public_key: device.request.statement.pq_device_pubkey,
+        platform: device.request.statement.platform,
+        ...pubs,
+        bundle: res.account.bundle,
+        bundle_version: res.account.bundle_version,
+      });
+      this.api.setSession(res.session);
+      this.setUnlocked(new UnlockedKeys(accountId, amk, keyset));
+    } catch (err) {
+      amk.fill(0);
+      wipeAccountKeyset(keyset);
+      throw err;
+    } finally {
+      rkek.fill(0);
+      rauth.seed.fill(0);
+      rauth.secretKey.fill(0);
+      pqRauth.seed.fill(0);
+      pqRauth.secretKey.fill(0);
+      await this.releaseDevice(device);
+    }
     const personalVaultId = await this.createVault("personal", {
       name: input.personalVaultName ?? "Personal",
     });
     return { recoveryPhrase: phrase, accountId, personalVaultId };
   }
 
-  private newDevice(accountId: string, keyset: AccountKeyset) {
-    const kp = generateSigningKeyPair();
+  /**
+   * New device keys (from `deviceKeyStore` when it can hold them, else a dual seed) and the
+   * hybrid-signed enrollment request. Call `releaseDevice` when done.
+   */
+  private async newDevice(accountId: string, keyset: AccountKeyset): Promise<NewDevice> {
     const deviceId = uuidv7(this.now());
-    const statement: DeviceStatement = {
-      account_id: accountId,
-      device_id: deviceId,
-      device_pubkey: b64(kp.publicKey),
-      platform: this.opts.platform ?? "extension",
-      created_at: this.now(),
-      ...(this.opts.deviceName ? { name: this.opts.deviceName } : {}),
-    };
-    return {
-      deviceId,
-      secretKey: kp.secretKey,
-      request: {
-        statement,
-        identity_signature: b64(
-          signDetached(signingBytes("device_enroll", statement), keyset.identitySecretKey),
-        ),
-        device_signature: b64(
-          signDetached(signingBytes("device_possession", statement), kp.secretKey),
-        ),
-      },
-    };
-  }
-
-  /** Enrolls this device with the identity key and saves the enrollment. */
-  private async enrollThisDevice(account: AccountInfo, keyset: AccountKeyset): Promise<void> {
-    if (account.identity_pubkey !== b64(keyset.identityPublicKey))
-      throw new LisoCryptoError("auth_failed", "keyset does not match the account identity key");
-    const device = this.newDevice(account.account_id, keyset);
-    const res = await this.api.enrollDevice(device.request);
-    await this.saveState({
-      v: 1,
-      server_url: this.api.serverUrl,
-      account_id: account.account_id,
-      device_id: device.deviceId,
-      device_secret_key: b64(device.secretKey),
-      device_public_key: device.request.statement.device_pubkey,
-      platform: device.request.statement.platform,
-      liso_id: account.liso_id,
-      identity_pubkey: account.identity_pubkey,
-      sharing_pubkey: account.sharing_pubkey,
-      recovery_auth_pubkey: account.recovery_auth_pubkey,
-      bundle: account.bundle,
-      bundle_version: account.bundle_version,
-    });
-    this.api.setSession(res.session);
+    const store = this.opts.deviceKeyStore;
+    const external = store ? await store.create(this.storage, deviceId) : null;
+    let signer: DeviceSigner;
+    let keyFields: NewDevice["keyFields"];
+    if (external && store) {
+      signer = external;
+      keyFields = { device_key: store.kind };
+    } else {
+      const kp = generateDeviceKeyPair();
+      try {
+        signer = seedDeviceSigner(kp);
+        keyFields = { device_seed: b64(kp.seed) };
+      } finally {
+        wipeDeviceKeyPair(kp);
+      }
+    }
+    try {
+      const statement: DeviceStatement = {
+        account_id: accountId,
+        device_id: deviceId,
+        device_pubkey: b64(signer.publicKey),
+        pq_device_pubkey: b64(signer.pqPublicKey),
+        platform: this.opts.platform ?? "extension",
+        created_at: this.now(),
+        ...(this.opts.deviceName ? { name: this.opts.deviceName } : {}),
+      };
+      const enrollMsg = signingBytes("device_enroll", statement);
+      const possession = await signer.sign(signingBytes("device_possession", statement));
+      return {
+        deviceId,
+        signer,
+        external: external !== null,
+        keyFields,
+        request: {
+          statement,
+          identity_signature: b64(signDetached(enrollMsg, keyset.identitySecretKey)),
+          pq_identity_signature: b64(mldsa65Sign(enrollMsg, keyset.pqIdentitySecretKey)),
+          device_signature: b64(possession.signature),
+          pq_device_signature: b64(possession.pqSignature),
+        },
+      };
+    } catch (err) {
+      signer.dispose();
+      if (external && store) await store.remove(this.storage, deviceId).catch(() => undefined);
+      throw err;
+    }
   }
 
   /**
-   * Recovery-phrase login on a new device (PLAN §5.2): challenge signed by the Recovery Auth
-   * Key → account bundle → AMK from the recovery slot → enroll this device. With `password`,
-   * also writes a new password slot (password reset). Leaves the vault unlocked and synced.
+   * Disposes a new device's signer; a store-held key is deleted unless its enrollment was saved
+   * as this storage's account state.
+   */
+  private async releaseDevice(device: NewDevice): Promise<void> {
+    device.signer.dispose();
+    const store = this.opts.deviceKeyStore;
+    if (device.external && store && this.state?.device_id !== device.deviceId) {
+      await store.remove(this.storage, device.deviceId).catch(() => undefined);
+    }
+  }
+
+  /** Enrolls this device with the hybrid identity keys and saves the v2 enrollment. */
+  private async enrollThisDevice(account: AccountInfo, keyset: AccountKeyset): Promise<void> {
+    if (
+      account.identity_pubkey !== b64(keyset.identityPublicKey) ||
+      account.pq_identity_pubkey !== b64(keyset.pqIdentityPublicKey) ||
+      account.pq_sharing_pubkey !== b64(keyset.pqSharingPublicKey)
+    ) {
+      throw new LisoCryptoError("auth_failed", "keyset does not match the account identity keys");
+    }
+    verifyAccountKeyBinding(account);
+    const device = await this.newDevice(account.account_id, keyset);
+    try {
+      const res = await this.api.enrollDevice(device.request);
+      await this.saveState({
+        v: 2,
+        server_url: this.api.serverUrl,
+        account_id: account.account_id,
+        device_id: device.deviceId,
+        ...device.keyFields,
+        device_public_key: device.request.statement.device_pubkey,
+        pq_device_public_key: device.request.statement.pq_device_pubkey,
+        platform: device.request.statement.platform,
+        liso_id: account.liso_id,
+        identity_pubkey: account.identity_pubkey,
+        pq_sharing_pubkey: account.pq_sharing_pubkey,
+        pq_identity_pubkey: account.pq_identity_pubkey,
+        recovery_auth_pubkey: account.recovery_auth_pubkey,
+        pq_recovery_auth_pubkey: account.pq_recovery_auth_pubkey,
+        key_binding_sig: account.key_binding_sig,
+        pq_key_binding_sig: account.pq_key_binding_sig,
+        bundle: account.bundle,
+        bundle_version: account.bundle_version,
+      });
+      this.api.setSession(res.session);
+    } finally {
+      await this.releaseDevice(device);
+    }
+  }
+
+  /**
+   * Recovery-phrase login on a new device (PLAN §5.2): challenge signed by BOTH Recovery Auth
+   * Keys (Ed25519 + ML-DSA-65) → account bundle → AMK from the recovery slot → enroll this device.
+   * Accepts 12-word or 24-word phrases. With `password`, also writes a new password slot.
+   * Leaves the vault unlocked and synced.
    */
   async recoverAccount(input: { phrase: string; password?: string }): Promise<void> {
     if (this.state) syncFail("invalid_argument", "this storage already holds an account");
@@ -413,19 +611,19 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
     const seed = mnemonicToSeed(input.phrase);
     const rkek = deriveRecoveryKek(seed);
     const rauth = deriveRecoveryAuthKeyPair(seed);
+    const pqRauth = derivePqRecoveryAuthKeyPair(seed);
     seed.fill(0);
     try {
       const { challenge } = await api.authChallenge();
       const pub = b64(rauth.publicKey);
+      const pqPub = b64(pqRauth.publicKey);
+      const msg = signingBytes("recovery_auth", { challenge, recovery_auth_pubkey: pub });
       const { account } = await api.authRecovery({
         recovery_auth_pubkey: pub,
+        pq_recovery_auth_pubkey: pqPub,
         challenge,
-        signature: b64(
-          signDetached(
-            signingBytes("recovery_auth", { challenge, recovery_auth_pubkey: pub }),
-            rauth.secretKey,
-          ),
-        ),
+        signature: b64(signDetached(msg, rauth.secretKey)),
+        pq_signature: b64(mldsa65Sign(msg, pqRauth.secretKey)),
       });
       const accountIdBytes = uuidToBytes(account.account_id);
       const slot =
@@ -441,7 +639,10 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
       if (input.password !== undefined) await this.changePassword(input.password);
     } finally {
       rkek.fill(0);
+      rauth.seed.fill(0);
       rauth.secretKey.fill(0);
+      pqRauth.seed.fill(0);
+      pqRauth.secretKey.fill(0);
     }
     await this.syncOnce();
   }
@@ -465,9 +666,28 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
    */
   async unlockWithAmk(amk: Uint8Array): Promise<void> {
     const st = this.requireState();
-    const keyset = unwrapKeyset(amk, st.bundle, uuidToBytes(st.account_id));
-    if (b64(keyset.identityPublicKey) !== st.identity_pubkey)
-      throw new LisoCryptoError("auth_failed", "keyset does not match the account identity key");
+    let keyset: AccountKeyset;
+    try {
+      keyset = unwrapKeyset(amk, st.bundle, uuidToBytes(st.account_id));
+    } catch (err) {
+      amk.fill(0);
+      if (err instanceof LisoCryptoError && err.code === "unsupported") {
+        await this.signOut();
+        syncFail(
+          "legacy_data_cleared",
+          "This device held a legacy keyset from Liso 2.0, which has been cleared. Please sign in again on Liso 2.1.",
+        );
+      }
+      throw err;
+    }
+    if (
+      b64(keyset.identityPublicKey) !== st.identity_pubkey ||
+      b64(keyset.pqIdentityPublicKey) !== st.pq_identity_pubkey
+    ) {
+      amk.fill(0);
+      wipeAccountKeyset(keyset);
+      throw new LisoCryptoError("auth_failed", "keyset does not match the account identity keys");
+    }
     this.setUnlocked(new UnlockedKeys(st.account_id, amk, keyset));
     await this.rebuildIndex();
   }
@@ -496,12 +716,23 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
     this.emit("locked", undefined);
   }
 
+  /** Wipes all unlocked keys, vault keys, index, and both Ed25519 + ML-DSA-65 device keys. */
+  dispose(): void {
+    this.lock();
+    this.apiClient?.dispose();
+  }
+
+  /** Alias for `dispose()`. */
+  close(): void {
+    this.dispose();
+  }
+
   /** Locks and deletes every local trace of the account on this device. */
   async signOut(): Promise<void> {
     this.lock();
     await this.storage.clear();
     this.state = null;
-    this.apiClient?.setCredential(null);
+    this.apiClient?.dispose();
   }
 
   /** Writes a new password slot (re-wraps the AMK) and pushes the bundle. */
@@ -513,6 +744,7 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
       amk: keys.amk,
       accountId: uuidToBytes(st.account_id),
       params: this.kdfParams(),
+      ...(this.opts.kdf?.allowWeakForTesting ? { allowWeakForTesting: true } : {}),
     });
     let current = st;
     for (let attempt = 0; ; attempt++) {
@@ -535,17 +767,137 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
     }
   }
 
+  /**
+   * Generates a new recovery phrase (24 words by default), re-wraps the AMK in a new recovery
+   * slot, and hybrid-signs the recovery key rotation with BOTH new recovery auth keys.
+   */
+  async rotateRecoveryPhrase(input: { words?: 12 | 24 } = {}): Promise<{ recoveryPhrase: string }> {
+    const keys = this.requireKeys();
+    const st = this.requireState();
+    const phrase = generateMnemonic(input.words ?? 24);
+    const seed = mnemonicToSeed(phrase);
+    const rkek = deriveRecoveryKek(seed);
+    const rauth = deriveRecoveryAuthKeyPair(seed);
+    const pqRauth = derivePqRecoveryAuthKeyPair(seed);
+    seed.fill(0);
+    try {
+      const slot = createRecoverySlot({
+        recoveryKek: rkek,
+        amk: keys.amk,
+        accountId: uuidToBytes(st.account_id),
+      });
+      const newPub = b64(rauth.publicKey);
+      const newPqPub = b64(pqRauth.publicKey);
+      let current = st;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const { challenge } = await this.api.authChallenge();
+          const msg = signingBytes("recovery_rotate", {
+            challenge,
+            account_id: current.account_id,
+            new_recovery_auth_pubkey: newPub,
+            new_pq_recovery_auth_pubkey: newPqPub,
+          });
+          const info = await this.api.updateBundle({
+            expected_version: current.bundle_version,
+            bundle: withRecoverySlot(current.bundle, slot),
+            recovery_rotation: {
+              new_recovery_auth_pubkey: newPub,
+              new_pq_recovery_auth_pubkey: newPqPub,
+              challenge,
+              signature: b64(signDetached(msg, rauth.secretKey)),
+              pq_signature: b64(mldsa65Sign(msg, pqRauth.secretKey)),
+            },
+          });
+          await this.saveState({
+            ...current,
+            bundle: info.bundle,
+            bundle_version: info.bundle_version,
+            recovery_auth_pubkey: info.recovery_auth_pubkey,
+            pq_recovery_auth_pubkey: info.pq_recovery_auth_pubkey,
+          });
+          return { recoveryPhrase: phrase };
+        } catch (err) {
+          if (attempt > 0 || !(err instanceof LisoApiError) || err.code !== "conflict") throw err;
+          const info = await this.api.account();
+          current = { ...current, bundle: info.bundle, bundle_version: info.bundle_version };
+        }
+      }
+    } finally {
+      rkek.fill(0);
+      rauth.seed.fill(0);
+      rauth.secretKey.fill(0);
+      pqRauth.seed.fill(0);
+      pqRauth.secretKey.fill(0);
+    }
+  }
+
+  /**
+   * Deletes the account on the server (hybrid-signed `account_delete` with BOTH identity keys)
+   * and wipes all local data.
+   */
+  async deleteAccount(
+    opts: { deleteOwnedSharedVaults?: boolean } = {},
+  ): Promise<AccountDeleteResponse> {
+    const keys = this.requireKeys();
+    const st = this.requireState();
+    const { challenge } = await this.api.authChallenge();
+    const msg = signingBytes("account_delete", { challenge, account_id: st.account_id });
+    const res = await this.api.deleteAccount({
+      challenge,
+      signature: b64(signDetached(msg, keys.keyset.identitySecretKey)),
+      pq_signature: b64(mldsa65Sign(msg, keys.keyset.pqIdentitySecretKey)),
+      ...(opts.deleteOwnedSharedVaults ? { delete_owned_shared_vaults: true } : {}),
+    });
+    await this.signOut();
+    return res;
+  }
+
+  /** Signs `message` into a quantum-safe `LISO SIGNED MESSAGE` v2 armored block (SPEC §17.1). */
+  signMessage(message: string): string {
+    const keys = this.requireKeys();
+    const st = this.requireState();
+    return signArmoredTextV2(
+      message,
+      keys.keyset.identitySecretKey,
+      keys.keyset.pqIdentitySecretKey,
+      {
+        signer: st.liso_id,
+        publicKey: keys.keyset.identityPublicKey,
+        pqPublicKey: keys.keyset.pqIdentityPublicKey,
+      },
+    );
+  }
+
+  /** Computes the order-independent Safety Number v2 (SPEC §9.1) with another account. */
+  safetyNumber(other: { identity_pubkey: string; pq_identity_pubkey: string }): string {
+    const st = this.requireState();
+    return safetyNumberV2(
+      unb64(st.identity_pubkey),
+      unb64(st.pq_identity_pubkey),
+      unb64(other.identity_pubkey),
+      unb64(other.pq_identity_pubkey),
+    );
+  }
+
   /** Re-reads the account (bundle, keys) from the server and caches it. */
   async refreshAccount(): Promise<AccountInfo> {
     const st = this.requireState();
     const info = await this.api.account();
-    if (info.identity_pubkey !== st.identity_pubkey)
-      throw new LisoCryptoError("auth_failed", "server returned a different identity key");
+    if (
+      info.identity_pubkey !== st.identity_pubkey ||
+      info.pq_identity_pubkey !== st.pq_identity_pubkey ||
+      info.pq_sharing_pubkey !== st.pq_sharing_pubkey
+    ) {
+      throw new LisoCryptoError("auth_failed", "server returned different identity keys");
+    }
+    verifyAccountKeyBinding(info);
     await this.saveState({
       ...st,
       bundle: info.bundle,
       bundle_version: info.bundle_version,
       recovery_auth_pubkey: info.recovery_auth_pubkey,
+      pq_recovery_auth_pubkey: info.pq_recovery_auth_pubkey,
     });
     this.emit("accountUpdated", info);
     return info;
@@ -564,40 +916,66 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
     });
   }
 
-  /** Waits for the approver's grant, enrolls this device and syncs (leaves it unlocked). */
+  /** Waits for the approver's grant, enrolls this dual-seed device and syncs (leaves it unlocked). */
   async finishPairing(p: NewDevicePairing, input: { password?: string } = {}): Promise<void> {
     const g = await p.grant;
     const tmp = this.api;
-    // A one-off credential-less client cannot read the account, so enroll first.
     const keyset = g.keyset;
-    const device = this.newDevice(g.accountId, keyset);
-    const res = await tmp.enrollDevice(device.request);
-    tmp.setCredential({
-      accountId: g.accountId,
-      deviceId: device.deviceId,
-      deviceSecretKey: device.secretKey,
-    });
-    tmp.setSession(res.session);
-    const account = await tmp.account();
-    if (account.identity_pubkey !== b64(keyset.identityPublicKey))
-      throw new LisoCryptoError("auth_failed", "grant keyset does not match the account");
-    await this.saveState({
-      v: 1,
-      server_url: tmp.serverUrl,
-      account_id: account.account_id,
-      device_id: device.deviceId,
-      device_secret_key: b64(device.secretKey),
-      device_public_key: device.request.statement.device_pubkey,
-      platform: device.request.statement.platform,
-      liso_id: account.liso_id,
-      identity_pubkey: account.identity_pubkey,
-      sharing_pubkey: account.sharing_pubkey,
-      recovery_auth_pubkey: account.recovery_auth_pubkey,
-      bundle: account.bundle,
-      bundle_version: account.bundle_version,
-    });
-    tmp.setSession(res.session);
-    this.setUnlocked(new UnlockedKeys(account.account_id, g.amk, keyset));
+    let device: NewDevice;
+    try {
+      device = await this.newDevice(g.accountId, keyset);
+    } catch (err) {
+      g.amk.fill(0);
+      wipeAccountKeyset(keyset);
+      throw err;
+    }
+    try {
+      const res = await tmp.enrollDevice(device.request);
+      // Signs with the creation signer until saveState installs the stored key.
+      tmp.setCredential({
+        accountId: g.accountId,
+        deviceId: device.deviceId,
+        signer: device.signer,
+      });
+      tmp.setSession(res.session);
+      const account = await tmp.account();
+      if (
+        account.identity_pubkey !== b64(keyset.identityPublicKey) ||
+        account.pq_identity_pubkey !== b64(keyset.pqIdentityPublicKey) ||
+        account.pq_sharing_pubkey !== b64(keyset.pqSharingPublicKey)
+      ) {
+        throw new LisoCryptoError("auth_failed", "grant keyset does not match the account");
+      }
+      verifyAccountKeyBinding(account);
+      await this.saveState({
+        v: 2,
+        server_url: tmp.serverUrl,
+        account_id: account.account_id,
+        device_id: device.deviceId,
+        ...device.keyFields,
+        device_public_key: device.request.statement.device_pubkey,
+        pq_device_public_key: device.request.statement.pq_device_pubkey,
+        platform: device.request.statement.platform,
+        liso_id: account.liso_id,
+        identity_pubkey: account.identity_pubkey,
+        pq_sharing_pubkey: account.pq_sharing_pubkey,
+        pq_identity_pubkey: account.pq_identity_pubkey,
+        recovery_auth_pubkey: account.recovery_auth_pubkey,
+        pq_recovery_auth_pubkey: account.pq_recovery_auth_pubkey,
+        key_binding_sig: account.key_binding_sig,
+        pq_key_binding_sig: account.pq_key_binding_sig,
+        bundle: account.bundle,
+        bundle_version: account.bundle_version,
+      });
+      tmp.setSession(res.session);
+      this.setUnlocked(new UnlockedKeys(account.account_id, g.amk, keyset));
+    } catch (err) {
+      g.amk.fill(0);
+      wipeAccountKeyset(keyset);
+      throw err;
+    } finally {
+      await this.releaseDevice(device);
+    }
     if (input.password !== undefined) await this.changePassword(input.password);
     await this.syncOnce();
   }
@@ -618,7 +996,7 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
       session,
       approve: async () => {
         const keys = this.requireKeys();
-        const grant: PairingGrantPayload = {
+        const grant: Omit<PairingGrantPayload, "pairingId"> = {
           accountId: keys.accountId,
           amk: keys.amk,
           keyset: keys.keyset,
@@ -640,6 +1018,9 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
         cursor: v.cursor,
         ownerAccountId: v.owner_account_id,
         keysLoaded: this.keyrings.get(v.vault_id)?.has(v.current_epoch) ?? false,
+        unverifiedSigners: (v.signers ?? [])
+          .filter((s) => s.unverified)
+          .map((s) => s.identity_pubkey),
       })),
     );
   }
@@ -660,7 +1041,7 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
     const sealed =
       kind === "personal"
         ? sealPersonalVaultKey(keys.amk, idBytes, vk)
-        : sealSharedVaultKey(keys.keyset.sharingPublicKey, idBytes, 1, vk, {
+        : sealSharedVaultKey(keys.keyset.pqSharingPublicKey, idBytes, 1, vk, {
             signer: keys.keyset,
             recipientIdentityPublicKey: keys.keyset.identityPublicKey,
           });
@@ -707,13 +1088,21 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
     return ring;
   }
 
-  /** Identity keys trusted to sign this vault's shared key entries: own key + pinned signers. */
-  private signerKeys(v: StoredVault): Uint8Array[] {
+  /** Hybrid identity keys trusted to sign this vault's shared key entries: own keys + pinned signers. */
+  private signerKeys(v: StoredVault): SharedEntrySigner[] {
     const keys = this.requireKeys();
-    const out = [keys.keyset.identityPublicKey];
+    const out: SharedEntrySigner[] = [
+      {
+        identityPublicKey: keys.keyset.identityPublicKey,
+        pqIdentityPublicKey: keys.keyset.pqIdentityPublicKey,
+      },
+    ];
     for (const s of v.signers ?? []) {
       try {
-        out.push(unb64(s));
+        out.push({
+          identityPublicKey: unb64(s.identity_pubkey),
+          pqIdentityPublicKey: unb64(s.pq_identity_pubkey),
+        });
       } catch {
         // ignore a corrupt entry
       }
@@ -723,8 +1112,10 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
 
   /**
    * Loads a vault's epoch keys; for a shared vault whose entries were signed by a member not yet
-   * trusted (an admin who rotated the key), pins the owner's, admins' and inviter's identity keys
-   * (trust on first use, checked against their Liso IDs) and tries again.
+   * trusted (an admin who rotated the key), pins the owner's, admins' and inviter's hybrid
+   * identity keys (trust on first use, verified against their v2 key binding and hybrid Liso ID)
+   * and tries again. Per Audit C6d (D3 default), unverified first-seen signers do not block:
+   * they are flagged as `unverified` and surfaced via the `unverifiedSigner` event.
    */
   private async loadVaultKeys(v: StoredVault): Promise<StoredVault> {
     if (!this.keys) return v;
@@ -745,27 +1136,99 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
       if (m.account_id === me && m.invited_by) candidates.add(m.invited_by);
     }
     candidates.delete(me);
-    const signers = new Set(v.signers ?? []);
+    const byEdPub = new Map<string, StoredSigner>(
+      (v.signers ?? []).map((s) => [s.identity_pubkey, s]),
+    );
+    const newlyAdded: StoredSigner[] = [];
     for (const id of candidates) {
       try {
-        signers.add((await this.resolveIdentity(id)).identity_pubkey);
+        const p = await this.resolveIdentity(id);
+        if (!byEdPub.has(p.identity_pubkey)) {
+          const signer: StoredSigner = {
+            account_id: id,
+            identity_pubkey: p.identity_pubkey,
+            pq_identity_pubkey: p.pq_identity_pubkey,
+            unverified: true,
+          };
+          byEdPub.set(p.identity_pubkey, signer);
+          newlyAdded.push(signer);
+        }
       } catch {
         // unknown or changed key: never trusted
       }
     }
-    const next: StoredVault = { ...v, signers: [...signers] };
-    if ((v.signers ?? []).length !== next.signers?.length) await this.storage.putVault(next);
+    const next: StoredVault = { ...v, signers: [...byEdPub.values()] };
+    if (newlyAdded.length) {
+      await this.storage.putVault(next);
+      for (const s of newlyAdded) {
+        this.emit("unverifiedSigner", {
+          vaultId: v.vault_id,
+          accountId: s.account_id ?? "",
+          identityPubkey: s.identity_pubkey,
+          pqIdentityPubkey: s.pq_identity_pubkey,
+        });
+      }
+    }
     this.keyring(next);
     return next;
   }
 
   /**
-   * Another account's public keys, pinned on first use (meta `identities`). The Liso ID returned
-   * with the key must be the hash of that key; a later lookup that returns a different key fails.
+   * Queries the server's identity directory (`GET /v1/accounts/lookup`), verifies BOTH
+   * `key_binding_sig` (`key_binding`) and `pq_key_binding_sig` (`key_binding_pq`) plus the
+   * hybrid Liso ID, and pins all three public keys (`identity_pubkey`, `pq_identity_pubkey`,
+   * `pq_sharing_pubkey`). Fails with `auth_failed` if the server swaps or alters a pinned key.
+   */
+  async lookupIdentity(
+    query: { liso_id: string } | { account_id: string },
+  ): Promise<PinnedIdentity> {
+    // SPEC §15.6: typed Liso IDs may carry dashes, spaces and lowercase; the wire form has none.
+    const wireLisoId =
+      "liso_id" in query ? query.liso_id.replace(/[\s-]/g, "").toUpperCase() : null;
+    const r = await this.api.accountLookup(wireLisoId !== null ? { liso_id: wireLisoId } : query);
+    if ("account_id" in query && r.account_id !== query.account_id) {
+      throw new LisoCryptoError("auth_failed", "lookup returned another account");
+    }
+    if (wireLisoId !== null && r.liso_id !== wireLisoId) {
+      throw new LisoCryptoError("auth_failed", "lookup returned another Liso ID");
+    }
+    verifyAccountKeyBinding(r);
+    const pinned =
+      (await this.storage.getMeta<Record<string, PinnedIdentity>>(IDENTITIES_KEY)) ?? {};
+    const known = pinned[r.account_id];
+    if (known) {
+      if (
+        known.identity_pubkey !== r.identity_pubkey ||
+        known.pq_identity_pubkey !== r.pq_identity_pubkey ||
+        known.pq_sharing_pubkey !== r.pq_sharing_pubkey ||
+        known.liso_id !== r.liso_id
+      ) {
+        throw new LisoCryptoError(
+          "auth_failed",
+          `server altered pinned identity keys for ${r.account_id}`,
+        );
+      }
+      return known;
+    }
+    const id: PinnedIdentity = {
+      account_id: r.account_id,
+      liso_id: r.liso_id,
+      identity_pubkey: r.identity_pubkey,
+      pq_identity_pubkey: r.pq_identity_pubkey,
+      pq_sharing_pubkey: r.pq_sharing_pubkey,
+    };
+    await this.storage.setMeta(IDENTITIES_KEY, { ...pinned, [r.account_id]: id });
+    return id;
+  }
+
+  /**
+   * Another account's hybrid public keys, pinned on first use (meta `identities`). Verifies the
+   * v2 cross-signed key binding and hybrid Liso ID on lookup; refuses any mismatch with expected
+   * or previously pinned keys.
    */
   async resolveIdentity(
     accountId: string,
-    expect?: { identityPubkey?: string },
+    expect?: { identityPubkey?: string; pqIdentityPubkey?: string },
   ): Promise<PinnedIdentity> {
     const pinned =
       (await this.storage.getMeta<Record<string, PinnedIdentity>>(IDENTITIES_KEY)) ?? {};
@@ -773,22 +1236,15 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
     if (known) {
       if (expect?.identityPubkey && expect.identityPubkey !== known.identity_pubkey)
         throw new LisoCryptoError("auth_failed", `identity key of ${accountId} changed`);
+      if (expect?.pqIdentityPubkey && expect.pqIdentityPubkey !== known.pq_identity_pubkey)
+        throw new LisoCryptoError("auth_failed", `PQ identity key of ${accountId} changed`);
       return known;
     }
-    const r = await this.api.accountLookup({ account_id: accountId });
-    if (r.account_id !== accountId)
-      throw new LisoCryptoError("auth_failed", "lookup returned another account");
-    if (lisoId(unb64(r.identity_pubkey)).replaceAll("-", "") !== r.liso_id)
-      throw new LisoCryptoError("auth_failed", "Liso ID does not match the identity key");
-    if (expect?.identityPubkey && expect.identityPubkey !== r.identity_pubkey)
+    const id = await this.lookupIdentity({ account_id: accountId });
+    if (expect?.identityPubkey && expect.identityPubkey !== id.identity_pubkey)
       throw new LisoCryptoError("auth_failed", `identity key of ${accountId} does not match`);
-    const id: PinnedIdentity = {
-      account_id: r.account_id,
-      liso_id: r.liso_id,
-      identity_pubkey: r.identity_pubkey,
-      sharing_pubkey: r.sharing_pubkey,
-    };
-    await this.storage.setMeta(IDENTITIES_KEY, { ...pinned, [accountId]: id });
+    if (expect?.pqIdentityPubkey && expect.pqIdentityPubkey !== id.pq_identity_pubkey)
+      throw new LisoCryptoError("auth_failed", `PQ identity key of ${accountId} does not match`);
     return id;
   }
 
@@ -821,7 +1277,10 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
       };
       const pendingSigner = this.pendingSigners.get(d.vault_id);
       if (pendingSigner) {
-        next.signers = [...new Set([...(next.signers ?? []), pendingSigner])];
+        const existing = next.signers ?? [];
+        if (!existing.some((x) => x.identity_pubkey === pendingSigner.identity_pubkey)) {
+          next.signers = [...existing, pendingSigner];
+        }
         this.pendingSigners.delete(d.vault_id);
       }
       await this.storage.putVault(next);
@@ -865,51 +1324,74 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
   }
 
   /**
-   * Verifies an invite's signature with the inviter's identity key (which the user must have
-   * checked through the Safety Number) and accepts it.
+   * Verifies an invite's hybrid signatures (`invite_sig` + `pq_invite_sig`) with the inviter's
+   * identity keys (which the user must have checked through Safety Number v2) and accepts it.
    */
-  async acceptInvite(invite: VaultInvite, inviterIdentityPubkey: string): Promise<void> {
+  async acceptInvite(
+    invite: VaultInvite,
+    inviterIdentityPubkey: string,
+    inviterPqIdentityPubkey?: string,
+  ): Promise<void> {
     const keys = this.requireKeys();
     if (invite.invitee_account_id !== keys.accountId)
       throw new LisoCryptoError("auth_failed", "invite is for another account");
-    const inviterKey = unb64(inviterIdentityPubkey);
-    const ok = verifyDetached(
-      unb64(invite.invite_sig),
-      signingBytes("vault_invite", {
-        vault_id: invite.vault_id,
-        inviter_account_id: invite.inviter_account_id,
-        invitee_account_id: invite.invitee_account_id,
-        role: invite.role,
-        sealed_vault_keys: invite.sealed_vault_keys,
-        created_at: invite.created_at,
-      }),
-      inviterKey,
-    );
-    if (!ok) throw new LisoCryptoError("auth_failed", "invite signature does not verify");
-    // Every sealed key must be signed by the inviter and open for this account (SPEC §15.5).
-    const idBytes = uuidToBytes(invite.vault_id);
-    for (const [epoch, entry] of Object.entries(invite.sealed_vault_keys)) {
-      openSharedVaultKey(keys.keyset, idBytes, Number(epoch), entry, [inviterKey]).fill(0);
+    let inviterPqKeyB64 = inviterPqIdentityPubkey;
+    if (!inviterPqKeyB64) {
+      const resolved = await this.resolveIdentity(invite.inviter_account_id, {
+        identityPubkey: inviterIdentityPubkey,
+      });
+      inviterPqKeyB64 = resolved.pq_identity_pubkey;
+    } else {
+      await this.resolveIdentity(invite.inviter_account_id, {
+        identityPubkey: inviterIdentityPubkey,
+        pqIdentityPubkey: inviterPqKeyB64,
+      }).catch((err) => {
+        if (err instanceof LisoCryptoError) throw err;
+      });
     }
-    await this.resolveIdentity(invite.inviter_account_id, {
-      identityPubkey: inviterIdentityPubkey,
-    }).catch((err) => {
-      if (err instanceof LisoCryptoError) throw err;
+    const inviterKey = unb64(inviterIdentityPubkey);
+    const inviterPqKey = unb64(inviterPqKeyB64);
+    const msg = signingBytes("vault_invite", {
+      vault_id: invite.vault_id,
+      inviter_account_id: invite.inviter_account_id,
+      invitee_account_id: invite.invitee_account_id,
+      role: invite.role,
+      sealed_vault_keys: invite.sealed_vault_keys,
+      created_at: invite.created_at,
     });
+    const edOk = verifyDetached(unb64(invite.invite_sig), msg, inviterKey);
+    const pqOk = mldsa65Verify(unb64(invite.pq_invite_sig), msg, inviterPqKey);
+    if (!edOk || !pqOk)
+      throw new LisoCryptoError("auth_failed", "invite signature does not verify");
+    // Every sealed key must be hybrid-signed by the inviter and open for this account (SPEC §15.5).
+    const idBytes = uuidToBytes(invite.vault_id);
+    const signerObj: SharedEntrySigner = {
+      identityPublicKey: inviterKey,
+      pqIdentityPublicKey: inviterPqKey,
+    };
+    for (const [epoch, entry] of Object.entries(invite.sealed_vault_keys)) {
+      openSharedVaultKey(keys.keyset, idBytes, Number(epoch), entry, [signerObj]).fill(0);
+    }
     await this.api.acceptInvite(invite.vault_id);
+    const storedSigner: StoredSigner = {
+      account_id: invite.inviter_account_id,
+      identity_pubkey: inviterIdentityPubkey,
+      pq_identity_pubkey: inviterPqKeyB64,
+      unverified: false,
+    };
     const cur = await this.storage.getVault(invite.vault_id);
     if (cur) {
-      const signers = new Set([...(cur.signers ?? []), inviterIdentityPubkey]);
-      await this.storage.putVault({ ...cur, signers: [...signers] });
+      const rest = (cur.signers ?? []).filter((s) => s.identity_pubkey !== inviterIdentityPubkey);
+      await this.storage.putVault({ ...cur, signers: [...rest, storedSigner] });
     } else {
       // Not listed yet: remember the signer for when the vault arrives.
-      this.pendingSigners.set(invite.vault_id, inviterIdentityPubkey);
+      this.pendingSigners.set(invite.vault_id, storedSigner);
     }
     await this.refreshVaults();
     await this.pull(invite.vault_id);
   }
 
-  private readonly pendingSigners = new Map<string, string>();
+  private readonly pendingSigners = new Map<string, StoredSigner>();
 
   /** Opens every epoch key of a shared vault this device holds (raw vault keys; wipe them). */
   private openAllSharedKeys(v: StoredVault): Map<number, Uint8Array> {
@@ -930,16 +1412,16 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
   }
 
   /**
-   * Invites another account to a shared vault: seals and signs every epoch key this device holds
-   * to the invitee's sharing key (SPEC §15.5). The invitee's keys are checked against its Liso ID
-   * and pinned.
+   * Invites another account to a shared vault: seals and hybrid-signs every epoch key this device
+   * holds to the invitee's X-Wing sharing key (SPEC §15.5). The invitee's keys are verified
+   * against its v2 key binding and hybrid Liso ID, then pinned.
    */
   async inviteMember(vaultId: string, inviteeAccountId: string, role: VaultRole): Promise<void> {
     const keys = this.requireKeys();
     const v = (await this.storage.getVault(vaultId)) ?? syncFail("unknown_vault");
     if (v.kind !== "shared") syncFail("invalid_argument", "only shared vaults take members");
     const invitee = await this.resolveIdentity(inviteeAccountId);
-    const pk = unb64(invitee.sharing_pubkey);
+    const pk = unb64(invitee.pq_sharing_pubkey);
     const recipientIdentityPublicKey = unb64(invitee.identity_pubkey);
     const idBytes = uuidToBytes(vaultId);
     const sealed: Record<string, string> = {};
@@ -962,19 +1444,19 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
       sealed_vault_keys: sealed,
       created_at,
     };
+    const msg = signingBytes("vault_invite", statement);
     await this.api.invite(vaultId, {
       invitee_account_id: inviteeAccountId,
       role,
       sealed_vault_keys: sealed,
       created_at,
-      invite_sig: b64(
-        signDetached(signingBytes("vault_invite", statement), keys.keyset.identitySecretKey),
-      ),
+      invite_sig: b64(signDetached(msg, keys.keyset.identitySecretKey)),
+      pq_invite_sig: b64(mldsa65Sign(msg, keys.keyset.pqIdentitySecretKey)),
     });
   }
 
   /**
-   * Removes a member and rotates the vault key: a new epoch key sealed and signed for every
+   * Removes a member and rotates the vault key: a new epoch key sealed and hybrid-signed for every
    * remaining active member (SPEC §8.3, §15.5), then old records are re-encrypted under it. The
    * removed member may still hold plaintext it saw before.
    */
@@ -1000,17 +1482,17 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
       const sealed: Record<string, string> = {};
       for (const m of members.members) {
         if (m.status !== "active" || m.account_id === remove) continue;
-        let sharing: Uint8Array;
+        let pqSharing: Uint8Array;
         let identity: Uint8Array;
         if (m.account_id === keys.accountId) {
-          sharing = keys.keyset.sharingPublicKey;
+          pqSharing = keys.keyset.pqSharingPublicKey;
           identity = keys.keyset.identityPublicKey;
         } else {
           const p = await this.resolveIdentity(m.account_id);
-          sharing = unb64(p.sharing_pubkey);
+          pqSharing = unb64(p.pq_sharing_pubkey);
           identity = unb64(p.identity_pubkey);
         }
-        sealed[m.account_id] = sealSharedVaultKey(sharing, idBytes, newEpoch, vk, {
+        sealed[m.account_id] = sealSharedVaultKey(pqSharing, idBytes, newEpoch, vk, {
           signer: keys.keyset,
           recipientIdentityPublicKey: identity,
         });

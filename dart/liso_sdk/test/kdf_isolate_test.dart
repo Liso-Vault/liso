@@ -118,6 +118,7 @@ void main() {
           accountId: accountId,
           params: _params(c),
           isolate: true,
+          allowWeakForTesting: true,
         );
         expect(cr.toHex(amk), c['amk'], reason: 'caller AMK must not be wiped');
         expect(
@@ -286,6 +287,7 @@ void main() {
                 accountId: 'a',
                 deviceId: 'd',
                 deviceSecretKey: cr.generateSigningKeyPair().secretKey,
+                pqDeviceSecretKey: cr.generateMldsa65KeyPair().secretKey,
               )..adopt(
                 SessionResponse(
                   accessToken: 't',

@@ -56,6 +56,9 @@ Add a `routes` entry (`{ "pattern": "sync.example.com", "custom_domain": true }`
 Native apps do not need CORS; for the web app or the browser extension, list their origins in
 `CORS_ORIGINS` (comma-separated, e.g. `https://app.example.com,chrome-extension://<id>`).
 
+Cloudflare negotiates post-quantum TLS (X25519MLKEM768) on custom domains automatically. To check
+it, or to set it up behind your own proxy, see [Post-quantum TLS](tls-pqc.md).
+
 ## Rate limits
 
 The `ratelimits` bindings (Workers Rate Limiting) throttle auth, recovery login, pairing and

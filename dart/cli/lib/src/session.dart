@@ -50,7 +50,7 @@ Uint8List? decodeSessionKey(String? text) {
 /// `device-keys.json` with mode 0600.
 class CliKeyStore implements SecureKeyStore {
   CliKeyStore(String deviceKeysPath, {Uint8List? sessionKey})
-    : _plain = FileSecureKeyStore(deviceKeysPath),
+    : _plain = FileSecureKeyStore(deviceKeysPath, restrictFile: restrictPermissions),
       _session = sessionKey == null ? null : Uint8List.fromList(sessionKey);
 
   final FileSecureKeyStore _plain;

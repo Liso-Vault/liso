@@ -25,6 +25,7 @@ import {
   type Ctx,
   param,
   parseJson,
+  requireActiveAuth,
   requireAuth,
   vaultStub,
 } from "../lib/http.ts";
@@ -128,7 +129,12 @@ export function registerVaultRoutes(app: Hono<AppEnv>): void {
       );
       if (!decision.allow) fail(decision.code, decision.message, decision.details);
     }
-    const { members } = await vault.invite(caller, req, inviter.identity_pubkey);
+    const { members } = await vault.invite(
+      caller,
+      req,
+      inviter.identity_pubkey,
+      inviter.pq_identity_pubkey,
+    );
     return c.json(members, 201);
   });
 
@@ -142,7 +148,7 @@ export function registerVaultRoutes(app: Hono<AppEnv>): void {
   });
 
   app.post("/v1/vaults/:vault_id/invites/decline", async (c) => {
-    const caller = await requireAuth(c);
+    const caller = await requireActiveAuth(c);
     await vaultStub(c.env, param(c, "vault_id", VaultId)).declineInvite(caller);
     return c.json({ ok: true } satisfies OkResponse);
   });

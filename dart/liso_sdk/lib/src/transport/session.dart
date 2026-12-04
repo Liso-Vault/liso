@@ -9,14 +9,17 @@ import '../core/errors.dart';
 import '../core/ids.dart';
 import 'api_client.dart';
 
-/// Holds the 5-minute access token and renews it by signing a fresh challenge with the device
-/// key (PLAN §5.2: no refresh tokens). Concurrent callers share one renewal.
+/// Holds the 5-minute access token and renews it by hybrid-signing a fresh challenge with the
+/// device's Ed25519 + ML-DSA-65 keys (SPEC §10.3, PLAN §5.2: no refresh tokens). Concurrent
+/// callers share one renewal.
 class SessionManager {
   SessionManager({
     required this.api,
     required this.accountId,
     required this.deviceId,
     required this._deviceSecretKey,
+    required this._pqDeviceSecretKey,
+    this._pqDevicePublicKey,
     this.clock = const SystemClock(),
     this.renewMargin = const Duration(seconds: 30),
   }) {
@@ -29,6 +32,8 @@ class SessionManager {
   final Clock clock;
   final Duration renewMargin;
   final Uint8List _deviceSecretKey;
+  final Uint8List _pqDeviceSecretKey;
+  final Uint8List? _pqDevicePublicKey;
 
   String? _token;
   int _expiresAt = 0;
@@ -64,9 +69,12 @@ class SessionManager {
       accountId: accountId,
       deviceId: deviceId,
     );
-    final sig = cr.signDetached(
-      signingBytes(SignaturePurpose.auth, statement.toJson()),
-      _deviceSecretKey,
+    final msg = signingBytes(SignaturePurpose.auth, statement.toJson());
+    final sig = cr.signDetached(msg, _deviceSecretKey);
+    final pqSig = cr.mldsa65Sign(
+      msg,
+      _pqDeviceSecretKey,
+      publicKey: _pqDevicePublicKey,
     );
     try {
       final s = await api.session(
@@ -75,6 +83,7 @@ class SessionManager {
           deviceId: deviceId,
           challenge: ch.challenge,
           signature: b64(sig),
+          pqSignature: b64(pqSig),
         ),
       );
       adopt(s);
@@ -92,6 +101,7 @@ class SessionManager {
     _disposed = true;
     _token = null;
     cr.wipe(_deviceSecretKey);
+    cr.wipe(_pqDeviceSecretKey);
     if (api.tokenProvider == token) api.tokenProvider = null;
   }
 }

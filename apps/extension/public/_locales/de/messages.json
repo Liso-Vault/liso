@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "Kopiert"
   },
+  "statusPostQuantum": {
+    "message": "Post-Quanten-Schutz: aktiv ($1)"
+  },
   "statusSaved": {
     "message": "Gespeichert"
   },

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -51,17 +52,22 @@ class LisoKdfConfig {
     this.memKib = cr.defaultArgon2MemKib,
     this.iterations = cr.defaultArgon2Iterations,
     this.parallelism = 1,
+    this.allowWeakForTesting = false,
   });
 
   /// Cheap parameters for tests only.
   static const LisoKdfConfig testing = LisoKdfConfig(
     memKib: 8192,
     iterations: 1,
+    allowWeakForTesting: true,
   );
 
   final int memKib;
   final int iterations;
   final int parallelism;
+
+  /// Only set true in tests that intentionally use fast KDF parameters below the SPEC §3.1 floor.
+  final bool allowWeakForTesting;
 
   cr.KdfParams newParams() => cr.KdfParams(
     memKib: memKib,
@@ -127,11 +133,33 @@ class Liso {
   Liso._(this.config);
 
   /// Opens the local store and reads the saved account, if any.
+  ///
+  /// If leftover Liso 2.0 (pre-post-quantum) account data is found, clears the local store and
+  /// device keys and throws [LisoLegacyDataClearedException].
   static Future<Liso> open(LisoConfig config) async {
     await cr.ready();
     await config.store.open();
     final l = Liso._(config);
-    l._account = await StoredAccount.load(config.store);
+    try {
+      l._account = await StoredAccount.load(config.store);
+    } on Object {
+      // Check if this is leftover Liso 2.0 StoredAccount data (missing PQ fields).
+      final raw = await config.store.getMeta(StoredAccount.metaKey);
+      if (raw != null) {
+        String? legacyAccountId;
+        try {
+          final parsed = jsonDecode(raw);
+          if (parsed is Map<String, Object?> && parsed['account_id'] is String) {
+            legacyAccountId = parsed['account_id']! as String;
+          }
+        } on Object {
+          // ignore
+        }
+        await _clearLegacyDeviceData(config, legacyAccountId);
+        throw const LisoLegacyDataClearedException();
+      }
+      rethrow;
+    }
     if (l._account != null) {
       await (l._quick = QuickUnlockStore(
         config.keyStore,
@@ -140,6 +168,41 @@ class Liso {
     }
     l._setState(l._account == null ? LisoState.noAccount : LisoState.locked);
     return l;
+  }
+
+  static Future<void> _clearLegacyDeviceData(
+    LisoConfig config,
+    String? accountId,
+  ) async {
+    if (accountId != null) {
+      try {
+        await config.keyStore.delete(_deviceKeyName(accountId));
+      } on Object {
+        // ignore
+      }
+      try {
+        await config.keyStore.deleteBiometric(
+          _bkekName(accountId),
+          allowDeviceCredential: false,
+        );
+      } on Object {
+        // ignore
+      }
+      try {
+        await config.keyStore.deleteBiometric(
+          _bkekName(accountId),
+          allowDeviceCredential: true,
+        );
+      } on Object {
+        // ignore
+      }
+      try {
+        await QuickUnlockStore(config.keyStore, accountId).wipe();
+      } on Object {
+        // ignore
+      }
+    }
+    await config.store.wipe();
   }
 
   final LisoConfig config;
@@ -269,7 +332,7 @@ class Liso {
 
   // ------------------------------------------------------------------ recovery phrase
 
-  static String generateRecoveryPhrase({int words = 12}) =>
+  static String generateRecoveryPhrase({int words = 24}) =>
       cr.generateMnemonic(words: words);
 
   static bool validateRecoveryPhrase(String phrase) =>
@@ -277,13 +340,14 @@ class Liso {
 
   // ------------------------------------------------------------------ create account
 
-  /// Creates a new account (PLAN §5.1): a fresh recovery phrase, random AMK and keyset, the
-  /// recovery and password slots, registration (with [setupCode] or [inviteCode] on self-hosted
-  /// servers), this device's enrollment and the personal vault. Local-only when
-  /// [LisoConfig.serverUrl] is null. Returns the recovery phrase to show once.
+  /// Creates a new account (PLAN §5.1): a fresh 24-word recovery phrase by default, random AMK
+  /// and v4 post-quantum keyset, cross-signed v2 key binding, both recovery auth keys,
+  /// registration (with [setupCode] or [inviteCode] on self-hosted servers), this device's
+  /// dual-seed enrollment and the personal vault. Local-only when [LisoConfig.serverUrl] is null.
+  /// Returns the recovery phrase to show once.
   Future<String> createAccount({
     required String password,
-    int words = 12,
+    int words = 24,
     String? setupCode,
     String? inviteCode,
     String vaultName = 'Personal',
@@ -306,6 +370,7 @@ class Liso {
         accountId: scope,
         params: config.kdf.newParams(),
         isolate: config.kdfInIsolate,
+        allowWeakForTesting: config.kdf.allowWeakForTesting,
       );
       seed = await mnemonicToSeedOffloaded(
         phrase,
@@ -317,6 +382,7 @@ class Liso {
     }
     final rkek = cr.deriveRecoveryKek(seed);
     final rauth = cr.deriveRecoveryAuthKeyPair(seed);
+    final pqRauth = cr.derivePqRecoveryAuthKeyPair(seed);
     cr.wipe(seed);
     final ks = cr.generateAccountKeyset();
     final ksBytes = cr.encodeAccountKeyset(ks);
@@ -338,8 +404,9 @@ class Liso {
     cr.wipe(ksBytes);
     cr.wipe(rkek);
     final deviceId = newUuidV7(clock: clock);
-    final deviceSeed = cr.randomBytes(32);
-    final lisoIdWire = wireLisoId(ks.identityPublicKey);
+    final deviceSeed = generateDeviceSeedV2();
+    final lisoIdWire = wireLisoId(ks.identityPublicKey, ks.pqIdentityPublicKey);
+    final binding = signKeyBinding(accountId: accountId, keyset: ks);
     final a = api;
     try {
       SessionResponse? sessionResp;
@@ -349,8 +416,12 @@ class Liso {
           accountId: accountId,
           lisoId: lisoIdWire,
           identityPubkey: b64(ks.identityPublicKey),
-          sharingPubkey: b64(ks.sharingPublicKey),
           recoveryAuthPubkey: b64(rauth.publicKey),
+          pqSharingPubkey: b64(ks.pqSharingPublicKey),
+          pqIdentityPubkey: b64(ks.pqIdentityPublicKey),
+          pqRecoveryAuthPubkey: b64(pqRauth.publicKey),
+          keyBindingSig: binding.keyBindingSig,
+          pqKeyBindingSig: binding.pqKeyBindingSig,
           bundle: bundle,
           bundleVersion: 0,
           isAdmin: false,
@@ -363,22 +434,33 @@ class Liso {
           accountId: accountId,
           lisoId: lisoIdWire,
           identityPubkey: b64(ks.identityPublicKey),
-          sharingPubkey: b64(ks.sharingPublicKey),
           recoveryAuthPubkey: b64(rauth.publicKey),
+          pqSharingPubkey: b64(ks.pqSharingPublicKey),
+          pqIdentityPubkey: b64(ks.pqIdentityPublicKey),
+          pqRecoveryAuthPubkey: b64(pqRauth.publicKey),
+          keyBindingSig: binding.keyBindingSig,
+          pqKeyBindingSig: binding.pqKeyBindingSig,
         );
+        final regMsg = signingBytes(SignaturePurpose.register, stmt.toJson());
         final res = await a.register(
           RegisterRequest(
             accountId: accountId,
             lisoId: lisoIdWire,
             identityPubkey: stmt.identityPubkey,
-            sharingPubkey: stmt.sharingPubkey,
             recoveryAuthPubkey: stmt.recoveryAuthPubkey,
+            pqSharingPubkey: stmt.pqSharingPubkey,
+            pqIdentityPubkey: stmt.pqIdentityPubkey,
+            pqRecoveryAuthPubkey: stmt.pqRecoveryAuthPubkey,
+            keyBindingSig: stmt.keyBindingSig,
+            pqKeyBindingSig: stmt.pqKeyBindingSig,
             bundle: bundle,
             challenge: ch.challenge,
-            recoverySignature: b64(
-              cr.signDetached(
-                signingBytes(SignaturePurpose.register, stmt.toJson()),
-                rauth.secretKey,
+            recoverySignature: b64(cr.signDetached(regMsg, rauth.secretKey)),
+            pqRecoverySignature: b64(
+              cr.mldsa65Sign(
+                regMsg,
+                pqRauth.secretKey,
+                publicKey: pqRauth.publicKey,
               ),
             ),
             device: _enrollRequest(accountId, deviceId, deviceSeed, ks),
@@ -410,9 +492,17 @@ class Liso {
       await _createPersonalVault(vaultId, vaultName);
       await _startSync();
       return phrase;
+    } on Object {
+      if (_keyring == null) {
+        cr.wipe(amk);
+        cr.wipeAccountKeyset(ks);
+      }
+      rethrow;
     } finally {
       cr.wipe(rauth.secretKey);
       cr.wipe(rauth.seed);
+      cr.wipe(pqRauth.secretKey);
+      cr.wipe(pqRauth.seed);
       cr.wipe(deviceSeed);
     }
   }
@@ -466,37 +556,53 @@ class Liso {
   DeviceEnrollRequest _enrollRequest(
     String accountId,
     String deviceId,
-    Uint8List deviceSeed,
+    Uint8List deviceSeedV2,
     cr.AccountKeyset ks,
   ) {
-    final kp = cr.signingKeyPairFromSeed(deviceSeed);
+    final decoded = decodeDeviceSeedV2(deviceSeedV2);
+    final kp = cr.signingKeyPairFromSeed(decoded.ed25519Seed);
+    final pqKp = cr.mldsa65KeyPairFromSeed(decoded.mldsa65Seed);
+    cr.wipe(decoded.ed25519Seed);
+    cr.wipe(decoded.mldsa65Seed);
     try {
       final st = DeviceStatement(
         accountId: accountId,
         deviceId: deviceId,
         devicePubkey: b64(kp.publicKey),
+        pqDevicePubkey: b64(pqKp.publicKey),
         platform: config.platform,
         createdAt: clock.nowMs(),
         nameValue: config.deviceName,
       );
+      final stJson = st.toJson();
+      final enrollMsg = signingBytes(SignaturePurpose.deviceEnroll, stJson);
+      final possMsg = signingBytes(SignaturePurpose.devicePossession, stJson);
       return DeviceEnrollRequest(
         statement: st,
         identitySignature: b64(
-          cr.signDetached(
-            signingBytes(SignaturePurpose.deviceEnroll, st.toJson()),
-            ks.identitySecretKey,
+          cr.signDetached(enrollMsg, ks.identitySecretKey),
+        ),
+        pqIdentitySignature: b64(
+          cr.mldsa65Sign(
+            enrollMsg,
+            ks.pqIdentitySecretKey,
+            publicKey: ks.pqIdentityPublicKey,
           ),
         ),
-        deviceSignature: b64(
-          cr.signDetached(
-            signingBytes(SignaturePurpose.devicePossession, st.toJson()),
-            kp.secretKey,
+        deviceSignature: b64(cr.signDetached(possMsg, kp.secretKey)),
+        pqDeviceSignature: b64(
+          cr.mldsa65Sign(
+            possMsg,
+            pqKp.secretKey,
+            publicKey: pqKp.publicKey,
           ),
         ),
       );
     } finally {
       cr.wipe(kp.secretKey);
       cr.wipe(kp.seed);
+      cr.wipe(pqKp.secretKey);
+      cr.wipe(pqKp.seed);
     }
   }
 
@@ -529,24 +635,29 @@ class Liso {
     );
     final rkek = cr.deriveRecoveryKek(seed);
     final rauth = cr.deriveRecoveryAuthKeyPair(seed);
+    final pqRauth = cr.derivePqRecoveryAuthKeyPair(seed);
     cr.wipe(seed);
-    final deviceSeed = cr.randomBytes(32);
+    final deviceSeed = generateDeviceSeedV2();
     try {
       final ch = await a.challenge();
       final st = RecoveryAuthStatement(
         challenge: ch.challenge,
         recoveryAuthPubkey: b64(rauth.publicKey),
       );
+      final msg = signingBytes(SignaturePurpose.recoveryAuth, st.toJson());
       final AccountInfo info;
       try {
         info = (await a.recoveryLogin(
           RecoveryLoginRequest(
             recoveryAuthPubkey: st.recoveryAuthPubkey,
+            pqRecoveryAuthPubkey: b64(pqRauth.publicKey),
             challenge: ch.challenge,
-            signature: b64(
-              cr.signDetached(
-                signingBytes(SignaturePurpose.recoveryAuth, st.toJson()),
-                rauth.secretKey,
+            signature: b64(cr.signDetached(msg, rauth.secretKey)),
+            pqSignature: b64(
+              cr.mldsa65Sign(
+                msg,
+                pqRauth.secretKey,
+                publicKey: pqRauth.publicKey,
               ),
             ),
           ),
@@ -577,6 +688,8 @@ class Liso {
         amk: amk,
         wrappedKeyset: info.bundle.wrappedKeyset,
         expectedIdentityPubkey: info.identityPubkey,
+        expectedPqIdentityPubkey: info.pqIdentityPubkey,
+        expectedPqSharingPubkey: info.pqSharingPubkey,
       );
       await _enrollAndStart(a, info, keys, deviceSeed);
       // The recovery phrase is at least as strong a proof as the master password.
@@ -586,6 +699,8 @@ class Liso {
       cr.wipe(rkek);
       cr.wipe(rauth.secretKey);
       cr.wipe(rauth.seed);
+      cr.wipe(pqRauth.secretKey);
+      cr.wipe(pqRauth.seed);
       cr.wipe(deviceSeed);
     }
   }
@@ -644,8 +759,10 @@ class Liso {
       amk: Uint8List.fromList(grant.amk),
       wrappedKeyset: grant.account.bundle.wrappedKeyset,
       expectedIdentityPubkey: grant.account.identityPubkey,
+      expectedPqIdentityPubkey: grant.account.pqIdentityPubkey,
+      expectedPqSharingPubkey: grant.account.pqSharingPubkey,
     );
-    final deviceSeed = cr.randomBytes(32);
+    final deviceSeed = generateDeviceSeedV2();
     try {
       await _enrollAndStart(a, grant.account, keys, deviceSeed);
     } finally {
@@ -699,7 +816,7 @@ class Liso {
       cr.wipe(amk); // a concurrent unlock finished first
       return;
     }
-    await _startUnlocked(_openKeys(acc.info, amk));
+    await _startUnlocked(await _openKeysOrClearLegacy(acc.info, amk));
   }
 
   /// Argon2id runs on a worker isolate unless [LisoConfig.kdfInIsolate] is false.
@@ -714,7 +831,12 @@ class Liso {
         accountId: uuidBytes(info.accountId),
         isolate: config.kdfInIsolate,
       );
-    } on cr.LisoCryptoException {
+    } on cr.LisoCryptoException catch (e) {
+      if (e.code == cr.LisoErrorCode.unsupported) {
+        throw LisoUnsupportedException(
+          e.message ?? 'unsupported KDF parameters',
+        );
+      }
       throw const LisoAuthException('wrong password');
     }
   }
@@ -731,12 +853,31 @@ class Liso {
     }
   }
 
-  AccountKeys _openKeys(AccountInfo info, Uint8List amk) => AccountKeys.open(
-    accountId: info.accountId,
-    amk: amk,
-    wrappedKeyset: info.bundle.wrappedKeyset,
-    expectedIdentityPubkey: info.identityPubkey,
-  );
+  Future<AccountKeys> _openKeysOrClearLegacy(
+    AccountInfo info,
+    Uint8List amk,
+  ) async {
+    try {
+      return AccountKeys.open(
+        accountId: info.accountId,
+        amk: amk,
+        wrappedKeyset: info.bundle.wrappedKeyset,
+        expectedIdentityPubkey: info.identityPubkey,
+        expectedPqIdentityPubkey: info.pqIdentityPubkey,
+        expectedPqSharingPubkey: info.pqSharingPubkey,
+      );
+    } on cr.LisoCryptoException catch (e) {
+      cr.wipe(amk);
+      if (e.code == cr.LisoErrorCode.unsupported) {
+        await signOut();
+        throw const LisoLegacyDataClearedException();
+      }
+      rethrow;
+    } on Object {
+      cr.wipe(amk);
+      rethrow;
+    }
+  }
 
   Future<bool> get biometricAvailable => config.keyStore.supportsBiometric;
   bool get biometricEnabled => _account?.biometricWrappedAmk != null;
@@ -850,7 +991,7 @@ class Liso {
       cr.wipe(amk);
       return true;
     }
-    await _startUnlocked(_openKeys(acc.info, amk));
+    await _startUnlocked(await _openKeysOrClearLegacy(acc.info, amk));
     return true;
   }
 
@@ -968,7 +1109,7 @@ class Liso {
       cr.wipe(amk);
       return true;
     }
-    await _startUnlocked(_openKeys(acc.info, amk));
+    await _startUnlocked(await _openKeysOrClearLegacy(acc.info, amk));
     return true;
   }
 
@@ -1194,7 +1335,7 @@ class Liso {
       cr.wipe(amk);
       return true;
     }
-    await _startUnlocked(_openKeys(acc.info, amk));
+    await _startUnlocked(await _openKeysOrClearLegacy(acc.info, amk));
     return true;
   }
 
@@ -1295,7 +1436,20 @@ class Liso {
       deviceId: acc.deviceId,
       clock: clock,
     );
-    engine.sharedGrantOpener = identities.opener(k);
+    engine.sharedGrantOpener = identities.opener(
+      k,
+      onUnverifiedSigner: (vaultId, epoch, signer) {
+        if (!_syncCtl.isClosed) {
+          _syncCtl.add(
+            SyncUnverifiedEpochSigner(
+              vaultId: vaultId,
+              epoch: epoch,
+              signerAccountId: signer.accountId,
+            ),
+          );
+        }
+      },
+    );
     _subs.add(engine.changes.listen(_changeCtl.add));
     final a = api;
     if (a != null) {
@@ -1304,14 +1458,32 @@ class Liso {
         await _teardown();
         throw const LisoStateException('device key missing; sign in again');
       }
-      final kp = cr.signingKeyPairFromSeed(seed);
+      final ({Uint8List ed25519Seed, Uint8List mldsa65Seed}) decoded;
+      try {
+        decoded = decodeDeviceSeedV2(seed);
+      } on cr.LisoCryptoException catch (e) {
+        cr.wipe(seed);
+        if (e.code == cr.LisoErrorCode.unsupported) {
+          await signOut();
+          throw const LisoLegacyDataClearedException();
+        }
+        await _teardown();
+        throw const LisoSecurityException('malformed device key; sign in again');
+      }
       cr.wipe(seed);
+      final kp = cr.signingKeyPairFromSeed(decoded.ed25519Seed);
+      final pqKp = cr.mldsa65KeyPairFromSeed(decoded.mldsa65Seed);
+      cr.wipe(decoded.ed25519Seed);
+      cr.wipe(decoded.mldsa65Seed);
       cr.wipe(kp.seed);
+      cr.wipe(pqKp.seed);
       final s = _session = SessionManager(
         api: a,
         accountId: acc.accountId,
         deviceId: acc.deviceId,
         deviceSecretKey: kp.secretKey,
+        pqDeviceSecretKey: pqKp.secretKey,
+        pqDevicePublicKey: pqKp.publicKey,
         clock: clock,
       );
       if (session != null) s.adopt(session);
@@ -1381,10 +1553,12 @@ class Liso {
     final acc = _account;
     if (a == null || acc == null || _session == null) return;
     final info = await a.account();
-    // C11b: the identity key never changes for an account; a different one means a hostile or
-    // broken server, and caching it would let it swap keys on the next unlock.
+    // C11b: the identity and PQ sharing keys never change for an account; a different one means
+    // a hostile or broken server, and caching it would let it swap keys on the next unlock.
     if (info.accountId != acc.accountId ||
-        info.identityPubkey != acc.info.identityPubkey) {
+        info.identityPubkey != acc.info.identityPubkey ||
+        info.pqIdentityPubkey != acc.info.pqIdentityPubkey ||
+        info.pqSharingPubkey != acc.info.pqSharingPubkey) {
       throw const LisoSecurityException(
         'server returned a different identity key',
       );
@@ -1406,6 +1580,7 @@ class Liso {
       accountId: uuidBytes(acc.accountId),
       params: config.kdf.newParams(),
       isolate: config.kdfInIsolate,
+      allowWeakForTesting: config.kdf.allowWeakForTesting,
     );
     await _updateBundle(
       (b) => AccountBundle(
@@ -1425,6 +1600,7 @@ class Liso {
     AccountBundle Function(AccountBundle current) change, {
     Future<RecoveryRotation> Function()? rotation,
     String? newRecoveryAuthPubkey,
+    String? newPqRecoveryAuthPubkey,
   }) async {
     final acc = _acc;
     final a = api;
@@ -1434,9 +1610,14 @@ class Liso {
         accountId: acc.info.accountId,
         lisoId: acc.info.lisoId,
         identityPubkey: acc.info.identityPubkey,
-        sharingPubkey: acc.info.sharingPubkey,
         recoveryAuthPubkey:
             newRecoveryAuthPubkey ?? acc.info.recoveryAuthPubkey,
+        pqSharingPubkey: acc.info.pqSharingPubkey,
+        pqIdentityPubkey: acc.info.pqIdentityPubkey,
+        pqRecoveryAuthPubkey:
+            newPqRecoveryAuthPubkey ?? acc.info.pqRecoveryAuthPubkey,
+        keyBindingSig: acc.info.keyBindingSig,
+        pqKeyBindingSig: acc.info.pqKeyBindingSig,
         bundle: b,
         bundleVersion: acc.info.bundleVersion + 1,
         isAdmin: acc.info.isAdmin,
@@ -1496,8 +1677,8 @@ class Liso {
   }
 
   /// Replaces an exposed recovery phrase without changing identity or memberships (PLAN §5.1).
-  /// Returns the new phrase to show once.
-  Future<String> rotateRecoveryPhrase({int words = 12}) async {
+  /// Defaults to 24 words. Returns the new phrase to show once.
+  Future<String> rotateRecoveryPhrase({int words = 24}) async {
     final acc = _acc;
     final phrase = cr.generateMnemonic(words: words);
     final seed = await mnemonicToSeedOffloaded(
@@ -1506,6 +1687,7 @@ class Liso {
     );
     final rkek = cr.deriveRecoveryKek(seed);
     final rauth = cr.deriveRecoveryAuthKeyPair(seed);
+    final pqRauth = cr.derivePqRecoveryAuthKeyPair(seed);
     cr.wipe(seed);
     try {
       final slot = cr.createRecoverySlot(
@@ -1514,6 +1696,7 @@ class Liso {
         accountId: uuidBytes(acc.accountId),
       );
       final newPub = b64(rauth.publicKey);
+      final newPqPub = b64(pqRauth.publicKey);
       await _updateBundle(
         (b) => AccountBundle(
           slots: [
@@ -1524,20 +1707,26 @@ class Liso {
           wrappedKeyset: b.wrappedKeyset,
         ),
         newRecoveryAuthPubkey: newPub,
+        newPqRecoveryAuthPubkey: newPqPub,
         rotation: () async {
           final ch = await requireApi.challenge();
           final st = RecoveryRotateStatement(
             challenge: ch.challenge,
             accountId: acc.accountId,
             newRecoveryAuthPubkey: newPub,
+            newPqRecoveryAuthPubkey: newPqPub,
           );
+          final msg = signingBytes(SignaturePurpose.recoveryRotate, st.toJson());
           return RecoveryRotation(
             newRecoveryAuthPubkey: newPub,
+            newPqRecoveryAuthPubkey: newPqPub,
             challenge: ch.challenge,
-            signature: b64(
-              cr.signDetached(
-                signingBytes(SignaturePurpose.recoveryRotate, st.toJson()),
-                rauth.secretKey,
+            signature: b64(cr.signDetached(msg, rauth.secretKey)),
+            pqSignature: b64(
+              cr.mldsa65Sign(
+                msg,
+                pqRauth.secretKey,
+                publicKey: pqRauth.publicKey,
               ),
             ),
           );
@@ -1549,6 +1738,8 @@ class Liso {
       cr.wipe(rkek);
       cr.wipe(rauth.secretKey);
       cr.wipe(rauth.seed);
+      cr.wipe(pqRauth.secretKey);
+      cr.wipe(pqRauth.seed);
     }
   }
 
@@ -1571,14 +1762,17 @@ class Liso {
         challenge: ch.challenge,
         accountId: acc.accountId,
       );
+      final delMsg = signingBytes(SignaturePurpose.accountDelete, st.toJson());
       try {
         res = await a.deleteAccount(
           AccountDeleteRequest(
             challenge: ch.challenge,
-            signature: b64(
-              cr.signDetached(
-                signingBytes(SignaturePurpose.accountDelete, st.toJson()),
-                k.keyset.identitySecretKey,
+            signature: b64(cr.signDetached(delMsg, k.keyset.identitySecretKey)),
+            pqSignature: b64(
+              cr.mldsa65Sign(
+                delMsg,
+                k.keyset.pqIdentitySecretKey,
+                publicKey: k.pqIdentityPublicKey,
               ),
             ),
             deleteOwnedSharedVaults: deleteOwnedSharedVaults ? true : null,

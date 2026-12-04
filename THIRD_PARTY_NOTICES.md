@@ -7,7 +7,7 @@ public copy of this file.
 
 | Library                                                                        | Used by                                                                         | License |
 | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------- |
-| libsodium                                                                      | `liso_crypto` (via `sodium`), `@liso/crypto-ts` (via `libsodium-wrappers-sumo`) | ISC     |
+| libsodium (1.0.22+, includes X-Wing `crypto_kem_xwing`)                       | `liso_crypto` (via `sodium`), `@liso/crypto-ts` (via `libsodium-wrappers-sumo`) | ISC     |
 | libsodium.js Sumo browser build (`client/web/sodium-sumo-*.js`)               | `client/` web build (via `sodium`)                                              | ISC     |
 | SQLite WASM build from sqlite3.dart (`client/web/sqlite3-*.wasm`)              | `client/` web build (via `sqlite3`)                                             | Public domain (SQLite), MIT (build) |
 | PDFium (native binaries and `pdfium.wasm`, via `pdfrx`)                        | `client/` PDF preview                                                           | BSD-3-Clause, Apache-2.0 |
@@ -19,6 +19,7 @@ public copy of this file.
 | ------------------------------- | ----------------------------------------------------------- | ---------- |
 | `libsodium-wrappers-sumo`       | `@liso/crypto-ts`                                           | ISC        |
 | `@scure/bip39`, `@noble/hashes` | `@liso/crypto-ts`                                           | MIT        |
+| `@noble/post-quantum` 0.5.4 (ML-DSA-65; © 2024 Paul Miller) | `@liso/crypto-ts`, `@liso/sync-server` (fallback when WebCrypto lacks ML-DSA-65) | MIT |
 | `hono`                          | `@liso/sync-server`                                         | MIT        |
 | `zod`                           | `@liso/contracts`, `@liso/pack-formats`, `@liso/pack-check` | MIT        |
 
@@ -28,6 +29,7 @@ public copy of this file.
 | ------------------------------------------------------------------------ | -------------------------------------- | ------------------ |
 | `sodium`                                                                 | `liso_crypto`                          | BSD-3-Clause       |
 | `crypto`                                                                 | `liso_crypto` (HMAC-SHA512 for BIP-39) | BSD-3-Clause       |
+| `pqcrypto` 0.4.5 (ML-DSA-65, FIPS 204; © 2025 Turkana Nation)            | `liso_crypto`                          | MIT                |
 | `flutter_riverpod`, `drift`, `sqlite3`, `go_router`, `easy_localization` | `client/`                              | MIT / BSD-3-Clause |
 | `material_symbols_icons` (Material Symbols Rounded)                      | `client/`                              | Apache-2.0         |
 | `path_parsing` (draws the import-source logos)                           | `client/`                              | MIT                |

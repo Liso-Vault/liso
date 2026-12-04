@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "Zkopírováno"
   },
+  "statusPostQuantum": {
+    "message": "Postkvantová ochrana: zapnuta ($1)"
+  },
   "statusSaved": {
     "message": "Uloženo"
   },

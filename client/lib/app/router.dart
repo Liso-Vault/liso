@@ -18,6 +18,8 @@ import '../features/health/health_screen.dart';
 import '../features/import_export/export_screen.dart' deferred as export_screen;
 import '../features/import_export/import_screen.dart' deferred as import_screen;
 import '../features/migration/migration_screen.dart' deferred as migration;
+import '../features/migration/onboarding_migrate_screen.dart'
+    deferred as onboarding_migrate;
 import '../features/onboarding/create_account_screens.dart';
 import '../features/onboarding/pair_screen.dart';
 import '../features/onboarding/restore_screen.dart';
@@ -126,6 +128,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/onboarding/kit',
         builder: (_, _) => const EmergencyKitScreen(),
+      ),
+      GoRoute(
+        path: '/onboarding/migrate',
+        builder: (_, _) => deferred(
+          onboarding_migrate.loadLibrary,
+          () => onboarding_migrate.OnboardingMigrateScreen(),
+        ),
       ),
       GoRoute(
         path: '/onboarding/restore',

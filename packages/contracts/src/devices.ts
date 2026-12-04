@@ -5,6 +5,8 @@ import {
   DevicePlatform,
   Ed25519PublicKey,
   Ed25519Signature,
+  MlDsa65PublicKey,
+  MlDsa65Signature,
   TimestampMs,
 } from "./common.ts";
 import { def } from "./registry.ts";
@@ -19,6 +21,7 @@ export const DeviceStatement = def(
     account_id: AccountId,
     device_id: DeviceId,
     device_pubkey: Ed25519PublicKey,
+    pq_device_pubkey: MlDsa65PublicKey,
     platform: DevicePlatform,
     created_at: TimestampMs,
     /** Optional user-visible device name. Omitted (not null) when absent, because it is signed. */
@@ -34,6 +37,8 @@ export const DeviceEnrollRequest = def(
     statement: DeviceStatement,
     identity_signature: Ed25519Signature,
     device_signature: Ed25519Signature,
+    pq_identity_signature: MlDsa65Signature,
+    pq_device_signature: MlDsa65Signature,
   }),
 );
 export type DeviceEnrollRequest = z.infer<typeof DeviceEnrollRequest>;
@@ -43,6 +48,7 @@ export const DeviceInfo = def(
   z.object({
     device_id: DeviceId,
     device_pubkey: Ed25519PublicKey,
+    pq_device_pubkey: MlDsa65PublicKey,
     platform: DevicePlatform,
     name: z.string().nullable(),
     created_at: TimestampMs,
@@ -50,6 +56,7 @@ export const DeviceInfo = def(
     revoked_at: TimestampMs.nullable(),
     statement: DeviceStatement,
     identity_signature: Ed25519Signature,
+    pq_identity_signature: MlDsa65Signature,
   }),
 );
 export type DeviceInfo = z.infer<typeof DeviceInfo>;

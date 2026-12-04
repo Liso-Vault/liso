@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "Disalin"
   },
+  "statusPostQuantum": {
+    "message": "Perlindungan pasca-kuantum: aktif ($1)"
+  },
   "statusSaved": {
     "message": "Disimpan"
   },

@@ -8,6 +8,7 @@ import {
   Epoch,
   FileId,
   LIMITS,
+  MlDsa65Signature,
   MutationId,
   RecordId,
   RecordType,
@@ -22,7 +23,7 @@ import { def } from "./registry.ts";
 const MAX_CT_B64 = Math.ceil((LIMITS.maxRecordCiphertextBytes * 4) / 3);
 
 /** Sealed vault keys keyed by key epoch as a decimal string (`"1"`, `"2"`, ...). Opaque to the server. */
-export const SealedKeys = z.record(z.string().regex(/^[1-9][0-9]{0,8}$/), B64Url.min(1).max(1024));
+export const SealedKeys = z.record(z.string().regex(/^[1-9][0-9]{0,8}$/), B64Url.min(1).max(8192));
 export type SealedKeys = z.infer<typeof SealedKeys>;
 
 export const VaultKind = def("VaultKind", z.enum(["personal", "shared"]));
@@ -86,6 +87,7 @@ export const MemberInfo = def(
     status: MemberStatus,
     invited_by: AccountId.nullable(),
     invite_sig: Ed25519Signature.nullable(),
+    pq_invite_sig: MlDsa65Signature.nullable(),
     invite_created_at: TimestampMs.nullable(),
     /** Only present on the caller's own row. */
     sealed_vault_keys: SealedKeys.optional(),
@@ -127,6 +129,7 @@ export const VaultInviteRequest = def(
     sealed_vault_keys: SealedKeys,
     created_at: TimestampMs,
     invite_sig: Ed25519Signature,
+    pq_invite_sig: MlDsa65Signature,
   }),
 );
 export type VaultInviteRequest = z.infer<typeof VaultInviteRequest>;
@@ -143,6 +146,7 @@ export const VaultInvite = def(
     sealed_vault_keys: SealedKeys,
     created_at: TimestampMs,
     invite_sig: Ed25519Signature,
+    pq_invite_sig: MlDsa65Signature,
   }),
 );
 export type VaultInvite = z.infer<typeof VaultInvite>;
@@ -162,7 +166,7 @@ export const KeyRotation = def(
   "KeyRotation",
   z.object({
     new_epoch: Epoch,
-    sealed_vault_keys: z.record(AccountId, B64Url.min(1).max(1024)),
+    sealed_vault_keys: z.record(AccountId, B64Url.min(1).max(8192)),
   }),
 );
 export type KeyRotation = z.infer<typeof KeyRotation>;

@@ -109,6 +109,10 @@ describe("derive.json", () => {
     const kp = L.deriveRecoveryAuthKeyPair(seed);
     expect(hex(kp.seed)).toBe(c.recovery_auth_seed);
     expect(hex(kp.publicKey)).toBe(c.recovery_auth_public_key);
+    expect(hex(L.derivePqRecoveryAuthSeed(seed))).toBe(c.pq_recovery_auth_seed);
+    const pqKp = L.derivePqRecoveryAuthKeyPair(seed);
+    expect(hex(pqKp.seed)).toBe(c.pq_recovery_auth_seed);
+    expect(hex(pqKp.publicKey)).toBe(c.pq_recovery_auth_public_key);
   });
   it.each(v.vault_key as V[])("vault key derivations", (c) => {
     expect(hex(L.deriveRecordKey(h(c.vault_key)))).toBe(c.record_key);
@@ -172,6 +176,7 @@ describe("keywrap.json", () => {
       accountId: h(c.account_id),
       params: params(c),
       nonce: h(c.nonce),
+      allowWeakForTesting: true,
     });
     expect(hex(slot)).toBe(c.slot);
     expect(
@@ -250,10 +255,12 @@ describe("keywrap.json", () => {
   it.each(v.keyset as V[])("$name", (c) => {
     const ks = L.decodeAccountKeyset(h(c.encoded));
     expect(hex(ks.identitySeed)).toBe(c.identity_seed);
+    expect(hex(ks.pqSharingSeed)).toBe(c.pq_sharing_seed);
+    expect(hex(ks.pqIdentitySeed)).toBe(c.pq_identity_seed);
     expect(hex(ks.identityPublicKey)).toBe(c.identity_public_key);
     expect(hex(ks.identitySecretKey)).toBe(c.identity_secret_key);
-    expect(hex(ks.sharingSecretKey)).toBe(c.sharing_secret_key);
-    expect(hex(ks.sharingPublicKey)).toBe(c.sharing_public_key);
+    expect(hex(ks.pqSharingPublicKey)).toBe(c.pq_sharing_public_key);
+    expect(hex(ks.pqIdentityPublicKey)).toBe(c.pq_identity_public_key);
     expect(hex(L.encodeAccountKeyset(ks))).toBe(c.encoded);
     const wrapped = L.wrapKey({
       wrappingKey: h(c.amk),
@@ -402,61 +409,90 @@ describe("file.json", () => {
 
 describe("sharing.json", () => {
   const v = load("sharing.json");
-  it.each(v.seal as V[])("$name", (c) => {
+  it.each(v.seal_pq as V[])("$name", (c) => {
     expect(
-      hex(L.openSealedBox(h(c.sealed), h(c.recipient_public_key), h(c.recipient_secret_key))),
+      hex(
+        L.openSealedBoxPq(
+          h(c.sealed),
+          h(c.recipient_pq_public_key),
+          h(c.recipient_pq_secret_key),
+          h(c.context_ad),
+        ),
+      ),
     ).toBe(c.plaintext);
-    const fresh = L.sealBox(h(c.plaintext), h(c.recipient_public_key));
-    expect(hex(L.openSealedBox(fresh, h(c.recipient_public_key), h(c.recipient_secret_key)))).toBe(
-      c.plaintext,
-    );
+    const fresh = L.sealBoxPq(h(c.plaintext), h(c.recipient_pq_public_key), h(c.context_ad));
+    expect(
+      hex(
+        L.openSealedBoxPq(
+          fresh,
+          h(c.recipient_pq_public_key),
+          h(c.recipient_pq_secret_key),
+          h(c.context_ad),
+        ),
+      ),
+    ).toBe(c.plaintext);
   });
-  it.each(v.seal_invalid as V[])("seal invalid: $name", (c) => {
+  it.each(v.seal_pq_invalid as V[])("seal_pq invalid: $name", (c) => {
     expectError(
-      () => L.openSealedBox(h(c.sealed), h(c.recipient_public_key), h(c.recipient_secret_key)),
+      () =>
+        L.openSealedBoxPq(
+          h(c.sealed),
+          h(c.recipient_pq_public_key),
+          h(c.recipient_pq_secret_key),
+          h(c.context_ad),
+        ),
       c.error,
     );
   });
-  const ctx = (c: V): L.VaultInviteContext => ({
+  const ctx = (c: V): L.VaultInviteV3Context => ({
     vaultId: h(c.vault_id),
     keyEpoch: BigInt(c.key_epoch),
     inviterIdentityPublicKey: h(c.inviter_identity_public_key),
+    inviterPqIdentityPublicKey: h(c.inviter_pq_identity_public_key),
     recipientIdentityPublicKey: h(c.recipient_identity_public_key),
-    recipientSharingPublicKey: h(c.recipient_sharing_public_key),
+    recipientPqSharingPublicKey: h(c.recipient_pq_sharing_public_key),
   });
   it.each(v.invite as V[])("$name", (c) => {
     expect(hex(L.encodeVaultKeyGrant(h(c.vault_id), BigInt(c.key_epoch), h(c.vault_key)))).toBe(
       c.grant,
     );
-    expect(hex(L.vaultInviteMessage(ctx(c), h(c.sealed)))).toBe(c.message);
+    expect(hex(L.vaultInviteV3Message(ctx(c), h(c.sealed)))).toBe(c.message);
     expect(hex(L.signDetached(h(c.message), h(c.inviter_identity_secret_key)))).toBe(c.signature);
-    const key = L.openVaultInvite({
+    expect(
+      hex(
+        L.mldsa65Sign(h(c.message), h(c.inviter_pq_identity_secret_key), { deterministic: true }),
+      ),
+    ).toBe(c.pq_signature);
+    const key = L.openVaultInviteV3({
       ...ctx(c),
       sealed: h(c.sealed),
       signature: h(c.signature),
-      recipientSharingSecretKey: h(c.recipient_sharing_secret_key),
+      pqSignature: h(c.pq_signature),
+      recipientPqSharingSecretKey: h(c.recipient_pq_sharing_secret_key),
     });
     expect(hex(key)).toBe(c.vault_key);
-    const fresh = L.createVaultInvite({
+    const fresh = L.createVaultInviteV3({
       ...ctx(c),
       vaultKey: h(c.vault_key),
       inviterIdentitySecretKey: h(c.inviter_identity_secret_key),
+      inviterPqIdentitySecretKey: h(c.inviter_pq_identity_secret_key),
     });
-    const key2 = L.openVaultInvite({
+    const key2 = L.openVaultInviteV3({
       ...ctx(c),
       ...fresh,
-      recipientSharingSecretKey: h(c.recipient_sharing_secret_key),
+      recipientPqSharingSecretKey: h(c.recipient_pq_sharing_secret_key),
     });
     expect(hex(key2)).toBe(c.vault_key);
   });
   it.each(v.invite_invalid as V[])("invite invalid: $name", (c) => {
     expectError(
       () =>
-        L.openVaultInvite({
+        L.openVaultInviteV3({
           ...ctx(c),
           sealed: h(c.sealed),
           signature: h(c.signature),
-          recipientSharingSecretKey: h(c.recipient_sharing_secret_key),
+          pqSignature: h(c.pq_signature),
+          recipientPqSharingSecretKey: h(c.recipient_pq_sharing_secret_key),
         }),
       c.error,
     );
@@ -466,10 +502,12 @@ describe("sharing.json", () => {
 describe("identity.json", () => {
   const v = load("identity.json");
   it.each(v.safety_number as V[])("safety number $safety_number", (c) => {
-    expect(L.safetyNumber(h(c.key_a), h(c.key_b))).toBe(c.safety_number);
+    expect(L.safetyNumberV2(h(c.key_a), h(c.pq_key_a), h(c.key_b), h(c.pq_key_b))).toBe(
+      c.safety_number,
+    );
   });
   it.each(v.liso_id as V[])("liso id $liso_id", (c) => {
-    expect(L.lisoId(h(c.identity_public_key))).toBe(c.liso_id);
+    expect(L.lisoId(h(c.identity_public_key), h(c.pq_identity_public_key))).toBe(c.liso_id);
   });
 });
 
@@ -527,6 +565,7 @@ describe("export.json", () => {
       plaintext: h(c.plaintext),
       chunkSize: c.chunk_size,
       nonces: queue(c.nonces),
+      allowWeakForTesting: true,
     });
     expect(hex(data)).toBe(c.data);
     expect(hex(L.encodeExportHeader(params(c), h(c.export_id), c.chunk_size))).toBe(c.header);
@@ -548,7 +587,12 @@ describe("cipher-tool.json", () => {
     ...(c.passphrase !== undefined ? { passphrase: c.passphrase } : {}),
   });
   it.each(v.text as V[])("text: $name", (c) => {
-    const armored = L.cipherToolEncryptText({ key: key(c), text: c.text, nonce: h(c.nonce) });
+    const armored = L.cipherToolEncryptText({
+      key: key(c),
+      text: c.text,
+      nonce: h(c.nonce),
+      allowWeakForTesting: true,
+    });
     expect(armored).toBe(c.armored);
     expect(L.cipherToolDecryptText({ armored, ...secrets(c) })).toBe(c.text);
   });
@@ -562,6 +606,7 @@ describe("cipher-tool.json", () => {
       plaintext: h(c.plaintext),
       chunkSize: c.chunk_size,
       nonces: queue(c.nonces),
+      allowWeakForTesting: true,
     });
     expect(hex(data)).toBe(c.data);
     const r = L.cipherToolDecryptFile({ data, ...secrets(c) });
@@ -593,5 +638,139 @@ describe("emergency-kit.json", () => {
   });
   it.each(v.invalid as V[])("invalid: $name", (c) => {
     expectError(() => L.decodeEmergencyKit(c.kit), c.error);
+  });
+});
+
+describe("pqc.json", () => {
+  const v = load("pqc.json");
+  it("decodes keyset v4 and bob_keyset_v4 with exact PQ public keys and Liso IDs", () => {
+    const alice = L.decodeAccountKeyset(h(v.keyset_v4.encoded));
+    expect(hex(alice.pqSharingPublicKey)).toBe(v.keyset_v4.pq_sharing_public_key);
+    expect(hex(alice.pqIdentityPublicKey)).toBe(v.keyset_v4.pq_identity_public_key);
+    expect(L.lisoId(alice.identityPublicKey, alice.pqIdentityPublicKey)).toBe(v.keyset_v4.liso_id);
+
+    const bob = L.decodeAccountKeyset(h(v.bob_keyset_v4.encoded));
+    expect(hex(bob.pqSharingPublicKey)).toBe(v.bob_keyset_v4.pq_sharing_public_key);
+    expect(hex(bob.pqIdentityPublicKey)).toBe(v.bob_keyset_v4.pq_identity_public_key);
+    expect(L.lisoId(bob.identityPublicKey, bob.pqIdentityPublicKey)).toBe(v.bob_keyset_v4.liso_id);
+  });
+  it("opens committed SealPQ vector", () => {
+    const s = v.seal_pq;
+    const pt = L.openSealedBoxPq(
+      h(s.sealed),
+      h(s.recipient_pq_public_key),
+      h(s.recipient_pq_secret_key),
+      h(s.context_ad),
+    );
+    expect(hex(pt)).toBe(s.plaintext);
+  });
+  it.each(v.seal_pq_invalid as V[])("seal_pq invalid: $name", (c) => {
+    expectError(
+      () =>
+        L.openSealedBoxPq(
+          h(c.sealed),
+          h(v.seal_pq.recipient_pq_public_key),
+          h(v.seal_pq.recipient_pq_secret_key),
+          h(c.context_ad),
+        ),
+      c.error,
+    );
+  });
+  it.each(v.mldsa65_keygen as V[])("ML-DSA-65 keygen: $name", (c) => {
+    const kp = L.mldsa65KeyPairFromSeed(h(c.seed));
+    expect(hex(kp.publicKey)).toBe(c.public_key);
+    expect(hex(L.sha256(kp.secretKey))).toBe(c.secret_key_sha256);
+  });
+  it.each(v.mldsa65_sign.cases as V[])("ML-DSA-65 deterministic sign: $name", (c) => {
+    const kp = L.mldsa65KeyPairFromSeed(h(v.mldsa65_sign.seed));
+    expect(hex(kp.publicKey)).toBe(v.mldsa65_sign.public_key);
+    expect(hex(L.sha256(kp.secretKey))).toBe(v.mldsa65_sign.secret_key_sha256);
+    const sig = L.mldsa65Sign(h(c.message), kp.secretKey, { deterministic: true });
+    expect(hex(sig)).toBe(c.signature);
+    expect(L.mldsa65Verify(sig, h(c.message), kp.publicKey)).toBe(true);
+  });
+  it("derives PQ recovery auth keypair", () => {
+    expect(hex(L.derivePqRecoveryAuthKeyPair(h(v.pq_recovery_auth.seed)).publicKey)).toBe(
+      v.pq_recovery_auth.pq_recovery_auth_public_key,
+    );
+  });
+  it("opens Invite v3 (including stored_entry_b64url), Safety Number v2, and Armored v2", () => {
+    const alice = L.decodeAccountKeyset(h(v.keyset_v4.encoded));
+    const bob = L.decodeAccountKeyset(h(v.bob_keyset_v4.encoded));
+    expect(
+      hex(
+        L.openVaultInviteV3({
+          vaultId: h(v.invite_v3.vault_id),
+          keyEpoch: Number(v.invite_v3.key_epoch),
+          inviterIdentityPublicKey: alice.identityPublicKey,
+          inviterPqIdentityPublicKey: alice.pqIdentityPublicKey,
+          recipientIdentityPublicKey: bob.identityPublicKey,
+          recipientPqSharingPublicKey: bob.pqSharingPublicKey,
+          recipientPqSharingSecretKey: bob.pqSharingSecretKey,
+          sealed: h(v.invite_v3.sealed),
+          signature: h(v.invite_v3.signature),
+          pqSignature: h(v.invite_v3.pq_signature),
+        }),
+      ),
+    ).toBe(v.invite_v3.vault_key);
+    expect(
+      L.toBase64Url(
+        L.concatBytes(
+          Uint8Array.of(0x03),
+          h(v.invite_v3.sealed),
+          h(v.invite_v3.signature),
+          h(v.invite_v3.pq_signature),
+        ),
+      ),
+    ).toBe(v.invite_v3.stored_entry_b64url);
+    expect(
+      L.safetyNumberV2(
+        alice.identityPublicKey,
+        alice.pqIdentityPublicKey,
+        bob.identityPublicKey,
+        bob.pqIdentityPublicKey,
+      ),
+    ).toBe(v.safety_number_v2.expected);
+    const verified = L.verifyArmoredText(v.armored_v2.armored, {
+      expectedPublicKey: alice.identityPublicKey,
+      expectedPqPublicKey: alice.pqIdentityPublicKey,
+    });
+    expect(verified.quantumSafe).toBe(true);
+    expect(verified.message).toBe(v.armored_v2.message);
+    expect(verified.publicKey).toBe(v.armored_v2.public_key_b64url);
+    expect(verified.pqPublicKey).toBe(v.armored_v2.pq_public_key_b64url);
+  });
+  it.each(v.keyset_pq_invalid as V[])("keyset pq invalid: $name", (c) => {
+    expectError(() => L.decodeAccountKeyset(h(c.encoded)), c.error);
+  });
+  it.each(v.invite_v3_invalid as V[])("invite v3 invalid: $name", (c) => {
+    const alice = L.decodeAccountKeyset(h(v.keyset_v4.encoded));
+    const bob = L.decodeAccountKeyset(h(v.bob_keyset_v4.encoded));
+    expectError(
+      () =>
+        L.openVaultInviteV3({
+          vaultId: h(v.invite_v3.vault_id),
+          keyEpoch: Number(c.key_epoch),
+          inviterIdentityPublicKey: alice.identityPublicKey,
+          inviterPqIdentityPublicKey: alice.pqIdentityPublicKey,
+          recipientIdentityPublicKey: bob.identityPublicKey,
+          recipientPqSharingPublicKey: bob.pqSharingPublicKey,
+          recipientPqSharingSecretKey: bob.pqSharingSecretKey,
+          sealed: h(c.sealed),
+          signature: h(c.signature),
+          pqSignature: h(c.pq_signature),
+        }),
+      c.error,
+    );
+  });
+  it.each(v.armored_v2_invalid as V[])("armored v2 invalid: $name", (c) => {
+    expectError(
+      () =>
+        L.verifyArmoredText(c.armored, {
+          ...(c.expected_public_key ? { expectedPublicKey: c.expected_public_key } : {}),
+          ...(c.expected_pq_public_key ? { expectedPqPublicKey: c.expected_pq_public_key } : {}),
+        }),
+      c.error,
+    );
   });
 });

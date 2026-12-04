@@ -35,6 +35,15 @@ export interface PendingWrite {
   file_ids?: string[];
 }
 
+/** A member's hybrid identity public keys trusted to sign a shared vault's key entries. */
+export interface StoredSigner {
+  account_id?: string;
+  identity_pubkey: string;
+  pq_identity_pubkey: string;
+  /** True when pinned on first use without explicit Safety Number verification (Audit C6d / D3). */
+  unverified?: boolean;
+}
+
 export interface StoredVault {
   vault_id: string;
   kind: VaultKind;
@@ -48,10 +57,10 @@ export interface StoredVault {
   cursor: number;
   updated_at: number;
   /**
-   * Shared vaults: identity public keys (base64url) of other members trusted to sign this
+   * Shared vaults: hybrid identity public keys of other members trusted to sign this
    * vault's key entries (inviter, owner, admins; pinned on first use). Own key is implied.
    */
-  signers?: string[];
+  signers?: StoredSigner[];
 }
 
 export interface StorageAdapter {

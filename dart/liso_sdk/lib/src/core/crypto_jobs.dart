@@ -64,11 +64,18 @@ Future<Uint8List> createPasswordSlotOffloaded({
   required Uint8List accountId,
   required cr.KdfParams params,
   required bool isolate,
+  bool allowWeakForTesting = false,
 }) async {
   final copy = Uint8List.fromList(amk);
   try {
     return await runCryptoJob(
-      _createPasswordSlotJob(password, copy, accountId, params),
+      _createPasswordSlotJob(
+        password,
+        copy,
+        accountId,
+        params,
+        allowWeakForTesting,
+      ),
       isolate: isolate,
     );
   } finally {
@@ -81,6 +88,7 @@ Uint8List Function() _createPasswordSlotJob(
   Uint8List amk,
   Uint8List accountId,
   cr.KdfParams params,
+  bool allowWeakForTesting,
 ) => () {
   try {
     return cr.createPasswordSlot(
@@ -88,6 +96,7 @@ Uint8List Function() _createPasswordSlotJob(
       amk: amk,
       accountId: accountId,
       params: params,
+      allowWeakForTesting: allowWeakForTesting,
     );
   } finally {
     cr.wipe(amk); // the worker's copy (or the caller's private copy inline)

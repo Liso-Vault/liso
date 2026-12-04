@@ -21,6 +21,8 @@ export const SIGNATURE_PURPOSES = [
   "account_delete",
   "recovery_rotate",
   "pairing_code",
+  "key_binding",
+  "key_binding_pq",
 ] as const;
 export type SignaturePurpose = (typeof SIGNATURE_PURPOSES)[number];
 
@@ -70,9 +72,19 @@ export function toB64Url(bytes: Uint8Array): string {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+const B64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+/** Strict unpadded base64url (RFC 4648 §5): rejects padding, bad length, and non-zero trailing bits. */
 export function fromB64Url(s: string): Uint8Array {
   if (!/^[A-Za-z0-9_-]*$/.test(s)) throw new Error("invalid base64url");
-  const pad = s.length % 4 === 0 ? "" : "=".repeat(4 - (s.length % 4));
+  const rem = s.length % 4;
+  if (rem === 1) throw new Error("invalid base64url");
+  if (rem === 2 || rem === 3) {
+    const last = B64URL_ALPHABET.indexOf(s[s.length - 1] as string);
+    const mask = rem === 2 ? 0x0f : 0x03;
+    if ((last & mask) !== 0) throw new Error("non-canonical base64url trailing bits");
+  }
+  const pad = rem === 0 ? "" : "=".repeat(4 - rem);
   const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/") + pad);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);

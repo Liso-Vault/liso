@@ -151,6 +151,8 @@ export interface StatusData {
   pairing: boolean;
   /** False on Liso Cloud Free: 2FA codes are Premium (the secret stays stored). */
   totpCodes: boolean;
+  /** The account uses post-quantum keys (X-Wing sharing, ML-DSA-65 identity and device). */
+  postQuantum: boolean;
 }
 
 export interface ContentMatches {

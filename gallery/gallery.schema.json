@@ -95,29 +95,14 @@
           "minLength": 1
         },
         "commit": {
-          "oneOf": [
-            { "type": "null" },
-            { "type": "string", "pattern": "^[0-9a-f]{40}$" }
-          ]
+          "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[0-9a-f]{40}$" }]
         }
       }
     },
     "packEntry": {
       "type": "object",
-      "required": [
-        "id",
-        "plugin",
-        "version",
-        "title",
-        "summary",
-        "icon",
-        "kinds",
-        "license"
-      ],
-      "anyOf": [
-        { "required": ["trustTier"] },
-        { "required": ["trust"] }
-      ],
+      "required": ["id", "plugin", "version", "title", "summary", "icon", "kinds", "license"],
+      "anyOf": [{ "required": ["trustTier"] }, { "required": ["trust"] }],
       "additionalProperties": false,
       "properties": {
         "id": { "$ref": "#/$defs/packId" },

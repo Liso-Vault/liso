@@ -28,7 +28,8 @@ void main() {
     await cr.ready();
     ks = cr.keysetFromSecrets(
       _h(acc['identity_seed']),
-      _h(acc['sharing_secret_key']),
+      _h(acc['pq_sharing_seed']),
+      _h(acc['pq_identity_seed']),
     );
   });
 
@@ -105,8 +106,16 @@ void main() {
       amk: amk,
       wrappedKeyset: parsed.wrappedKeyset,
       expectedIdentityPubkey: cr.toBase64Url(_h(acc['identity_public_key'])),
+      expectedPqIdentityPubkey: cr.toBase64Url(
+        _h(acc['pq_identity_public_key']),
+      ),
+      expectedPqSharingPubkey: cr.toBase64Url(
+        _h(acc['pq_sharing_public_key']),
+      ),
     );
     expect(cr.toHex(keys.identityPublicKey), acc['identity_public_key']);
+    expect(cr.toHex(keys.pqIdentityPublicKey), acc['pq_identity_public_key']);
+    expect(cr.toHex(keys.pqSharingPublicKey), acc['pq_sharing_public_key']);
   });
 
   test('personal vault key entry', () {
@@ -119,15 +128,16 @@ void main() {
     expect(cr.toHex(vk), p['vault_key']);
   });
 
-  test('signed shared vault key entries and their negative cases', () {
+  test('signed shared vault key entries (v3) and their negative cases', () {
     Uint8List open(Map<String, Object?> c) => openSharedVaultKeyEntry(
       vaultId: c['vault_id']! as String,
       epoch: c['epoch']! as int,
       entry: c['entry']! as String,
       signerIdentityPublicKey: _h(c['signer_identity_public_key']),
+      signerPqIdentityPublicKey: _h(c['signer_pq_identity_public_key']),
       recipientIdentityPublicKey: ks.identityPublicKey,
-      recipientSharingPublicKey: ks.sharingPublicKey,
-      recipientSharingSecretKey: ks.sharingSecretKey,
+      recipientPqSharingPublicKey: ks.pqSharingPublicKey,
+      recipientPqSharingSecretKey: ks.pqSharingSecretKey,
     );
     final cases = (v['shared_vault_key']! as List).cast<Map<String, Object?>>();
     for (final c in cases) {
@@ -142,10 +152,42 @@ void main() {
         reason: c['name'] as String?,
       );
     }
-    // What this SDK writes has the same layout and opens with the signer key.
+    // Wrong length -> malformed; wrong version byte -> unsupported.
+    expect(
+      () => open({
+        ...cases.first,
+        'entry': cr.toBase64Url(Uint8List(169)),
+      }),
+      throwsA(
+        isA<LisoSecurityException>().having(
+          (e) => e.message,
+          'message',
+          contains('malformed'),
+        ),
+      ),
+    );
+    final wrongVer = Uint8List.fromList(
+      cr.fromBase64Url(cases.first['entry']! as String),
+    );
+    wrongVer[0] = 0x02;
+    expect(
+      () => open({
+        ...cases.first,
+        'entry': cr.toBase64Url(wrongVer),
+      }),
+      throwsA(
+        isA<LisoSecurityException>().having(
+          (e) => e.message,
+          'message',
+          contains('unsupported'),
+        ),
+      ),
+    );
+    // What this SDK writes has the same v3 layout (4593 bytes / 6124 chars) and opens with the signer keys.
     final signer = cr.keysetFromSecrets(
       Uint8List(32)..fillRange(0, 32, 9),
       Uint8List(32)..fillRange(0, 32, 8),
+      Uint8List(32)..fillRange(0, 32, 7),
     );
     final vaultId = cases.first['vault_id']! as String;
     final e = sharedVaultKeyEntry(
@@ -154,10 +196,13 @@ void main() {
       vaultKey: _h(cases.first['vault_key']),
       signerIdentityPublicKey: signer.identityPublicKey,
       signerIdentitySecretKey: signer.identitySecretKey,
+      signerPqIdentityPublicKey: signer.pqIdentityPublicKey,
+      signerPqIdentitySecretKey: signer.pqIdentitySecretKey,
       recipientIdentityPublicKey: ks.identityPublicKey,
-      recipientSharingPublicKey: ks.sharingPublicKey,
+      recipientPqSharingPublicKey: ks.pqSharingPublicKey,
     );
-    expect(cr.fromBase64Url(e).length, 169);
+    expect(e.length, 6124);
+    expect(cr.fromBase64Url(e).length, sharedVaultKeyEntryBytes);
     expect(
       cr.toHex(
         open({
@@ -165,6 +210,7 @@ void main() {
           'epoch': 4,
           'entry': e,
           'signer_identity_public_key': cr.toHex(signer.identityPublicKey),
+          'signer_pq_identity_public_key': cr.toHex(signer.pqIdentityPublicKey),
         }),
       ),
       cases.first['vault_key'],
@@ -173,11 +219,17 @@ void main() {
 
   test('Liso ID wire and display forms', () {
     final l = v['liso_id']! as Map<String, Object?>;
-    expect(wireLisoId(_h(l['identity_public_key'])), l['wire']);
+    expect(
+      wireLisoId(
+        _h(l['identity_public_key']),
+        _h(l['pq_identity_public_key']),
+      ),
+      l['wire'],
+    );
     expect(displayLisoId(l['wire']! as String), l['display']);
   });
 
-  test('pairing QR text, code MACs and grant', () {
+  test('pairing QR v2 text, code MACs and X-Wing grant', () {
     final p = v['pairing']! as Map<String, Object?>;
     final qr = PairingQr.fromJson(p['qr']! as Map<String, Object?>);
     expect(encodePairingQr(qr), p['qr_text']);
@@ -194,33 +246,50 @@ void main() {
     }
     final g = p['grant']! as Map<String, Object?>;
     final gj = g['json']! as Map<String, Object?>;
+    final pairingId = gj['pairing_id']! as String;
+    final vecAccountJson = gj['account']! as Map<String, Object?>;
     final payload = PairingGrantPayload(
+      pairingId: pairingId,
       accountId: accountId,
       amk: _h(acc['amk']),
-      account: AccountInfo.fromJson(gj['account']! as Map<String, Object?>),
+      account: AccountInfo.fromJson({
+        ...vecAccountJson,
+        if (!vecAccountJson.containsKey('key_binding_sig'))
+          'key_binding_sig': '',
+        if (!vecAccountJson.containsKey('pq_key_binding_sig'))
+          'pq_key_binding_sig': '',
+      }),
     );
     expect(utf8.decode(payload.encode()), g['plaintext']);
-    final opened = cr.openSealedBox(
+    final contextAd = pairingGrantContextAd(pairingId);
+    expect(cr.toHex(contextAd), g['context_ad']);
+    final opened = cr.openSealedBoxPq(
       cr.fromBase64Url(g['sealed']! as String),
       _h(p['eph_public_key']),
       _h(p['eph_secret_key']),
+      contextAd: contextAd,
     );
     final d = PairingGrantPayload.decode(opened);
+    expect(d.pairingId, pairingId);
     expect(d.accountId, accountId);
     expect(cr.toHex(d.amk), acc['amk']);
-    expect(d.account.toJson(), gj['account']);
+    expect(utf8.decode(d.encode()), g['plaintext']);
     final keys = AccountKeys.open(
       accountId: d.accountId,
       amk: d.amk,
       wrappedKeyset: d.account.bundle.wrappedKeyset,
       expectedIdentityPubkey: d.account.identityPubkey,
+      expectedPqIdentityPubkey: d.account.pqIdentityPubkey,
+      expectedPqSharingPubkey: d.account.pqSharingPubkey,
     );
     expect(cr.toHex(keys.identityPublicKey), acc['identity_public_key']);
+    expect(cr.toHex(keys.pqIdentityPublicKey), acc['pq_identity_public_key']);
     for (final c
         in (p['grant_invalid']! as List).cast<Map<String, Object?>>()) {
       expect(
         () => PairingGrantPayload.decode(
           Uint8List.fromList(utf8.encode(c['plaintext']! as String)),
+          expectedPairingId: pairingId,
         ),
         throwsA(isA<LisoSecurityException>()),
         reason: c['name'] as String?,

@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "Đã sao chép"
   },
+  "statusPostQuantum": {
+    "message": "Bảo vệ hậu lượng tử: đang bật ($1)"
+  },
   "statusSaved": {
     "message": "Đã lưu"
   },

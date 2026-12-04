@@ -120,7 +120,7 @@ void main() {
         final cIo = QueueIo(env: {'LISO_CONFIG_DIR': c.dir, 'LISO_APPROVAL_NATIVE': '0'});
         final cRun = runLiso(['--json', 'login', '--server', server.url.toString(), '--qr', '--code-stdin'],
             io: cIo, overrides: const CliOverrides(kdf: LisoKdfConfig.testing));
-        final qr = await waitFor(() => cIo.err.toString(), RegExp(r'^(\{"eph_pub".*\})$', multiLine: true));
+        final qr = await waitFor(() => cIo.err.toString(), RegExp(r'^(\{"eph_pub_hash".*\})$', multiLine: true));
         final aIo = QueueIo(env: {'LISO_CONFIG_DIR': a.dir, 'LISO_SESSION': a.session!, 'PW': pwA, 'LISO_APPROVAL_NATIVE': '0'});
         final aRun = runLiso(['device', 'approve', qr, '--passwordenv', 'PW', '--yes'],
             io: aIo, overrides: const CliOverrides(kdf: LisoKdfConfig.testing));

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
@@ -22,6 +24,7 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
   final _phrase = TextEditingController();
   final _pw = TextEditingController();
   bool _newPassword = false;
+  bool _notFoundHint = false;
 
   @override
   void dispose() {
@@ -37,6 +40,17 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
       .where((w) => w.isNotEmpty)
       .join(' ');
 
+  void _upgradeFromV1() {
+    final hint = normalize(_phrase.text);
+    ref
+        .read(onboardingProvider.notifier)
+        .startMigration(
+          OnboardingLegacyMode.cloudOrFile,
+          v1PhraseHint: hint.isEmpty ? null : hint,
+        );
+    context.push('/onboarding/server?next=create');
+  }
+
   Future<void> _restore() async {
     final phrase = normalize(_phrase.text);
     if (!Liso.validateRecoveryPhrase(phrase)) {
@@ -51,15 +65,20 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
       );
       return;
     }
-    await ref
-        .read(lisoProvider)
-        .requireValue
-        .recoveryLogin(
-          recoveryPhrase: phrase,
-          newPassword: _newPassword ? _pw.text : null,
-        );
-    _phrase.clear();
-    _pw.clear();
+    if (_notFoundHint) setState(() => _notFoundHint = false);
+    try {
+      await ref
+          .read(lisoProvider)
+          .requireValue
+          .recoveryLogin(
+            recoveryPhrase: phrase,
+            newPassword: _newPassword ? _pw.text : null,
+          );
+      _phrase.clear();
+      _pw.clear();
+    } on LisoAuthException {
+      if (mounted) setState(() => _notFoundHint = true);
+    }
   }
 
   @override
@@ -93,14 +112,32 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
           alignLabelWithHint: true,
         ),
       ),
+      if (_notFoundHint) ...[
+        const SizedBox(height: 16),
+        Callout(
+          key: const Key('restore.v1_hint'),
+          icon: Symbols.history_rounded,
+          tone: CalloutTone.warning,
+          title: t('restore_v1_hint_title'),
+          text: t('restore_v1_hint_desc'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const Key('restore.upgrade_v1'),
+          icon: const Icon(Symbols.upgrade_rounded),
+          onPressed: _upgradeFromV1,
+          label: Text(t('upgrade_from_v1')),
+        ),
+      ],
       const SizedBox(height: 16),
       Material(
         color: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant
-                .withValues(alpha: 0.6),
+            color: Theme.of(
+              context,
+            ).colorScheme.outlineVariant.withValues(alpha: 0.6),
           ),
         ),
         clipBehavior: Clip.antiAlias,
@@ -119,6 +156,17 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
           showStrength: true,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _restore(),
+        ),
+      ],
+      if (!_notFoundHint) ...[
+        const SizedBox(height: 12),
+        Center(
+          child: TextButton.icon(
+            key: const Key('restore.v1_link'),
+            icon: const Icon(Symbols.history_rounded, size: 18),
+            onPressed: _upgradeFromV1,
+            label: Text(t('have_v1_recovery_phrase')),
+          ),
         ),
       ],
     ],

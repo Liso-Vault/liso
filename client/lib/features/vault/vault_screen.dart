@@ -18,6 +18,8 @@ import '../../ui/floating_tab_bar.dart';
 import '../../ui/snack.dart';
 import '../cloud/trial_banner.dart';
 import '../emergency/emergency_screen.dart';
+import '../migration/legacy_banner.dart';
+import '../migration/legacy_detect.dart';
 import '../shell/sidebar.dart' show pointerDragsItems;
 import 'folder_actions.dart';
 import '../shell/adaptive_shell.dart';
@@ -449,8 +451,19 @@ class _ItemListState extends ConsumerState<_ItemList> {
         f.templateId == null &&
         !f.favorites &&
         (f.vaultId == null || repo?.canWrite(f.vaultId!) == true);
+    ref.watch(legacyPromptRevisionProvider);
+    final legacyInstall =
+        ref.watch(legacyInstallProvider).value ?? LegacyInstall.none;
+    final prefs = ref.watch(prefsProvider);
+    final accountId = ref.watch(lisoProvider).value?.account?.accountId;
+    final pendingLegacyEmpty =
+        blank &&
+        legacyInstall.found &&
+        !prefs.legacyMigrationDone &&
+        !prefs.legacyInPlaceImportedFor(accountId);
     return Column(
       children: [
+        if (!selecting) const LegacyMigrationBanner(),
         if (!selecting) const TrialEndingBanner(),
         if (!selecting) const EmergencyRequestBanner(),
         Padding(
@@ -591,25 +604,50 @@ class _ItemListState extends ConsumerState<_ItemList> {
         ),
         Expanded(
           child: items.isEmpty
-              ? EmptyState(
-                  icon: f.folderId != null
-                      ? Symbols.folder_open_rounded
-                      : Symbols.inventory_2_rounded,
-                  title: f.query.isNotEmpty
-                      ? t('no_results')
-                      : f.folderId != null
-                      ? t('folder_empty')
-                      : t('no_items'),
-                  message: blank ? t('no_items_desc') : null,
-                  action: blank
-                      ? FilledButton.icon(
-                          key: const Key('vault.empty_add'),
-                          onPressed: widget.onAdd,
-                          icon: const Icon(Symbols.add_rounded),
-                          label: Text(t('add_item')),
-                        )
-                      : null,
-                )
+              ? pendingLegacyEmpty
+                    ? EmptyState(
+                        icon: Symbols.history_rounded,
+                        title: t('legacy_empty_title'),
+                        message: t('legacy_empty_desc'),
+                        action: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FilledButton.icon(
+                              key: const Key('vault.empty_import_v1'),
+                              onPressed: () =>
+                                  context.go('/settings/migration'),
+                              icon: const Icon(Symbols.upgrade_rounded),
+                              label: Text(t('import_v1_this_device')),
+                            ),
+                            const SizedBox(height: 8),
+                            TextButton.icon(
+                              key: const Key('vault.empty_add'),
+                              onPressed: widget.onAdd,
+                              icon: const Icon(Symbols.add_rounded),
+                              label: Text(t('add_item')),
+                            ),
+                          ],
+                        ),
+                      )
+                    : EmptyState(
+                        icon: f.folderId != null
+                            ? Symbols.folder_open_rounded
+                            : Symbols.inventory_2_rounded,
+                        title: f.query.isNotEmpty
+                            ? t('no_results')
+                            : f.folderId != null
+                            ? t('folder_empty')
+                            : t('no_items'),
+                        message: blank ? t('no_items_desc') : null,
+                        action: blank
+                            ? FilledButton.icon(
+                                key: const Key('vault.empty_add'),
+                                onPressed: widget.onAdd,
+                                icon: const Icon(Symbols.add_rounded),
+                                label: Text(t('add_item')),
+                              )
+                            : null,
+                      )
               : ListView.builder(
                   itemCount: items.length,
                   padding: EdgeInsets.only(

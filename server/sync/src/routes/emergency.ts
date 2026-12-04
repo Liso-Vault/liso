@@ -19,6 +19,7 @@ import {
 } from "@liso/contracts";
 import type { Hono } from "hono";
 import type { Caller } from "../durable/account.ts";
+import type { Env } from "../env.ts";
 import { fail } from "../lib/errors.ts";
 import {
   type AppEnv,
@@ -32,8 +33,9 @@ import {
 
 const DAY_MS = 86_400_000;
 
-/** Decoded length of a crypto-spec §15.5 entry: sealed grant (105) ‖ signature (64). */
-const ENTRY_BYTES = 169;
+/** Crypto-spec §15.5 / §15.9 v3 entry: 4593 bytes decoded = 6124 base64url chars. */
+const V3_ENTRY_B64_LENGTH = 6124;
+const EMERGENCY_KEYS_BODY_LIMIT = 4 * 1024 * 1024;
 
 type GrantRow = {
   grant_id: string;
@@ -146,10 +148,6 @@ async function setStatus(
   return (await findGrant(c, row.grant_id)) as GrantRow;
 }
 
-function decodedLength(b64: string): number {
-  return Math.floor((b64.length * 3) / 4);
-}
-
 /**
  * Stores sealed key entries. Every vault must be owned by the grantor (vault_index); the server
  * cannot check the seal or signature (the contact does, with the grantor's verified identity
@@ -158,8 +156,8 @@ function decodedLength(b64: string): number {
 async function storeKeys(c: Ctx, row: GrantRow, keys: EmergencyKeyEntry[]): Promise<void> {
   if (!keys.length) return;
   for (const k of keys) {
-    if (decodedLength(k.entry) !== ENTRY_BYTES) {
-      fail("validation_failed", "each entry must be a 169-byte sealed, signed vault key");
+    if (k.entry.length !== V3_ENTRY_B64_LENGTH) {
+      fail("validation_failed", "each entry must be a v3 (4593B) sealed, signed vault key");
     }
   }
   const vaultIds = [...new Set(keys.map((k) => k.vault_id))];
@@ -210,7 +208,10 @@ async function releasedGrant(c: Ctx, accountId: string): Promise<GrantRow> {
 }
 
 /** Removes every grant and key that involves `accountId` (account deletion). */
-export async function deleteEmergencyAccessFor(c: Ctx, accountId: string): Promise<void> {
+export async function deleteEmergencyAccessFor(
+  c: { env: Pick<Env, "DB"> },
+  accountId: string,
+): Promise<void> {
   await c.env.DB.batch([
     c.env.DB.prepare(
       `DELETE FROM emergency_keys WHERE grant_id IN (
@@ -223,7 +224,7 @@ export async function deleteEmergencyAccessFor(c: Ctx, accountId: string): Promi
 }
 
 /** Drops released key material for a vault that was deleted or changed owner. */
-export function deleteEmergencyKeysForVault(c: Ctx, vaultId: string) {
+export function deleteEmergencyKeysForVault(c: { env: Pick<Env, "DB"> }, vaultId: string) {
   return c.env.DB.prepare("DELETE FROM emergency_keys WHERE vault_id = ?").bind(vaultId);
 }
 
@@ -300,7 +301,7 @@ export function registerEmergencyRoutes(app: Hono<AppEnv>): void {
   app.post("/v1/emergency/contacts/:grant_id/confirm", async (c) => {
     const me = await caller(c);
     const row = await grantFor(c, "grantor", me.accountId);
-    const req = await parseJson(c, EmergencyKeysRequest);
+    const req = await parseJson(c, EmergencyKeysRequest, EMERGENCY_KEYS_BODY_LIMIT);
     if (row.status !== "accepted") {
       fail("conflict", `only an accepted grant can be confirmed (status ${row.status})`);
     }
@@ -312,7 +313,7 @@ export function registerEmergencyRoutes(app: Hono<AppEnv>): void {
   app.post("/v1/emergency/contacts/:grant_id/keys", async (c) => {
     const me = await caller(c);
     const row = await grantFor(c, "grantor", me.accountId);
-    const req = await parseJson(c, EmergencyKeysRequest);
+    const req = await parseJson(c, EmergencyKeysRequest, EMERGENCY_KEYS_BODY_LIMIT);
     if (row.status === "invited" || row.status === "accepted") {
       fail("conflict", "confirm the trusted contact first");
     }

@@ -2,10 +2,13 @@ import 'dart:typed_data';
 
 import 'encoding.dart';
 import 'hash.dart';
+import 'pq_sign.dart';
 import 'signing.dart';
+import 'sodium_loader.dart' show wipe;
 
 const infoRecoveryKek = 'liso/v2/recovery-kek';
 const infoRecoveryAuth = 'liso/v2/recovery-auth';
+const infoPqRecoveryAuth = 'liso/v3/pq-recovery-auth';
 const infoRecord = 'liso/v2/record';
 const infoFileWrap = 'liso/v2/file-wrap';
 const infoCipherTool = 'liso/v2/cipher-tool';
@@ -21,6 +24,22 @@ Uint8List deriveRecoveryKek(Uint8List seed) {
 SigningKeyPair deriveRecoveryAuthKeyPair(Uint8List seed) {
   requireLength(seed, 64, 'seed');
   return signingKeyPairFromSeed(hkdfSha256(seed, infoRecoveryAuth));
+}
+
+/// PQ Recovery Auth seed: HKDF-SHA256(seed, "liso/v3/pq-recovery-auth").
+Uint8List derivePqRecoveryAuthSeed(Uint8List seed) {
+  requireLength(seed, 64, 'seed');
+  return hkdfSha256(seed, infoPqRecoveryAuth);
+}
+
+/// PQ Recovery Auth Key: ML-DSA-65 key pair from HKDF-SHA256(seed, "liso/v3/pq-recovery-auth").
+MlDsa65KeyPair derivePqRecoveryAuthKeyPair(Uint8List seed) {
+  final pqSeed = derivePqRecoveryAuthSeed(seed);
+  try {
+    return mldsa65KeyPairFromSeed(pqSeed);
+  } finally {
+    wipe(pqSeed);
+  }
 }
 
 /// Record key for one vault key epoch.

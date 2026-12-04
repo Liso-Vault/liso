@@ -32,17 +32,54 @@ class MainFlutterWindow: NSWindow {
   }
 }
 
-/// `com.liso.app/secure` on macOS (L3): copies marked with the nspasteboard.org concealed and
-/// transient types (clipboard managers and history tools skip them), cleared by Dart's timer
-/// through a clear-if-ours check on `changeCount`.
+/// `com.liso.app/secure` on macOS (L3 + L2b): copies marked with the nspasteboard.org concealed
+/// and transient types (clipboard managers and history tools skip them), cleared by Dart's timer
+/// through a clear-if-ours check on `changeCount`, plus OS screen-lock and sleep notifications.
 final class LisoSecurePlugin: NSObject, FlutterPlugin {
   private static let concealed = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
   private static let transient = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
 
+  private let channel: FlutterMethodChannel
+  private var distributedObservers: [NSObjectProtocol] = []
+  private var workspaceObservers: [NSObjectProtocol] = []
+
+  init(channel: FlutterMethodChannel) {
+    self.channel = channel
+    super.init()
+    let lockName = NSNotification.Name("com.apple.screenIsLocked")
+    distributedObservers.append(
+      DistributedNotificationCenter.default().addObserver(
+        forName: lockName, object: nil, queue: .main
+      ) { [weak self] _ in
+        self?.notifyOsLocked()
+      }
+    )
+    let ws = NSWorkspace.shared.notificationCenter
+    for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.willSleepNotification] {
+      workspaceObservers.append(
+        ws.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+          self?.notifyOsLocked()
+        }
+      )
+    }
+  }
+
+  deinit {
+    let dist = DistributedNotificationCenter.default()
+    for obs in distributedObservers { dist.removeObserver(obs) }
+    let ws = NSWorkspace.shared.notificationCenter
+    for obs in workspaceObservers { ws.removeObserver(obs) }
+  }
+
+  private func notifyOsLocked() {
+    channel.invokeMethod("osLocked", arguments: nil)
+  }
+
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(
       name: "com.liso.app/secure", binaryMessenger: registrar.messenger)
-    registrar.addMethodCallDelegate(LisoSecurePlugin(), channel: channel)
+    let instance = LisoSecurePlugin(channel: channel)
+    registrar.addMethodCallDelegate(instance, channel: channel)
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

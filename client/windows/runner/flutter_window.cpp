@@ -3,6 +3,7 @@
 #include <optional>
 
 #include <flutter_windows.h>
+#include <wtsapi32.h>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -29,6 +30,15 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  // L2b: lock the vault when the Windows session locks or the PC suspends.
+  secure_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "com.liso.app/secure",
+          &flutter::StandardMethodCodec::GetInstance());
+  wts_registered_ =
+      ::WTSRegisterSessionNotification(GetHandle(), NOTIFY_FOR_THIS_SESSION) !=
+      FALSE;
+
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
   });
@@ -42,6 +52,11 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  if (wts_registered_) {
+    ::WTSUnRegisterSessionNotification(GetHandle());
+    wts_registered_ = false;
+  }
+  secure_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -66,6 +81,16 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   switch (message) {
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
+      break;
+    case WM_WTSSESSION_CHANGE:
+      if (wparam == WTS_SESSION_LOCK && secure_channel_) {
+        secure_channel_->InvokeMethod("osLocked", nullptr);
+      }
+      break;
+    case WM_POWERBROADCAST:
+      if (wparam == PBT_APMSUSPEND && secure_channel_) {
+        secure_channel_->InvokeMethod("osLocked", nullptr);
+      }
       break;
     case WM_GETMINMAXINFO: {
       // Same floor as macOS: 420 x 560 logical pixels.

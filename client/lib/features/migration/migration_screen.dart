@@ -14,6 +14,7 @@ import '../../state/providers.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
+import 'claim_pro_dialog.dart';
 import 'legacy_cloud_service.dart';
 import 'legacy_detect.dart';
 
@@ -33,12 +34,11 @@ class MigrationScreen extends ConsumerStatefulWidget {
 }
 
 class _MigrationScreenState extends ConsumerState<MigrationScreen> {
-  bool _committedInPlace = false;
   bool _busy = false;
 
   Liso get _liso => ref.read(lisoProvider).requireValue;
 
-  Future<void> _previewAndCommit(
+  Future<bool> _previewAndCommit(
     LegacyVault vault, {
     String? v1Mnemonic,
     Map<String, String> attachmentFileIds = const {},
@@ -49,7 +49,7 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
       v1Mnemonic: v1Mnemonic,
     );
     final p = plan.preview;
-    if (!mounted) return;
+    if (!mounted) return false;
     final ok = await confirmDialog(
       context,
       title: t('migrate_from_v1'),
@@ -66,9 +66,9 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
       ),
       confirmLabel: t('import'),
     );
-    if (!ok) return;
+    if (!ok) return false;
     await commitLegacy(_liso, plan);
-    if (!mounted) return;
+    if (!mounted) return true;
     showSnack(
       context,
       t('imported_n', args: {'n': '${p.items}'}),
@@ -89,11 +89,24 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
         ),
       );
     }
+    return true;
   }
 
   Future<void> _inPlace(LegacyInstall install) async {
+    final prefs = ref.read(prefsProvider);
+    final accountId = _liso.account?.accountId;
+    if (prefs.legacyInPlaceImportedFor(accountId)) {
+      final again = await confirmDialog(
+        context,
+        title: t('import_v1_this_device'),
+        message: t('v1_reimport_warning'),
+        confirmLabel: t('import_again'),
+      );
+      if (!again || !mounted) return;
+    }
     final config = ref.read(appConfigProvider);
     LegacyVault vault;
+    String? fallbackPhrase;
     try {
       if (!install.hasPersistence) {
         throw const LegacyFormatException('no Persistence box');
@@ -115,13 +128,20 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
         monospace: true,
       );
       if (phrase == null || phrase.trim().isEmpty) return;
+      fallbackPhrase = LegacyCloudService.normalizeMnemonic(phrase);
       vault = await readInstalledV1WithPhrase(
         install: install,
-        v1Mnemonic: phrase.trim(),
+        v1Mnemonic: fallbackPhrase,
       );
     }
-    await _previewAndCommit(vault);
-    if (mounted) setState(() => _committedInPlace = true);
+    final committed = await _previewAndCommit(
+      vault,
+      v1Mnemonic: fallbackPhrase,
+    );
+    if (committed && accountId != null) {
+      prefs.markLegacyInPlaceImported(accountId);
+      ref.read(legacyPromptRevisionProvider.notifier).bump();
+    }
   }
 
   Future<void> _wipe(LegacyInstall install) async {
@@ -136,6 +156,7 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
     await wipeLegacyInstall(install);
     ref.read(prefsProvider).legacyMigrationDone = true;
     ref.invalidate(legacyInstallProvider);
+    ref.read(legacyPromptRevisionProvider.notifier).bump();
     if (mounted) {
       showSnack(context, t('v1_data_removed'), kind: SnackKind.success);
     }
@@ -282,7 +303,7 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
     }
     final input = await showDialog<({String phrase, String gumroadKey})>(
       context: context,
-      builder: (_) => const _ClaimProDialog(),
+      builder: (_) => const ClaimProDialog(),
     );
     if (input == null || input.phrase.trim().isEmpty || !mounted) return;
 
@@ -369,8 +390,13 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(legacyPromptRevisionProvider);
     final install =
         ref.watch(legacyInstallProvider).value ?? LegacyInstall.none;
+    final accountId = ref.watch(lisoProvider).value?.account?.accountId;
+    final importedInPlace = ref
+        .watch(prefsProvider)
+        .legacyInPlaceImportedFor(accountId);
     final cloud = ref.watch(legacyCloudServiceProvider);
     return Scaffold(
       appBar: AppBar(title: Text(t('migrate_from_v1'))),
@@ -389,13 +415,15 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
                   if (install.found) ...[
                     SectionTitle(t('this_device')),
                     ListTile(
+                      key: const Key('migration.in_place'),
                       leading: const Icon(Symbols.phone_iphone_rounded),
                       title: Text(t('import_v1_this_device')),
                       subtitle: Text(t('import_v1_this_device_desc')),
                       onTap: () => _guard(() => _inPlace(install)),
                     ),
-                    if (_committedInPlace)
+                    if (importedInPlace)
                       ListTile(
+                        key: const Key('migration.wipe_v1'),
                         leading: const Icon(Symbols.delete_sweep_rounded),
                         title: Text(t('remove_v1_data')),
                         subtitle: Text(t('remove_v1_data_hint')),
@@ -441,88 +469,4 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
       ),
     );
   }
-}
-
-/// Dialog for Path 4 (v1 Pro / Lifetime carry-over): v1 recovery phrase + optional Gumroad key.
-class _ClaimProDialog extends StatefulWidget {
-  const _ClaimProDialog();
-
-  @override
-  State<_ClaimProDialog> createState() => _ClaimProDialogState();
-}
-
-class _ClaimProDialogState extends State<_ClaimProDialog> {
-  final TextEditingController _phrase = TextEditingController();
-  final TextEditingController _gumroad = TextEditingController();
-
-  @override
-  void dispose() {
-    _phrase.dispose();
-    _gumroad.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    Navigator.pop(context, (
-      phrase: _phrase.text,
-      gumroadKey: _gumroad.text,
-    ));
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(t('v1_pro_claim')),
-    content: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            key: const Key('migration.pro_claim.phrase'),
-            controller: _phrase,
-            autofocus: true,
-            maxLines: 3,
-            keyboardType: TextInputType.multiline,
-            textCapitalization: TextCapitalization.none,
-            autocorrect: false,
-            enableSuggestions: false,
-            enableIMEPersonalizedLearning: false,
-            textInputAction: TextInputAction.next,
-            style: const TextStyle(fontFamily: 'monospace'),
-            decoration: InputDecoration(
-              labelText: t('v1_recovery_phrase'),
-              helperText: t('v1_phrase_needed'),
-            ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            key: const Key('migration.pro_claim.gumroad'),
-            controller: _gumroad,
-            textCapitalization: TextCapitalization.characters,
-            autocorrect: false,
-            enableSuggestions: false,
-            enableIMEPersonalizedLearning: false,
-            textInputAction: TextInputAction.done,
-            style: const TextStyle(fontFamily: 'monospace'),
-            decoration: InputDecoration(
-              labelText: t('v1_pro_gumroad_key'),
-              helperText: t('v1_pro_gumroad_hint'),
-            ),
-            onSubmitted: (_) => _submit(),
-          ),
-        ],
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text(t('cancel')),
-      ),
-      FilledButton(
-        key: const Key('migration.pro_claim.submit'),
-        onPressed: _submit,
-        child: Text(t('v1_pro_claim_action')),
-      ),
-    ],
-  );
 }

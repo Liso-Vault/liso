@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Where this device syncs (PLAN §3: three first-class modes).
@@ -38,7 +41,13 @@ class AppPrefs {
   int get autoLockSeconds => _p.getInt('auto_lock_seconds') ?? 300;
   set autoLockSeconds(int v) => _p.setInt('auto_lock_seconds', v);
 
-  bool get lockOnBackground => _p.getBool('lock_on_background') ?? false;
+  /// Default for [lockOnBackground] (L2b): on by default on mobile (iOS/Android), off on
+  /// desktop/web where switching windows is frequent and OS screen-lock/sleep locks instead.
+  static bool get defaultLockOnBackground =>
+      !kIsWeb && (Platform.isIOS || Platform.isAndroid);
+
+  bool get lockOnBackground =>
+      _p.getBool('lock_on_background') ?? defaultLockOnBackground;
   set lockOnBackground(bool v) => _p.setBool('lock_on_background', v);
 
   /// Clipboard auto-clear in seconds (0 = off). PLAN §5.7: 15/30/60/off.
@@ -75,13 +84,39 @@ class AppPrefs {
   set disabledPacks(Set<String> v) =>
       _p.setStringList('disabled_packs', v.toList()..sort());
 
+  /// Audit C6d: shared-vault key epochs opened with an owner/admin identity the user has not
+  /// verified, as `<vaultId> <signerAccountId>` (ids only, no keys or vault data).
+  List<String> get unverifiedEpochSigners =>
+      _p.getStringList('unverified_epoch_signers') ?? const [];
+  set unverifiedEpochSigners(List<String> v) =>
+      _p.setStringList('unverified_epoch_signers', v);
+
   /// The user confirmed v1 data is all there; the v1 files may be wiped.
   bool get legacyMigrationDone => _p.getBool('legacy_migration_done') ?? false;
   set legacyMigrationDone(bool v) => _p.setBool('legacy_migration_done', v);
 
-  bool get legacyPromptDismissed =>
-      _p.getBool('legacy_prompt_dismissed') ?? false;
-  set legacyPromptDismissed(bool v) => _p.setBool('legacy_prompt_dismissed', v);
+  /// Account ID that imported this device's local v1 vault (scoped per account so signing out
+  /// and creating a different vault does not inherit a stale "already imported" state).
+  String get legacyImportedAccountId =>
+      _p.getString('legacy_imported_account_id') ?? '';
+  bool legacyInPlaceImportedFor(String? accountId) =>
+      accountId != null &&
+      accountId.isNotEmpty &&
+      legacyImportedAccountId == accountId;
+  void markLegacyInPlaceImported(String accountId) {
+    _p.setString('legacy_imported_account_id', accountId);
+    _p.setString('legacy_prompt_dismissed_account_id', '');
+  }
+
+  /// Account ID that dismissed the vault screen's v1 migration/cleanup banner.
+  String get legacyPromptDismissedAccountId =>
+      _p.getString('legacy_prompt_dismissed_account_id') ?? '';
+  bool legacyPromptDismissedFor(String? accountId) =>
+      accountId != null &&
+      accountId.isNotEmpty &&
+      legacyPromptDismissedAccountId == accountId;
+  void dismissLegacyPrompt(String accountId) =>
+      _p.setString('legacy_prompt_dismissed_account_id', accountId);
 
   /// List view choices (sort order, list or grid), per screen: `view.<key>`.
   String viewPref(String key, String fallback) =>

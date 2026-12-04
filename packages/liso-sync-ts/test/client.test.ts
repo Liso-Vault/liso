@@ -2,10 +2,13 @@ import { type AccountInfo, signingBytes } from "@liso/contracts";
 import {
   createRecoverySlot,
   generateAccountKeyset,
+  generateMldsa65KeyPair,
   generateSigningKeyPair,
   lisoId,
+  mldsa65Verify,
   randomBytes,
   ready,
+  sha256,
   uuidToBytes,
   verifyDetached,
 } from "@liso/crypto-ts";
@@ -17,10 +20,12 @@ import {
   buildBundle,
   decodePairingGrant,
   encodePairingGrant,
+  generateDeviceKeyPair,
   LisoApiError,
   newPairingCode,
   pairingCodeMac,
   RecordIndex,
+  signAccountKeyBinding,
   unb64,
   type WebSocketLike,
   wrapKeyset,
@@ -42,8 +47,8 @@ function jsonRes(status: number, body: unknown, headers: Record<string, string> 
 }
 
 describe("ApiClient", () => {
-  it("signs challenges with the device key, renews expired tokens and retries once", async () => {
-    const kp = generateSigningKeyPair();
+  it("signs challenges with both device keys, renews expired tokens, retries once and wipes on dispose", async () => {
+    const kp = generateDeviceKeyPair();
     let now = 1_000_000;
     let sessions = 0;
     const calls: string[] = [];
@@ -54,12 +59,9 @@ describe("ApiClient", () => {
         return jsonRes(200, { challenge: CH, expires_at: now + 120_000 });
       if (path === "/v1/auth/session") {
         const body = JSON.parse(String(init?.body));
-        const ok = verifyDetached(
-          unb64(body.signature),
-          signingBytes("auth", { challenge: CH, account_id: ACC, device_id: DEV }),
-          kp.publicKey,
-        );
-        expect(ok).toBe(true);
+        const msg = signingBytes("auth", { challenge: CH, account_id: ACC, device_id: DEV });
+        expect(verifyDetached(unb64(body.signature), msg, kp.publicKey)).toBe(true);
+        expect(mldsa65Verify(unb64(body.pq_signature), msg, kp.pqPublicKey)).toBe(true);
         sessions++;
         return jsonRes(200, {
           access_token: `token-number-${sessions}-xxxxxxxx`,
@@ -73,7 +75,7 @@ describe("ApiClient", () => {
         const auth = (init?.headers as Record<string, string> | undefined)?.Authorization;
         if (auth === "Bearer token-number-1-xxxxxxxx" && sessions === 1 && now > 1_100_000)
           return jsonRes(401, { error: { code: "token_expired", message: "expired" } });
-        return jsonRes(200, { devices: [] }, { "X-Liso-Min-Client-Version": "2.0.0" });
+        return jsonRes(200, { devices: [] }, { "X-Liso-Min-Client-Version": "2.1.0" });
       }
       return jsonRes(404, { error: { code: "not_found", message: "nope" } });
     };
@@ -83,7 +85,12 @@ describe("ApiClient", () => {
       now: () => now,
       renewMarginMs: 0,
     });
-    api.setCredential({ accountId: ACC, deviceId: DEV, deviceSecretKey: kp.secretKey });
+    api.setCredential({
+      accountId: ACC,
+      deviceId: DEV,
+      deviceSecretKey: kp.secretKey,
+      pqDeviceSecretKey: kp.pqSecretKey,
+    });
     expect(await api.devices()).toEqual({ devices: [] });
     expect(sessions).toBe(1);
     await api.devices(); // token still valid: no new session
@@ -91,11 +98,15 @@ describe("ApiClient", () => {
     now = 1_200_000; // server says expired although the client thinks it is valid
     await api.devices();
     expect(sessions).toBe(2);
-    expect(api.minClientVersion).toBe("2.0.0");
+    expect(api.minClientVersion).toBe("2.1.0");
     await expect(api.vault("0193a5c0-0000-7abc-8def-000000000001")).rejects.toMatchObject({
       code: "not_found",
       status: 404,
     });
+    api.dispose();
+    expect(api.hasCredential).toBe(false);
+    expect(kp.secretKey.every((b) => b === 0)).toBe(true);
+    expect(kp.pqSecretKey.every((b) => b === 0)).toBe(true);
   });
 
   it("returns 409 mutation batches as data, maps network errors and bad bodies", async () => {
@@ -120,6 +131,7 @@ describe("ApiClient", () => {
       accountId: ACC,
       deviceId: DEV,
       deviceSecretKey: generateSigningKeyPair().secretKey,
+      pqDeviceSecretKey: generateMldsa65KeyPair().secretKey,
     });
     expect(await api.mutate(ACC, { mutations: [] as never })).toEqual(batch);
     mode = "net";
@@ -268,11 +280,13 @@ describe("RecordIndex search", () => {
 });
 
 describe("pairing helpers", () => {
-  it("makes 6-digit codes, binds the MAC to the transcript, round-trips the grant", () => {
+  it("makes 6-digit codes, binds the MAC to the v2 transcript, round-trips the v2 grant", () => {
     for (let i = 0; i < 50; i++) expect(newPairingCode()).toMatch(/^\d{6}$/);
+    const pid = "a".repeat(64);
     const t = {
-      pairing_id: "a".repeat(64),
-      eph_pub: b64(new Uint8Array(32).fill(1)),
+      pairing_id: pid,
+      kem: "xwing" as const,
+      eph_pub_hash: b64(sha256(new Uint8Array(1216).fill(1))),
       platform: "extension" as const,
     };
     const mac = pairingCodeMac("123456", t);
@@ -281,12 +295,16 @@ describe("pairing helpers", () => {
     expect(b64(mac)).not.toBe(b64(pairingCodeMac("123456", { ...t, platform: "ios" })));
     const ks = generateAccountKeyset();
     const amk = randomBytes(32);
+    const binding = signAccountKeyBinding(ACC, ks);
     const account: AccountInfo = {
       account_id: ACC,
-      liso_id: lisoId(ks.identityPublicKey).replaceAll("-", ""),
+      liso_id: lisoId(ks.identityPublicKey, ks.pqIdentityPublicKey).replaceAll("-", ""),
       identity_pubkey: b64(ks.identityPublicKey),
-      sharing_pubkey: b64(ks.sharingPublicKey),
       recovery_auth_pubkey: b64(ks.identityPublicKey),
+      pq_sharing_pubkey: b64(ks.pqSharingPublicKey),
+      pq_identity_pubkey: b64(ks.pqIdentityPublicKey),
+      pq_recovery_auth_pubkey: b64(ks.pqIdentityPublicKey),
+      ...binding,
       bundle: buildBundle({
         recoverySlot: createRecoverySlot({
           recoveryKek: randomBytes(32),
@@ -300,11 +318,22 @@ describe("pairing helpers", () => {
       created_at: 1,
     };
     // The account is required to encode (the approver fetches it when left out).
-    expect(() => encodePairingGrant({ accountId: ACC, amk, keyset: ks })).toThrow();
-    const g = decodePairingGrant(encodePairingGrant({ accountId: ACC, amk, keyset: ks, account }));
+    expect(() => encodePairingGrant({ pairingId: pid, accountId: ACC, amk, keyset: ks })).toThrow();
+    const g = decodePairingGrant(
+      encodePairingGrant({ pairingId: pid, accountId: ACC, amk, keyset: ks, account }),
+      pid,
+    );
+    expect(g.pairingId).toBe(pid);
     expect(g.accountId).toBe(ACC);
     expect(b64(g.amk)).toBe(b64(amk));
     expect(b64(g.keyset.identityPublicKey)).toBe(b64(ks.identityPublicKey));
+    expect(b64(g.keyset.pqIdentityPublicKey)).toBe(b64(ks.pqIdentityPublicKey));
     expect(g.account?.bundle_version).toBe(1);
+    expect(() =>
+      decodePairingGrant(
+        encodePairingGrant({ pairingId: pid, accountId: ACC, amk, keyset: ks, account }),
+        "b".repeat(64),
+      ),
+    ).toThrow(/pairing_failed/);
   });
 });

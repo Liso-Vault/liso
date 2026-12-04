@@ -135,6 +135,7 @@ class ExportService {
           liso.config.kdf.newParams(),
           uuidBytes(newUuidV7(clock: liso.clock)),
           pt,
+          liso.config.kdf.allowWeakForTesting,
         ),
         isolate: liso.config.kdfInIsolate,
       );
@@ -148,6 +149,7 @@ class ExportService {
     cr.KdfParams params,
     Uint8List exportId,
     Uint8List plaintext,
+    bool allowWeakForTesting,
   ) => () {
     try {
       return cr.encryptExport(
@@ -155,6 +157,7 @@ class ExportService {
         params: params,
         exportId: exportId,
         plaintext: plaintext,
+        allowWeakForTesting: allowWeakForTesting,
       );
     } finally {
       cr.wipe(
@@ -175,6 +178,7 @@ class ExportService {
         params: liso.config.kdf.newParams(),
         exportId: uuidBytes(newUuidV7(clock: liso.clock)),
         plaintext: pt,
+        allowWeakForTesting: liso.config.kdf.allowWeakForTesting,
       );
     } finally {
       cr.wipe(pt);

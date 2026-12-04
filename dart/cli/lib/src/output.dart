@@ -54,6 +54,7 @@ CliException mapError(Object e, {bool debug = false}) {
       'server error ($status $wireCode): $message',
     ),
     LisoUnsupportedException(:final message) => CliException(ExitCodes.error, message),
+    LisoLegacyDataClearedException(:final message) => CliException(ExitCodes.notLoggedIn, message),
     LisoStateException(:final message) => CliException(ExitCodes.error, message),
     LisoSecurityException(:final message) => CliException(ExitCodes.error, 'security check failed: $message'),
     LisoSdkException(:final message) => CliException(ExitCodes.error, message),

@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { B64Url, b64urlOf, DevicePlatform, TimestampMs, X25519PublicKey } from "./common.ts";
+import {
+  B64Url,
+  b64urlOf,
+  DevicePlatform,
+  KemAlgorithm,
+  Sha256Hash,
+  TimestampMs,
+  XWingPublicKey,
+} from "./common.ts";
 import { ErrorCode } from "./errors.ts";
 import { def } from "./registry.ts";
 
@@ -24,7 +32,8 @@ import { def } from "./registry.ts";
 export const PairingCreateRequest = def(
   "PairingCreateRequest",
   z.object({
-    eph_pub: X25519PublicKey,
+    kem: KemAlgorithm,
+    eph_pub: XWingPublicKey,
     platform: DevicePlatform,
     device_name: z.string().min(1).max(64).optional(),
   }),
@@ -42,13 +51,14 @@ export const PairingCreateResponse = def(
 );
 export type PairingCreateResponse = z.infer<typeof PairingCreateResponse>;
 
-/** Encoded in the QR code shown by the new device. */
+/** Encoded in the QR code shown by the new device (v2: X-Wing KEM + eph_pub_hash). */
 export const PairingQr = def(
   "PairingQr",
   z.object({
-    v: z.literal(1),
+    v: z.literal(2),
     pairing_id: z.string().regex(/^[0-9a-f]{64}$/),
-    eph_pub: X25519PublicKey,
+    kem: KemAlgorithm,
+    eph_pub_hash: Sha256Hash,
     server_url: z.string().url(),
   }),
 );
@@ -59,7 +69,8 @@ export const PairingCodeTranscript = def(
   "PairingCodeTranscript",
   z.object({
     pairing_id: z.string(),
-    eph_pub: X25519PublicKey,
+    kem: KemAlgorithm,
+    eph_pub_hash: Sha256Hash,
     platform: DevicePlatform,
   }),
 );
@@ -96,7 +107,7 @@ export const PairingCodeResult = def(
 /** Approver -> server -> new device (relayed unchanged). */
 export const PairingGrant = def(
   "PairingGrant",
-  z.object({ type: z.literal("grant"), sealed: B64Url.min(1).max(16 * 1024) }),
+  z.object({ type: z.literal("grant"), sealed: B64Url.min(1).max(32 * 1024) }),
 );
 export const PairingCancel = def("PairingCancel", z.object({ type: z.literal("cancel") }));
 export const PairingPing = def("PairingPing", z.object({ type: z.literal("ping") }));
@@ -130,7 +141,8 @@ export const PairingPeerInfo = def(
   z.object({
     type: z.literal("peer_info"),
     pairing_id: z.string(),
-    eph_pub: X25519PublicKey,
+    kem: KemAlgorithm,
+    eph_pub: XWingPublicKey,
     platform: DevicePlatform,
     device_name: z.string().nullable(),
     /** Server-observed location of the new device (Cloudflare `request.cf`), when known. */

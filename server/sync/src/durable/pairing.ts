@@ -15,6 +15,7 @@ import { rpcStub } from "../lib/rpc.ts";
 
 interface PairingState {
   pairing_id: string;
+  kem: "xwing";
   eph_pub: string;
   platform: PairingCreateRequest["platform"];
   device_name: string | null;
@@ -52,6 +53,7 @@ export class PairingDO extends DurableObject<Env> {
     const expiresAt = this.clock.now() + LIMITS.pairingSeconds * 1000;
     const st: PairingState = {
       pairing_id: pairingId,
+      kem: req.kem,
       eph_pub: req.eph_pub,
       platform: req.platform,
       device_name: req.device_name ?? null,
@@ -107,8 +109,6 @@ export class PairingDO extends DurableObject<Env> {
     }
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
-    // Remember the closure until the original expiry so the id cannot be reopened.
-    await this.ctx.storage.put("state", { closed: true, expires_at: 0 } as unknown as PairingState);
   }
 
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
@@ -179,6 +179,7 @@ export class PairingDO extends DurableObject<Env> {
         this.send(ws, {
           type: "peer_info",
           pairing_id: st.pairing_id,
+          kem: st.kem,
           eph_pub: st.eph_pub,
           platform: st.platform,
           device_name: st.device_name,
@@ -252,7 +253,12 @@ export class PairingDO extends DurableObject<Env> {
   }
 
   async alarm(): Promise<void> {
-    const st = await this.state();
-    if (st && !st.closed) await this.closeAll("expired");
+    for (const ws of this.ctx.getWebSockets()) {
+      this.send(ws, { type: "closed", reason: "expired" });
+      try {
+        ws.close(1000, "expired");
+      } catch {}
+    }
+    await this.ctx.storage.deleteAll();
   }
 }

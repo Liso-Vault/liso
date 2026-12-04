@@ -126,49 +126,69 @@ describe("send-and-signing.json: Liso Send v1", () => {
   });
 });
 
-describe("send-and-signing.json: Armored Ed25519 Signed Messages", () => {
+describe("send-and-signing.json: Armored Hybrid Signed Messages v2", () => {
   const sigSec = v.armored_signing;
 
   it.each(sigSec.valid as V[])("valid: $name", (c) => {
     const kp = L.signingKeyPairFromSeed(L.fromHex(sigSec.identity_seed));
+    const pqKp = L.mldsa65KeyPairFromSeed(L.fromHex(sigSec.pq_identity_seed));
     expect(L.toHex(kp.publicKey)).toBe(sigSec.identity_public_key);
     expect(L.toBase64Url(kp.publicKey)).toBe(sigSec.public_key_b64url);
+    expect(L.toHex(pqKp.publicKey)).toBe(sigSec.pq_identity_public_key);
+    expect(L.toBase64Url(pqKp.publicKey)).toBe(sigSec.pq_public_key_b64url);
+    expect(L.lisoId(kp.publicKey, pqKp.publicKey)).toBe(sigSec.signer);
 
-    // Non-CRLF vectors match signArmoredText byte-for-byte
+    // Non-CRLF vectors match signArmoredTextV2 (deterministic) byte-for-byte
     if (!c.armored.includes("\r\n")) {
-      const signed = L.signArmoredText(c.message, kp.secretKey, {
+      const signed = L.signArmoredTextV2(c.message, kp.secretKey, pqKp.secretKey, {
         signer: sigSec.signer,
         publicKey: kp.publicKey,
+        pqPublicKey: pqKp.publicKey,
+        deterministic: true,
       });
       expect(signed).toBe(c.armored);
     }
 
     const verified = L.verifyArmoredText(c.armored, {
       expectedPublicKey: sigSec.public_key_b64url,
+      expectedPqPublicKey: sigSec.pq_public_key_b64url,
     });
     expect(verified.message).toBe(c.expected_message);
     expect(verified.signer).toBe(sigSec.signer);
     expect(verified.publicKey).toBe(sigSec.public_key_b64url);
+    expect(verified.pqPublicKey).toBe(sigSec.pq_public_key_b64url);
+    expect(verified.quantumSafe).toBe(true);
   });
 
   it.each(sigSec.invalid as V[])("invalid: $name", (c) => {
     expectError(
       () =>
-        L.verifyArmoredText(
-          c.armored,
-          c.expected_public_key ? { expectedPublicKey: c.expected_public_key } : {},
-        ),
+        L.verifyArmoredText(c.armored, {
+          ...(c.expected_public_key ? { expectedPublicKey: c.expected_public_key } : {}),
+          ...(c.expected_pq_public_key ? { expectedPqPublicKey: c.expected_pq_public_key } : {}),
+        }),
       c.error,
     );
   });
 
-  it("round-trips random keypair including empty message", () => {
-    const kp = L.generateSigningKeyPair();
-    const signer = L.lisoId(kp.publicKey);
-    const armored = L.signArmoredText("", kp.secretKey, { signer, publicKey: kp.publicKey });
-    const verified = L.verifyArmoredText(armored, { expectedPublicKey: kp.publicKey });
-    expect(verified.message).toBe("");
-    expect(verified.signer).toBe(signer);
-    expect(verified.publicKey).toBe(L.toBase64Url(kp.publicKey));
+  it("round-trips random hybrid keypair including empty message and domain-separated text", () => {
+    const ks = L.generateAccountKeyset();
+    const signer = L.lisoId(ks.identityPublicKey, ks.pqIdentityPublicKey);
+    for (const message of ["", 'liso/v2/sig/key_binding\n{"account_id":"x","v":1}', "a\u0000b"]) {
+      const armored = L.signArmoredTextV2(message, ks.identitySecretKey, ks.pqIdentitySecretKey, {
+        signer,
+        publicKey: ks.identityPublicKey,
+        pqPublicKey: ks.pqIdentityPublicKey,
+      });
+      const verified = L.verifyArmoredText(armored, {
+        expectedPublicKey: ks.identityPublicKey,
+        expectedPqPublicKey: ks.pqIdentityPublicKey,
+      });
+      expect(verified.message).toBe(message);
+      expect(verified.signer).toBe(signer);
+      expect(verified.publicKey).toBe(L.toBase64Url(ks.identityPublicKey));
+      expect(verified.pqPublicKey).toBe(L.toBase64Url(ks.pqIdentityPublicKey));
+      expect(verified.quantumSafe).toBe(true);
+    }
   });
 });

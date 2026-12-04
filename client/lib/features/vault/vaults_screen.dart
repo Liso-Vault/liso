@@ -10,9 +10,11 @@ import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../state/vault_repository.dart';
 import '../../ui/dialogs.dart';
+import '../../ui/safety_number.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../cloud/cloud_plan.dart';
+import '../onboarding/onboarding_layout.dart' show Callout, CalloutTone;
 
 final pendingInvitesProvider = FutureProvider.autoDispose<List<VerifiedInvite>>(
   (ref) async {
@@ -52,6 +54,51 @@ final memberIdentityProvider = FutureProvider.autoDispose
 final memberTrustProvider = Provider.autoDispose.family<IdentityTrust?, String>(
   (ref, accountId) => ref.watch(memberIdentityProvider(accountId)).value?.trust,
 );
+
+/// Audit C6d (D3): owners/admins whose unverified (first-seen) identity key opened a new key
+/// epoch of this shared vault. A signer drops out once their Safety Number is verified, here or
+/// anywhere else that verifies the same identity.
+final vaultUnverifiedSignersProvider = Provider.autoDispose
+    .family<List<String>, String>((ref, vaultId) {
+      final signers =
+          ref.watch(unverifiedSignersProvider.select((m) => m[vaultId])) ??
+          const <String>{};
+      return [
+        for (final s in signers)
+          if (ref.watch(memberTrustProvider(s)) != IdentityTrust.verified) s,
+      ]..sort();
+    });
+
+/// Non-blocking warning on a shared vault whose new key came from someone not yet verified
+/// (C6d), with a shortcut to the Safety Number compare / "Mark as Verified" dialog.
+class UnverifiedSignerCallout extends StatelessWidget {
+  const UnverifiedSignerCallout({
+    super.key,
+    required this.name,
+    required this.onCompare,
+  });
+
+  /// The signer's nickname or Liso ID.
+  final String name;
+  final VoidCallback onCompare;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+    child: Callout(
+      icon: Symbols.gpp_maybe_rounded,
+      tone: CalloutTone.warning,
+      title: t('unverified_signer_title'),
+      text: t('unverified_signer_desc', args: {'name': name}),
+      action: OutlinedButton.icon(
+        key: const Key('vault.unverified_signer.compare'),
+        onPressed: onCompare,
+        icon: const Icon(Symbols.compare_arrows_rounded, size: 18),
+        label: Text(t('compare_safety_number')),
+      ),
+    ),
+  );
+}
 
 /// How a vault member is shown: their nickname if this account set one, else their full Liso
 /// ID (`ABCD-EFGH-…`). Until the identity loads, a short account id stands in.
@@ -134,25 +181,43 @@ class VaultsScreen extends ConsumerWidget {
             ],
             SectionTitle(t('vaults')),
             for (final (v, name) in vaults)
-              ListTile(
-                leading: Icon(
-                  v.vaultId == liso.personalVaultId
-                      ? Symbols.lock_person_rounded
-                      : v.kind == VaultKind.shared.wire
-                      ? Symbols.group_rounded
-                      : Symbols.inventory_2_rounded,
+              if (ref
+                      .watch(vaultUnverifiedSignersProvider(v.vaultId))
+                      .isNotEmpty
+                  case final unverifiedKey)
+                ListTile(
+                  leading: Icon(
+                    v.vaultId == liso.personalVaultId
+                        ? Symbols.lock_person_rounded
+                        : v.kind == VaultKind.shared.wire
+                        ? Symbols.group_rounded
+                        : Symbols.inventory_2_rounded,
+                  ),
+                  title: Text(name.isEmpty ? t('vault') : name),
+                  subtitle: Text(
+                    [
+                      roleLabel(v.role),
+                      if (v.vaultId == liso.personalVaultId) t('personal'),
+                      if (v.localOnly) t('local_only'),
+                      if (unverifiedKey) t('unverified_signer_short'),
+                    ].join(' · '),
+                  ),
+                  trailing: unverifiedKey
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Symbols.gpp_maybe_rounded,
+                              key: Key('vaults.unverified_signer.${v.vaultId}'),
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(Symbols.chevron_right_rounded),
+                          ],
+                        )
+                      : const Icon(Symbols.chevron_right_rounded),
+                  onTap: () => context.go('/settings/vaults/${v.vaultId}'),
                 ),
-                title: Text(name.isEmpty ? t('vault') : name),
-                subtitle: Text(
-                  [
-                    roleLabel(v.role),
-                    if (v.vaultId == liso.personalVaultId) t('personal'),
-                    if (v.localOnly) t('local_only'),
-                  ].join(' · '),
-                ),
-                trailing: const Icon(Symbols.chevron_right_rounded),
-                onTap: () => context.go('/settings/vaults/${v.vaultId}'),
-              ),
           ],
         ),
       ),
@@ -200,10 +265,7 @@ class _InviteTile extends ConsumerWidget {
               t('safety_number'),
               style: Theme.of(context).textTheme.labelLarge,
             ),
-            SelectableText(
-              invite.safetyNumber,
-              style: const TextStyle(fontFamily: 'monospace'),
-            ),
+            SafetyNumberText(invite.safetyNumber, fontSize: 15),
             const SizedBox(height: 4),
             Text(
               t('safety_number_desc'),
@@ -264,6 +326,9 @@ class VaultDetailScreen extends ConsumerWidget {
     final manage = owner || v.role == VaultRole.admin.wire;
     final membersAsync = ref.watch(vaultMembersProvider(vaultId));
     final cloudPlan = ref.watch(cloudPlanProvider).value;
+    final unverifiedSigners = personal || v.localOnly
+        ? const <String>[]
+        : ref.watch(vaultUnverifiedSignersProvider(vaultId));
 
     Future<void> run(Future<void> Function() f, {bool refresh = true}) async {
       try {
@@ -326,7 +391,8 @@ class VaultDetailScreen extends ConsumerWidget {
 
     Future<void> showSafety(String accountId) async {
       final n = await liso.sharing.safetyNumber(accountId);
-      final trust = await liso.sharing.trust(accountId);
+      final id = await liso.identities.resolve(accountId);
+      final trust = id.trust;
       if (!context.mounted) return;
       final verify = await showDialog<bool>(
         context: context,
@@ -334,6 +400,7 @@ class VaultDetailScreen extends ConsumerWidget {
           title: Text(t('safety_number')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (trust == IdentityTrust.changed) ...[
                 Text(
@@ -342,10 +409,11 @@ class VaultDetailScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
               ],
-              SelectableText(
-                n,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 18),
-              ),
+              Text(t('liso_id'), style: Theme.of(c).textTheme.labelLarge),
+              SelectableText(displayLisoId(id.lisoId)),
+              const SizedBox(height: 12),
+              Text(t('safety_number'), style: Theme.of(c).textTheme.labelLarge),
+              SafetyNumberText(n),
               const SizedBox(height: 12),
               Text(t('safety_number_desc')),
             ],
@@ -366,6 +434,7 @@ class VaultDetailScreen extends ConsumerWidget {
       );
       if (verify == true) {
         await liso.sharing.markVerified(accountId);
+        ref.read(unverifiedSignersProvider.notifier).resolveSigner(accountId);
         ref.invalidate(memberIdentityProvider(accountId));
       }
     }
@@ -375,6 +444,16 @@ class VaultDetailScreen extends ConsumerWidget {
       body: PageBody(
         child: ListView(
           children: [
+            for (final signer in unverifiedSigners)
+              UnverifiedSignerCallout(
+                key: Key('vault.unverified_signer.$signer'),
+                name: memberLabel(
+                  accountId: signer,
+                  nickname: liso.contacts.nameFor(signer),
+                  identity: ref.watch(memberIdentityProvider(signer)).value,
+                ).title,
+                onCompare: () => run(() => showSafety(signer), refresh: false),
+              ),
             if (manage)
               ListTile(
                 leading: const Icon(Symbols.edit_rounded),

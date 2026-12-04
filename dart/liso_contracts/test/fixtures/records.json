@@ -163,7 +163,10 @@
             "type": "tags",
             "id": "labels",
             "sensitive": false,
-            "value": ["red", "blue"]
+            "value": [
+              "red",
+              "blue"
+            ]
           },
           {
             "type": "number",
@@ -254,14 +257,21 @@
             "match": "host"
           }
         ],
-        "app_ids": ["com.example.app"],
-        "tags": ["work", "shared"],
+        "app_ids": [
+          "com.example.app"
+        ],
+        "tags": [
+          "work",
+          "shared"
+        ],
         "folder_id": "0193a5c1-0000-7abc-8def-000000000001",
         "favorite": true,
         "protected": false,
         "trashed_at": null,
         "notes": "# Notes\n\nRecovery codes are in the safe.",
-        "attachments": ["0193a5b4-1111-7abc-8def-0123456789ab"],
+        "attachments": [
+          "0193a5b4-1111-7abc-8def-0123456789ab"
+        ],
         "password_history": [
           {
             "value": "old-2",
@@ -283,7 +293,9 @@
           "rich_text_delta": {
             "rich": "[{\"insert\":\"bold\",\"attributes\":{\"bold\":true}},{\"insert\":\" text\\n\"}]"
           },
-          "attachment_refs": ["\"9b2cf535f27731c974343645a3985328\""],
+          "attachment_refs": [
+            "\"9b2cf535f27731c974343645a3985328\""
+          ],
           "raw_fields": [
             {
               "identifier": "x",
@@ -296,7 +308,9 @@
         },
         "conflicts": [
           {
-            "path": ["title"],
+            "path": [
+              "title"
+            ],
             "base": "Example",
             "local": "Example account",
             "remote": "Ex"
@@ -527,7 +541,9 @@
         "commit_sha": "0123456789abcdef0123456789abcdef01234567",
         "source": "gallery",
         "enabled": true,
-        "user_modified_templates": ["liso.v1.login"],
+        "user_modified_templates": [
+          "liso.v1.login"
+        ],
         "installed_at": 1764662395000,
         "updated_at": 1764662400000
       },
@@ -687,7 +703,11 @@
       "expected": "14.5995"
     }
   ],
-  "rejected_numbers": [9007199254740992, 1e21, -1e300],
+  "rejected_numbers": [
+    9007199254740992,
+    1e+21,
+    -1e+300
+  ],
   "key_order": {
     "value": {
       "9": 2,

@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "Kopirano"
   },
+  "statusPostQuantum": {
+    "message": "Postkvantna zaštita: uključena ($1)"
+  },
   "statusSaved": {
     "message": "Spremljeno"
   },

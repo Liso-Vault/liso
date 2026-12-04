@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:liso_crypto/liso_crypto.dart' as cr;
 import 'package:liso_sdk/liso_sdk.dart';
 
 import '../command.dart';
@@ -75,7 +76,7 @@ class InitCommand extends LisoCommand {
       ..addFlag('local-only', negatable: false, help: 'No server: keep the vault on this machine only.')
       ..addOption('setup-code', help: 'Owner setup code of a fresh self-hosted server.')
       ..addOption('invite-code', help: 'Registration invite code.')
-      ..addOption('words', allowed: ['12', '24'], defaultsTo: '12', help: 'Recovery phrase length.')
+      ..addOption('words', allowed: ['12', '24'], defaultsTo: '24', help: 'Recovery phrase length (default 24).')
       ..addFlag('raw', negatable: false, help: 'Print only the session key (the phrase goes to stderr).');
     addPasswordOptions(this);
   }
@@ -319,11 +320,22 @@ class SyncCommand extends LisoCommand {
   }
 }
 
+String _keyFingerprint(String b64Pub) {
+  try {
+    return cr.toBase64Url(cr.sha256(cr.fromBase64Url(b64Pub))).substring(0, 16);
+  } on Object {
+    return '';
+  }
+}
+
+String _keyPrefix(String b64Pub) =>
+    b64Pub.length > 16 ? '${b64Pub.substring(0, 16)}...' : b64Pub;
+
 class StatusCommand extends LisoCommand {
   @override
   String get name => 'status';
   @override
-  String get description => 'Print the login and lock state as JSON.';
+  String get description => 'Print the login, lock and post-quantum key state as JSON.';
 
   @override
   Future<int> run() async {
@@ -347,6 +359,18 @@ class StatusCommand extends LisoCommand {
         ].fold<int?>(null, (a, b) => a == null || b < a ? b : a);
       }
     }
+    final pqInfo = acc == null
+        ? null
+        : {
+            'enabled': true,
+            'kem': 'xwing',
+            'signature': 'ed25519+ml-dsa-65',
+            'identity_pubkey': acc.info.identityPubkey,
+            'pq_identity_pubkey_fingerprint': _keyFingerprint(acc.info.pqIdentityPubkey),
+            'pq_identity_pubkey_prefix': _keyPrefix(acc.info.pqIdentityPubkey),
+            'pq_sharing_pubkey_fingerprint': _keyFingerprint(acc.info.pqSharingPubkey),
+            'pq_sharing_pubkey_prefix': _keyPrefix(acc.info.pqSharingPubkey),
+          };
     out.printJson({
       'status': status,
       'server_url': acc?.serverUrl ?? ctx.config.server,
@@ -355,6 +379,7 @@ class StatusCommand extends LisoCommand {
       'account_id': acc?.accountId,
       'liso_id': acc == null ? null : l.lisoId,
       'device_id': acc?.deviceId,
+      'post_quantum': pqInfo,
       'session_active': acc?.biometricWrappedAmk != null,
       'session_expires_at': expiresAt,
       'agent_tokens': acc == null ? 0 : ctx.agents.prune(ctx.nowMs).length,

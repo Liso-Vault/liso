@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../l10n/l10n.dart';
+import 'widgets.dart' show dismissKeyboard;
 
 /// User-facing text for a [PinProblem]. [min] is the device's minimum ([Liso.pinMinLength]).
 String pinProblemText(PinProblem p, {int min = PinPolicy.minLength}) =>
@@ -277,6 +278,9 @@ class _PinDialogState extends State<_PinDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    // Small phones with the number pad up leave too little height for title, field and three
+    // buttons: the title and field scroll, the buttons stay.
+    scrollable: true,
     title: Text(widget.title),
     content: TextField(
       key: const Key('pin.dialog.field'),
@@ -290,6 +294,8 @@ class _PinDialogState extends State<_PinDialog> {
       textInputAction: TextInputAction.done,
       maxLength: PinPolicy.maxLength,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      // The number pad has no return key; Confirm stays above it (the dialog moves up).
+      onTapOutside: dismissKeyboard,
       decoration: InputDecoration(
         labelText: widget.label ?? t('pin'),
         counterText: '',

@@ -2,8 +2,14 @@
 // The extension background engine (in Node, fake-browser + fake-indexeddb) against the real
 // sync server (`wrangler dev`): recovery-phrase sign-in, then a second client edits an item and
 // the engine must receive it over the account socket in under 1 s. Skips without wrangler.
-import type { ItemRecord } from "@liso/contracts";
-import { buildItemFromTemplate, IndexedDbStorage, LisoVault, MemoryStorage } from "@liso/sync-ts";
+import { type ItemRecord, PairingQr } from "@liso/contracts";
+import {
+  buildItemFromTemplate,
+  IndexedDbStorage,
+  LisoVault,
+  MemoryStorage,
+  WEBCRYPTO_DEVICE_KEY_KIND,
+} from "@liso/sync-ts";
 import { afterAll, describe, expect, it } from "vitest";
 import { BackgroundEngine } from "../../src/background/engine.ts";
 import { KDF, packs } from "../helpers.ts";
@@ -102,6 +108,46 @@ describe.skipIf(!server)("integration: extension engine <-> real sync server", (
     await engine.unlock(PASSWORD);
     expect(engine.search("edited")).toHaveLength(1);
     await engine.lock();
+    a.lock();
+  });
+
+  it("pairs by v2 QR into a non-extractable WebCrypto device key (default vault path)", async () => {
+    const url = server?.url as string;
+    const a = await LisoVault.open({
+      storage: new MemoryStorage(),
+      serverUrl: url,
+      kdf: KDF,
+      flushDebounceMs: -1,
+      platform: "web",
+      deviceName: "App",
+    });
+    await a.createAccount({ password: PASSWORD });
+    // No openVault: the engine opens IndexedDB "liso-vault" with the WebCrypto key store.
+    const engine = new BackgroundEngine({
+      clipboard: { write: async () => undefined },
+      kdf: KDF,
+      packs: P,
+    });
+    await engine.init();
+    const st = await engine.startPairing(url);
+    const qrText = st.qrText as string;
+    const qr = PairingQr.parse(JSON.parse(qrText));
+    expect(qr.v).toBe(2);
+    expect(qr.kem).toBe("xwing");
+    expect(qrText.length).toBeLessThan(300);
+    const { session, approve } = await a.approvePairing(qrText);
+    const approved = approve();
+    engine.submitPairingCode(session.code);
+    await approved;
+    await until(() => engine.pairingStatus().state === "done");
+    const status = await engine.status();
+    expect(status).toMatchObject({ enrolled: true, unlocked: true, postQuantum: true });
+    expect(engine.current.account?.device_key).toBe(WEBCRYPTO_DEVICE_KEY_KIND);
+    expect(engine.current.account?.device_seed).toBeUndefined();
+    // A fresh token signed by the WebCrypto key is accepted by the server.
+    engine.current.api.setSession(null);
+    await engine.current.syncOnce();
+    await engine.signOut();
     a.lock();
   });
 });

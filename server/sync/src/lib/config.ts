@@ -2,7 +2,7 @@ import { RegistrationMode } from "@liso/contracts";
 import type { Env } from "../env.ts";
 
 export const SERVER_VERSION = "0.1.0";
-export const DEFAULT_MIN_CLIENT_VERSION = "2.0.0";
+export const DEFAULT_MIN_CLIENT_VERSION = "2.1.0";
 
 export function registrationMode(env: Env): RegistrationMode {
   const parsed = RegistrationMode.safeParse((env.REGISTRATION_MODE ?? "owner").trim());

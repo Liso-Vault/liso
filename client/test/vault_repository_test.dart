@@ -36,7 +36,7 @@ void main() {
   test('state follows create, lock and unlock; lock wipes keys', () async {
     expect(c.read(lisoStateProvider), LisoState.noAccount);
     final phrase = await liso.createAccount(password: testPassword);
-    expect(phrase.split(' '), hasLength(12));
+    expect(phrase.split(' '), hasLength(24));
     await pumpEventQueue();
     expect(c.read(lisoStateProvider), LisoState.unlocked);
     expect(liso.isLocalOnly, isTrue);

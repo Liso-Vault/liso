@@ -1,5 +1,7 @@
 ---
 layout: home
+title: "Liso v2 Documentation — Zero-Knowledge Password Manager & MCP Vault"
+description: "Official documentation for Liso v2: post-quantum libsodium cryptography, zero-telemetry password & encrypted file vault, CLI & 36-tool MCP server, Content Packs, and self-hosting."
 
 hero:
   name: Liso v2
@@ -17,8 +19,8 @@ hero:
       link: /guide/self-hosting
 
 features:
-  - title: Auditable libsodium Cryptography
-    details: XChaCha20-Poly1305-IETF, Argon2id, Ed25519, and X25519 sealed boxes verified by shared cross-language test vectors in Dart and TypeScript.
+  - title: Auditable Post-Quantum Cryptography
+    details: XChaCha20-Poly1305-IETF, Argon2id, X-Wing (X25519 + ML-KEM-768), and hybrid Ed25519 + ML-DSA-65 verified by shared cross-language test vectors in Dart and TypeScript.
   - title: Zero Telemetry by Default
     details: No analytics, crash reporters, ad SDKs, or third-party trackers in any client. Your vault metadata and contents stay yours.
   - title: Zero-Exposure CLI & MCP Proxy

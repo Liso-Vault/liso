@@ -1,5 +1,7 @@
 import { aeadDecrypt, aeadEncrypt, newNonce } from "./aead.js";
 import {
+  assertClientKdfParams,
+  assertWriterKdfParams,
   decodeKdfParams,
   deriveArgon2idKey,
   encodeKdfParams,
@@ -66,6 +68,7 @@ function readKeyPrefix(
   if (mode === CIPHER_MODE_PASSPHRASE) {
     if (data.length < offset + 1 + KDF_PARAMS_LENGTH) fail("malformed", "missing KDF params");
     const params = decodeKdfParams(data.subarray(offset + 1, offset + 1 + KDF_PARAMS_LENGTH));
+    assertClientKdfParams(params);
     if (secrets.passphrase === undefined)
       fail("invalid_argument", "this ciphertext needs a passphrase");
     return { key: deriveArgon2idKey(secrets.passphrase, params), length: 1 + KDF_PARAMS_LENGTH };
@@ -78,7 +81,12 @@ export function cipherToolEncryptText(input: {
   key: CipherToolKey;
   text: string;
   nonce?: Uint8Array;
+  /** Test/vector-only escape hatch to bypass the SPEC §3.1 writer floor (m >= 64 MiB, t >= 2). */
+  allowWeakForTesting?: boolean;
 }): string {
+  if ("passphrase" in input.key && !input.allowWeakForTesting) {
+    assertWriterKdfParams(input.key.params);
+  }
   const pt = utf8(input.text);
   if (pt.length > CIPHER_TEXT_MAX_PLAINTEXT) fail("too_large", "text too large");
   const prefix = concatBytes(Uint8Array.of(CIPHER_VERSION), keyPrefix(input.key));
@@ -116,7 +124,12 @@ export function cipherToolEncryptFile(input: {
   plaintext: Uint8Array;
   chunkSize?: number;
   nonces?: readonly Uint8Array[];
+  /** Test/vector-only escape hatch to bypass the SPEC §3.1 writer floor (m >= 64 MiB, t >= 2). */
+  allowWeakForTesting?: boolean;
 }): Uint8Array {
+  if ("passphrase" in input.key && !input.allowWeakForTesting) {
+    assertWriterKdfParams(input.key.params);
+  }
   const key = deriveKey(input.key);
   try {
     const f = {

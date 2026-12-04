@@ -14,7 +14,7 @@ import '../cloud/billing.dart';
 import '../shell/adaptive_shell.dart';
 import 'settings_tiles.dart';
 
-const _version = '2.0.0 (73)';
+const _version = '2.1.0 (74)';
 
 /// `/settings`: the category list on phones. On wide screens the list sits in
 /// [SettingsShell]'s side pane, so this route shows an overview in the detail pane instead.

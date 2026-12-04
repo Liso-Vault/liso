@@ -118,6 +118,18 @@ class AdaptiveShell extends ConsumerWidget {
       shell.goBranch(i, initialLocation: i == shell.currentIndex);
 
   void _onSyncEvent(BuildContext context, SyncEvent? e) {
+    if (e is SyncUnverifiedEpochSigner) {
+      // C6d (D3): warn, don't block. The vault screen keeps a callout until verified.
+      showSnack(
+        context,
+        t('sync_unverified_signer'),
+        actionLabel: t('open'),
+        onAction: () {
+          if (context.mounted) context.go('/settings/vaults/${e.vaultId}');
+        },
+      );
+      return;
+    }
     final msg = switch (e) {
       SyncRollbackDetected() => t('sync_rollback_warning'),
       SyncMutationRejected() => t('sync_change_rejected'),

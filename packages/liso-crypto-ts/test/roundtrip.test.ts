@@ -21,7 +21,13 @@ describe("account flow round trip", () => {
     ).toEqual(amk);
 
     const params = L.newKdfParams({ memKib: 1024, iterations: 2 });
-    const pw = L.createPasswordSlot({ password: "pw", amk, accountId, params });
+    const pw = L.createPasswordSlot({
+      password: "pw",
+      amk,
+      accountId,
+      params,
+      allowWeakForTesting: true,
+    });
     expect(L.openPasswordSlot({ password: "pw", slot: pw, accountId })).toEqual(amk);
 
     const ks = L.generateAccountKeyset();
@@ -41,7 +47,8 @@ describe("account flow round trip", () => {
       }),
     );
     expect(ks2.identityPublicKey).toEqual(ks.identityPublicKey);
-    expect(ks2.sharingPublicKey).toEqual(ks.sharingPublicKey);
+    expect(ks2.pqSharingPublicKey).toEqual(ks.pqSharingPublicKey);
+    expect(ks2.pqIdentityPublicKey).toEqual(ks.pqIdentityPublicKey);
 
     const stmt: L.EnrollmentStatement = {
       accountId,
@@ -65,7 +72,11 @@ describe("account flow round trip", () => {
     const a = L.cipherToolEncryptText({ key: { amk }, text: "hi" });
     expect(L.cipherToolDecryptText({ armored: a, amk })).toBe("hi");
     const params = L.newKdfParams({ memKib: 256, iterations: 1 });
-    const b = L.cipherToolEncryptText({ key: { passphrase: "p", params }, text: "yo" });
+    const b = L.cipherToolEncryptText({
+      key: { passphrase: "p", params },
+      text: "yo",
+      allowWeakForTesting: true,
+    });
     expect(L.cipherToolDecryptText({ armored: b, passphrase: "p" })).toBe("yo");
     expect(L.detectFormat(b)).toBe("liso2t");
   });

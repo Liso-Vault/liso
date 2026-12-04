@@ -164,7 +164,7 @@ class _SendDelete extends LisoCommand {
   }
 }
 
-/// `liso sign` — sign text with this account's Ed25519 identity key.
+/// `liso sign` — sign text with this account's hybrid Ed25519+ML-DSA-65 identity keys.
 class SignCommand extends LisoCommand {
   SignCommand() {
     argParser.addOption('message', abbr: 'm', help: 'Message to sign (or read stdin).');
@@ -174,16 +174,23 @@ class SignCommand extends LisoCommand {
   String get name => 'sign';
 
   @override
-  String get description => 'Sign a message with your Ed25519 Liso identity key.';
+  String get description => 'Sign a message with your post-quantum (Ed25519+ML-DSA-65) Liso identity keys.';
 
   @override
   Future<int> run() async {
     final l = await ctx.unlocked();
-    final msg = opt('message') ?? await stdin.transform(utf8.decoder).join();
+    final msg = opt('message') ?? utf8.decode(await ctx.io.readAllStdin());
     if (msg.isEmpty) usageException('pass --message or pipe stdin');
     final armored = l.signing.signText(msg);
     out.result(
-      {'signed': armored, 'pubkey': l.signing.publicKeyB64Url},
+      {
+        'signed': armored,
+        'alg': 'ed25519+ml-dsa-65',
+        'quantum_safe': true,
+        'signer': l.lisoId,
+        'pubkey': l.signing.publicKeyB64Url,
+        'pq_pubkey': l.signing.pqPublicKeyB64Url,
+      },
       () => out.say(armored),
       rawValue: armored,
     );
@@ -191,28 +198,42 @@ class SignCommand extends LisoCommand {
   }
 }
 
-/// `liso verify` — verify an armored Ed25519 Liso signed message (no unlock required).
+/// `liso verify` — verify an armored post-quantum (`ed25519+ml-dsa-65`) Liso signed message (no unlock required).
 class VerifyCommand extends LisoCommand {
   VerifyCommand() {
-    argParser.addOption('pubkey', help: 'Expected base64url Ed25519 public key.');
+    argParser
+      ..addOption('pubkey', help: 'Expected base64url Ed25519 public key.')
+      ..addOption('pq-pubkey', help: 'Expected base64url ML-DSA-65 public key.');
   }
 
   @override
   String get name => 'verify';
 
   @override
-  String get description => 'Verify an armored Liso Ed25519 signed message.';
+  String get description => 'Verify an armored post-quantum (Ed25519+ML-DSA-65) Liso signed message.';
 
   @override
   Future<int> run() async {
     await cr.ready();
     final input = rest.isNotEmpty
         ? File(rest.first).readAsStringSync()
-        : await stdin.transform(utf8.decoder).join();
-    final res = SigningService.verifyText(input, expectedPublicKey: opt('pubkey'));
+        : utf8.decode(await ctx.io.readAllStdin());
+    final res = SigningService.verifyText(
+      input,
+      expectedPublicKey: opt('pubkey'),
+      expectedPqPublicKey: opt('pq-pubkey'),
+    );
     out.result(
-      {'valid': true, 'signer': res.signer, 'pubkey': res.publicKey, 'message': res.message},
-      () => out.say('Valid signature from ${res.signer} (${res.publicKey})'),
+      {
+        'valid': true,
+        'alg': res.alg,
+        'quantum_safe': res.quantumSafe,
+        'signer': res.signer,
+        'pubkey': res.publicKey,
+        'pq_pubkey': res.pqPublicKey,
+        'message': res.message,
+      },
+      () => out.say('Valid ${res.alg} signature (post-quantum verified) from ${res.signer} (${res.publicKey})'),
       rawValue: res.message,
     );
     return 0;

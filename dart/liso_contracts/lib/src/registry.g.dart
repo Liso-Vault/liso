@@ -166,6 +166,9 @@ final Map<String, Object Function(Object? json)> contractDecoders = {
       ItemTemplateRef.fromJson(json as Map<String, Object?>),
   'ItemUrl': (json) => ItemUrl.fromJson(json as Map<String, Object?>),
   'KdfParams': (json) => KdfParams.fromJson(json as Map<String, Object?>),
+  'KemAlgorithm': (json) => KemAlgorithm.fromJson(json as String),
+  'KeyBindingStatement': (json) =>
+      KeyBindingStatement.fromJson(json as Map<String, Object?>),
   'KeyRotation': (json) => KeyRotation.fromJson(json as Map<String, Object?>),
   'MemberInfo': (json) => MemberInfo.fromJson(json as Map<String, Object?>),
   'MemberRemoveRequest': (json) =>

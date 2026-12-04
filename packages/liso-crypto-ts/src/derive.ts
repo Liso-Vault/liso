@@ -1,9 +1,11 @@
 import { requireLength } from "./encoding.js";
 import { hkdfSha256 } from "./hash.js";
+import { type MlDsa65KeyPair, mldsa65KeyPairFromSeed } from "./pq-sign.js";
 import { type SigningKeyPair, signingKeyPairFromSeed } from "./signing.js";
 
 export const INFO_RECOVERY_KEK = "liso/v2/recovery-kek";
 export const INFO_RECOVERY_AUTH = "liso/v2/recovery-auth";
+export const INFO_PQ_RECOVERY_AUTH = "liso/v3/pq-recovery-auth";
 export const INFO_RECORD = "liso/v2/record";
 export const INFO_FILE_WRAP = "liso/v2/file-wrap";
 export const INFO_CIPHER_TOOL = "liso/v2/cipher-tool";
@@ -19,6 +21,22 @@ export function deriveRecoveryKek(seed: Uint8Array): Uint8Array {
 export function deriveRecoveryAuthKeyPair(seed: Uint8Array): SigningKeyPair {
   requireLength(seed, 64, "seed");
   return signingKeyPairFromSeed(hkdfSha256(seed, INFO_RECOVERY_AUTH, 32));
+}
+
+/** PQ Recovery Auth seed: HKDF-SHA256(seed, "liso/v3/pq-recovery-auth"). */
+export function derivePqRecoveryAuthSeed(seed: Uint8Array): Uint8Array {
+  requireLength(seed, 64, "seed");
+  return hkdfSha256(seed, INFO_PQ_RECOVERY_AUTH, 32);
+}
+
+/** PQ Recovery Auth Key: ML-DSA-65 key pair from HKDF-SHA256(seed, "liso/v3/pq-recovery-auth"). */
+export function derivePqRecoveryAuthKeyPair(seed: Uint8Array): MlDsa65KeyPair {
+  const pqSeed = derivePqRecoveryAuthSeed(seed);
+  try {
+    return mldsa65KeyPairFromSeed(pqSeed);
+  } finally {
+    pqSeed.fill(0);
+  }
 }
 
 /** Record key for one vault key epoch. */

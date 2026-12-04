@@ -22,7 +22,7 @@ Future<Map<String, Object?>> buildRedactedDiagnostics({
   required String serverMode,
   required String socketState,
   required List<(String, String)> packs,
-  String appVersion = '2.0.0 (73)',
+  String appVersion = '2.1.0 (74)',
 }) async {
   var itemCount = 0;
   var fileCount = 0;

@@ -13,6 +13,11 @@ import {
   type LisoVaultOptions,
   MemoryStorage,
   saveLogin,
+  unb64,
+  verifyArmoredText,
+  WEBCRYPTO_DEVICE_KEY_KIND,
+  WEBCRYPTO_DEVICE_KEY_META,
+  WebCryptoDeviceKeyStore,
   withNewPassword,
 } from "../../src/index.js";
 import { corePacks } from "../helpers.js";
@@ -29,7 +34,7 @@ afterAll(async () => {
 });
 
 const packs = corePacks();
-const KDF = { memKib: 8192, iterations: 1 };
+const KDF = { memKib: 8192, iterations: 1, allowWeakForTesting: true };
 
 async function vault(extra: Partial<LisoVaultOptions> = {}): Promise<LisoVault> {
   return LisoVault.open({
@@ -37,7 +42,7 @@ async function vault(extra: Partial<LisoVaultOptions> = {}): Promise<LisoVault> 
     serverUrl: server?.url as string,
     kdf: KDF,
     flushDebounceMs: -1,
-    clientVersion: "2.0.0",
+    clientVersion: "2.1.0",
     ...extra,
   });
 }
@@ -78,7 +83,7 @@ describe.skipIf(!server)("integration: real sync server", () => {
     const res = await a.createAccount({ password: PASSWORD });
     phrase = res.recoveryPhrase;
     personal = res.personalVaultId;
-    expect(phrase.split(" ")).toHaveLength(12);
+    expect(phrase.split(" ")).toHaveLength(24);
     expect(a.lisoId).toMatch(/^[A-Z2-7]{16}$/);
     const id = await a.put(personal, login("octocat", "pw-1"));
     expect(await a.pendingCount()).toBe(2); // vault_meta + item
@@ -320,6 +325,55 @@ describe.skipIf(!server)("integration: real sync server", () => {
     await d.unlock(PASSWORD);
   });
 
+  it("enrolls with non-extractable WebCrypto device keys (recovery and pairing, Audit E1b)", async () => {
+    const deviceKeyStore = new WebCryptoDeviceKeyStore();
+    const name = `it-webcrypto-${Date.now()}`;
+    const r = await vault({
+      platform: "extension",
+      storage: new IndexedDbStorage({ name }),
+      deviceKeyStore,
+    });
+    await r.recoverAccount({ phrase });
+    expect(r.account?.device_key).toBe(WEBCRYPTO_DEVICE_KEY_KIND);
+    expect(r.account?.device_seed).toBeUndefined();
+    expect(unb64(r.account?.device_public_key as string)).toHaveLength(32);
+    const stored = await r.storage.getMeta<{ ed_private: CryptoKey }>(WEBCRYPTO_DEVICE_KEY_META);
+    expect(stored?.ed_private.extractable).toBe(false);
+    // A restarted worker reloads the key and the server accepts its hybrid challenge signatures.
+    r.lock();
+    const r2 = await vault({ storage: new IndexedDbStorage({ name }), deviceKeyStore });
+    r2.api.setSession(null);
+    await r2.api.renewSession();
+    await r2.unlock(PASSWORD);
+    expect(r2.search("octocat")).toHaveLength(1);
+    const listed = (await a.api.devices()).devices.find((d) => d.device_id === r2.deviceId);
+    expect(listed?.device_pubkey).toBe(r2.account?.device_public_key);
+
+    // Pairing v2 with a store-held key.
+    const d = await vault({
+      platform: "extension",
+      deviceName: "Paired (WebCrypto)",
+      storage: new IndexedDbStorage({ name: `${name}-paired` }),
+      deviceKeyStore,
+    });
+    const p = await d.startPairing();
+    expect(p.qrText.length).toBeLessThan(300);
+    const { session, approve } = await a.approvePairing(p.qrText);
+    const approved = approve();
+    p.submitCode(session.code);
+    await approved;
+    await d.finishPairing(p);
+    expect(d.account?.device_key).toBe(WEBCRYPTO_DEVICE_KEY_KIND);
+    d.api.setSession(null);
+    await d.syncOnce();
+    expect(d.search("octocat")).toHaveLength(1);
+
+    // Sign-out wipes the stored key with the rest of local storage.
+    await r2.signOut();
+    expect(await r2.storage.getMeta(WEBCRYPTO_DEVICE_KEY_META)).toBeUndefined();
+    await d.signOut();
+  });
+
   it("shares a vault with another account through a signed invite and sealed grants", async () => {
     const shared = await a.createVault("shared", { name: "Family" });
     const id = await a.put(shared, login("family", "pw", "https://netflix.com"));
@@ -329,14 +383,71 @@ describe.skipIf(!server)("integration: real sync server", () => {
     await a.inviteMember(shared, e.accountId as string, "editor");
     const invites = await e.listInvites();
     expect(invites).toHaveLength(1);
-    const inviter = await e.api.accountLookup({ account_id: a.accountId as string });
-    await e.acceptInvite(invites[0] as never, inviter.identity_pubkey);
+    const inviter = await e.lookupIdentity({ account_id: a.accountId as string });
+    expect(a.safetyNumber(inviter)).toBe(
+      a.safetyNumber({
+        identity_pubkey: inviter.identity_pubkey,
+        pq_identity_pubkey: inviter.pq_identity_pubkey,
+      }),
+    );
+    expect(e.safetyNumber(inviter)).toBe(
+      a.safetyNumber({
+        identity_pubkey: e.account!.identity_pubkey,
+        pq_identity_pubkey: e.account!.pq_identity_pubkey,
+      }),
+    );
+    await e.acceptInvite(invites[0] as never, inviter.identity_pubkey, inviter.pq_identity_pubkey);
     expect(itemOf(e, shared, id).title).toBe("netflix.com");
     // E writes, A reads.
     const eid = await e.put(shared, login("from-e", "pw", "https://disneyplus.com"));
     await e.flush();
     await a.pull(shared);
     expect(itemOf(a, shared, eid).title).toBe("disneyplus.com");
+
+    // Key rotation: A rotates the shared vault key; E pulls epoch 2 and can read new records.
+    await a.rotateVaultKey(shared);
+    const id2 = await a.put(shared, login("epoch2", "pw2", "https://hulu.com"));
+    await a.flush();
+    await e.pull(shared);
+    expect(itemOf(e, shared, id2).title).toBe("hulu.com");
+
+    // Signed message v2 round-trip.
+    const signed = a.signMessage("hello post-quantum world");
+    const verified = verifyArmoredText(signed, {
+      expectedPublicKey: inviter.identity_pubkey,
+      expectedPqPublicKey: inviter.pq_identity_pubkey,
+    });
+    expect(verified.message).toBe("hello post-quantum world");
+    expect(verified.quantumSafe).toBe(true);
+  });
+
+  it("supports 12-word recovery phrases, recovery rotation, and hybrid-signed account deletion", async () => {
+    const tmp = await vault({ platform: "web", deviceName: "Temp" });
+    const created = await tmp.createAccount({ password: "pw", words: 12 });
+    expect(created.recoveryPhrase.split(" ")).toHaveLength(12);
+
+    // Recover with the 12-word phrase on a second device.
+    const dev2 = await vault({ platform: "cli" });
+    await dev2.recoverAccount({ phrase: created.recoveryPhrase });
+    expect(dev2.accountId).toBe(tmp.accountId);
+
+    // Rotate to a new 24-word recovery phrase.
+    const rotated = await tmp.rotateRecoveryPhrase();
+    expect(rotated.recoveryPhrase.split(" ")).toHaveLength(24);
+    expect(rotated.recoveryPhrase).not.toBe(created.recoveryPhrase);
+
+    // Old phrase no longer works; new phrase recovers cleanly.
+    const dev3 = await vault({ platform: "cli" });
+    await expect(dev3.recoverAccount({ phrase: created.recoveryPhrase })).rejects.toThrow();
+    await dev3.recoverAccount({ phrase: rotated.recoveryPhrase });
+    expect(dev3.accountId).toBe(tmp.accountId);
+
+    // Delete account with hybrid signatures.
+    const del = await tmp.deleteAccount();
+    expect(del.deleted).toBe(true);
+    expect(tmp.isEnrolled).toBe(false);
+    dev2.dispose();
+    dev3.dispose();
   });
 
   it("revocation closes the socket and wipes the revoked device; HTTP renewal is refused", async () => {

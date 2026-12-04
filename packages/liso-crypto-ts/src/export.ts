@@ -1,4 +1,6 @@
 import {
+  assertClientKdfParams,
+  assertWriterKdfParams,
   decodeKdfParams,
   deriveArgon2idKey,
   encodeKdfParams,
@@ -73,7 +75,10 @@ export function encryptExport(input: {
   plaintext: Uint8Array;
   chunkSize?: number;
   nonces?: readonly Uint8Array[];
+  /** Test/vector-only escape hatch to bypass the SPEC §3.1 writer floor (m >= 64 MiB, t >= 2). */
+  allowWeakForTesting?: boolean;
 }): Uint8Array {
+  if (!input.allowWeakForTesting) assertWriterKdfParams(input.params);
   const chunkSize = input.chunkSize ?? DEFAULT_CHUNK_SIZE;
   const header = encodeExportHeader(input.params, input.exportId, chunkSize);
   const key = deriveArgon2idKey(input.passphrase, input.params);
@@ -98,6 +103,7 @@ export function decryptExport(input: { passphrase: string | Uint8Array; data: Ui
   plaintext: Uint8Array;
 } {
   const h = parseExportHeader(input.data);
+  assertClientKdfParams(h.params);
   const key = deriveArgon2idKey(input.passphrase, h.params);
   try {
     const plaintext = decryptChunks(key, stream(h), input.data.subarray(EXPORT_HEADER_LENGTH));

@@ -3,16 +3,88 @@ import {
   DeviceId,
   PairingCreateRequest,
   type PairingCreateResponse,
+  WS_CLOSE,
+  WsClientMessage,
 } from "@liso/contracts";
 import type { Hono } from "hono";
-import { fail } from "../lib/errors.ts";
-import { type AppEnv, accountStub, clientIp, parseJson, rateLimit } from "../lib/http.ts";
+import { AUTH_TIMEOUT_MS } from "../durable/account.ts";
+import { requireSecret, verifyAccessToken } from "../lib/crypto.ts";
+import { ApiError, fail, toApiError } from "../lib/errors.ts";
+import { type AppEnv, accountStub, type Ctx, clientIp, parseJson, rateLimit } from "../lib/http.ts";
+
+/**
+ * S4b: an account socket for an `account_id` that does not exist. Held by the Worker (S14: no
+ * AccountDO is created), it upgrades and then fails `auth` exactly as AccountDO.webSocketMessage
+ * does for an existing account with a bad token or unknown device: same frames, same close codes,
+ * same timeout. The token is still verified, so the failure is not a shortcut.
+ */
+function unknownAccountSocket(c: Ctx, accountId: string, deviceId: string): Response {
+  const pair = new WebSocketPair();
+  const [client, server] = [pair[0], pair[1]];
+  server.accept();
+  let done = false;
+  const close = (code: number, reason: string) => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    try {
+      server.close(code, reason);
+    } catch {}
+  };
+  const send = (msg: unknown) => {
+    try {
+      server.send(JSON.stringify(msg));
+    } catch {}
+  };
+  const timer = setTimeout(() => close(WS_CLOSE.authFailed, "auth timeout"), AUTH_TIMEOUT_MS);
+  const onMessage = async (event: MessageEvent) => {
+    if (done) return;
+    let parsed: WsClientMessage;
+    try {
+      const data = event.data;
+      parsed = WsClientMessage.parse(
+        JSON.parse(typeof data === "string" ? data : new TextDecoder().decode(data)),
+      );
+    } catch {
+      send({ type: "error", code: "bad_request", message: "malformed message" });
+      close(WS_CLOSE.badMessage, "malformed message");
+      return;
+    }
+    if (parsed.type !== "auth") {
+      close(WS_CLOSE.authFailed, "first message must be auth");
+      return;
+    }
+    try {
+      const claims = await verifyAccessToken(
+        requireSecret(c.env.TOKEN_SECRET),
+        parsed.token,
+        c.var.deps.clock.now(),
+      );
+      if (claims.a !== accountId || claims.d !== deviceId)
+        fail("unauthorized", "token does not match socket");
+      fail("unauthorized", "unknown device");
+    } catch (err) {
+      const api = toApiError(err) ?? new ApiError("unauthorized", "auth failed");
+      send({ type: "error", code: api.code, message: api.publicMessage });
+      close(WS_CLOSE.authFailed, "auth failed");
+    }
+  };
+  server.addEventListener("message", (event) => {
+    void onMessage(event);
+  });
+  server.addEventListener("close", () => close(1000, "closed"));
+  server.addEventListener("error", () => close(1011, "error"));
+  return new Response(null, { status: 101, webSocket: client });
+}
 
 export function registerSocketRoutes(app: Hono<AppEnv>): void {
   /** New device opens a pairing session (PLAN §5.3). */
   app.post("/v1/pairing", async (c) => {
-    const req = await parseJson(c, PairingCreateRequest);
     await rateLimit(c, "pairing", clientIp(c) ?? "unknown");
+    const req = await parseJson(c, PairingCreateRequest);
+    if (req.kem !== "xwing" || req.eph_pub.length !== 1622) {
+      fail("validation_failed", "pairing requires xwing and a 1622-char eph_pub");
+    }
     const id = c.env.PAIRING.newUniqueId();
     const cf = (c.req.raw as unknown as { cf?: { country?: string; city?: string } }).cf;
     const res = await c.env.PAIRING.get(id).open(id.toString(), req, {
@@ -47,6 +119,12 @@ export function registerSocketRoutes(app: Hono<AppEnv>): void {
       fail("validation_failed", "account_id and device_id are required");
     }
     await rateLimit(c, "auth", `ws:${clientIp(c) ?? accountId}`);
+    // S14: check D1 before instantiating AccountDO.
+    const exists = await c.env.DB.prepare("SELECT 1 AS ok FROM accounts WHERE account_id = ?")
+      .bind(accountId)
+      .first<{ ok: number }>();
+    // S4b: an unknown account upgrades and fails auth like a bad token on a real one.
+    if (!exists) return unknownAccountSocket(c, accountId, deviceId);
     return accountStub(c.env, accountId).fetch(c.req.raw);
   });
 }

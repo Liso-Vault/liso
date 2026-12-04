@@ -441,7 +441,7 @@ class _WatchedAddressTile extends StatelessWidget {
     if (watchEnabled && balance != null) {
       balanceText = balance!.ok
           ? '${balance!.balanceFormatted} ${balance!.symbol}'
-          : 'RPC error';
+          : t('web3_rpc_error');
     }
     return ListTile(
       onTap: onTap,

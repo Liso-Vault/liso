@@ -190,7 +190,7 @@ class NativeHostBackend {
 Future<Map<String, Object?>> handleNativeHostRequest(
   Map<String, Object?> req, {
   required NativeHostBackend backend,
-  String version = '2.0.0',
+  String version = '2.1.0',
 }) async {
   final rawOp = req['op'] ?? req['type'];
   final op = rawOp is String ? rawOp.trim().toLowerCase() : '';
@@ -257,7 +257,7 @@ Future<int> runNativeHostLoop({
   required StreamSink<List<int>> output,
   required NativeHostBackend backend,
   StringSink? diagnostics,
-  String version = '2.0.0',
+  String version = '2.1.0',
 }) async {
   final reader = NativeMessageReader(input);
   try {

@@ -43,14 +43,14 @@ Future<void> main(List<String> args) async {
               LisoConfig(
                 store: await openPlatformStore(),
                 keyStore: PlatformKeyStore(
-                  promptTitle: t('unlock_your_vault'),
-                  promptCancel: t('cancel'),
+                  promptTitle: () => t('unlock_your_vault'),
+                  promptCancel: () => t('cancel'),
                 ),
                 serverUrl: serverUrl,
                 platform: currentPlatform(),
                 deviceName: deviceName(),
                 packs: packs,
-                clientVersion: '2.0.0',
+                clientVersion: '2.1.0',
                 passkeyAuthenticator: createPlatformPasskeyAuthenticator(
                   nativeRpId: AppConfig.fromEnvironment().passkeyRpId,
                 ),

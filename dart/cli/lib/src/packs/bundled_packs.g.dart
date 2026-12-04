@@ -19315,10 +19315,7 @@ if white labels are required.
       },
       {
         "not": {
-          "eq": [
-            { "meta": "protected" },
-            { "value": true }
-          ]
+          "eq": [{ "meta": "protected" }, { "value": true }]
         }
       }
     ]

@@ -38,8 +38,9 @@
 ## Why Liso
 
 - **Zero-knowledge.** Your vault is encrypted on your device with standard, published algorithms
-  (XChaCha20-Poly1305, Argon2id, Ed25519, X25519 via libsodium). The server stores ciphertext it
-  cannot read, and nobody at Liso can reset your password or open your vault.
+  (XChaCha20-Poly1305, Argon2id, X-Wing hybrid KEM, Ed25519 + ML-DSA-65 via libsodium & NIST
+  post-quantum standards). The server stores ciphertext it cannot read, and nobody at Liso can
+  reset your password or open your vault.
 - **Open source, top to bottom.** The apps, the browser extension, the sync server, the
   [byte-level crypto spec](packages/crypto-spec/SPEC.md) and its test vectors are all in this
   repository. Official builds are compiled from this source.
@@ -51,12 +52,9 @@
 - **No ads, no analytics, no tracking.** No analytics, crash-reporting, ad or attribution SDKs in
   any app, so there is nothing to opt out of. No email address or username needed.
 
-<!--
-  TODO(screenshot): add media/screenshot.png (one image, ~1600px wide) and uncomment.
 <p align="center">
-  <img src="media/screenshot.png" width="100%" alt="Liso on desktop, phone and in the browser">
+  <img src="media/screenshot.png" width="100%" alt="Liso 2 on desktop — zero-knowledge vault, 2FA, encrypted files, and post-quantum security">
 </p>
--->
 
 ## Features
 
@@ -106,7 +104,8 @@
 <details open>
 <summary><b>Unlock and devices</b></summary>
 
-- Master password (Argon2id) and a 12-word recovery phrase with a printable Emergency Kit.
+- Master password (Argon2id) and a 24-word BIP-39 recovery phrase (12-word phrases also accepted
+  on recovery) with a printable Emergency Kit.
 - Quick unlock per device: **biometrics** (iOS, Android, macOS), device passcode, **PIN**
   (6–12 digits, off after 5 wrong tries; native apps only) and **passkeys** with the WebAuthn PRF
   extension (web app, iOS 18+, macOS 15+, Android, Windows). The master password is still asked
@@ -214,7 +213,7 @@ and the Dart and TypeScript implementations must pass the same
 ```mermaid
 flowchart TD
   subgraph you["Only you have"]
-    RP["Recovery phrase<br/>12 BIP-39 words"]
+    RP["Recovery phrase<br/>24 BIP-39 words"]
     MP["Master password"]
     QU["Quick unlock on one device<br/>biometrics · PIN · passkey"]
   end
@@ -227,7 +226,7 @@ flowchart TD
   PK -->|wraps| AMK
   DK -->|wraps| AMK
 
-  AMK["Account Master Key<br/>random 256-bit"] -->|wraps| KS["Account keyset<br/>Ed25519 identity · X25519 sharing"]
+  AMK["Account Master Key<br/>random 256-bit"] -->|wraps| KS["Account keyset<br/>Ed25519 + ML-DSA-65 · X-Wing sharing"]
   AMK -->|wraps| VK["Vault keys<br/>one per key epoch"]
   KS -->|"opens sealed, signed invites"| SVK["Shared vault keys"]
   SVK --> VK
@@ -244,11 +243,11 @@ flowchart TD
   password or rotate your phrase without re-encrypting the vault or changing your identity.
 - **Tamper-evident records.** Each item's ciphertext is bound to its vault, item ID, type, key
   epoch and revision, so the server cannot swap items or replay an older version.
-- **Signed devices.** Each device has its own Ed25519 key, enrolled with your identity key, and
-  signs a server challenge for a 5-minute access token. Revoked devices wipe their data on the
-  next connection.
-- **Verified sharing.** Vault keys are shared as sealed boxes inside signed invites, and members
-  compare Safety Numbers to rule out a key swap.
+- **Signed devices.** Each device has its own hybrid Ed25519 + ML-DSA-65 keys, enrolled with
+  your identity keys, and signs a server challenge for a 5-minute access token. Revoked devices wipe
+  their data on the next connection.
+- **Verified sharing.** Vault keys are shared as X-Wing (`SealPQ`) post-quantum sealed boxes inside
+  signed invites, and members compare Safety Numbers to rule out a key swap.
 
 **What the server can see:** account and vault IDs, item IDs and types, sizes, revision counts
 and timestamps, file sizes, device names, platforms and last-seen times, and who shares which
@@ -291,6 +290,7 @@ invite others. Manual steps, file storage (R2), custom domains and upgrades:
 | Topic                       | Where                                                                                         |
 | --------------------------- | --------------------------------------------------------------------------------------------- |
 | Website & AI-readable docs  | [lisovault.com](https://lisovault.com/) · [llms.txt](https://lisovault.com/llms.txt) · [pricing.md](https://lisovault.com/pricing.md) · [SKILL.md](https://lisovault.com/SKILL.md) |
+| Documentation site          | [docs-site/](docs-site/index.md) · [Getting Started](docs-site/guide/getting-started.md) · [Security](docs-site/guide/security-and-crypto.md) |
 | Pricing & plans             | [lisovault.com/pricing](https://lisovault.com/pricing) · [compare managers](https://lisovault.com/compare) |
 | Crypto specification        | [packages/crypto-spec/SPEC.md](packages/crypto-spec/SPEC.md) · [architecture overview](https://lisovault.com/cryptography) |
 | Record payloads and merging | [packages/contracts/RECORDS.md](packages/contracts/RECORDS.md)                                |

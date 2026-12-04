@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "Αντιγράφηκε"
   },
+  "statusPostQuantum": {
+    "message": "Μετακβαντική προστασία: ενεργή ($1)"
+  },
   "statusSaved": {
     "message": "Αποθηκεύτηκε"
   },

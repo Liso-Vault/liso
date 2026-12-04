@@ -134,8 +134,10 @@ Uint8List createPasswordSlot({
   required Uint8List accountId,
   required KdfParams params,
   Uint8List? nonce,
+  bool allowWeakForTesting = false,
 }) {
   requireLength(amk, 32, 'amk');
+  if (!allowWeakForTesting) assertWriterKdfParams(params);
   final kek = deriveArgon2idKey(password, params);
   try {
     final wrapped = wrapKey(
@@ -186,6 +188,7 @@ Uint8List openPasswordSlot({
   required Uint8List accountId,
 }) {
   final p = parsePasswordSlot(slot);
+  assertClientKdfParams(p.params);
   final kek = deriveArgon2idKey(password, p.params);
   try {
     return unwrapKey(

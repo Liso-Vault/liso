@@ -437,10 +437,19 @@ class McpCommand extends LisoCommand {
       case 'verify':
         final r = verifyAuditLog(path);
         out.result(
-          {'ok': r.ok, 'entries': r.entries, 'first_bad_line': r.firstBadLine, 'problem': r.problem, 'path': path},
+          {
+            'ok': r.ok,
+            'entries': r.entries,
+            'first_bad_line': r.firstBadLine,
+            'problem': r.problem,
+            'anchored': r.anchored,
+            'path': path,
+          },
           () => out.say(r.ok
-              ? 'Audit log intact: ${r.entries} entries ($path)'
-              : 'Audit log BROKEN at line ${r.firstBadLine}: ${r.problem}'),
+              ? 'Audit log intact: ${r.entries} entries, ending at the anchored tail ($path)'
+              : r.firstBadLine != null
+              ? 'Audit log BROKEN at line ${r.firstBadLine}: ${r.problem}'
+              : 'Audit log BROKEN: ${r.problem}'),
         );
         return r.ok ? 0 : ExitCodes.error;
       case 'tail':

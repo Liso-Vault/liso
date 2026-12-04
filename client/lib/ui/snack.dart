@@ -125,6 +125,7 @@ String describeError(Object e) => switch (e) {
   LisoNetworkException() => t('no_internet_connection_desc'),
   LisoLockedException() => t('error_locked'),
   LisoDeviceRevokedException() => t('error_device_revoked'),
+  LisoLegacyDataClearedException() => t('legacy_2_0_data_cleared_desc'),
   LisoSdkException(:final message) => t(
     'error_generic',
     args: {'detail': _short(message)},

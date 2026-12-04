@@ -39,13 +39,22 @@ class CipherToolService {
   /// Encrypts [text]; with [passphrase] anyone with it can decrypt, otherwise only this account.
   /// A passphrase means Argon2id on the calling isolate: prefer [encryptTextAsync].
   String encryptText(String text, {String? passphrase}) =>
-      cr.cipherToolEncryptText(key: _key(passphrase), text: text);
+      cr.cipherToolEncryptText(
+        key: _key(passphrase),
+        text: text,
+        allowWeakForTesting: liso.config.kdf.allowWeakForTesting,
+      );
 
   /// [encryptText] with the passphrase derivation on a worker isolate.
   Future<String> encryptTextAsync(String text, {String? passphrase}) async {
     if (passphrase == null) return encryptText(text);
     return runCryptoJob(
-      _encryptTextJob(text, passphrase, liso.config.kdf.newParams()),
+      _encryptTextJob(
+        text,
+        passphrase,
+        liso.config.kdf.newParams(),
+        liso.config.kdf.allowWeakForTesting,
+      ),
       isolate: _isolate,
     );
   }
@@ -56,6 +65,7 @@ class CipherToolService {
         key: _key(passphrase),
         fileId: uuidBytes(newUuidV7(clock: liso.clock)),
         plaintext: bytes,
+        allowWeakForTesting: liso.config.kdf.allowWeakForTesting,
       );
 
   /// [encryptFile] with the passphrase derivation and encryption on a worker isolate.
@@ -72,6 +82,7 @@ class CipherToolService {
         passphrase,
         liso.config.kdf.newParams(),
         uuidBytes(newUuidV7(clock: liso.clock)),
+        liso.config.kdf.allowWeakForTesting,
       ),
       isolate: _isolate,
     );
@@ -139,10 +150,12 @@ class CipherToolService {
     String text,
     String passphrase,
     cr.KdfParams params,
+    bool allowWeakForTesting,
   ) =>
       () => cr.cipherToolEncryptText(
         key: cr.CipherToolPassphraseKey(passphrase, params),
         text: text,
+        allowWeakForTesting: allowWeakForTesting,
       );
 
   static Uint8List Function() _encryptFileJob(
@@ -150,12 +163,14 @@ class CipherToolService {
     String passphrase,
     cr.KdfParams params,
     Uint8List fileId,
+    bool allowWeakForTesting,
   ) => () {
     try {
       return cr.cipherToolEncryptFile(
         key: cr.CipherToolPassphraseKey(passphrase, params),
         fileId: fileId,
         plaintext: bytes,
+        allowWeakForTesting: allowWeakForTesting,
       );
     } finally {
       cr.wipe(bytes); // only ever called on the worker's copy

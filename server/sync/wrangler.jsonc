@@ -4,8 +4,11 @@
   "name": "liso-sync",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-20",
-  "compatibility_flags": ["nodejs_compat"],
-  "observability": { "enabled": true },
+  "compatibility_flags": ["nodejs_compat", "webcrypto_modern_algorithms"],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false }
+  },
   "durable_objects": {
     "bindings": [
       { "name": "ACCOUNT", "class_name": "AccountDO" },
@@ -32,7 +35,7 @@
   ],
   "vars": {
     "REGISTRATION_MODE": "owner",
-    "MIN_CLIENT_VERSION": "2.0.0",
+    "MIN_CLIENT_VERSION": "2.1.0",
     "CORS_ORIGINS": ""
   }
   // Secrets (wrangler secret put / .dev.vars): TOKEN_SECRET, SETUP_CODE

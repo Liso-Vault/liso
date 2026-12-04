@@ -53,6 +53,19 @@ abstract final class SecurePlatform {
     return null;
   }
 
+  /// Registers a handler invoked when the host OS locks the screen or puts the machine to
+  /// sleep (L2b: macOS `com.apple.screenIsLocked` / `NSWorkspace` sleep notifications, Windows
+  /// `WTS_SESSION_LOCK` / `PBT_APMSUSPEND`). Pass null to clear.
+  static void setOsLockHandler(VoidCallback? onLock) {
+    if (onLock == null) {
+      _ch.setMethodCallHandler(null);
+      return;
+    }
+    _ch.setMethodCallHandler((call) async {
+      if (call.method == 'osLocked') onLock();
+    });
+  }
+
   /// Clears the clipboard if it still holds Liso's copy identified by [token] (Apple
   /// `changeCount`, which can be read without the iOS paste prompt; Android tracks its own copy).
   /// Returns null when there is no native helper.

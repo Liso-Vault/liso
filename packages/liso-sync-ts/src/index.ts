@@ -1,8 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
 // @liso/sync-ts: the Liso v2 vault engine for TypeScript (browser extension, web, SDK).
 
+export {
+  lisoId,
+  type SignArmoredV2Options,
+  safetyNumberV2,
+  signArmoredTextV2,
+  type VerifiedArmoredMessage,
+  type VerifyArmoredOptions,
+  verifyArmoredText,
+} from "@liso/crypto-ts";
 export * from "./account/bundle.js";
+export * from "./account/device.js";
+export * from "./account/emergency.js";
 export * from "./account/pairing.js";
+export * from "./account/webcrypto-device.js";
 export * from "./api/client.js";
 export * from "./api/socket.js";
 export * from "./autofill/credentials.js";

@@ -31,7 +31,7 @@ void main() {
     expect(liso.state, LisoState.unlocked);
     expect(liso.isLocalOnly, isTrue);
     expect(Liso.validateRecoveryPhrase(phrase), isTrue);
-    expect(phrase.split(' '), hasLength(12));
+    expect(phrase.split(' '), hasLength(24));
     expect(liso.lisoId, matches(RegExp(r'^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$')));
     expect(liso.engine.vaults, hasLength(1));
     expect(liso.engine.vault(liso.personalVaultId).localOnly, isTrue);

@@ -163,6 +163,9 @@ class _TextInputDialogState extends State<_TextInputDialog> {
                     ? TextInputAction.done
                     : TextInputAction.newline),
             inputFormatters: widget.inputFormatters,
+            onTapOutside: keyboardHasNoReturnKey(widget.keyboardType)
+                ? dismissKeyboard
+                : null,
             style: widget.monospace
                 ? const TextStyle(fontFamily: 'monospace')
                 : null,

@@ -8,7 +8,6 @@ import {
   createRecoverySlot,
   generateAccountKeyset,
   generateKey,
-  generateSigningKeyPair,
   lisoId,
   newKdfParams,
   randomBytes,
@@ -20,19 +19,23 @@ import {
   b64,
   buildBundle,
   buildItemFromTemplate,
+  type DeviceKeyPair,
+  type DeviceKeyStore,
+  generateDeviceKeyPair,
   type ItemEntry,
   LisoVault,
   MemoryStorage,
   type PackRegistry,
   type StorageAdapter,
   sealPersonalVaultKey,
+  signAccountKeyBinding,
   uuidv7,
   type WebSocketLike,
   wrapKeyset,
 } from "@liso/sync-ts";
 import { bundledPacks } from "../src/lib/packs.ts";
 
-export const KDF = { memKib: 8192, iterations: 1 };
+export const KDF = { memKib: 8192, iterations: 1, allowWeakForTesting: true };
 
 export function fixture(name: string): string {
   return readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", name), "utf8");
@@ -105,6 +108,7 @@ export const PASSWORD = "correct horse battery staple";
  */
 export async function offlineAccount(
   storage: StorageAdapter,
+  opts: { deviceKeyStore?: DeviceKeyStore } = {},
 ): Promise<{ accountId: string; vaultId: string }> {
   await ready();
   const amk = generateKey();
@@ -118,21 +122,33 @@ export async function offlineAccount(
       amk,
       accountId: idBytes,
       params: newKdfParams(KDF),
+      allowWeakForTesting: true,
     }),
     wrappedKeyset: wrapKeyset(amk, keyset, idBytes),
   });
-  const device = generateSigningKeyPair();
+  const deviceId = uuidv7();
+  const signer = opts.deviceKeyStore ? await opts.deviceKeyStore.create(storage, deviceId) : null;
+  if (opts.deviceKeyStore && !signer) throw new Error("device key store unavailable");
+  const device = signer ? null : generateDeviceKeyPair();
+  const keyFields =
+    signer && opts.deviceKeyStore
+      ? { device_key: opts.deviceKeyStore.kind }
+      : { device_seed: b64((device as DeviceKeyPair).seed) };
   const state: AccountState = {
-    v: 1,
+    v: 2,
     server_url: "https://sync.invalid",
     account_id: accountId,
-    device_id: uuidv7(),
-    device_secret_key: b64(device.secretKey),
-    device_public_key: b64(device.publicKey),
+    device_id: deviceId,
+    ...keyFields,
+    device_public_key: b64((signer ?? (device as DeviceKeyPair)).publicKey),
+    pq_device_public_key: b64((signer ?? (device as DeviceKeyPair)).pqPublicKey),
     platform: "extension",
-    liso_id: lisoId(keyset.identityPublicKey).replaceAll("-", ""),
+    liso_id: lisoId(keyset.identityPublicKey, keyset.pqIdentityPublicKey).replaceAll("-", ""),
     identity_pubkey: b64(keyset.identityPublicKey),
-    sharing_pubkey: b64(keyset.sharingPublicKey),
+    pq_sharing_pubkey: b64(keyset.pqSharingPublicKey),
+    pq_identity_pubkey: b64(keyset.pqIdentityPublicKey),
+    pq_recovery_auth_pubkey: b64(randomBytes(1952)),
+    ...signAccountKeyBinding(accountId, keyset),
     recovery_auth_pubkey: b64(randomBytes(32)),
     bundle,
     bundle_version: 1,

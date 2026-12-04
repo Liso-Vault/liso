@@ -2,7 +2,14 @@
 import type { Hono } from "hono";
 import { z } from "zod";
 import { fail } from "../lib/errors.ts";
-import { type AppEnv, type Ctx, clientIp, parseJson, rateLimit, requireAuth } from "../lib/http.ts";
+import {
+  type AppEnv,
+  type Ctx,
+  clientIp,
+  parseJson,
+  rateLimit,
+  requireActiveAuth,
+} from "../lib/http.ts";
 
 export const SEND_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 
@@ -98,7 +105,7 @@ async function claimSend(c: Ctx, id: string) {
 export function registerSendRoutes(app: Hono<AppEnv>): void {
   // Create a new encrypted Send (authenticated).
   app.post("/v1/sends", async (c) => {
-    const auth = await requireAuth(c);
+    const auth = await requireActiveAuth(c);
     await rateLimit(c, "pairing", `send-create:${auth.accountId}`);
     const body = await parseJson(c, CreateSendSchema);
     const now = c.get("deps").clock.now();
@@ -158,7 +165,7 @@ export function registerSendRoutes(app: Hono<AppEnv>): void {
 
   // List the authenticated account's active sends (metadata only).
   app.get("/v1/sends", async (c) => {
-    const auth = await requireAuth(c);
+    const auth = await requireActiveAuth(c);
     const now = c.get("deps").clock.now();
     const rows = await c.env.DB.prepare(
       `SELECT id, has_password, max_views, views, expires_at, created_at
@@ -241,7 +248,7 @@ export function registerSendRoutes(app: Hono<AppEnv>): void {
 
   // Revoke and immediately delete a Send (owner only).
   app.delete("/v1/sends/:id", async (c) => {
-    const auth = await requireAuth(c);
+    const auth = await requireActiveAuth(c);
     const id = c.req.param("id") ?? "";
     const res = await c.env.DB.prepare("DELETE FROM sends WHERE id = ? AND owner_account_id = ?")
       .bind(id, auth.accountId)

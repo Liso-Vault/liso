@@ -1,3 +1,8 @@
+---
+title: "Content Packs"
+description: "Extend Liso v2 with declarative JSON/YAML Content Packs for item templates, password generators, importers, domain rules, and vault blueprints validated with pack-check."
+---
+
 # Content Packs
 
 Liso v2 separates core vault cryptography from community-extensible **Content Packs** (`packs/`,

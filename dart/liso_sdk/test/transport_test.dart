@@ -186,9 +186,10 @@ void main() {
 
   group('SessionManager', () {
     test(
-      'renews by signing a challenge; concurrent callers share one renewal',
+      'renews by hybrid-signing a challenge; concurrent callers share one renewal',
       () async {
         final kp = cr.generateSigningKeyPair();
+        final pqKp = cr.generateMldsa65KeyPair();
         var sessions = 0;
         final clock = FakeClock();
         late ApiClient api;
@@ -207,11 +208,20 @@ void main() {
               accountId: 'acc',
               deviceId: 'dev',
             );
+            final msg = signingBytes(SignaturePurpose.auth, st.toJson());
             expect(
               cr.verifyDetached(
                 cr.fromBase64Url(body['signature']! as String),
-                signingBytes(SignaturePurpose.auth, st.toJson()),
+                msg,
                 kp.publicKey,
+              ),
+              isTrue,
+            );
+            expect(
+              cr.mldsa65Verify(
+                cr.fromBase64Url(body['pq_signature']! as String),
+                msg,
+                pqKp.publicKey,
               ),
               isTrue,
             );
@@ -225,11 +235,15 @@ void main() {
             });
           }),
         );
+        final edSk = Uint8List.fromList(kp.secretKey);
+        final pqSk = Uint8List.fromList(pqKp.secretKey);
         final s = SessionManager(
           api: api,
           accountId: 'acc',
           deviceId: 'dev',
-          deviceSecretKey: Uint8List.fromList(kp.secretKey),
+          deviceSecretKey: edSk,
+          pqDeviceSecretKey: pqSk,
+          pqDevicePublicKey: pqKp.publicKey,
           clock: clock,
         );
         final r = await Future.wait([s.token(), s.token(), s.token()]);
@@ -241,6 +255,8 @@ void main() {
         expect(await s.token(), 'tok2');
         expect(await s.token(forceRefresh: true), 'tok3');
         s.dispose();
+        expect(edSk.every((b) => b == 0), isTrue);
+        expect(pqSk.every((b) => b == 0), isTrue);
         expect(api.tokenProvider, isNull);
         expect(() => s.token(), throwsA(isA<LisoLockedException>()));
       },
@@ -262,6 +278,7 @@ void main() {
         accountId: 'a',
         deviceId: 'd',
         deviceSecretKey: cr.generateSigningKeyPair().secretKey,
+        pqDeviceSecretKey: cr.generateMldsa65KeyPair().secretKey,
       );
       var revoked = false;
       s.onRevoked = () => revoked = true;
@@ -279,6 +296,7 @@ void main() {
         accountId: 'a',
         deviceId: 'd',
         deviceSecretKey: cr.generateSigningKeyPair().secretKey,
+        pqDeviceSecretKey: cr.generateMldsa65KeyPair().secretKey,
       ),
       random: Random(1),
     );
@@ -304,6 +322,7 @@ void main() {
           parallelism: 1,
           salt: cr.randomBytes(16),
         ),
+        allowWeakForTesting: true,
       );
       final wire = passwordSlotToWire(ps);
       expect(wire.kdf!.mKib, 8192);
@@ -325,7 +344,7 @@ void main() {
       expect(recoverySlotFromWire(recoverySlotToWire(rs)), rs);
     });
 
-    test('shared vault key entries verify signer and recipient', () {
+    test('shared vault key entries (v3) verify signer and recipient', () {
       final alice = cr.generateAccountKeyset();
       final bob = cr.generateAccountKeyset();
       final eve = cr.generateAccountKeyset();
@@ -337,23 +356,34 @@ void main() {
         vaultKey: vk,
         signerIdentityPublicKey: alice.identityPublicKey,
         signerIdentitySecretKey: alice.identitySecretKey,
+        signerPqIdentityPublicKey: alice.pqIdentityPublicKey,
+        signerPqIdentitySecretKey: alice.pqIdentitySecretKey,
         recipientIdentityPublicKey: bob.identityPublicKey,
-        recipientSharingPublicKey: bob.sharingPublicKey,
+        recipientPqSharingPublicKey: bob.pqSharingPublicKey,
       );
-      Uint8List open({int epoch = 3, Uint8List? signer, String? vid}) =>
-          openSharedVaultKeyEntry(
-            vaultId: vid ?? vaultId,
-            epoch: epoch,
-            entry: e,
-            signerIdentityPublicKey: signer ?? alice.identityPublicKey,
-            recipientIdentityPublicKey: bob.identityPublicKey,
-            recipientSharingPublicKey: bob.sharingPublicKey,
-            recipientSharingSecretKey: bob.sharingSecretKey,
-          );
+      Uint8List open({
+        int epoch = 3,
+        Uint8List? signerEd,
+        Uint8List? signerPq,
+        String? vid,
+      }) => openSharedVaultKeyEntry(
+        vaultId: vid ?? vaultId,
+        epoch: epoch,
+        entry: e,
+        signerIdentityPublicKey: signerEd ?? alice.identityPublicKey,
+        signerPqIdentityPublicKey: signerPq ?? alice.pqIdentityPublicKey,
+        recipientIdentityPublicKey: bob.identityPublicKey,
+        recipientPqSharingPublicKey: bob.pqSharingPublicKey,
+        recipientPqSharingSecretKey: bob.pqSharingSecretKey,
+      );
       expect(open(), vk);
       expect(() => open(epoch: 4), throwsA(isA<LisoSecurityException>()));
       expect(
-        () => open(signer: eve.identityPublicKey),
+        () => open(signerEd: eve.identityPublicKey),
+        throwsA(isA<LisoSecurityException>()),
+      );
+      expect(
+        () => open(signerPq: eve.pqIdentityPublicKey),
         throwsA(isA<LisoSecurityException>()),
       );
       expect(
@@ -362,13 +392,17 @@ void main() {
       );
     });
 
-    test('pairing grant payload encodes canonically and validates', () {
+    test('pairing grant payload v2 encodes canonically and validates', () {
       final info = AccountInfo(
         accountId: newUuidV7(),
         lisoId: 'AAAAAAAAAAAAAAAA',
         identityPubkey: 'x',
-        sharingPubkey: 'y',
         recoveryAuthPubkey: 'z',
+        pqSharingPubkey: 'pq-sh',
+        pqIdentityPubkey: 'pq-id',
+        pqRecoveryAuthPubkey: 'pq-ra',
+        keyBindingSig: 'kb',
+        pqKeyBindingSig: 'pq-kb',
         bundle: AccountBundle(
           slots: const [],
           wrappedKeyset: const WrappedKey(
@@ -384,17 +418,19 @@ void main() {
         createdAt: 1,
       );
       final g = PairingGrantPayload(
+        pairingId: 'ab' * 32,
         accountId: info.accountId,
         amk: cr.generateKey(),
         account: info,
       );
       final d = PairingGrantPayload.decode(g.encode());
+      expect(d.pairingId, g.pairingId);
       expect(d.amk, g.amk);
       expect(d.account.accountId, info.accountId);
       expect(g.toString(), isNot(contains(cr.toBase64Url(g.amk))));
       expect(
         () => PairingGrantPayload.decode(
-          Uint8List.fromList(utf8.encode('{"v":2}')),
+          Uint8List.fromList(utf8.encode('{"v":1}')),
         ),
         throwsA(isA<LisoSecurityException>()),
       );
@@ -402,9 +438,12 @@ void main() {
 
     test('Liso ID display and wire forms', () {
       final ks = cr.generateAccountKeyset();
-      final w = wireLisoId(ks.identityPublicKey);
+      final w = wireLisoId(ks.identityPublicKey, ks.pqIdentityPublicKey);
       expect(w, matches(RegExp(r'^[A-Z2-7]{16}$')));
-      expect(displayLisoId(w), cr.lisoId(ks.identityPublicKey));
+      expect(
+        displayLisoId(w),
+        cr.lisoId(ks.identityPublicKey, ks.pqIdentityPublicKey),
+      );
     });
   });
 }

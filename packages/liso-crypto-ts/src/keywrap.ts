@@ -1,5 +1,7 @@
 import { aeadDecrypt, aeadEncrypt, newNonce } from "./aead.js";
 import {
+  assertClientKdfParams,
+  assertWriterKdfParams,
   decodeKdfParams,
   deriveArgon2idKey,
   encodeKdfParams,
@@ -104,8 +106,11 @@ export function createPasswordSlot(input: {
   accountId: Uint8Array;
   params: KdfParams;
   nonce?: Uint8Array;
+  /** Test/vector-only escape hatch to bypass the SPEC §3.1 writer floor (m >= 64 MiB, t >= 2). */
+  allowWeakForTesting?: boolean;
 }): Uint8Array {
   requireLength(input.amk, 32, "amk");
+  if (!input.allowWeakForTesting) assertWriterKdfParams(input.params);
   const kek = deriveArgon2idKey(input.password, input.params);
   const wrapInput: WrapKeyInput = {
     wrappingKey: kek,
@@ -115,9 +120,16 @@ export function createPasswordSlot(input: {
     scopeId: input.accountId,
   };
   if (input.nonce) wrapInput.nonce = input.nonce;
-  const wrapped = wrapKey(wrapInput);
-  kek.fill(0);
-  return concatBytes(Uint8Array.of(PASSWORD_SLOT_VERSION), encodeKdfParams(input.params), wrapped);
+  try {
+    const wrapped = wrapKey(wrapInput);
+    return concatBytes(
+      Uint8Array.of(PASSWORD_SLOT_VERSION),
+      encodeKdfParams(input.params),
+      wrapped,
+    );
+  } finally {
+    kek.fill(0);
+  }
 }
 
 export function parsePasswordSlot(slot: Uint8Array): { params: KdfParams; wrapped: Uint8Array } {
@@ -134,6 +146,7 @@ export function openPasswordSlot(input: {
   accountId: Uint8Array;
 }): Uint8Array {
   const { params, wrapped } = parsePasswordSlot(input.slot);
+  assertClientKdfParams(params);
   const kek = deriveArgon2idKey(input.password, params);
   try {
     return unwrapKey({

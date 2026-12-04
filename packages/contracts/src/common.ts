@@ -52,8 +52,14 @@ export function b64urlOf(bytes: number) {
 }
 
 export const Ed25519PublicKey = b64urlOf(32);
-export const X25519PublicKey = b64urlOf(32);
 export const Ed25519Signature = b64urlOf(64);
+export const Sha256Hash = b64urlOf(32);
+export const XWingPublicKey = b64urlOf(1216);
+export const MlDsa65PublicKey = b64urlOf(1952);
+export const MlDsa65Signature = b64urlOf(3309);
+
+export const KemAlgorithm = def("KemAlgorithm", z.enum(["xwing"]));
+export type KemAlgorithm = z.infer<typeof KemAlgorithm>;
 
 /** Lowercase canonical UUID (any version; account ids are UUIDv7). */
 export const Uuid = z

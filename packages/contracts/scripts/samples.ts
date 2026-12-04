@@ -18,7 +18,10 @@ const MUT = "0193a5b5-2222-7abc-8def-0123456789ab";
 const PAIR = "a".repeat(64);
 const PUB = bytes(32, 1);
 const PUB2 = bytes(32, 2);
-const XPUB = bytes(32, 3);
+const XWING_PUB = bytes(1216, 21);
+const MLDSA_PUB = bytes(1952, 22);
+const MLDSA_SIG = bytes(3309, 23);
+const SHA_HASH = bytes(32, 24);
 const SIG = bytes(64, 4);
 const T = 1764662400000;
 
@@ -42,6 +45,7 @@ const statement = {
   account_id: ACC,
   device_id: DEV,
   device_pubkey: PUB2,
+  pq_device_pubkey: MLDSA_PUB,
   platform: "macos",
   created_at: T,
   name: "Work Mac",
@@ -49,6 +53,7 @@ const statement = {
 const deviceInfo = {
   device_id: DEV,
   device_pubkey: PUB2,
+  pq_device_pubkey: MLDSA_PUB,
   platform: "macos",
   name: "Work Mac",
   created_at: T,
@@ -56,13 +61,18 @@ const deviceInfo = {
   revoked_at: null,
   statement,
   identity_signature: SIG,
+  pq_identity_signature: MLDSA_SIG,
 };
 const accountInfo = {
   account_id: ACC,
   liso_id: "ABCDEFGH2345XYZ7",
   identity_pubkey: PUB,
-  sharing_pubkey: XPUB,
   recovery_auth_pubkey: PUB2,
+  pq_sharing_pubkey: XWING_PUB,
+  pq_identity_pubkey: MLDSA_PUB,
+  pq_recovery_auth_pubkey: MLDSA_PUB,
+  key_binding_sig: SIG,
+  pq_key_binding_sig: MLDSA_SIG,
   bundle,
   bundle_version: 1,
   is_admin: true,
@@ -97,6 +107,7 @@ const invite = {
   sealed_vault_keys: sealed,
   created_at: T,
   invite_sig: SIG,
+  pq_invite_sig: MLDSA_SIG,
 };
 const member = {
   account_id: ACC,
@@ -104,6 +115,7 @@ const member = {
   status: "active",
   invited_by: null,
   invite_sig: null,
+  pq_invite_sig: null,
   invite_created_at: null,
   sealed_vault_keys: sealed,
   updated_at: T,
@@ -114,6 +126,7 @@ const member2 = {
   status: "invited",
   invited_by: ACC,
   invite_sig: SIG,
+  pq_invite_sig: MLDSA_SIG,
   invite_created_at: T,
   updated_at: T,
 };
@@ -161,7 +174,7 @@ const emergencyRequested = {
   release_at: T + 2 + 7 * 86400000,
   keys: undefined,
 };
-const emergencyEntry = { vault_id: VAULT, epoch: 1, entry: bytes(169, 14) };
+const emergencyEntry = { vault_id: VAULT, epoch: 1, entry: bytes(4593, 14) };
 
 export const valid: Record<string, unknown[]> = {
   OkResponse: [{ ok: true }],
@@ -179,10 +192,26 @@ export const valid: Record<string, unknown[]> = {
   AuthChallengeRequest: [{}],
   AuthChallengeResponse: [{ challenge: bytes(48, 11), expires_at: T + 120000 }],
   AuthStatement: [{ challenge: bytes(48, 11), account_id: ACC, device_id: DEV }],
-  SessionRequest: [{ account_id: ACC, device_id: DEV, challenge: bytes(48, 11), signature: SIG }],
+  SessionRequest: [
+    {
+      account_id: ACC,
+      device_id: DEV,
+      challenge: bytes(48, 11),
+      signature: SIG,
+      pq_signature: MLDSA_SIG,
+    },
+  ],
   SessionResponse: [session],
   RecoveryAuthStatement: [{ challenge: bytes(48, 11), recovery_auth_pubkey: PUB2 }],
-  RecoveryLoginRequest: [{ recovery_auth_pubkey: PUB2, challenge: bytes(48, 11), signature: SIG }],
+  RecoveryLoginRequest: [
+    {
+      recovery_auth_pubkey: PUB2,
+      pq_recovery_auth_pubkey: MLDSA_PUB,
+      challenge: bytes(48, 11),
+      signature: SIG,
+      pq_signature: MLDSA_SIG,
+    },
+  ],
   RecoveryLoginResponse: [{ account: accountInfo }],
   KdfParams: [kdf],
   WrappedKey: [wrapped],
@@ -195,8 +224,12 @@ export const valid: Record<string, unknown[]> = {
       account_id: ACC,
       liso_id: "ABCDEFGH2345XYZ7",
       identity_pubkey: PUB,
-      sharing_pubkey: XPUB,
       recovery_auth_pubkey: PUB2,
+      pq_sharing_pubkey: XWING_PUB,
+      pq_identity_pubkey: MLDSA_PUB,
+      pq_recovery_auth_pubkey: MLDSA_PUB,
+      key_binding_sig: SIG,
+      pq_key_binding_sig: MLDSA_SIG,
     },
   ],
   RegisterRequest: [
@@ -204,12 +237,23 @@ export const valid: Record<string, unknown[]> = {
       account_id: ACC,
       liso_id: "ABCDEFGH2345XYZ7",
       identity_pubkey: PUB,
-      sharing_pubkey: XPUB,
       recovery_auth_pubkey: PUB2,
+      pq_sharing_pubkey: XWING_PUB,
+      pq_identity_pubkey: MLDSA_PUB,
+      pq_recovery_auth_pubkey: MLDSA_PUB,
+      key_binding_sig: SIG,
+      pq_key_binding_sig: MLDSA_SIG,
       bundle,
       challenge: bytes(48, 11),
       recovery_signature: SIG,
-      device: { statement, identity_signature: SIG, device_signature: SIG },
+      pq_recovery_signature: MLDSA_SIG,
+      device: {
+        statement,
+        identity_signature: SIG,
+        device_signature: SIG,
+        pq_identity_signature: MLDSA_SIG,
+        pq_device_signature: MLDSA_SIG,
+      },
       setup_code: "LISO-SETUP-1234",
     },
   ],
@@ -217,9 +261,22 @@ export const valid: Record<string, unknown[]> = {
   RegistrationInviteCreateRequest: [{}, { expires_in_seconds: 86400 }],
   RegistrationInviteResponse: [{ code: "INV-ABCD-EFGH", expires_at: T + 86400000 }],
   RecoveryRotateStatement: [
-    { challenge: bytes(48, 11), account_id: ACC, new_recovery_auth_pubkey: PUB },
+    {
+      challenge: bytes(48, 11),
+      account_id: ACC,
+      new_recovery_auth_pubkey: PUB,
+      new_pq_recovery_auth_pubkey: MLDSA_PUB,
+    },
   ],
-  RecoveryRotation: [{ new_recovery_auth_pubkey: PUB, challenge: bytes(48, 11), signature: SIG }],
+  RecoveryRotation: [
+    {
+      new_recovery_auth_pubkey: PUB,
+      new_pq_recovery_auth_pubkey: MLDSA_PUB,
+      challenge: bytes(48, 11),
+      signature: SIG,
+      pq_signature: MLDSA_SIG,
+    },
+  ],
   BundleUpdateRequest: [
     { expected_version: 1, bundle },
     {
@@ -227,24 +284,47 @@ export const valid: Record<string, unknown[]> = {
       bundle,
       recovery_rotation: {
         new_recovery_auth_pubkey: PUB,
+        new_pq_recovery_auth_pubkey: MLDSA_PUB,
         challenge: bytes(48, 11),
         signature: SIG,
+        pq_signature: MLDSA_SIG,
       },
     },
   ],
   AccountDeleteStatement: [{ challenge: bytes(48, 11), account_id: ACC }],
   AccountDeleteRequest: [
-    { challenge: bytes(48, 11), signature: SIG },
-    { challenge: bytes(48, 11), signature: SIG, delete_owned_shared_vaults: true },
+    { challenge: bytes(48, 11), signature: SIG, pq_signature: MLDSA_SIG },
+    {
+      challenge: bytes(48, 11),
+      signature: SIG,
+      pq_signature: MLDSA_SIG,
+      delete_owned_shared_vaults: true,
+    },
   ],
   AccountDeleteResponse: [{ deleted: true, vaults_deleted: [VAULT], vaults_left: [] }],
   AccountLookupResponse: [
-    { account_id: ACC, liso_id: "ABCDEFGH2345XYZ7", identity_pubkey: PUB, sharing_pubkey: XPUB },
+    {
+      account_id: ACC,
+      liso_id: "ABCDEFGH2345XYZ7",
+      identity_pubkey: PUB,
+      pq_sharing_pubkey: XWING_PUB,
+      pq_identity_pubkey: MLDSA_PUB,
+      key_binding_sig: SIG,
+      pq_key_binding_sig: MLDSA_SIG,
+    },
   ],
   DeviceStatement: [statement, { ...statement, name: undefined, platform: "android" }].map((s) =>
     JSON.parse(JSON.stringify(s)),
   ),
-  DeviceEnrollRequest: [{ statement, identity_signature: SIG, device_signature: SIG }],
+  DeviceEnrollRequest: [
+    {
+      statement,
+      identity_signature: SIG,
+      device_signature: SIG,
+      pq_identity_signature: MLDSA_SIG,
+      pq_device_signature: MLDSA_SIG,
+    },
+  ],
   DeviceEnrollResponse: [{ device: deviceInfo, session }],
   DeviceInfo: [deviceInfo, { ...deviceInfo, name: null, revoked_at: T + 5, last_seen_at: T + 1 }],
   DeviceListResponse: [{ devices: [deviceInfo] }],
@@ -293,6 +373,7 @@ export const valid: Record<string, unknown[]> = {
       sealed_vault_keys: sealed,
       created_at: T,
       invite_sig: SIG,
+      pq_invite_sig: MLDSA_SIG,
     },
   ],
   VaultInvite: [invite],
@@ -431,12 +512,21 @@ export const valid: Record<string, unknown[]> = {
   FileResponse: [{ file: fileInfo }],
   FilePartResponse: [{ file_id: FILE, part_number: 1, size: 8388608 }],
   PairingCreateRequest: [
-    { eph_pub: XPUB, platform: "ios" },
-    { eph_pub: XPUB, platform: "android", device_name: "Pixel" },
+    { kem: "xwing", eph_pub: XWING_PUB, platform: "android", device_name: "Pixel" },
   ],
   PairingCreateResponse: [{ pairing_id: PAIR, secret: bytes(32, 13), expires_at: T + 120000 }],
-  PairingQr: [{ v: 1, pairing_id: PAIR, eph_pub: XPUB, server_url: "https://sync.example.com" }],
-  PairingCodeTranscript: [{ pairing_id: PAIR, eph_pub: XPUB, platform: "ios" }],
+  PairingQr: [
+    {
+      v: 2,
+      kem: "xwing",
+      pairing_id: PAIR,
+      eph_pub_hash: SHA_HASH,
+      server_url: "https://sync.example.com",
+    },
+  ],
+  PairingCodeTranscript: [
+    { pairing_id: PAIR, kem: "xwing", eph_pub_hash: SHA_HASH, platform: "android" },
+  ],
   PairingClientMessage: [
     { type: "hello_new", secret: bytes(32, 13) },
     { type: "hello_approver", token: session.access_token },
@@ -452,7 +542,8 @@ export const valid: Record<string, unknown[]> = {
     {
       type: "peer_info",
       pairing_id: PAIR,
-      eph_pub: XPUB,
+      kem: "xwing",
+      eph_pub: XWING_PUB,
       platform: "ios",
       device_name: null,
       country: "PH",
@@ -509,7 +600,17 @@ export const valid: Record<string, unknown[]> = {
       setup_code: "K7Q2-M9XD-4TFB",
     },
   ],
-  // Enums.
+  // Enums & PQC schemas.
+  KemAlgorithm: ["xwing"],
+  KeyBindingStatement: [
+    {
+      v: 2,
+      account_id: ACC,
+      identity_pubkey: PUB,
+      pq_sharing_pubkey: XWING_PUB,
+      pq_identity_pubkey: MLDSA_PUB,
+    },
+  ],
   EmergencyKeyEntry: [emergencyEntry],
   EmergencyKeyRef: [{ vault_id: VAULT, epoch: 2 }],
   EmergencyGrant: [emergencyGrant, emergencyRequested],
@@ -519,13 +620,13 @@ export const valid: Record<string, unknown[]> = {
   EmergencyKeysRequest: [{ keys: [emergencyEntry] }, { keys: [] }],
   EmergencyWaitRequest: [{ wait_days: 30 }],
   EmergencyVault: [
-    { vault_id: VAULT, kind: "personal", sealed_vault_keys: { "1": bytes(169, 15) } },
+    { vault_id: VAULT, kind: "personal", sealed_vault_keys: { "1": bytes(4593, 15) } },
   ],
   EmergencyVaultListResponse: [
     {
       grant_id: GRANT,
       grantor_account_id: ACC,
-      vaults: [{ vault_id: VAULT, kind: "shared", sealed_vault_keys: { "1": bytes(169, 15) } }],
+      vaults: [{ vault_id: VAULT, kind: "shared", sealed_vault_keys: { "1": bytes(4593, 15) } }],
     },
   ],
   EmergencyStatus: ["invited", "recovery_approved"],

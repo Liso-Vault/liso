@@ -454,7 +454,11 @@
           "$ref": "#/$defs/WrappedKey"
         }
       },
-      "required": ["format", "slots", "wrapped_keyset"]
+      "required": [
+        "format",
+        "slots",
+        "wrapped_keyset"
+      ]
     },
     "AccountDeleteRequest": {
       "type": "object",
@@ -469,11 +473,21 @@
           "maxLength": 86,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
+        "pq_signature": {
+          "type": "string",
+          "minLength": 4412,
+          "maxLength": 4412,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
         "delete_owned_shared_vaults": {
           "type": "boolean"
         }
       },
-      "required": ["challenge", "signature"]
+      "required": [
+        "challenge",
+        "signature",
+        "pq_signature"
+      ]
     },
     "AccountDeleteResponse": {
       "type": "object",
@@ -497,7 +511,11 @@
           }
         }
       },
-      "required": ["deleted", "vaults_deleted", "vaults_left"]
+      "required": [
+        "deleted",
+        "vaults_deleted",
+        "vaults_left"
+      ]
     },
     "AccountDeleteStatement": {
       "type": "object",
@@ -511,7 +529,10 @@
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
         }
       },
-      "required": ["challenge", "account_id"]
+      "required": [
+        "challenge",
+        "account_id"
+      ]
     },
     "AccountInfo": {
       "type": "object",
@@ -530,16 +551,40 @@
           "maxLength": 43,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
-        "sharing_pubkey": {
+        "recovery_auth_pubkey": {
           "type": "string",
           "minLength": 43,
           "maxLength": 43,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
-        "recovery_auth_pubkey": {
+        "pq_sharing_pubkey": {
           "type": "string",
-          "minLength": 43,
-          "maxLength": 43,
+          "minLength": 1622,
+          "maxLength": 1622,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_identity_pubkey": {
+          "type": "string",
+          "minLength": 2603,
+          "maxLength": 2603,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_recovery_auth_pubkey": {
+          "type": "string",
+          "minLength": 2603,
+          "maxLength": 2603,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "key_binding_sig": {
+          "type": "string",
+          "minLength": 86,
+          "maxLength": 86,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_key_binding_sig": {
+          "type": "string",
+          "minLength": 4412,
+          "maxLength": 4412,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
         "bundle": {
@@ -563,8 +608,12 @@
         "account_id",
         "liso_id",
         "identity_pubkey",
-        "sharing_pubkey",
         "recovery_auth_pubkey",
+        "pq_sharing_pubkey",
+        "pq_identity_pubkey",
+        "pq_recovery_auth_pubkey",
+        "key_binding_sig",
+        "pq_key_binding_sig",
         "bundle",
         "bundle_version",
         "is_admin",
@@ -588,14 +637,40 @@
           "maxLength": 43,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
-        "sharing_pubkey": {
+        "pq_sharing_pubkey": {
           "type": "string",
-          "minLength": 43,
-          "maxLength": 43,
+          "minLength": 1622,
+          "maxLength": 1622,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_identity_pubkey": {
+          "type": "string",
+          "minLength": 2603,
+          "maxLength": 2603,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "key_binding_sig": {
+          "type": "string",
+          "minLength": 86,
+          "maxLength": 86,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_key_binding_sig": {
+          "type": "string",
+          "minLength": 4412,
+          "maxLength": 4412,
           "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
-      "required": ["account_id", "liso_id", "identity_pubkey", "sharing_pubkey"]
+      "required": [
+        "account_id",
+        "liso_id",
+        "identity_pubkey",
+        "pq_sharing_pubkey",
+        "pq_identity_pubkey",
+        "key_binding_sig",
+        "pq_key_binding_sig"
+      ]
     },
     "AccountSlot": {
       "type": "object",
@@ -610,11 +685,19 @@
           "$ref": "#/$defs/KdfParams"
         }
       },
-      "required": ["type", "wrapped_amk"]
+      "required": [
+        "type",
+        "wrapped_amk"
+      ]
     },
     "AccountUpdateField": {
       "type": "string",
-      "enum": ["bundle", "recovery", "devices", "entitlements"]
+      "enum": [
+        "bundle",
+        "recovery",
+        "devices",
+        "entitlements"
+      ]
     },
     "AccountUpdatedEvent": {
       "type": "object",
@@ -635,7 +718,11 @@
           }
         }
       },
-      "required": ["type", "bundle_version", "fields"]
+      "required": [
+        "type",
+        "bundle_version",
+        "fields"
+      ]
     },
     "AddressValue": {
       "type": "object",
@@ -685,7 +772,10 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["challenge", "expires_at"]
+      "required": [
+        "challenge",
+        "expires_at"
+      ]
     },
     "AuthStatement": {
       "type": "object",
@@ -703,7 +793,11 @@
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
         }
       },
-      "required": ["challenge", "account_id", "device_id"]
+      "required": [
+        "challenge",
+        "account_id",
+        "device_id"
+      ]
     },
     "AutofillRole": {
       "type": "string",
@@ -743,7 +837,10 @@
           "$ref": "#/$defs/RecoveryRotation"
         }
       },
-      "required": ["expected_version", "bundle"]
+      "required": [
+        "expected_version",
+        "bundle"
+      ]
     },
     "Capabilities": {
       "type": "object",
@@ -818,7 +915,14 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["vault_id", "records", "next_since", "has_more", "current_seq", "current_epoch"]
+      "required": [
+        "vault_id",
+        "records",
+        "next_since",
+        "has_more",
+        "current_seq",
+        "current_epoch"
+      ]
     },
     "CoordinatesValue": {
       "type": "object",
@@ -834,7 +938,10 @@
           "maximum": 180
         }
       },
-      "required": ["lat", "lng"]
+      "required": [
+        "lat",
+        "lng"
+      ]
     },
     "DeviceEnrollRequest": {
       "type": "object",
@@ -853,9 +960,27 @@
           "minLength": 86,
           "maxLength": 86,
           "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_identity_signature": {
+          "type": "string",
+          "minLength": 4412,
+          "maxLength": 4412,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_device_signature": {
+          "type": "string",
+          "minLength": 4412,
+          "maxLength": 4412,
+          "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
-      "required": ["statement", "identity_signature", "device_signature"]
+      "required": [
+        "statement",
+        "identity_signature",
+        "device_signature",
+        "pq_identity_signature",
+        "pq_device_signature"
+      ]
     },
     "DeviceEnrollResponse": {
       "type": "object",
@@ -867,7 +992,10 @@
           "$ref": "#/$defs/SessionResponse"
         }
       },
-      "required": ["device", "session"]
+      "required": [
+        "device",
+        "session"
+      ]
     },
     "DeviceInfo": {
       "type": "object",
@@ -882,11 +1010,20 @@
           "maxLength": 43,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
+        "pq_device_pubkey": {
+          "type": "string",
+          "minLength": 2603,
+          "maxLength": 2603,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
         "platform": {
           "$ref": "#/$defs/DevicePlatform"
         },
         "name": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "created_at": {
           "type": "integer",
@@ -925,18 +1062,26 @@
           "minLength": 86,
           "maxLength": 86,
           "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_identity_signature": {
+          "type": "string",
+          "minLength": 4412,
+          "maxLength": 4412,
+          "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
       "required": [
         "device_id",
         "device_pubkey",
+        "pq_device_pubkey",
         "platform",
         "name",
         "created_at",
         "last_seen_at",
         "revoked_at",
         "statement",
-        "identity_signature"
+        "identity_signature",
+        "pq_identity_signature"
       ]
     },
     "DeviceListResponse": {
@@ -949,11 +1094,22 @@
           }
         }
       },
-      "required": ["devices"]
+      "required": [
+        "devices"
+      ]
     },
     "DevicePlatform": {
       "type": "string",
-      "enum": ["ios", "android", "macos", "windows", "linux", "web", "extension", "cli"]
+      "enum": [
+        "ios",
+        "android",
+        "macos",
+        "windows",
+        "linux",
+        "web",
+        "extension",
+        "cli"
+      ]
     },
     "DeviceResponse": {
       "type": "object",
@@ -962,7 +1118,9 @@
           "$ref": "#/$defs/DeviceInfo"
         }
       },
-      "required": ["device"]
+      "required": [
+        "device"
+      ]
     },
     "DeviceRevokedEvent": {
       "type": "object",
@@ -981,7 +1139,11 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["type", "device_id", "revoked_at"]
+      "required": [
+        "type",
+        "device_id",
+        "revoked_at"
+      ]
     },
     "DeviceStatement": {
       "type": "object",
@@ -1000,6 +1162,12 @@
           "maxLength": 43,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
+        "pq_device_pubkey": {
+          "type": "string",
+          "minLength": 2603,
+          "maxLength": 2603,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
         "platform": {
           "$ref": "#/$defs/DevicePlatform"
         },
@@ -1014,11 +1182,20 @@
           "maxLength": 64
         }
       },
-      "required": ["account_id", "device_id", "device_pubkey", "platform", "created_at"]
+      "required": [
+        "account_id",
+        "device_id",
+        "device_pubkey",
+        "pq_device_pubkey",
+        "platform",
+        "created_at"
+      ]
     },
     "EmergencyAccessType": {
       "type": "string",
-      "enum": ["view"]
+      "enum": [
+        "view"
+      ]
     },
     "EmergencyGrant": {
       "type": "object",
@@ -1123,7 +1300,9 @@
           }
         }
       },
-      "required": ["grants"]
+      "required": [
+        "grants"
+      ]
     },
     "EmergencyGrantResponse": {
       "type": "object",
@@ -1132,7 +1311,9 @@
           "$ref": "#/$defs/EmergencyGrant"
         }
       },
-      "required": ["grant"]
+      "required": [
+        "grant"
+      ]
     },
     "EmergencyInviteRequest": {
       "type": "object",
@@ -1147,7 +1328,10 @@
           "maximum": 30
         }
       },
-      "required": ["grantee_account_id", "wait_days"]
+      "required": [
+        "grantee_account_id",
+        "wait_days"
+      ]
     },
     "EmergencyKeyEntry": {
       "type": "object",
@@ -1163,12 +1347,16 @@
         },
         "entry": {
           "type": "string",
-          "minLength": 226,
-          "maxLength": 226,
+          "minLength": 6124,
+          "maxLength": 6124,
           "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
-      "required": ["vault_id", "epoch", "entry"]
+      "required": [
+        "vault_id",
+        "epoch",
+        "entry"
+      ]
     },
     "EmergencyKeyRef": {
       "type": "object",
@@ -1183,7 +1371,10 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["vault_id", "epoch"]
+      "required": [
+        "vault_id",
+        "epoch"
+      ]
     },
     "EmergencyKeysRequest": {
       "type": "object",
@@ -1196,11 +1387,19 @@
           }
         }
       },
-      "required": ["keys"]
+      "required": [
+        "keys"
+      ]
     },
     "EmergencyStatus": {
       "type": "string",
-      "enum": ["invited", "accepted", "confirmed", "recovery_requested", "recovery_approved"]
+      "enum": [
+        "invited",
+        "accepted",
+        "confirmed",
+        "recovery_requested",
+        "recovery_approved"
+      ]
     },
     "EmergencyVault": {
       "type": "object",
@@ -1221,12 +1420,16 @@
           "additionalProperties": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1024,
+            "maxLength": 8192,
             "pattern": "^[A-Za-z0-9_-]*$"
           }
         }
       },
-      "required": ["vault_id", "kind", "sealed_vault_keys"]
+      "required": [
+        "vault_id",
+        "kind",
+        "sealed_vault_keys"
+      ]
     },
     "EmergencyVaultListResponse": {
       "type": "object",
@@ -1246,7 +1449,11 @@
           }
         }
       },
-      "required": ["grant_id", "grantor_account_id", "vaults"]
+      "required": [
+        "grant_id",
+        "grantor_account_id",
+        "vaults"
+      ]
     },
     "EmergencyWaitRequest": {
       "type": "object",
@@ -1257,7 +1464,9 @@
           "maximum": 30
         }
       },
-      "required": ["wait_days"]
+      "required": [
+        "wait_days"
+      ]
     },
     "ErrorBody": {
       "type": "object",
@@ -1270,7 +1479,10 @@
         },
         "details": {}
       },
-      "required": ["code", "message"]
+      "required": [
+        "code",
+        "message"
+      ]
     },
     "ErrorCode": {
       "type": "string",
@@ -1312,7 +1524,9 @@
           "$ref": "#/$defs/ErrorBody"
         }
       },
-      "required": ["error"]
+      "required": [
+        "error"
+      ]
     },
     "FieldType": {
       "type": "string",
@@ -1363,7 +1577,10 @@
           "maximum": 83886080000
         }
       },
-      "required": ["file_id", "size"]
+      "required": [
+        "file_id",
+        "size"
+      ]
     },
     "FileInfo": {
       "type": "object",
@@ -1534,7 +1751,11 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["file_id", "part_number", "size"]
+      "required": [
+        "file_id",
+        "part_number",
+        "size"
+      ]
     },
     "FileResponse": {
       "type": "object",
@@ -1543,11 +1764,16 @@
           "$ref": "#/$defs/FileInfo"
         }
       },
-      "required": ["file"]
+      "required": [
+        "file"
+      ]
     },
     "FileStatus": {
       "type": "string",
-      "enum": ["pending", "committed"]
+      "enum": [
+        "pending",
+        "committed"
+      ]
     },
     "FolderRecord": {
       "type": "object",
@@ -1658,7 +1884,12 @@
           "maxLength": 255
         }
       },
-      "required": ["id", "value", "mode", "created_at"]
+      "required": [
+        "id",
+        "value",
+        "mode",
+        "created_at"
+      ]
     },
     "GeneratorHistoryRecord": {
       "type": "object",
@@ -1692,11 +1923,20 @@
           }
         }
       },
-      "required": ["type", "schema", "entries", "updated_at"]
+      "required": [
+        "type",
+        "schema",
+        "entries",
+        "updated_at"
+      ]
     },
     "GeneratorMode": {
       "type": "string",
-      "enum": ["password", "passphrase", "pin"]
+      "enum": [
+        "password",
+        "passphrase",
+        "pin"
+      ]
     },
     "GeneratorSettings": {
       "type": "object",
@@ -1768,7 +2008,12 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["secret", "algorithm", "digits", "counter"]
+      "required": [
+        "secret",
+        "algorithm",
+        "digits",
+        "counter"
+      ]
     },
     "InstalledPackRecord": {
       "type": "object",
@@ -1854,7 +2099,10 @@
           "$ref": "#/$defs/VaultInvite"
         }
       },
-      "required": ["type", "invite"]
+      "required": [
+        "type",
+        "invite"
+      ]
     },
     "InviteListResponse": {
       "type": "object",
@@ -1866,7 +2114,9 @@
           }
         }
       },
-      "required": ["invites"]
+      "required": [
+        "invites"
+      ]
     },
     "ItemField": {
       "oneOf": [
@@ -1998,7 +2248,12 @@
           ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldCardNumber": {
       "type": "object",
@@ -2026,7 +2281,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldChoices": {
       "type": "object",
@@ -2054,7 +2314,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldCoordinates": {
       "type": "object",
@@ -2089,7 +2354,12 @@
           ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldDate": {
       "type": "object",
@@ -2118,7 +2388,12 @@
           "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldDatetime": {
       "type": "object",
@@ -2147,7 +2422,12 @@
           "pattern": "^(|\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2}))$"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldDivider": {
       "type": "object",
@@ -2172,7 +2452,11 @@
           "pattern": "^[A-Za-z0-9_-]{1,64}$"
         }
       },
-      "required": ["type", "id", "sensitive"]
+      "required": [
+        "type",
+        "id",
+        "sensitive"
+      ]
     },
     "ItemFieldEmail": {
       "type": "object",
@@ -2200,7 +2484,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldFile": {
       "type": "object",
@@ -2236,7 +2525,12 @@
           ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldHotp": {
       "type": "object",
@@ -2271,7 +2565,12 @@
           ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldMnemonicSeed": {
       "type": "object",
@@ -2299,7 +2598,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldMonthYear": {
       "type": "object",
@@ -2328,7 +2632,12 @@
           "pattern": "^(|\\d{4}-(0[1-9]|1[0-2]))$"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldNumber": {
       "type": "object",
@@ -2356,7 +2665,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldPasskey": {
       "type": "object",
@@ -2391,7 +2705,12 @@
           ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldPassport": {
       "type": "object",
@@ -2419,7 +2738,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldPassword": {
       "type": "object",
@@ -2447,7 +2771,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldPhone": {
       "type": "object",
@@ -2475,7 +2804,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldPin": {
       "type": "object",
@@ -2503,7 +2837,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldRichText": {
       "type": "object",
@@ -2531,7 +2870,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldSecretText": {
       "type": "object",
@@ -2559,7 +2903,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldSection": {
       "type": "object",
@@ -2584,7 +2933,11 @@
           "pattern": "^[A-Za-z0-9_-]{1,64}$"
         }
       },
-      "required": ["type", "id", "sensitive"]
+      "required": [
+        "type",
+        "id",
+        "sensitive"
+      ]
     },
     "ItemFieldSlider": {
       "type": "object",
@@ -2609,10 +2962,18 @@
           "pattern": "^[A-Za-z0-9_-]{1,64}$"
         },
         "value": {
-          "type": ["number", "null"]
+          "type": [
+            "number",
+            "null"
+          ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldSpacer": {
       "type": "object",
@@ -2637,7 +2998,11 @@
           "pattern": "^[A-Za-z0-9_-]{1,64}$"
         }
       },
-      "required": ["type", "id", "sensitive"]
+      "required": [
+        "type",
+        "id",
+        "sensitive"
+      ]
     },
     "ItemFieldSshKey": {
       "type": "object",
@@ -2672,7 +3037,12 @@
           ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldTags": {
       "type": "object",
@@ -2706,7 +3076,12 @@
           }
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldTextArea": {
       "type": "object",
@@ -2734,7 +3109,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldTextField": {
       "type": "object",
@@ -2762,7 +3142,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldTime": {
       "type": "object",
@@ -2791,7 +3176,12 @@
           "pattern": "^(|([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?)$"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldToggle": {
       "type": "object",
@@ -2819,7 +3209,12 @@
           "type": "boolean"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldTotp": {
       "type": "object",
@@ -2854,7 +3249,12 @@
           ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldUrl": {
       "type": "object",
@@ -2882,7 +3282,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemLegacy": {
       "type": "object",
@@ -2930,7 +3335,10 @@
           }
         }
       },
-      "required": ["v1_identifier", "v1_category"]
+      "required": [
+        "v1_identifier",
+        "v1_category"
+      ]
     },
     "ItemRecord": {
       "type": "object",
@@ -3094,7 +3502,11 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["pack_id", "template_id", "template_version"]
+      "required": [
+        "pack_id",
+        "template_id",
+        "template_version"
+      ]
     },
     "ItemUrl": {
       "type": "object",
@@ -3108,7 +3520,10 @@
           "$ref": "#/$defs/UrlMatch"
         }
       },
-      "required": ["url", "match"]
+      "required": [
+        "url",
+        "match"
+      ]
     },
     "KdfParams": {
       "type": "object",
@@ -3139,7 +3554,57 @@
           "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
-      "required": ["alg", "m_kib", "t", "p", "salt"]
+      "required": [
+        "alg",
+        "m_kib",
+        "t",
+        "p",
+        "salt"
+      ]
+    },
+    "KemAlgorithm": {
+      "type": "string",
+      "enum": [
+        "xwing"
+      ]
+    },
+    "KeyBindingStatement": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 2
+        },
+        "account_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "identity_pubkey": {
+          "type": "string",
+          "minLength": 43,
+          "maxLength": 43,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_sharing_pubkey": {
+          "type": "string",
+          "minLength": 1622,
+          "maxLength": 1622,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_identity_pubkey": {
+          "type": "string",
+          "minLength": 2603,
+          "maxLength": 2603,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        }
+      },
+      "required": [
+        "v",
+        "account_id",
+        "identity_pubkey",
+        "pq_sharing_pubkey",
+        "pq_identity_pubkey"
+      ]
     },
     "KeyRotation": {
       "type": "object",
@@ -3158,12 +3623,15 @@
           "additionalProperties": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1024,
+            "maxLength": 8192,
             "pattern": "^[A-Za-z0-9_-]*$"
           }
         }
       },
-      "required": ["new_epoch", "sealed_vault_keys"]
+      "required": [
+        "new_epoch",
+        "sealed_vault_keys"
+      ]
     },
     "MemberInfo": {
       "type": "object",
@@ -3202,6 +3670,19 @@
             }
           ]
         },
+        "pq_invite_sig": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 4412,
+              "maxLength": 4412,
+              "pattern": "^[A-Za-z0-9_-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "invite_created_at": {
           "anyOf": [
             {
@@ -3223,7 +3704,7 @@
           "additionalProperties": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1024,
+            "maxLength": 8192,
             "pattern": "^[A-Za-z0-9_-]*$"
           }
         },
@@ -3239,6 +3720,7 @@
         "status",
         "invited_by",
         "invite_sig",
+        "pq_invite_sig",
         "invite_created_at",
         "updated_at"
       ]
@@ -3250,7 +3732,9 @@
           "$ref": "#/$defs/KeyRotation"
         }
       },
-      "required": ["rotation"]
+      "required": [
+        "rotation"
+      ]
     },
     "MemberRoleRequest": {
       "type": "object",
@@ -3259,11 +3743,19 @@
           "$ref": "#/$defs/VaultRole"
         }
       },
-      "required": ["role"]
+      "required": [
+        "role"
+      ]
     },
     "MemberStatus": {
       "type": "string",
-      "enum": ["invited", "active", "declined", "left", "removed"]
+      "enum": [
+        "invited",
+        "active",
+        "declined",
+        "left",
+        "removed"
+      ]
     },
     "MembershipChange": {
       "type": "string",
@@ -3316,7 +3808,15 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["type", "vault_id", "kind", "change", "account_id", "role", "current_epoch"]
+      "required": [
+        "type",
+        "vault_id",
+        "kind",
+        "change",
+        "account_id",
+        "role",
+        "current_epoch"
+      ]
     },
     "MetaResponse": {
       "type": "object",
@@ -3399,7 +3899,13 @@
           }
         }
       },
-      "required": ["mutation_id", "record_id", "record_type", "expected_rev", "key_epoch"]
+      "required": [
+        "mutation_id",
+        "record_id",
+        "record_type",
+        "expected_rev",
+        "key_epoch"
+      ]
     },
     "MutationBatchRequest": {
       "type": "object",
@@ -3413,7 +3919,9 @@
           }
         }
       },
-      "required": ["mutations"]
+      "required": [
+        "mutations"
+      ]
     },
     "MutationBatchResponse": {
       "type": "object",
@@ -3434,7 +3942,11 @@
           }
         }
       },
-      "required": ["vault_id", "seq", "results"]
+      "required": [
+        "vault_id",
+        "seq",
+        "results"
+      ]
     },
     "MutationResult": {
       "type": "object",
@@ -3474,11 +3986,22 @@
           "type": "boolean"
         }
       },
-      "required": ["mutation_id", "record_id", "status", "record", "error", "replayed"]
+      "required": [
+        "mutation_id",
+        "record_id",
+        "status",
+        "record",
+        "error",
+        "replayed"
+      ]
     },
     "MutationStatus": {
       "type": "string",
-      "enum": ["applied", "conflict", "rejected"]
+      "enum": [
+        "applied",
+        "conflict",
+        "rejected"
+      ]
     },
     "OkResponse": {
       "type": "object",
@@ -3488,15 +4011,26 @@
           "const": true
         }
       },
-      "required": ["ok"]
+      "required": [
+        "ok"
+      ]
     },
     "OtpAlgorithm": {
       "type": "string",
-      "enum": ["sha1", "sha256", "sha512"]
+      "enum": [
+        "sha1",
+        "sha256",
+        "sha512"
+      ]
     },
     "PackSource": {
       "type": "string",
-      "enum": ["builtin", "gallery", "url", "file"]
+      "enum": [
+        "builtin",
+        "gallery",
+        "url",
+        "file"
+      ]
     },
     "PairingApproverJoined": {
       "type": "object",
@@ -3506,7 +4040,9 @@
           "const": "approver_joined"
         }
       },
-      "required": ["type"]
+      "required": [
+        "type"
+      ]
     },
     "PairingCancel": {
       "type": "object",
@@ -3516,7 +4052,9 @@
           "const": "cancel"
         }
       },
-      "required": ["type"]
+      "required": [
+        "type"
+      ]
     },
     "PairingClientMessage": {
       "oneOf": [
@@ -3545,7 +4083,13 @@
     },
     "PairingCloseReason": {
       "type": "string",
-      "enum": ["expired", "attempts_exhausted", "cancelled", "completed", "replaced"]
+      "enum": [
+        "expired",
+        "attempts_exhausted",
+        "cancelled",
+        "completed",
+        "replaced"
+      ]
     },
     "PairingClosed": {
       "type": "object",
@@ -3558,7 +4102,10 @@
           "$ref": "#/$defs/PairingCloseReason"
         }
       },
-      "required": ["type", "reason"]
+      "required": [
+        "type",
+        "reason"
+      ]
     },
     "PairingCodeProof": {
       "type": "object",
@@ -3574,7 +4121,10 @@
           "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
-      "required": ["type", "mac"]
+      "required": [
+        "type",
+        "mac"
+      ]
     },
     "PairingCodeResult": {
       "type": "object",
@@ -3587,7 +4137,10 @@
           "type": "boolean"
         }
       },
-      "required": ["type", "ok"]
+      "required": [
+        "type",
+        "ok"
+      ]
     },
     "PairingCodeTranscript": {
       "type": "object",
@@ -3595,7 +4148,10 @@
         "pairing_id": {
           "type": "string"
         },
-        "eph_pub": {
+        "kem": {
+          "$ref": "#/$defs/KemAlgorithm"
+        },
+        "eph_pub_hash": {
           "type": "string",
           "minLength": 43,
           "maxLength": 43,
@@ -3605,7 +4161,12 @@
           "$ref": "#/$defs/DevicePlatform"
         }
       },
-      "required": ["pairing_id", "eph_pub", "platform"]
+      "required": [
+        "pairing_id",
+        "kem",
+        "eph_pub_hash",
+        "platform"
+      ]
     },
     "PairingCodeVerdict": {
       "type": "object",
@@ -3623,15 +4184,22 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["type", "ok", "attempts_left"]
+      "required": [
+        "type",
+        "ok",
+        "attempts_left"
+      ]
     },
     "PairingCreateRequest": {
       "type": "object",
       "properties": {
+        "kem": {
+          "$ref": "#/$defs/KemAlgorithm"
+        },
         "eph_pub": {
           "type": "string",
-          "minLength": 43,
-          "maxLength": 43,
+          "minLength": 1622,
+          "maxLength": 1622,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
         "platform": {
@@ -3643,7 +4211,11 @@
           "maxLength": 64
         }
       },
-      "required": ["eph_pub", "platform"]
+      "required": [
+        "kem",
+        "eph_pub",
+        "platform"
+      ]
     },
     "PairingCreateResponse": {
       "type": "object",
@@ -3663,7 +4235,11 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["pairing_id", "secret", "expires_at"]
+      "required": [
+        "pairing_id",
+        "secret",
+        "expires_at"
+      ]
     },
     "PairingError": {
       "type": "object",
@@ -3679,7 +4255,11 @@
           "type": "string"
         }
       },
-      "required": ["type", "code", "message"]
+      "required": [
+        "type",
+        "code",
+        "message"
+      ]
     },
     "PairingGrant": {
       "type": "object",
@@ -3691,11 +4271,14 @@
         "sealed": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 16384,
+          "maxLength": 32768,
           "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
-      "required": ["type", "sealed"]
+      "required": [
+        "type",
+        "sealed"
+      ]
     },
     "PairingHelloApprover": {
       "type": "object",
@@ -3708,7 +4291,10 @@
           "type": "string"
         }
       },
-      "required": ["type", "token"]
+      "required": [
+        "type",
+        "token"
+      ]
     },
     "PairingHelloNew": {
       "type": "object",
@@ -3722,7 +4308,10 @@
           "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
-      "required": ["type", "secret"]
+      "required": [
+        "type",
+        "secret"
+      ]
     },
     "PairingHelloOk": {
       "type": "object",
@@ -3740,7 +4329,11 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["type", "role", "expires_at"]
+      "required": [
+        "type",
+        "role",
+        "expires_at"
+      ]
     },
     "PairingPeerInfo": {
       "type": "object",
@@ -3752,26 +4345,47 @@
         "pairing_id": {
           "type": "string"
         },
+        "kem": {
+          "$ref": "#/$defs/KemAlgorithm"
+        },
         "eph_pub": {
           "type": "string",
-          "minLength": 43,
-          "maxLength": 43,
+          "minLength": 1622,
+          "maxLength": 1622,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
         "platform": {
           "$ref": "#/$defs/DevicePlatform"
         },
         "device_name": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "country": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "city": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
-      "required": ["type", "pairing_id", "eph_pub", "platform", "device_name", "country", "city"]
+      "required": [
+        "type",
+        "pairing_id",
+        "kem",
+        "eph_pub",
+        "platform",
+        "device_name",
+        "country",
+        "city"
+      ]
     },
     "PairingPing": {
       "type": "object",
@@ -3781,7 +4395,9 @@
           "const": "ping"
         }
       },
-      "required": ["type"]
+      "required": [
+        "type"
+      ]
     },
     "PairingPong": {
       "type": "object",
@@ -3791,20 +4407,25 @@
           "const": "pong"
         }
       },
-      "required": ["type"]
+      "required": [
+        "type"
+      ]
     },
     "PairingQr": {
       "type": "object",
       "properties": {
         "v": {
           "type": "number",
-          "const": 1
+          "const": 2
         },
         "pairing_id": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
         },
-        "eph_pub": {
+        "kem": {
+          "$ref": "#/$defs/KemAlgorithm"
+        },
+        "eph_pub_hash": {
           "type": "string",
           "minLength": 43,
           "maxLength": 43,
@@ -3815,11 +4436,20 @@
           "format": "uri"
         }
       },
-      "required": ["v", "pairing_id", "eph_pub", "server_url"]
+      "required": [
+        "v",
+        "pairing_id",
+        "kem",
+        "eph_pub_hash",
+        "server_url"
+      ]
     },
     "PairingRole": {
       "type": "string",
-      "enum": ["new", "approver"]
+      "enum": [
+        "new",
+        "approver"
+      ]
     },
     "PairingServerMessage": {
       "oneOf": [
@@ -3936,7 +4566,10 @@
           "pattern": "^[A-Za-z0-9_-]{1,64}$"
         }
       },
-      "required": ["value", "changed_at"]
+      "required": [
+        "value",
+        "changed_at"
+      ]
     },
     "RecordConflict": {
       "type": "object",
@@ -3953,7 +4586,9 @@
         "local": {},
         "remote": {}
       },
-      "required": ["path"]
+      "required": [
+        "path"
+      ]
     },
     "RecordPayload": {
       "oneOf": [
@@ -3990,7 +4625,9 @@
           "$ref": "#/$defs/VaultRecord"
         }
       },
-      "required": ["record"]
+      "required": [
+        "record"
+      ]
     },
     "RecordRevision": {
       "type": "object",
@@ -4030,7 +4667,14 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["record_id", "rev", "key_epoch", "ciphertext", "updated_by_device", "created_at"]
+      "required": [
+        "record_id",
+        "rev",
+        "key_epoch",
+        "ciphertext",
+        "updated_by_device",
+        "created_at"
+      ]
     },
     "RecoveryAuthStatement": {
       "type": "object",
@@ -4046,7 +4690,10 @@
           "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
-      "required": ["challenge", "recovery_auth_pubkey"]
+      "required": [
+        "challenge",
+        "recovery_auth_pubkey"
+      ]
     },
     "RecoveryLoginRequest": {
       "type": "object",
@@ -4055,6 +4702,12 @@
           "type": "string",
           "minLength": 43,
           "maxLength": 43,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_recovery_auth_pubkey": {
+          "type": "string",
+          "minLength": 2603,
+          "maxLength": 2603,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
         "challenge": {
@@ -4066,9 +4719,21 @@
           "minLength": 86,
           "maxLength": 86,
           "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_signature": {
+          "type": "string",
+          "minLength": 4412,
+          "maxLength": 4412,
+          "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
-      "required": ["recovery_auth_pubkey", "challenge", "signature"]
+      "required": [
+        "recovery_auth_pubkey",
+        "pq_recovery_auth_pubkey",
+        "challenge",
+        "signature",
+        "pq_signature"
+      ]
     },
     "RecoveryLoginResponse": {
       "type": "object",
@@ -4077,7 +4742,9 @@
           "$ref": "#/$defs/AccountInfo"
         }
       },
-      "required": ["account"]
+      "required": [
+        "account"
+      ]
     },
     "RecoveryRotateStatement": {
       "type": "object",
@@ -4095,9 +4762,20 @@
           "minLength": 43,
           "maxLength": 43,
           "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "new_pq_recovery_auth_pubkey": {
+          "type": "string",
+          "minLength": 2603,
+          "maxLength": 2603,
+          "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
-      "required": ["challenge", "account_id", "new_recovery_auth_pubkey"]
+      "required": [
+        "challenge",
+        "account_id",
+        "new_recovery_auth_pubkey",
+        "new_pq_recovery_auth_pubkey"
+      ]
     },
     "RecoveryRotation": {
       "type": "object",
@@ -4106,6 +4784,12 @@
           "type": "string",
           "minLength": 43,
           "maxLength": 43,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "new_pq_recovery_auth_pubkey": {
+          "type": "string",
+          "minLength": 2603,
+          "maxLength": 2603,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
         "challenge": {
@@ -4117,9 +4801,21 @@
           "minLength": 86,
           "maxLength": 86,
           "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_signature": {
+          "type": "string",
+          "minLength": 4412,
+          "maxLength": 4412,
+          "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
-      "required": ["new_recovery_auth_pubkey", "challenge", "signature"]
+      "required": [
+        "new_recovery_auth_pubkey",
+        "new_pq_recovery_auth_pubkey",
+        "challenge",
+        "signature",
+        "pq_signature"
+      ]
     },
     "RegisterRequest": {
       "type": "object",
@@ -4138,16 +4834,40 @@
           "maxLength": 43,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
-        "sharing_pubkey": {
+        "recovery_auth_pubkey": {
           "type": "string",
           "minLength": 43,
           "maxLength": 43,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
-        "recovery_auth_pubkey": {
+        "pq_sharing_pubkey": {
           "type": "string",
-          "minLength": 43,
-          "maxLength": 43,
+          "minLength": 1622,
+          "maxLength": 1622,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_identity_pubkey": {
+          "type": "string",
+          "minLength": 2603,
+          "maxLength": 2603,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_recovery_auth_pubkey": {
+          "type": "string",
+          "minLength": 2603,
+          "maxLength": 2603,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "key_binding_sig": {
+          "type": "string",
+          "minLength": 86,
+          "maxLength": 86,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_key_binding_sig": {
+          "type": "string",
+          "minLength": 4412,
+          "maxLength": 4412,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
         "bundle": {
@@ -4161,6 +4881,12 @@
           "type": "string",
           "minLength": 86,
           "maxLength": 86,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_recovery_signature": {
+          "type": "string",
+          "minLength": 4412,
+          "maxLength": 4412,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
         "device": {
@@ -4181,11 +4907,16 @@
         "account_id",
         "liso_id",
         "identity_pubkey",
-        "sharing_pubkey",
         "recovery_auth_pubkey",
+        "pq_sharing_pubkey",
+        "pq_identity_pubkey",
+        "pq_recovery_auth_pubkey",
+        "key_binding_sig",
+        "pq_key_binding_sig",
         "bundle",
         "challenge",
         "recovery_signature",
+        "pq_recovery_signature",
         "device"
       ]
     },
@@ -4202,7 +4933,11 @@
           "$ref": "#/$defs/SessionResponse"
         }
       },
-      "required": ["account", "device", "session"]
+      "required": [
+        "account",
+        "device",
+        "session"
+      ]
     },
     "RegisterStatement": {
       "type": "object",
@@ -4225,16 +4960,40 @@
           "maxLength": 43,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
-        "sharing_pubkey": {
+        "recovery_auth_pubkey": {
           "type": "string",
           "minLength": 43,
           "maxLength": 43,
           "pattern": "^[A-Za-z0-9_-]*$"
         },
-        "recovery_auth_pubkey": {
+        "pq_sharing_pubkey": {
           "type": "string",
-          "minLength": 43,
-          "maxLength": 43,
+          "minLength": 1622,
+          "maxLength": 1622,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_identity_pubkey": {
+          "type": "string",
+          "minLength": 2603,
+          "maxLength": 2603,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_recovery_auth_pubkey": {
+          "type": "string",
+          "minLength": 2603,
+          "maxLength": 2603,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "key_binding_sig": {
+          "type": "string",
+          "minLength": 86,
+          "maxLength": 86,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_key_binding_sig": {
+          "type": "string",
+          "minLength": 4412,
+          "maxLength": 4412,
           "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
@@ -4243,8 +5002,12 @@
         "account_id",
         "liso_id",
         "identity_pubkey",
-        "sharing_pubkey",
-        "recovery_auth_pubkey"
+        "recovery_auth_pubkey",
+        "pq_sharing_pubkey",
+        "pq_identity_pubkey",
+        "pq_recovery_auth_pubkey",
+        "key_binding_sig",
+        "pq_key_binding_sig"
       ]
     },
     "RegistrationInviteCreateRequest": {
@@ -4269,11 +5032,18 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["code", "expires_at"]
+      "required": [
+        "code",
+        "expires_at"
+      ]
     },
     "RegistrationMode": {
       "type": "string",
-      "enum": ["owner", "invite", "open"]
+      "enum": [
+        "owner",
+        "invite",
+        "open"
+      ]
     },
     "RevisionListResponse": {
       "type": "object",
@@ -4289,7 +5059,10 @@
           }
         }
       },
-      "required": ["record_id", "revisions"]
+      "required": [
+        "record_id",
+        "revisions"
+      ]
     },
     "ServerConnectQr": {
       "type": "object",
@@ -4312,7 +5085,11 @@
           "maxLength": 128
         }
       },
-      "required": ["v", "kind", "server_url"]
+      "required": [
+        "v",
+        "kind",
+        "server_url"
+      ]
     },
     "SessionRequest": {
       "type": "object",
@@ -4334,9 +5111,21 @@
           "minLength": 86,
           "maxLength": 86,
           "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_signature": {
+          "type": "string",
+          "minLength": 4412,
+          "maxLength": 4412,
+          "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
-      "required": ["account_id", "device_id", "challenge", "signature"]
+      "required": [
+        "account_id",
+        "device_id",
+        "challenge",
+        "signature",
+        "pq_signature"
+      ]
     },
     "SessionResponse": {
       "type": "object",
@@ -4363,7 +5152,13 @@
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
         }
       },
-      "required": ["access_token", "token_type", "expires_at", "account_id", "device_id"]
+      "required": [
+        "access_token",
+        "token_type",
+        "expires_at",
+        "account_id",
+        "device_id"
+      ]
     },
     "SettingsRecord": {
       "type": "object",
@@ -4424,7 +5219,10 @@
     },
     "SlotType": {
       "type": "string",
-      "enum": ["recovery", "password"]
+      "enum": [
+        "recovery",
+        "password"
+      ]
     },
     "SshKeyValue": {
       "type": "object",
@@ -4452,7 +5250,12 @@
           "maxLength": 500
         }
       },
-      "required": ["private_key", "public_key", "fingerprint", "key_type"]
+      "required": [
+        "private_key",
+        "public_key",
+        "fingerprint",
+        "key_type"
+      ]
     },
     "TemplateDefinition": {
       "type": "object",
@@ -4505,7 +5308,12 @@
           "type": "boolean"
         }
       },
-      "required": ["id", "version", "title", "fields"]
+      "required": [
+        "id",
+        "version",
+        "title",
+        "fields"
+      ]
     },
     "TemplateDefinitionField": {
       "type": "object",
@@ -4573,7 +5381,9 @@
           "$ref": "#/$defs/TemplateFieldLegacy"
         }
       },
-      "required": ["type"]
+      "required": [
+        "type"
+      ]
     },
     "TemplateFieldChoice": {
       "type": "object",
@@ -4587,7 +5397,10 @@
           "maxLength": 80
         }
       },
-      "required": ["label", "value"]
+      "required": [
+        "label",
+        "value"
+      ]
     },
     "TemplateFieldLegacy": {
       "type": "object",
@@ -4600,7 +5413,9 @@
           "type": "boolean"
         }
       },
-      "required": ["identifier"]
+      "required": [
+        "identifier"
+      ]
     },
     "TemplateFieldValidation": {
       "type": "object",
@@ -4615,7 +5430,9 @@
           "maxLength": 200
         }
       },
-      "required": ["pattern"]
+      "required": [
+        "pattern"
+      ]
     },
     "TemplateLegacy": {
       "type": "object",
@@ -4628,7 +5445,9 @@
           "type": "boolean"
         }
       },
-      "required": ["v1Category"]
+      "required": [
+        "v1Category"
+      ]
     },
     "TemplateRecord": {
       "type": "object",
@@ -4670,7 +5489,14 @@
           }
         }
       },
-      "required": ["type", "schema", "id", "definition", "created_at", "updated_at"]
+      "required": [
+        "type",
+        "schema",
+        "id",
+        "definition",
+        "created_at",
+        "updated_at"
+      ]
     },
     "TotpValue": {
       "type": "object",
@@ -4702,11 +5528,21 @@
           "maxLength": 200
         }
       },
-      "required": ["secret", "algorithm", "digits", "period"]
+      "required": [
+        "secret",
+        "algorithm",
+        "digits",
+        "period"
+      ]
     },
     "UrlMatch": {
       "type": "string",
-      "enum": ["domain", "host", "exact", "never"]
+      "enum": [
+        "domain",
+        "host",
+        "exact",
+        "never"
+      ]
     },
     "VaultChangedEvent": {
       "type": "object",
@@ -4734,7 +5570,13 @@
           "type": "boolean"
         }
       },
-      "required": ["type", "vault_id", "seq", "records", "pull"]
+      "required": [
+        "type",
+        "vault_id",
+        "seq",
+        "records",
+        "pull"
+      ]
     },
     "VaultCreateRequest": {
       "type": "object",
@@ -4755,12 +5597,16 @@
           "additionalProperties": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1024,
+            "maxLength": 8192,
             "pattern": "^[A-Za-z0-9_-]*$"
           }
         }
       },
-      "required": ["vault_id", "kind", "sealed_vault_keys"]
+      "required": [
+        "vault_id",
+        "kind",
+        "sealed_vault_keys"
+      ]
     },
     "VaultDetail": {
       "type": "object",
@@ -4798,7 +5644,7 @@
           "additionalProperties": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1024,
+            "maxLength": 8192,
             "pattern": "^[A-Za-z0-9_-]*$"
           }
         },
@@ -4849,7 +5695,7 @@
           "additionalProperties": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1024,
+            "maxLength": 8192,
             "pattern": "^[A-Za-z0-9_-]*$"
           }
         },
@@ -4863,6 +5709,12 @@
           "minLength": 86,
           "maxLength": 86,
           "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_invite_sig": {
+          "type": "string",
+          "minLength": 4412,
+          "maxLength": 4412,
+          "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
       "required": [
@@ -4873,7 +5725,8 @@
         "role",
         "sealed_vault_keys",
         "created_at",
-        "invite_sig"
+        "invite_sig",
+        "pq_invite_sig"
       ]
     },
     "VaultInviteRequest": {
@@ -4895,7 +5748,7 @@
           "additionalProperties": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1024,
+            "maxLength": 8192,
             "pattern": "^[A-Za-z0-9_-]*$"
           }
         },
@@ -4909,9 +5762,22 @@
           "minLength": 86,
           "maxLength": 86,
           "pattern": "^[A-Za-z0-9_-]*$"
+        },
+        "pq_invite_sig": {
+          "type": "string",
+          "minLength": 4412,
+          "maxLength": 4412,
+          "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
-      "required": ["invitee_account_id", "role", "sealed_vault_keys", "created_at", "invite_sig"]
+      "required": [
+        "invitee_account_id",
+        "role",
+        "sealed_vault_keys",
+        "created_at",
+        "invite_sig",
+        "pq_invite_sig"
+      ]
     },
     "VaultInviteStatement": {
       "type": "object",
@@ -4940,7 +5806,7 @@
           "additionalProperties": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1024,
+            "maxLength": 8192,
             "pattern": "^[A-Za-z0-9_-]*$"
           }
         },
@@ -4961,7 +5827,10 @@
     },
     "VaultKind": {
       "type": "string",
-      "enum": ["personal", "shared"]
+      "enum": [
+        "personal",
+        "shared"
+      ]
     },
     "VaultListResponse": {
       "type": "object",
@@ -4973,7 +5842,9 @@
           }
         }
       },
-      "required": ["vaults"]
+      "required": [
+        "vaults"
+      ]
     },
     "VaultMembersResponse": {
       "type": "object",
@@ -4994,7 +5865,11 @@
           }
         }
       },
-      "required": ["vault_id", "current_epoch", "members"]
+      "required": [
+        "vault_id",
+        "current_epoch",
+        "members"
+      ]
     },
     "VaultMetaRecord": {
       "type": "object",
@@ -5053,7 +5928,15 @@
           }
         }
       },
-      "required": ["type", "schema", "name", "icon", "color", "description", "updated_at"]
+      "required": [
+        "type",
+        "schema",
+        "name",
+        "icon",
+        "color",
+        "description",
+        "updated_at"
+      ]
     },
     "VaultRecord": {
       "type": "object",
@@ -5142,7 +6025,12 @@
     },
     "VaultRole": {
       "type": "string",
-      "enum": ["owner", "admin", "editor", "viewer"]
+      "enum": [
+        "owner",
+        "admin",
+        "editor",
+        "viewer"
+      ]
     },
     "VaultRotateRequest": {
       "type": "object",
@@ -5151,7 +6039,9 @@
           "$ref": "#/$defs/KeyRotation"
         }
       },
-      "required": ["rotation"]
+      "required": [
+        "rotation"
+      ]
     },
     "VaultSummary": {
       "type": "object",
@@ -5175,7 +6065,13 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["vault_id", "kind", "role", "status", "updated_at"]
+      "required": [
+        "vault_id",
+        "kind",
+        "role",
+        "status",
+        "updated_at"
+      ]
     },
     "WrappedKey": {
       "type": "object",
@@ -5208,7 +6104,13 @@
           "pattern": "^[A-Za-z0-9_-]*$"
         }
       },
-      "required": ["v", "alg", "kid", "nonce", "ct"]
+      "required": [
+        "v",
+        "alg",
+        "kid",
+        "nonce",
+        "ct"
+      ]
     },
     "WsAuth": {
       "type": "object",
@@ -5221,7 +6123,10 @@
           "type": "string"
         }
       },
-      "required": ["type", "token"]
+      "required": [
+        "type",
+        "token"
+      ]
     },
     "WsAuthOk": {
       "type": "object",
@@ -5239,7 +6144,11 @@
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
         }
       },
-      "required": ["type", "account_id", "device_id"]
+      "required": [
+        "type",
+        "account_id",
+        "device_id"
+      ]
     },
     "WsClientMessage": {
       "oneOf": [
@@ -5265,7 +6174,11 @@
           "type": "string"
         }
       },
-      "required": ["type", "code", "message"]
+      "required": [
+        "type",
+        "code",
+        "message"
+      ]
     },
     "WsPing": {
       "type": "object",
@@ -5279,7 +6192,9 @@
           "maxLength": 64
         }
       },
-      "required": ["type"]
+      "required": [
+        "type"
+      ]
     },
     "WsPong": {
       "type": "object",
@@ -5297,7 +6212,10 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["type", "time"]
+      "required": [
+        "type",
+        "time"
+      ]
     },
     "WsServerMessage": {
       "oneOf": [

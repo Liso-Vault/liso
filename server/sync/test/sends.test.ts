@@ -1,7 +1,7 @@
 import { applyD1Migrations, reset } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import { call, challenge, json, newAccount, sign } from "./helpers.ts";
+import { call, challenge, json, newAccount, pqSign, sign } from "./helpers.ts";
 
 describe("Liso Send (/v1/sends)", () => {
   let aliceToken = "";
@@ -123,15 +123,17 @@ describe("Liso Send (/v1/sends)", () => {
     );
 
     const ch = await challenge();
-    const sig = await sign(temp.identity, "account_delete", {
+    const delStmt = {
       challenge: ch,
       account_id: temp.accountId,
-    });
+    };
+    const sig = await sign(temp.identity, "account_delete", delStmt);
+    const pqSig = pqSign(temp.pqIdentity, "account_delete", delStmt);
     await json(
       call("/v1/account", {
         method: "DELETE",
         token: temp.device.token,
-        body: { challenge: ch, signature: sig, force: true },
+        body: { challenge: ch, signature: sig, pq_signature: pqSig, force: true },
       }),
       200,
     );

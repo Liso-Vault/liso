@@ -53,6 +53,8 @@ String approvalDirFor(String configDir, Map<String, String> env, {bool? windows}
 /// | `approval-link.key` | the pairing key shared with the desktop app for IPC approvals (0600; on Windows in [CliPaths.approvalDir], private to the user) |
 /// | `device-keys.json` | this device's Ed25519 signing seed (mode 0600; authenticates the device to the sync server, cannot decrypt the vault) |
 /// | `audit.jsonl` | the hash-chained MCP audit log (no secret values) |
+/// | `audit-anchor.json` | seq and hash of the audit log's last entry, MACed, to catch truncation and rollback |
+/// | `audit-anchor.key` | the key for that MAC (0600; on Windows private to the user) |
 /// | `packs/` | packs installed with `liso pack install` |
 class CliPaths {
   CliPaths(this.dir, {String? approvalDir}) : approvalDir = approvalDir ?? dir;

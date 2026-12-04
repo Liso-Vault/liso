@@ -1,7 +1,14 @@
 import { ENDPOINTS } from "@liso/contracts";
-import { generateSigningKeyPair, ready } from "@liso/crypto-ts";
+import { ready } from "@liso/crypto-ts";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ApiClient, b64 } from "../src/index.js";
+import {
+  ApiClient,
+  b64,
+  batchEmergencyKeys,
+  EMERGENCY_KEYS_PER_REQUEST,
+  generateDeviceKeyPair,
+  uploadEmergencyKeys,
+} from "../src/index.js";
 
 beforeAll(async () => {
   await ready();
@@ -71,12 +78,14 @@ describe("ApiClient emergency access", () => {
       return jsonRes({ grant });
     };
     const api = new ApiClient({ serverUrl: "https://sync.test", fetch });
+    const kp = generateDeviceKeyPair();
     api.setCredential({
       accountId: ACC,
       deviceId: DEV,
-      deviceSecretKey: generateSigningKeyPair().secretKey,
+      deviceSecretKey: kp.secretKey,
+      pqDeviceSecretKey: kp.pqSecretKey,
     });
-    const keys = { keys: [{ vault_id: VAULT, epoch: 1, entry: "A".repeat(226) }] };
+    const keys = { keys: [{ vault_id: VAULT, epoch: 1, entry: "A".repeat(6124) }] };
     await api.emergencyContacts();
     await api.emergencyInvite({ grantee_account_id: ACC2, wait_days: 7 });
     await api.emergencyConfirm(GRANT, keys);
@@ -101,5 +110,47 @@ describe("ApiClient emergency access", () => {
       grantee_account_id: ACC2,
       wait_days: 7,
     });
+  });
+
+  it("batches emergency key uploads at keysPerRequest = 100", async () => {
+    expect(EMERGENCY_KEYS_PER_REQUEST).toBe(100);
+    const entries = Array.from({ length: 250 }, (_, i) => ({
+      vault_id: VAULT,
+      epoch: i + 1,
+      entry: "A".repeat(6124),
+    }));
+    expect(batchEmergencyKeys(entries).map((b) => b.length)).toEqual([100, 100, 50]);
+
+    const calls: { path: string; count: number }[] = [];
+    const fetch = async (url: string, init?: RequestInit) => {
+      const u = new URL(url);
+      if (u.pathname === "/v1/auth/challenge")
+        return jsonRes({ challenge: b64(new Uint8Array(64).fill(3)), expires_at: 9e15 });
+      if (u.pathname === "/v1/auth/session")
+        return jsonRes({
+          access_token: "t".repeat(20),
+          token_type: "Bearer",
+          expires_at: 9e15,
+          account_id: ACC,
+          device_id: DEV,
+        });
+      const body = JSON.parse(String(init?.body)) as { keys: unknown[] };
+      calls.push({ path: u.pathname, count: body.keys.length });
+      return jsonRes({ grant });
+    };
+    const api = new ApiClient({ serverUrl: "https://sync.test", fetch });
+    const kp = generateDeviceKeyPair();
+    api.setCredential({
+      accountId: ACC,
+      deviceId: DEV,
+      deviceSecretKey: kp.secretKey,
+      pqDeviceSecretKey: kp.pqSecretKey,
+    });
+    await uploadEmergencyKeys(api, GRANT, entries, { confirm: true });
+    expect(calls).toEqual([
+      { path: `/v1/emergency/contacts/${GRANT}/confirm`, count: 100 },
+      { path: `/v1/emergency/contacts/${GRANT}/keys`, count: 100 },
+      { path: `/v1/emergency/contacts/${GRANT}/keys`, count: 50 },
+    ]);
   });
 });

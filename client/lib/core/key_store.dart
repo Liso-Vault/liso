@@ -28,29 +28,26 @@ import 'web/web_key_vault_stub.dart'
 class PlatformKeyStore implements SecureKeyStore {
   PlatformKeyStore({required this.promptTitle, required this.promptCancel});
 
-  /// Localized prompt texts (the SDK passes its own reason when reading).
-  final String promptTitle;
-  final String promptCancel;
+  /// Localized prompt texts, resolved lazily when a biometric prompt is shown
+  /// (the SDK passes its own reason when reading).
+  final String Function() promptTitle;
+  final String Function() promptCancel;
 
-  static const FlutterSecureStorage _plain = FlutterSecureStorage(
-    // The legacy file keychain works in unsigned debug builds of the sandboxed macOS app.
-    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
-  );
-
-  /// The PIN slot and its counter: this-device-only Keychain items (not in backups, not in
-  /// iCloud Keychain). Android app backup is off in the manifest.
-  static const FlutterSecureStorage _deviceOnly = FlutterSecureStorage(
+  /// Device-only Keychain items (not in backups, not in iCloud Keychain) for both the device
+  /// key seed and quick-unlock state (K2). Release macOS builds use the modern Data Protection
+  /// Keychain; unsigned debug/test builds fall back to the legacy file keychain so local runs
+  /// do not fail with errSecMissingEntitlement (-34018).
+  static const FlutterSecureStorage _store = FlutterSecureStorage(
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.unlocked_this_device,
     ),
     mOptions: MacOsOptions(
-      usesDataProtectionKeychain: false,
+      usesDataProtectionKeychain: kReleaseMode,
       accessibility: KeychainAccessibility.unlocked_this_device,
     ),
   );
 
-  static FlutterSecureStorage _storeFor(String key) =>
-      key.startsWith('liso.quick.') ? _deviceOnly : _plain;
+  static FlutterSecureStorage _storeFor(String key) => _store;
 
   /// Android needs a validity window for device-credential keys (no CryptoObject then). Kept
   /// short; the plugin still shows its own prompt before every read.
@@ -109,21 +106,25 @@ class PlatformKeyStore implements SecureKeyStore {
     }
   }
 
-  PromptInfo _prompt(String? reason) => PromptInfo(
-    androidPromptInfo: AndroidPromptInfo(
-      title: promptTitle,
-      subtitle: reason,
-      negativeButton: promptCancel,
-    ),
-    iosPromptInfo: IosPromptInfo(
-      saveTitle: promptTitle,
-      accessTitle: reason ?? promptTitle,
-    ),
-    macOsPromptInfo: IosPromptInfo(
-      saveTitle: promptTitle,
-      accessTitle: reason ?? promptTitle,
-    ),
-  );
+  PromptInfo _prompt(String? reason) {
+    final title = promptTitle();
+    final cancel = promptCancel();
+    return PromptInfo(
+      androidPromptInfo: AndroidPromptInfo(
+        title: title,
+        subtitle: reason,
+        negativeButton: cancel,
+      ),
+      iosPromptInfo: IosPromptInfo(
+        saveTitle: title,
+        accessTitle: reason ?? title,
+      ),
+      macOsPromptInfo: IosPromptInfo(
+        saveTitle: title,
+        accessTitle: reason ?? title,
+      ),
+    );
+  }
 
   /// Access options are fixed when an item is created, so the device-passcode variant is a
   /// separate item (`_dc` suffix).

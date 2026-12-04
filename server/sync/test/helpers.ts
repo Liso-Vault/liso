@@ -8,6 +8,7 @@ import {
   signingBytes,
   toB64Url,
 } from "@liso/contracts";
+import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { sha256B64 } from "../src/lib/crypto.ts";
 
 export const BASE = "https://sync.test";
@@ -17,6 +18,11 @@ export interface KeyPair {
   priv: CryptoKey;
 }
 
+export interface PqKey {
+  pub: string;
+  sk: Uint8Array;
+}
+
 export async function keypair(): Promise<KeyPair> {
   const kp = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, [
     "sign",
@@ -24,6 +30,11 @@ export async function keypair(): Promise<KeyPair> {
   ])) as CryptoKeyPair;
   const raw = new Uint8Array((await crypto.subtle.exportKey("raw", kp.publicKey)) as ArrayBuffer);
   return { pub: toB64Url(raw), priv: kp.privateKey };
+}
+
+export function pqKeypair(): PqKey {
+  const kp = ml_dsa65.keygen(crypto.getRandomValues(new Uint8Array(32)));
+  return { pub: toB64Url(kp.publicKey), sk: kp.secretKey };
 }
 
 export async function sign(
@@ -39,8 +50,17 @@ export async function sign(
   return toB64Url(new Uint8Array(sig));
 }
 
+export function pqSign(k: PqKey, purpose: SignaturePurpose, statement: CanonicalValue): string {
+  return toB64Url(ml_dsa65.sign(signingBytes(purpose, statement), k.sk));
+}
+
 export function b64(n: number, fill = 7): string {
   return toB64Url(new Uint8Array(n).fill(fill));
+}
+
+/** A v3 sealed vault key entry (4593 bytes decoded = 6124 base64url chars). */
+export function v3SealedKey(fill = 7): string {
+  return b64(4593, fill);
 }
 
 export function lisoId(): string {
@@ -102,6 +122,7 @@ export function bundle(kid = "v1"): AccountBundle {
 export interface TestDevice {
   deviceId: string;
   key: KeyPair;
+  pqKey: PqKey;
   token: string;
 }
 
@@ -109,8 +130,12 @@ export interface TestAccount {
   accountId: string;
   lisoId: string;
   identity: KeyPair;
+  pqIdentity: PqKey;
   recovery: KeyPair;
-  sharingPub: string;
+  pqRecovery: PqKey;
+  pqSharingPub: string;
+  keyBindingSig: string;
+  pqKeyBindingSig: string;
   device: TestDevice;
   register: RegisterResponse;
 }
@@ -118,24 +143,30 @@ export interface TestAccount {
 export async function deviceEnrollment(
   accountId: string,
   identity: KeyPair,
+  pqIdentity: PqKey,
   platform: DeviceStatement["platform"] = "macos",
 ) {
   const key = await keypair();
+  const pqKey = pqKeypair();
   const statement: DeviceStatement = {
     account_id: accountId,
     device_id: crypto.randomUUID(),
     device_pubkey: key.pub,
+    pq_device_pubkey: pqKey.pub,
     platform,
     created_at: Date.now(),
     name: `test ${platform}`,
   };
   return {
     key,
+    pqKey,
     statement,
     request: {
       statement,
       identity_signature: await sign(identity, "device_enroll", statement as never),
       device_signature: await sign(key, "device_possession", statement as never),
+      pq_identity_signature: pqSign(pqIdentity, "device_enroll", statement as never),
+      pq_device_signature: pqSign(pqKey, "device_possession", statement as never),
     },
   };
 }
@@ -143,33 +174,65 @@ export async function deviceEnrollment(
 export async function registerBody(opts: { setupCode?: string; inviteCode?: string } = {}) {
   const accountId = crypto.randomUUID();
   const identity = await keypair();
+  const pqIdentity = pqKeypair();
   const recovery = await keypair();
-  const sharingPub = b64(32, Math.floor(Math.random() * 200));
+  const pqRecovery = pqKeypair();
+  const pqSharingPub = b64(1216, 1 + Math.floor(Math.random() * 200));
   const id = lisoId();
   const ch = await challenge();
-  const enrollment = await deviceEnrollment(accountId, identity);
+  const enrollment = await deviceEnrollment(accountId, identity, pqIdentity);
+  const binding = {
+    v: 2,
+    account_id: accountId,
+    identity_pubkey: identity.pub,
+    pq_sharing_pubkey: pqSharingPub,
+    pq_identity_pubkey: pqIdentity.pub,
+  };
+  const keyBindingSig = await sign(identity, "key_binding", binding);
+  const pqKeyBindingSig = pqSign(pqIdentity, "key_binding_pq", binding);
   const statement = {
     challenge: ch,
     account_id: accountId,
     liso_id: id,
     identity_pubkey: identity.pub,
-    sharing_pubkey: sharingPub,
     recovery_auth_pubkey: recovery.pub,
+    pq_sharing_pubkey: pqSharingPub,
+    pq_identity_pubkey: pqIdentity.pub,
+    pq_recovery_auth_pubkey: pqRecovery.pub,
+    key_binding_sig: keyBindingSig,
+    pq_key_binding_sig: pqKeyBindingSig,
   };
   const body = {
     account_id: accountId,
     liso_id: id,
     identity_pubkey: identity.pub,
-    sharing_pubkey: sharingPub,
     recovery_auth_pubkey: recovery.pub,
+    pq_sharing_pubkey: pqSharingPub,
+    pq_identity_pubkey: pqIdentity.pub,
+    pq_recovery_auth_pubkey: pqRecovery.pub,
+    key_binding_sig: keyBindingSig,
+    pq_key_binding_sig: pqKeyBindingSig,
     bundle: bundle(),
     challenge: ch,
     recovery_signature: await sign(recovery, "register", statement),
+    pq_recovery_signature: pqSign(pqRecovery, "register", statement),
     device: enrollment.request,
     ...(opts.setupCode ? { setup_code: opts.setupCode } : {}),
     ...(opts.inviteCode ? { invite_code: opts.inviteCode } : {}),
   };
-  return { body, accountId, identity, recovery, sharingPub, lisoId: id, enrollment };
+  return {
+    body,
+    accountId,
+    identity,
+    pqIdentity,
+    recovery,
+    pqRecovery,
+    pqSharingPub,
+    keyBindingSig,
+    pqKeyBindingSig,
+    lisoId: id,
+    enrollment,
+  };
 }
 
 /** Inserts a usable registration invite directly (bypasses the admin flow for general tests). */
@@ -197,11 +260,16 @@ export async function newAccount(): Promise<TestAccount> {
     accountId: r.accountId,
     lisoId: r.lisoId,
     identity: r.identity,
+    pqIdentity: r.pqIdentity,
     recovery: r.recovery,
-    sharingPub: r.sharingPub,
+    pqRecovery: r.pqRecovery,
+    pqSharingPub: r.pqSharingPub,
+    keyBindingSig: r.keyBindingSig,
+    pqKeyBindingSig: r.pqKeyBindingSig,
     device: {
       deviceId: r.enrollment.statement.device_id,
       key: r.enrollment.key,
+      pqKey: r.enrollment.pqKey,
       token: register.session.access_token,
     },
     register,
@@ -213,12 +281,17 @@ export async function addDevice(
   acc: TestAccount,
   platform: DeviceStatement["platform"] = "ios",
 ): Promise<TestDevice> {
-  const e = await deviceEnrollment(acc.accountId, acc.identity, platform);
+  const e = await deviceEnrollment(acc.accountId, acc.identity, acc.pqIdentity, platform);
   const res = await json<{ session: { access_token: string } }>(
     call("/v1/devices/enroll", { body: e.request }),
     201,
   );
-  return { deviceId: e.statement.device_id, key: e.key, token: res.session.access_token };
+  return {
+    deviceId: e.statement.device_id,
+    key: e.key,
+    pqKey: e.pqKey,
+    token: res.session.access_token,
+  };
 }
 
 export async function createVault(
@@ -230,7 +303,11 @@ export async function createVault(
   await json(
     call("/v1/vaults", {
       token,
-      body: { vault_id: vaultId, kind, sealed_vault_keys: { "1": b64(80) } },
+      body: {
+        vault_id: vaultId,
+        kind,
+        sealed_vault_keys: { "1": kind === "shared" ? v3SealedKey() : b64(80) },
+      },
     }),
     201,
   );
@@ -258,7 +335,7 @@ export async function invite(
   vaultId: string,
   invitee: TestAccount,
   role = "editor",
-  epochKeys: Record<string, string> = { "1": b64(80, 3) },
+  epochKeys: Record<string, string> = { "1": v3SealedKey(3) },
 ) {
   const created_at = Date.now();
   const statement = {
@@ -277,6 +354,7 @@ export async function invite(
       sealed_vault_keys: epochKeys,
       created_at,
       invite_sig: await sign(owner.identity, "vault_invite", statement),
+      pq_invite_sig: pqSign(owner.pqIdentity, "vault_invite", statement),
     },
   });
 }

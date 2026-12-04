@@ -107,3 +107,15 @@ class LisoPlaintextExportException extends LisoSdkException {
         'after warning the user',
       );
 }
+
+/// Leftover Liso 2.0 (pre-post-quantum) account or device data was found on this device and
+/// has been cleared. The user should sign in or create a new account to continue.
+class LisoLegacyDataClearedException extends LisoSdkException {
+  const LisoLegacyDataClearedException([
+    super.message =
+        'Leftover Liso 2.0 data was cleared because this version requires post-quantum keys. '
+        'Sign in or create a new account to continue.',
+  ]);
+
+  String get code => 'legacyDataCleared';
+}

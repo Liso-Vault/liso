@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "تم النسخ"
   },
+  "statusPostQuantum": {
+    "message": "الحماية ما بعد الكمّية: مفعّلة ($1)"
+  },
   "statusSaved": {
     "message": "تم الحفظ"
   },

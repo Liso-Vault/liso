@@ -20,7 +20,7 @@ abstract final class EmergencyLimits {
   static const int defaultWaitDays = 7;
 
   /// Entries per upload request (server `EMERGENCY_LIMITS.maxKeysPerRequest`).
-  static const int keysPerRequest = 500;
+  static const int keysPerRequest = 100;
 }
 
 /// One of the grantor's vaults as the trusted contact sees it: decrypted, in memory only,
@@ -101,9 +101,12 @@ class EmergencyAccessService {
 
   // ------------------------------------------------------------------ shared helpers
 
-  /// Safety Number between this account and [accountId] (compare before confirming/opening).
-  Future<String> safetyNumber(String accountId) =>
-      liso.identities.safetyNumber(liso.keys.identityPublicKey, accountId);
+  /// Safety Number v2 between this account and [accountId] (compare before confirming/opening).
+  Future<String> safetyNumber(String accountId) => liso.identities.safetyNumber(
+    liso.keys.identityPublicKey,
+    liso.keys.pqIdentityPublicKey,
+    accountId,
+  );
 
   Future<PinnedIdentity> identity(String accountId) =>
       liso.identities.resolve(accountId);
@@ -260,8 +263,10 @@ class EmergencyAccessService {
                 vaultKey: liso.keyring.epoch(vaultId, epoch).vaultKey,
                 signerIdentityPublicKey: k.identityPublicKey,
                 signerIdentitySecretKey: k.keyset.identitySecretKey,
+                signerPqIdentityPublicKey: k.pqIdentityPublicKey,
+                signerPqIdentitySecretKey: k.keyset.pqIdentitySecretKey,
                 recipientIdentityPublicKey: contact.identityKey,
-                recipientSharingPublicKey: contact.sharingKey,
+                recipientPqSharingPublicKey: contact.pqSharingKey,
               ),
             ),
     ];
@@ -317,9 +322,10 @@ class EmergencyAccessService {
             epoch: epoch,
             entry: e.value,
             signerIdentityPublicKey: grantor.identityKey,
+            signerPqIdentityPublicKey: grantor.pqIdentityKey,
             recipientIdentityPublicKey: k.identityPublicKey,
-            recipientSharingPublicKey: k.sharingPublicKey,
-            recipientSharingSecretKey: k.keyset.sharingSecretKey,
+            recipientPqSharingPublicKey: k.pqSharingPublicKey,
+            recipientPqSharingSecretKey: k.keyset.pqSharingSecretKey,
           );
           keys[epoch] = EpochKeys(epoch, key);
         }

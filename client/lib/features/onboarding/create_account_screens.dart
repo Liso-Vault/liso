@@ -84,69 +84,82 @@ class _CreatePasswordScreenState extends ConsumerState<CreatePasswordScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Form(
-    key: _form,
-    child: AuthScaffold(
-      step: 2,
-      title: t('create_password_title'),
-      subtitle: t('master_password_v2_desc'),
-      actions: [
-        BusyButton(
-          key: const Key('create.submit'),
-          label: t('create_your_vault'),
-          onPressed: _create,
-        ),
-      ],
-      children: [
-        PasswordField(
-          fieldKey: const Key('create.password'),
-          controller: _pw,
-          label: t('master_password'),
-          autofocus: isAuthSplit(context),
-          showStrength: true,
-          textInputAction: TextInputAction.next,
-          validator: (v) {
-            if (v == null || v.length < minPasswordLength) {
-              return t(
-                'password_too_short',
-                args: {'min': '$minPasswordLength'},
-              );
-            }
-            if (Strength.score(v) < 2) return t('password_too_weak');
-            return null;
-          },
-        ),
-        const SizedBox(height: 12),
-        PasswordField(
-          fieldKey: const Key('create.confirm'),
-          controller: _confirm,
-          label: t('confirm_password'),
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _create(),
-          validator: (v) => v != _pw.text ? t('passwords_do_not_match') : null,
-        ),
-        const SizedBox(height: 16),
-        _Requirement(
-          met: _pw.text.length >= minPasswordLength,
-          label: t('req_min_chars', args: {'min': '$minPasswordLength'}),
-        ),
-        _Requirement(met: _strong, label: t('req_strong')),
-        _Requirement(
-          met: _confirm.text.isNotEmpty && _confirm.text == _pw.text,
-          label: t('req_match'),
-        ),
-        const SizedBox(height: 20),
-        Callout(
-          icon: Symbols.lock_reset_rounded,
-          tone: CalloutTone.warning,
-          title: t('master_password_no_reset_title'),
-          text: t('master_password_no_reset'),
-        ),
-        const SizedBox(height: 12),
-        Callout(icon: Symbols.lightbulb_rounded, text: t('passphrase_tip')),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final ob = ref.watch(onboardingProvider);
+    return Form(
+      key: _form,
+      child: AuthScaffold(
+        step: 2,
+        steps: ob.totalSteps,
+        title: t('create_password_title'),
+        subtitle: t('master_password_v2_desc'),
+        actions: [
+          BusyButton(
+            key: const Key('create.submit'),
+            label: t('create_your_vault'),
+            onPressed: _create,
+          ),
+        ],
+        children: [
+          if (ob.isMigrating) ...[
+            Callout(
+              key: const Key('create.v1_context'),
+              icon: Symbols.history_rounded,
+              text: t('onboarding_v1_context'),
+            ),
+            const SizedBox(height: 16),
+          ],
+          PasswordField(
+            fieldKey: const Key('create.password'),
+            controller: _pw,
+            label: t('master_password'),
+            autofocus: isAuthSplit(context),
+            showStrength: true,
+            textInputAction: TextInputAction.next,
+            validator: (v) {
+              if (v == null || v.length < minPasswordLength) {
+                return t(
+                  'password_too_short',
+                  args: {'min': '$minPasswordLength'},
+                );
+              }
+              if (Strength.score(v) < 2) return t('password_too_weak');
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          PasswordField(
+            fieldKey: const Key('create.confirm'),
+            controller: _confirm,
+            label: t('confirm_password'),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _create(),
+            validator: (v) =>
+                v != _pw.text ? t('passwords_do_not_match') : null,
+          ),
+          const SizedBox(height: 16),
+          _Requirement(
+            met: _pw.text.length >= minPasswordLength,
+            label: t('req_min_chars', args: {'min': '$minPasswordLength'}),
+          ),
+          _Requirement(met: _strong, label: t('req_strong')),
+          _Requirement(
+            met: _confirm.text.isNotEmpty && _confirm.text == _pw.text,
+            label: t('req_match'),
+          ),
+          const SizedBox(height: 20),
+          Callout(
+            icon: Symbols.lock_reset_rounded,
+            tone: CalloutTone.warning,
+            title: t('master_password_no_reset_title'),
+            text: t('master_password_no_reset'),
+          ),
+          const SizedBox(height: 12),
+          Callout(icon: Symbols.lightbulb_rounded, text: t('passphrase_tip')),
+        ],
+      ),
+    );
+  }
 }
 
 /// One live password rule: a check that fills in once it is met.
@@ -204,11 +217,13 @@ class _PhraseDisplayScreenState extends ConsumerState<PhraseDisplayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final phrase = ref.watch(onboardingProvider).phrase ?? '';
+    final ob = ref.watch(onboardingProvider);
+    final phrase = ob.phrase ?? '';
     final words = phrase.split(' ');
     final s = Theme.of(context).colorScheme;
     return AuthScaffold(
       step: 3,
+      steps: ob.totalSteps,
       showBack: false,
       title: t('recovery_phrase'),
       subtitle: t('recovery_phrase_desc'),
@@ -256,6 +271,14 @@ class _PhraseDisplayScreenState extends ConsumerState<PhraseDisplayScreen> {
   }
 }
 
+/// Columns for the recovery word grid: 24 words fill 8 rows of 3 on a phone (360 px) and 6
+/// rows of 4 once there is room; very narrow boxes fall back to 2.
+int phraseGridColumns(double width) => width >= 520
+    ? 4
+    : width >= 270
+    ? 3
+    : 2;
+
 /// The recovery words in a grid, with "Copy All Words" below (a sensitive copy: hidden from
 /// clipboard history, not synced to other devices, cleared after the clipboard timeout).
 class PhraseGrid extends ConsumerWidget {
@@ -286,16 +309,22 @@ class PhraseGrid extends ConsumerWidget {
     builder: (context, c) {
       final theme = Theme.of(context);
       final sc = theme.colorScheme;
-      final cols = c.maxWidth >= 400 ? 3 : 2;
-      final w = (c.maxWidth - (cols - 1) * 8) / cols;
+      final cols = phraseGridColumns(c.maxWidth);
+      final compact = c.maxWidth / cols < 120;
+      final gap = compact ? 6.0 : 8.0;
+      final w = ((c.maxWidth - (cols - 1) * gap) / cols).floorToDouble();
       return Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: gap,
+        runSpacing: gap,
         children: [
           for (var i = 0; i < words.length; i++)
             Container(
+              key: Key('phrase.word.$i'),
               width: w,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 8 : 12,
+                vertical: compact ? 9 : 12,
+              ),
               decoration: BoxDecoration(
                 color: softFill(sc).withValues(alpha: softFill(sc).a * 1.6),
                 borderRadius: BorderRadius.circular(14),
@@ -303,7 +332,7 @@ class PhraseGrid extends ConsumerWidget {
               child: Row(
                 children: [
                   SizedBox(
-                    width: 22,
+                    width: compact ? 20 : 24,
                     child: Text(
                       '${i + 1}',
                       style: theme.textTheme.labelMedium?.copyWith(
@@ -379,6 +408,7 @@ class _PhraseConfirmScreenState extends ConsumerState<PhraseConfirmScreen> {
   @override
   Widget build(BuildContext context) => AuthScaffold(
     step: 4,
+    steps: ref.watch(onboardingProvider).totalSteps,
     onBack: () => context.go('/onboarding/phrase'),
     title: t('confirm_recovery_phrase'),
     subtitle: t('confirm_recovery_phrase_desc'),
@@ -474,70 +504,80 @@ class _EmergencyKitScreenState extends ConsumerState<EmergencyKitScreen> {
   Future<void> _finish() async {
     final liso = ref.read(lisoProvider).requireValue;
     if (_bio) await liso.enableBiometric();
+    if (ref.read(onboardingProvider).isMigrating) {
+      if (mounted) context.go('/onboarding/migrate');
+      return;
+    }
     ref.read(onboardingProvider.notifier).finish();
   }
 
   @override
-  Widget build(BuildContext context) => AuthScaffold(
-    step: 5,
-    showBack: false,
-    icon: Symbols.health_and_safety_rounded,
-    title: t('emergency_kit'),
-    subtitle: t('emergency_kit_desc'),
-    actions: [
-      BusyButton(
-        key: const Key('kit.done'),
-        label: t('open_my_vault'),
-        onPressed: _finish,
-      ),
-    ],
-    children: [
-      // The printing plugin's web path runs eval and loads pdf.js from a CDN, which the
-      // web app's CSP blocks: on the web the kit is saved and printed from the browser.
-      Row(
-        children: [
-          Expanded(
-            child: BusyButton(
-              label: t('save_pdf'),
-              icon: Symbols.download_rounded,
-              outlined: true,
-              onPressed: _save,
-            ),
-          ),
-          if (!kIsWeb) ...[
-            const SizedBox(width: 12),
-            Expanded(
-              child: BusyButton(
-                label: t('print'),
-                icon: Symbols.print_rounded,
-                outlined: true,
-                onPressed: _print,
-              ),
-            ),
-          ],
-        ],
-      ),
-      if (_bioAvailable ?? false) ...[
-        const SizedBox(height: 20),
-        Material(
-          color: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant
-                  .withValues(alpha: 0.6),
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: SwitchListTile(
-            value: _bio,
-            onChanged: (v) => setState(() => _bio = v),
-            secondary: const Icon(Symbols.fingerprint_rounded),
-            title: Text(t('unlock_with_biometrics')),
-            subtitle: Text(t('unlock_with_biometrics_desc')),
-          ),
+  Widget build(BuildContext context) {
+    final ob = ref.watch(onboardingProvider);
+    return AuthScaffold(
+      step: 5,
+      steps: ob.totalSteps,
+      showBack: false,
+      icon: Symbols.health_and_safety_rounded,
+      title: t('emergency_kit'),
+      subtitle: t('emergency_kit_desc'),
+      actions: [
+        BusyButton(
+          key: const Key('kit.done'),
+          label: ob.isMigrating
+              ? t('continue_to_import_v1')
+              : t('open_my_vault'),
+          onPressed: _finish,
         ),
       ],
-    ],
-  );
+      children: [
+        // The printing plugin's web path runs eval and loads pdf.js from a CDN, which the
+        // web app's CSP blocks: on the web the kit is saved and printed from the browser.
+        Row(
+          children: [
+            Expanded(
+              child: BusyButton(
+                label: t('save_pdf'),
+                icon: Symbols.download_rounded,
+                outlined: true,
+                onPressed: _save,
+              ),
+            ),
+            if (!kIsWeb) ...[
+              const SizedBox(width: 12),
+              Expanded(
+                child: BusyButton(
+                  label: t('print'),
+                  icon: Symbols.print_rounded,
+                  outlined: true,
+                  onPressed: _print,
+                ),
+              ),
+            ],
+          ],
+        ),
+        if (_bioAvailable ?? false) ...[
+          const SizedBox(height: 20),
+          Material(
+            color: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant
+                    .withValues(alpha: 0.6),
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: SwitchListTile(
+              value: _bio,
+              onChanged: (v) => setState(() => _bio = v),
+              secondary: const Icon(Symbols.fingerprint_rounded),
+              title: Text(t('unlock_with_biometrics')),
+              subtitle: Text(t('unlock_with_biometrics_desc')),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }

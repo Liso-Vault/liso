@@ -501,6 +501,10 @@
   "statusCopied": {
     "message": "Copied"
   },
+  "statusPostQuantum": {
+    "message": "Post-quantum protection: on ($1)",
+    "description": "Popup status line once an account exists. $1 is the algorithm names, e.g. \"X-Wing + ML-DSA-65\" (not translated)."
+  },
   "statusSaved": {
     "message": "Saved"
   },

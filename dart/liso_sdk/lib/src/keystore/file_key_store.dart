@@ -6,15 +6,20 @@ import 'dart:typed_data';
 import '../core/ids.dart';
 import 'secure_key_store.dart';
 
-/// Stores secrets in a JSON file readable only by the current user (mode 0600 on POSIX).
+/// Stores secrets in a JSON file readable only by the current user (mode 0600 on POSIX,
+/// protected current-user-only ACL on Windows).
 ///
 /// For the CLI on systems without a usable OS keychain. It is not hardware-backed: anyone who
 /// can read the file can impersonate the device (but cannot decrypt the vault, which also needs
 /// the master password). No biometric support.
 class FileSecureKeyStore implements SecureKeyStore {
-  FileSecureKeyStore(this.path);
+  FileSecureKeyStore(this.path, {this.restrictFile});
 
   final String path;
+
+  /// Optional platform-specific permission restrictor (e.g. Win32 DACL FFI in the CLI).
+  /// When omitted, defaults to `chmod 600` on POSIX and `icacls` on Windows.
+  final void Function(String path)? restrictFile;
 
   Map<String, String> _load() {
     final f = File(path);
@@ -27,15 +32,50 @@ class FileSecureKeyStore implements SecureKeyStore {
     };
   }
 
+  void _restrict(String filePath) {
+    final custom = restrictFile;
+    if (custom != null) {
+      custom(filePath);
+      return;
+    }
+    if (Platform.isWindows) {
+      final user = Platform.environment['USERNAME'];
+      final domain = Platform.environment['USERDOMAIN'];
+      final account = (user != null && user.isNotEmpty)
+          ? (domain != null && domain.isNotEmpty ? '$domain\\$user' : user)
+          : null;
+      if (account != null) {
+        try {
+          Process.runSync('icacls', [
+            filePath,
+            '/inheritance:r',
+            '/grant:r',
+            '$account:(F)',
+          ]);
+        } on Object {
+          // best effort
+        }
+      }
+      return;
+    }
+    try {
+      Process.runSync('chmod', ['600', filePath]);
+    } on Object {
+      // best effort
+    }
+  }
+
   void _save(Map<String, String> m) {
     final f = File(path);
     f.parent.createSync(recursive: true);
     final tmp = File('$path.tmp');
+    if (tmp.existsSync()) tmp.deleteSync();
+    // Create empty and restrict permissions BEFORE writing any key material (audit B3b).
+    tmp.createSync();
+    _restrict(tmp.path);
     tmp.writeAsStringSync(jsonEncode(m), flush: true);
-    if (!Platform.isWindows) {
-      Process.runSync('chmod', ['600', tmp.path]);
-    }
     tmp.renameSync(path);
+    _restrict(path);
   }
 
   @override

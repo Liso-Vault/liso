@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "복사됨"
   },
+  "statusPostQuantum": {
+    "message": "양자 내성 보호: 켜짐 ($1)"
+  },
   "statusSaved": {
     "message": "저장됨"
   },

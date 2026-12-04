@@ -462,6 +462,9 @@ class _PasswordFieldState extends State<PasswordField> {
         textCapitalization: widget.textCapitalization,
         textInputAction: widget.textInputAction,
         inputFormatters: widget.inputFormatters,
+        onTapOutside: keyboardHasNoReturnKey(widget.keyboardType)
+            ? dismissKeyboard
+            : null,
         style: widget.monospace
             ? const TextStyle(fontFamily: 'monospace')
             : null,
@@ -558,6 +561,15 @@ class CopyButton extends ConsumerWidget {
   );
 }
 
+/// Puts the on-screen keyboard away; pass it as `TextField.onTapOutside`. The iPhone number and
+/// phone pads have no return key, so without it a tap elsewhere is the only way to close them.
+void dismissKeyboard([Object? _]) =>
+    FocusManager.instance.primaryFocus?.unfocus();
+
+/// Whether [type] opens the iPhone number or phone pad, which has no return key.
+bool keyboardHasNoReturnKey(TextInputType? type) =>
+    type == TextInputType.number || type == TextInputType.phone;
+
 /// A filled button that runs an async action, shows progress and reports errors.
 class BusyButton extends StatefulWidget {
   const BusyButton({
@@ -567,6 +579,7 @@ class BusyButton extends StatefulWidget {
     this.icon,
     this.outlined = false,
     this.compact = false,
+    this.busy = false,
   });
 
   final String label;
@@ -574,6 +587,10 @@ class BusyButton extends StatefulWidget {
   final Future<void> Function()? onPressed;
   final IconData? icon;
   final bool outlined;
+
+  /// Shows progress and disables the button while work started elsewhere runs, such as a
+  /// code field that submits itself once complete.
+  final bool busy;
 
   @override
   State<BusyButton> createState() => _BusyButtonState();
@@ -595,8 +612,9 @@ class _BusyButtonState extends State<BusyButton> {
 
   @override
   Widget build(BuildContext context) {
-    final onPressed = widget.onPressed == null || _busy ? null : _run;
-    final child = _busy
+    final busy = _busy || widget.busy;
+    final onPressed = widget.onPressed == null || busy ? null : _run;
+    final child = busy
         ? const SizedBox.square(
             dimension: 20,
             child: CircularProgressIndicator(strokeWidth: 2),

@@ -1,3 +1,8 @@
+---
+title: "CLI, SSH Agent & MCP"
+description: "Use the Apache-2.0 liso CLI, liso ssh-agent, and zero-exposure liso mcp server to inject vault secrets into commands and AI coding agents without plaintext .env files."
+---
+
 # CLI, SSH Agent & MCP
 
 The Liso CLI (`dart/cli`, Apache-2.0) brings your encrypted vault directly into shell scripts,

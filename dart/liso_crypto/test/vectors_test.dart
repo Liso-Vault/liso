@@ -164,6 +164,10 @@ void main() {
         final kp = deriveRecoveryAuthKeyPair(seed);
         expect(hex(kp.seed), c['recovery_auth_seed']);
         expect(hex(kp.publicKey), c['recovery_auth_public_key']);
+        expect(hex(derivePqRecoveryAuthSeed(seed)), c['pq_recovery_auth_seed']);
+        final pqKp = derivePqRecoveryAuthKeyPair(seed);
+        expect(hex(pqKp.seed), c['pq_recovery_auth_seed']);
+        expect(hex(pqKp.publicKey), c['pq_recovery_auth_public_key']);
       });
     }
     for (final c in list(v, 'vault_key')) {
@@ -246,6 +250,7 @@ void main() {
           accountId: h(c['account_id']),
           params: params(c),
           nonce: h(c['nonce']),
+          allowWeakForTesting: true,
         );
         expect(hex(slot), c['slot']);
         expect(
@@ -374,10 +379,12 @@ void main() {
       test(c['name'] as String, () {
         final ks = decodeAccountKeyset(h(c['encoded']));
         expect(hex(ks.identitySeed), c['identity_seed']);
+        expect(hex(ks.pqSharingSeed), c['pq_sharing_seed']);
+        expect(hex(ks.pqIdentitySeed), c['pq_identity_seed']);
         expect(hex(ks.identityPublicKey), c['identity_public_key']);
         expect(hex(ks.identitySecretKey), c['identity_secret_key']);
-        expect(hex(ks.sharingSecretKey), c['sharing_secret_key']);
-        expect(hex(ks.sharingPublicKey), c['sharing_public_key']);
+        expect(hex(ks.pqSharingPublicKey), c['pq_sharing_public_key']);
+        expect(hex(ks.pqIdentityPublicKey), c['pq_identity_public_key']);
         expect(hex(encodeAccountKeyset(ks)), c['encoded']);
         final wrapped = wrapKey(
           wrappingKey: h(c['amk']),
@@ -571,35 +578,48 @@ void main() {
 
   group('sharing.json', () {
     final v = load('sharing.json');
-    for (final c in list(v, 'seal')) {
+    for (final c in list(v, 'seal_pq')) {
       test(c['name'] as String, () {
-        final pk = h(c['recipient_public_key']);
-        final sk = h(c['recipient_secret_key']);
-        expect(hex(openSealedBox(h(c['sealed']), pk, sk)), c['plaintext']);
+        final pk = h(c['recipient_pq_public_key']);
+        final sk = h(c['recipient_pq_secret_key']);
+        final ad = h(c['context_ad']);
         expect(
-          hex(openSealedBox(sealBox(h(c['plaintext']), pk), pk, sk)),
+          hex(openSealedBoxPq(h(c['sealed']), pk, sk, contextAd: ad)),
+          c['plaintext'],
+        );
+        expect(
+          hex(
+            openSealedBoxPq(
+              sealBoxPq(h(c['plaintext']), pk, contextAd: ad),
+              pk,
+              sk,
+              contextAd: ad,
+            ),
+          ),
           c['plaintext'],
         );
       });
     }
-    for (final c in list(v, 'seal_invalid')) {
-      test('seal invalid: ${c['name']}', () {
+    for (final c in list(v, 'seal_pq_invalid')) {
+      test('seal_pq invalid: ${c['name']}', () {
         expectError(
-          () => openSealedBox(
+          () => openSealedBoxPq(
             h(c['sealed']),
-            h(c['recipient_public_key']),
-            h(c['recipient_secret_key']),
+            h(c['recipient_pq_public_key']),
+            h(c['recipient_pq_secret_key']),
+            contextAd: h(c['context_ad']),
           ),
           c['error'],
         );
       });
     }
-    VaultInviteContext ctx(J c) => VaultInviteContext(
+    VaultInviteV3Context ctx(J c) => VaultInviteV3Context(
       vaultId: h(c['vault_id']),
       keyEpoch: i64(c['key_epoch']),
       inviterIdentityPublicKey: h(c['inviter_identity_public_key']),
+      inviterPqIdentityPublicKey: h(c['inviter_pq_identity_public_key']),
       recipientIdentityPublicKey: h(c['recipient_identity_public_key']),
-      recipientSharingPublicKey: h(c['recipient_sharing_public_key']),
+      recipientPqSharingPublicKey: h(c['recipient_pq_sharing_public_key']),
     );
     for (final c in list(v, 'invite')) {
       test(c['name'] as String, () {
@@ -613,30 +633,47 @@ void main() {
           ),
           c['grant'],
         );
-        expect(hex(vaultInviteMessage(ctx(c), h(c['sealed']))), c['message']);
+        expect(
+          hex(vaultInviteV3Message(ctx(c), h(c['sealed']))),
+          c['message'],
+        );
         expect(
           hex(
             signDetached(h(c['message']), h(c['inviter_identity_secret_key'])),
           ),
           c['signature'],
         );
-        final key = openVaultInvite(
+        expect(
+          hex(
+            mldsa65Sign(
+              h(c['message']),
+              h(c['inviter_pq_identity_secret_key']),
+              deterministic: true,
+              publicKey: h(c['inviter_pq_identity_public_key']),
+            ),
+          ),
+          c['pq_signature'],
+        );
+        final key = openVaultInviteV3(
           context: ctx(c),
           sealed: h(c['sealed']),
           signature: h(c['signature']),
-          recipientSharingSecretKey: h(c['recipient_sharing_secret_key']),
+          pqSignature: h(c['pq_signature']),
+          recipientPqSharingSecretKey: h(c['recipient_pq_sharing_secret_key']),
         );
         expect(hex(key), c['vault_key']);
-        final fresh = createVaultInvite(
+        final fresh = createVaultInviteV3(
           context: ctx(c),
           vaultKey: h(c['vault_key']),
           inviterIdentitySecretKey: h(c['inviter_identity_secret_key']),
+          inviterPqIdentitySecretKey: h(c['inviter_pq_identity_secret_key']),
         );
-        final key2 = openVaultInvite(
+        final key2 = openVaultInviteV3(
           context: ctx(c),
           sealed: fresh.sealed,
           signature: fresh.signature,
-          recipientSharingSecretKey: h(c['recipient_sharing_secret_key']),
+          pqSignature: fresh.pqSignature,
+          recipientPqSharingSecretKey: h(c['recipient_pq_sharing_secret_key']),
         );
         expect(hex(key2), c['vault_key']);
       });
@@ -644,11 +681,14 @@ void main() {
     for (final c in list(v, 'invite_invalid')) {
       test('invite invalid: ${c['name']}', () {
         expectError(
-          () => openVaultInvite(
+          () => openVaultInviteV3(
             context: ctx(c),
             sealed: h(c['sealed']),
             signature: h(c['signature']),
-            recipientSharingSecretKey: h(c['recipient_sharing_secret_key']),
+            pqSignature: h(c['pq_signature']),
+            recipientPqSharingSecretKey: h(
+              c['recipient_pq_sharing_secret_key'],
+            ),
           ),
           c['error'],
         );
@@ -660,13 +700,24 @@ void main() {
     final v = load('identity.json');
     for (final c in list(v, 'safety_number')) {
       test('safety number ${c['safety_number']}', () {
-        expect(safetyNumber(h(c['key_a']), h(c['key_b'])), c['safety_number']);
+        expect(
+          safetyNumberV2(
+            h(c['key_a']),
+            h(c['pq_key_a']),
+            h(c['key_b']),
+            h(c['pq_key_b']),
+          ),
+          c['safety_number'],
+        );
       });
     }
     for (final c in list(v, 'liso_id')) {
       test(
         'liso id ${c['liso_id']}',
-        () => expect(lisoId(h(c['identity_public_key'])), c['liso_id']),
+        () => expect(
+          lisoId(h(c['identity_public_key']), h(c['pq_identity_public_key'])),
+          c['liso_id'],
+        ),
       );
     }
   });
@@ -755,6 +806,7 @@ void main() {
           plaintext: h(c['plaintext']),
           chunkSize: c['chunk_size'] as int,
           nonces: nonces(c),
+          allowWeakForTesting: true,
         );
         expect(hex(data), c['data']);
         expect(
@@ -801,6 +853,7 @@ void main() {
           key: key(c),
           text: c['text'] as String,
           nonce: h(c['nonce']),
+          allowWeakForTesting: true,
         );
         expect(armored, c['armored']);
         expect(
@@ -833,6 +886,7 @@ void main() {
           plaintext: h(c['plaintext']),
           chunkSize: c['chunk_size'] as int,
           nonces: nonces(c),
+          allowWeakForTesting: true,
         );
         expect(hex(data), c['data']);
         final r = cipherToolDecryptFile(
@@ -893,6 +947,150 @@ void main() {
           c['error'],
         ),
       );
+    }
+  });
+
+  group('pqc.json', () {
+    final v = load('pqc.json');
+    test('decodes keyset_v4 and bob_keyset_v4 with exact PQ keys and Liso ID', () {
+      for (final field in ['keyset_v4', 'bob_keyset_v4']) {
+        final kv = v[field] as J;
+        final ks = decodeAccountKeyset(h(kv['encoded']));
+        expect(hex(ks.pqSharingPublicKey), kv['pq_sharing_public_key']);
+        expect(hex(ks.pqIdentityPublicKey), kv['pq_identity_public_key']);
+        expect(
+          lisoId(ks.identityPublicKey, ks.pqIdentityPublicKey),
+          kv['liso_id'],
+        );
+      }
+    });
+    test('opens committed SealPQ vector', () {
+      final s = v['seal_pq'] as J;
+      final pt = openSealedBoxPq(
+        h(s['sealed']),
+        h(s['recipient_pq_public_key']),
+        h(s['recipient_pq_secret_key']),
+        contextAd: h(s['context_ad']),
+      );
+      expect(hex(pt), s['plaintext']);
+    });
+    for (final c in list(v, 'seal_pq_invalid')) {
+      test('seal_pq invalid: ${c['name']}', () {
+        final s = v['seal_pq'] as J;
+        expectError(
+          () => openSealedBoxPq(
+            h(c['sealed']),
+            h(s['recipient_pq_public_key']),
+            h(s['recipient_pq_secret_key']),
+            contextAd: h(c['context_ad']),
+          ),
+          c['error'],
+        );
+      });
+    }
+    for (final c in list(v, 'mldsa65_keygen')) {
+      test('mldsa65_keygen: ${c['name']}', () {
+        final kp = mldsa65KeyPairFromSeed(h(c['seed']));
+        expect(hex(kp.publicKey), c['public_key']);
+        expect(hex(sha256(kp.secretKey)), c['secret_key_sha256']);
+      });
+    }
+    final mSign = v['mldsa65_sign'] as J;
+    for (final c in list(mSign, 'cases')) {
+      test('mldsa65_sign: ${c['name']}', () {
+        final kp = mldsa65KeyPairFromSeed(h(mSign['seed']));
+        expect(hex(kp.publicKey), mSign['public_key']);
+        expect(hex(sha256(kp.secretKey)), mSign['secret_key_sha256']);
+        final sig = mldsa65Sign(
+          h(c['message']),
+          kp.secretKey,
+          deterministic: true,
+          publicKey: kp.publicKey,
+        );
+        expect(hex(sig), c['signature']);
+        expect(mldsa65Verify(sig, h(c['message']), kp.publicKey), isTrue);
+      });
+    }
+    test('matches PQ recovery auth derivation', () {
+      final r = v['pq_recovery_auth'] as J;
+      expect(
+        hex(derivePqRecoveryAuthKeyPair(h(r['seed'])).publicKey),
+        r['pq_recovery_auth_public_key'],
+      );
+    });
+    test('opens Invite v3 (with stored_entry_b64url) and Safety Number v2', () {
+      final alice = decodeAccountKeyset(h((v['keyset_v4'] as J)['encoded']));
+      final bob = decodeAccountKeyset(h((v['bob_keyset_v4'] as J)['encoded']));
+      final i3 = v['invite_v3'] as J;
+      expect(
+        hex(
+          openVaultInviteV3(
+            context: VaultInviteV3Context(
+              vaultId: h(i3['vault_id']),
+              keyEpoch: i64(i3['key_epoch']),
+              inviterIdentityPublicKey: alice.identityPublicKey,
+              inviterPqIdentityPublicKey: alice.pqIdentityPublicKey,
+              recipientIdentityPublicKey: bob.identityPublicKey,
+              recipientPqSharingPublicKey: bob.pqSharingPublicKey,
+            ),
+            sealed: h(i3['sealed']),
+            signature: h(i3['signature']),
+            pqSignature: h(i3['pq_signature']),
+            recipientPqSharingSecretKey: bob.pqSharingSecretKey,
+          ),
+        ),
+        i3['vault_key'],
+      );
+      expect(
+        fromBase64Url(i3['stored_entry_b64url'] as String),
+        concatBytes([
+          Uint8List.fromList([0x03]),
+          h(i3['sealed']),
+          h(i3['signature']),
+          h(i3['pq_signature']),
+        ]),
+      );
+      expect(
+        safetyNumberV2(
+          alice.identityPublicKey,
+          alice.pqIdentityPublicKey,
+          bob.identityPublicKey,
+          bob.pqIdentityPublicKey,
+        ),
+        (v['safety_number_v2'] as J)['expected'],
+      );
+    });
+    for (final c in list(v, 'keyset_pq_invalid')) {
+      test(
+        'keyset pq invalid: ${c['name']}',
+        () =>
+            expectError(() => decodeAccountKeyset(h(c['encoded'])), c['error']),
+      );
+    }
+    for (final c in list(v, 'invite_v3_invalid')) {
+      test('invite v3 invalid: ${c['name']}', () {
+        final alice = decodeAccountKeyset(h((v['keyset_v4'] as J)['encoded']));
+        final bob = decodeAccountKeyset(
+          h((v['bob_keyset_v4'] as J)['encoded']),
+        );
+        expectError(
+          () => openVaultInviteV3(
+            context: VaultInviteV3Context(
+              vaultId: h((v['invite_v3'] as J)['vault_id']),
+              keyEpoch: i64(c['key_epoch']),
+              inviterIdentityPublicKey: alice.identityPublicKey,
+              inviterPqIdentityPublicKey: alice.pqIdentityPublicKey,
+              recipientIdentityPublicKey: bob.identityPublicKey,
+              recipientPqSharingPublicKey: bob.pqSharingPublicKey,
+            ),
+            sealed: h(c['sealed']),
+            signature: h(c['signature']),
+            pqSignature: h(c['pq_signature']),
+            recipientPqSharingSecretKey: bob.pqSharingSecretKey,
+          ),
+          c['error'],
+        );
+      });
     }
   });
 }

@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "Skopiowano"
   },
+  "statusPostQuantum": {
+    "message": "Ochrona postkwantowa: włączona ($1)"
+  },
   "statusSaved": {
     "message": "Zapisano"
   },

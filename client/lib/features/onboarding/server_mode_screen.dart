@@ -173,9 +173,11 @@ class _ServerModeScreenState extends ConsumerState<ServerModeScreen> {
   @override
   Widget build(BuildContext context) {
     final official = ref.watch(appConfigProvider).officialBuild;
+    final ob = ref.watch(onboardingProvider);
+    final migrating = widget.next == 'create' && ob.isMigrating;
     return AuthScaffold(
       step: 1,
-      steps: widget.next == 'create' ? 5 : 2,
+      steps: widget.next == 'create' ? ob.totalSteps : 2,
       title: t('choose_server'),
       subtitle: t('choose_server_desc'),
       actions: [
@@ -186,6 +188,14 @@ class _ServerModeScreenState extends ConsumerState<ServerModeScreen> {
         ),
       ],
       children: [
+        if (migrating) ...[
+          Callout(
+            key: const Key('server.v1_context'),
+            icon: Symbols.history_rounded,
+            text: t('onboarding_v1_context'),
+          ),
+          const SizedBox(height: 16),
+        ],
         _option(
           ServerMode.cloud,
           Symbols.cloud_rounded,

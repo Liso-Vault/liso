@@ -9,6 +9,11 @@ export const DEFAULT_ARGON2_ITERATIONS = 3;
 export const ARGON2_MIN_MEM_KIB = 8;
 export const ARGON2_MAX_MEM_KIB = 1048576;
 export const ARGON2_MAX_ITERATIONS = 10;
+export const ARGON2_WRITER_MIN_MEM_KIB = 65536;
+export const ARGON2_WRITER_MIN_ITERATIONS = 2;
+/** Client-side DoS cap for Argon2id slots (Audit C4c): 256 MiB, t <= 6. */
+export const ARGON2_CLIENT_MAX_MEM_KIB = 262144;
+export const ARGON2_CLIENT_MAX_ITERATIONS = 6;
 
 export interface KdfParams {
   alg: "argon2id13";
@@ -49,6 +54,22 @@ export function validateKdfParams(p: KdfParams): void {
     fail("unsupported", "Argon2 iterations out of range");
   }
   requireLength(p.salt, 16, "salt");
+}
+
+/** SPEC §3.1 writer floor (Audit C4a): m >= 64 MiB, t >= 2, p = 1. */
+export function assertWriterKdfParams(p: KdfParams): void {
+  validateKdfParams(p);
+  if (p.memKib < ARGON2_WRITER_MIN_MEM_KIB || p.iterations < ARGON2_WRITER_MIN_ITERATIONS) {
+    fail("invalid_argument", "Argon2 writer params below spec floor (m >= 65536 KiB, t >= 2)");
+  }
+}
+
+/** Client-side DoS cap (Audit C4c): rejects m > 256 MiB or t > 6 with `unsupported`. */
+export function assertClientKdfParams(p: KdfParams): void {
+  validateKdfParams(p);
+  if (p.memKib > ARGON2_CLIENT_MAX_MEM_KIB || p.iterations > ARGON2_CLIENT_MAX_ITERATIONS) {
+    fail("unsupported", "Argon2 params exceed client memory/iteration cap");
+  }
 }
 
 /** SPEC §3.1: alg u8 ‖ m_kib u32 ‖ t u32 ‖ p u8 ‖ salt(16). */

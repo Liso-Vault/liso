@@ -14,6 +14,7 @@ import 'package:liso/app/router.dart';
 import 'package:liso/core/prefs.dart';
 import 'package:liso/state/providers.dart';
 import 'package:liso_contracts/liso_contracts.dart';
+import 'package:liso_crypto/liso_crypto.dart' as cr;
 import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -119,7 +120,8 @@ void main() {
       expect(find.byKey(const Key('pair.code')), findsNothing);
       final qr = PairingQr(
         pairingId: rec.pairingId!,
-        ephPub: rec.ephPub!,
+        kem: KemAlgorithm.xwing,
+        ephPubHash: cr.toBase64Url(cr.sha256(cr.fromBase64Url(rec.ephPub!))),
         serverUrl: server.url.toString(),
       );
 
@@ -133,9 +135,9 @@ void main() {
         () => find.byKey(const Key('pair.code')).evaluate().isNotEmpty,
         'the 6-digit code field on the new device',
       );
+      // The sixth digit submits the code; there is no Confirm tap.
       await tester.enterText(find.byKey(const Key('pair.code')), approver.code);
       await tester.pump();
-      await tester.tap(find.text('Confirm'));
       final newDevice = c.read(lisoProvider).requireValue;
       await until(() => newDevice.isUnlocked, 'the new device to enroll');
       await tester.runAsync(() => approver.done);

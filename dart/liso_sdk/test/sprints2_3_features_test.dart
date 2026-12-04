@@ -427,31 +427,57 @@ void main() {
     });
   });
 
-  group('SigningService (Ed25519 armored signatures)', () {
-    test('signs and verifies text and rejects tampered message', () async {
+  group('SigningService (hybrid Ed25519+ML-DSA-65 armored signatures v2)', () {
+    test('signs and verifies text, rejects tampered message and legacy v1', () async {
       final liso = await openLiso();
       addTearDown(liso.close);
       await liso.createAccount(password: 'pw-12345678');
 
-      final armored = liso.signing.signText('Release v2.0.0 approved');
+      final armored = liso.signing.signText('Release v2.1.0 approved');
       final verified = SigningService.verifyText(
         armored,
         expectedPublicKey: liso.signing.publicKeyB64Url,
+        expectedPqPublicKey: liso.signing.pqPublicKeyB64Url,
       );
-      expect(verified.message, 'Release v2.0.0 approved');
+      expect(verified.message, 'Release v2.1.0 approved');
       expect(verified.signer, liso.lisoId);
+      expect(verified.alg, 'ed25519+ml-dsa-65');
+      expect(verified.quantumSafe, isTrue);
 
-      final tampered = armored.replaceFirst('v2.0.0', 'v2.0.1');
+      final tampered = armored.replaceFirst('v2.1.0', 'v2.1.1');
       expect(
         () => SigningService.verifyText(tampered),
         throwsA(isA<LisoSdkException>()),
       );
 
       // CRLF line endings & message quoting a signature marker verify cleanly
-      final tricky = liso.signing.signText('Line 1\n-----BEGIN LISO SIGNATURE-----\nLine 2');
+      final tricky = liso.signing.signText(
+        'Line 1\n-----BEGIN LISO SIGNATURE-----\nLine 2',
+      );
       final crlf = tricky.replaceAll('\n', '\r\n');
       final verifiedCrlf = SigningService.verifyText(crlf);
-      expect(verifiedCrlf.message, 'Line 1\n-----BEGIN LISO SIGNATURE-----\nLine 2');
+      expect(
+        verifiedCrlf.message,
+        'Line 1\n-----BEGIN LISO SIGNATURE-----\nLine 2',
+      );
+
+      // v2 domain-separates via T("liso/v3/armored-sig", ...), so arbitrary UTF-8 works.
+      final withPrefix = liso.signing.signText('liso/v2/sig/example');
+      expect(
+        SigningService.verifyText(withPrefix).message,
+        'liso/v2/sig/example',
+      );
+
+      // Legacy v1 blocks are rejected as unsupported.
+      const legacyV1 =
+          '-----BEGIN LISO SIGNED MESSAGE-----\nhello\n'
+          '-----BEGIN LISO SIGNATURE-----\n'
+          '{"v":1,"alg":"ed25519","signer":"AAAA","pubkey":"AAAA","sig":"AAAA"}\n'
+          '-----END LISO SIGNATURE-----\n';
+      expect(
+        () => SigningService.verifyText(legacyV1),
+        throwsA(isA<LisoUnsupportedException>()),
+      );
     });
   });
 }

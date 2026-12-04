@@ -13,6 +13,8 @@ abstract final class SignaturePurpose {
   static const String accountDelete = 'account_delete';
   static const String recoveryRotate = 'recovery_rotate';
   static const String pairingCode = 'pairing_code';
+  static const String keyBinding = 'key_binding';
+  static const String keyBindingPq = 'key_binding_pq';
 
   static const List<String> all = [
     auth,
@@ -24,6 +26,8 @@ abstract final class SignaturePurpose {
     accountDelete,
     recoveryRotate,
     pairingCode,
+    keyBinding,
+    keyBindingPq,
   ];
 }
 

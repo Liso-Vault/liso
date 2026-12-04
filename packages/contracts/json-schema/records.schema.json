@@ -86,7 +86,10 @@
           "maximum": 180
         }
       },
-      "required": ["lat", "lng"]
+      "required": [
+        "lat",
+        "lng"
+      ]
     },
     "FieldType": {
       "type": "string",
@@ -316,7 +319,12 @@
           "maxLength": 255
         }
       },
-      "required": ["id", "value", "mode", "created_at"]
+      "required": [
+        "id",
+        "value",
+        "mode",
+        "created_at"
+      ]
     },
     "GeneratorHistoryRecord": {
       "type": "object",
@@ -350,11 +358,20 @@
           }
         }
       },
-      "required": ["type", "schema", "entries", "updated_at"]
+      "required": [
+        "type",
+        "schema",
+        "entries",
+        "updated_at"
+      ]
     },
     "GeneratorMode": {
       "type": "string",
-      "enum": ["password", "passphrase", "pin"]
+      "enum": [
+        "password",
+        "passphrase",
+        "pin"
+      ]
     },
     "GeneratorSettings": {
       "type": "object",
@@ -426,7 +443,12 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["secret", "algorithm", "digits", "counter"]
+      "required": [
+        "secret",
+        "algorithm",
+        "digits",
+        "counter"
+      ]
     },
     "InstalledPackRecord": {
       "type": "object",
@@ -631,7 +653,12 @@
           ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldCardNumber": {
       "type": "object",
@@ -659,7 +686,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldChoices": {
       "type": "object",
@@ -687,7 +719,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldCoordinates": {
       "type": "object",
@@ -722,7 +759,12 @@
           ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldDate": {
       "type": "object",
@@ -751,7 +793,12 @@
           "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldDatetime": {
       "type": "object",
@@ -780,7 +827,12 @@
           "pattern": "^(|\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2}))$"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldDivider": {
       "type": "object",
@@ -805,7 +857,11 @@
           "pattern": "^[A-Za-z0-9_-]{1,64}$"
         }
       },
-      "required": ["type", "id", "sensitive"]
+      "required": [
+        "type",
+        "id",
+        "sensitive"
+      ]
     },
     "ItemFieldEmail": {
       "type": "object",
@@ -833,7 +889,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldFile": {
       "type": "object",
@@ -869,7 +930,12 @@
           ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldHotp": {
       "type": "object",
@@ -904,7 +970,12 @@
           ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldMnemonicSeed": {
       "type": "object",
@@ -932,7 +1003,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldMonthYear": {
       "type": "object",
@@ -961,7 +1037,12 @@
           "pattern": "^(|\\d{4}-(0[1-9]|1[0-2]))$"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldNumber": {
       "type": "object",
@@ -989,7 +1070,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldPasskey": {
       "type": "object",
@@ -1024,7 +1110,12 @@
           ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldPassport": {
       "type": "object",
@@ -1052,7 +1143,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldPassword": {
       "type": "object",
@@ -1080,7 +1176,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldPhone": {
       "type": "object",
@@ -1108,7 +1209,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldPin": {
       "type": "object",
@@ -1136,7 +1242,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldRichText": {
       "type": "object",
@@ -1164,7 +1275,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldSecretText": {
       "type": "object",
@@ -1192,7 +1308,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldSection": {
       "type": "object",
@@ -1217,7 +1338,11 @@
           "pattern": "^[A-Za-z0-9_-]{1,64}$"
         }
       },
-      "required": ["type", "id", "sensitive"]
+      "required": [
+        "type",
+        "id",
+        "sensitive"
+      ]
     },
     "ItemFieldSlider": {
       "type": "object",
@@ -1242,10 +1367,18 @@
           "pattern": "^[A-Za-z0-9_-]{1,64}$"
         },
         "value": {
-          "type": ["number", "null"]
+          "type": [
+            "number",
+            "null"
+          ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldSpacer": {
       "type": "object",
@@ -1270,7 +1403,11 @@
           "pattern": "^[A-Za-z0-9_-]{1,64}$"
         }
       },
-      "required": ["type", "id", "sensitive"]
+      "required": [
+        "type",
+        "id",
+        "sensitive"
+      ]
     },
     "ItemFieldSshKey": {
       "type": "object",
@@ -1305,7 +1442,12 @@
           ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldTags": {
       "type": "object",
@@ -1339,7 +1481,12 @@
           }
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldTextArea": {
       "type": "object",
@@ -1367,7 +1514,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldTextField": {
       "type": "object",
@@ -1395,7 +1547,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldTime": {
       "type": "object",
@@ -1424,7 +1581,12 @@
           "pattern": "^(|([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?)$"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldToggle": {
       "type": "object",
@@ -1452,7 +1614,12 @@
           "type": "boolean"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldTotp": {
       "type": "object",
@@ -1487,7 +1654,12 @@
           ]
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemFieldUrl": {
       "type": "object",
@@ -1515,7 +1687,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "sensitive", "value"]
+      "required": [
+        "type",
+        "id",
+        "sensitive",
+        "value"
+      ]
     },
     "ItemLegacy": {
       "type": "object",
@@ -1563,7 +1740,10 @@
           }
         }
       },
-      "required": ["v1_identifier", "v1_category"]
+      "required": [
+        "v1_identifier",
+        "v1_category"
+      ]
     },
     "ItemRecord": {
       "type": "object",
@@ -1727,7 +1907,11 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["pack_id", "template_id", "template_version"]
+      "required": [
+        "pack_id",
+        "template_id",
+        "template_version"
+      ]
     },
     "ItemUrl": {
       "type": "object",
@@ -1741,15 +1925,27 @@
           "$ref": "#/$defs/UrlMatch"
         }
       },
-      "required": ["url", "match"]
+      "required": [
+        "url",
+        "match"
+      ]
     },
     "OtpAlgorithm": {
       "type": "string",
-      "enum": ["sha1", "sha256", "sha512"]
+      "enum": [
+        "sha1",
+        "sha256",
+        "sha512"
+      ]
     },
     "PackSource": {
       "type": "string",
-      "enum": ["builtin", "gallery", "url", "file"]
+      "enum": [
+        "builtin",
+        "gallery",
+        "url",
+        "file"
+      ]
     },
     "PasskeyValue": {
       "type": "object",
@@ -1835,7 +2031,10 @@
           "pattern": "^[A-Za-z0-9_-]{1,64}$"
         }
       },
-      "required": ["value", "changed_at"]
+      "required": [
+        "value",
+        "changed_at"
+      ]
     },
     "RecordConflict": {
       "type": "object",
@@ -1852,7 +2051,9 @@
         "local": {},
         "remote": {}
       },
-      "required": ["path"]
+      "required": [
+        "path"
+      ]
     },
     "RecordPayload": {
       "oneOf": [
@@ -1965,7 +2166,12 @@
           "maxLength": 500
         }
       },
-      "required": ["private_key", "public_key", "fingerprint", "key_type"]
+      "required": [
+        "private_key",
+        "public_key",
+        "fingerprint",
+        "key_type"
+      ]
     },
     "TemplateDefinition": {
       "type": "object",
@@ -2018,7 +2224,12 @@
           "type": "boolean"
         }
       },
-      "required": ["id", "version", "title", "fields"]
+      "required": [
+        "id",
+        "version",
+        "title",
+        "fields"
+      ]
     },
     "TemplateDefinitionField": {
       "type": "object",
@@ -2086,7 +2297,9 @@
           "$ref": "#/$defs/TemplateFieldLegacy"
         }
       },
-      "required": ["type"]
+      "required": [
+        "type"
+      ]
     },
     "TemplateFieldChoice": {
       "type": "object",
@@ -2100,7 +2313,10 @@
           "maxLength": 80
         }
       },
-      "required": ["label", "value"]
+      "required": [
+        "label",
+        "value"
+      ]
     },
     "TemplateFieldLegacy": {
       "type": "object",
@@ -2113,7 +2329,9 @@
           "type": "boolean"
         }
       },
-      "required": ["identifier"]
+      "required": [
+        "identifier"
+      ]
     },
     "TemplateFieldValidation": {
       "type": "object",
@@ -2128,7 +2346,9 @@
           "maxLength": 200
         }
       },
-      "required": ["pattern"]
+      "required": [
+        "pattern"
+      ]
     },
     "TemplateLegacy": {
       "type": "object",
@@ -2141,7 +2361,9 @@
           "type": "boolean"
         }
       },
-      "required": ["v1Category"]
+      "required": [
+        "v1Category"
+      ]
     },
     "TemplateRecord": {
       "type": "object",
@@ -2183,7 +2405,14 @@
           }
         }
       },
-      "required": ["type", "schema", "id", "definition", "created_at", "updated_at"]
+      "required": [
+        "type",
+        "schema",
+        "id",
+        "definition",
+        "created_at",
+        "updated_at"
+      ]
     },
     "TotpValue": {
       "type": "object",
@@ -2215,11 +2444,21 @@
           "maxLength": 200
         }
       },
-      "required": ["secret", "algorithm", "digits", "period"]
+      "required": [
+        "secret",
+        "algorithm",
+        "digits",
+        "period"
+      ]
     },
     "UrlMatch": {
       "type": "string",
-      "enum": ["domain", "host", "exact", "never"]
+      "enum": [
+        "domain",
+        "host",
+        "exact",
+        "never"
+      ]
     },
     "VaultMetaRecord": {
       "type": "object",
@@ -2278,7 +2517,15 @@
           }
         }
       },
-      "required": ["type", "schema", "name", "icon", "color", "description", "updated_at"]
+      "required": [
+        "type",
+        "schema",
+        "name",
+        "icon",
+        "color",
+        "description",
+        "updated_at"
+      ]
     },
     "VaultRecordType": {
       "type": "string",

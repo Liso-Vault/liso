@@ -5,6 +5,7 @@ import 'package:liso/features/autofill/autofill_bridge.dart';
 import 'package:liso/features/autofill/autofill_controller.dart';
 import 'package:liso/features/autofill/autofill_models.dart';
 import 'package:liso/features/autofill/autofill_screen.dart';
+import 'package:liso/l10n/l10n.dart';
 import 'package:liso/state/providers.dart';
 import 'package:liso_contracts/liso_contracts.dart';
 import 'package:liso_packs/liso_packs.dart';
@@ -247,17 +248,34 @@ void main() {
     testWidgets('shows active status, sandbox form, and triggers settings/clear', (
       tester,
     ) async {
+      await testPrefs();
+      await initLocalization(quiet: true);
       final bridge = _FakeAutofillBridge(supported: true, enabled: true);
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            autofillBridgeProvider.overrideWithValue(bridge),
-            lisoOrNullProvider.overrideWithValue(null),
-            packsProvider.overrideWithValue(PackRegistry()),
-          ],
-          child: const MaterialApp(home: AutofillScreen()),
-        ),
-      );
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          LisoLocalization(
+            child: ProviderScope(
+              overrides: [
+                autofillBridgeProvider.overrideWithValue(bridge),
+                lisoOrNullProvider.overrideWithValue(null),
+                packsProvider.overrideWithValue(PackRegistry()),
+              ],
+              child: Builder(
+                builder: (context) => MaterialApp(
+                  localizationsDelegates: context.l10nDelegates,
+                  supportedLocales: supportedLocales,
+                  locale: context.l10nLocale,
+                  home: const AutofillScreen(),
+                ),
+              ),
+            ),
+          ),
+        );
+        for (var i = 0; i < 10; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          await tester.pump();
+        }
+      });
       await tester.pumpAndSettle();
 
       expect(find.text('Liso AutoFill is active'), findsOneWidget);

@@ -94,7 +94,9 @@ Uint8List encryptExport({
   required Uint8List plaintext,
   int chunkSize = defaultChunkSize,
   List<Uint8List>? nonces,
+  bool allowWeakForTesting = false,
 }) {
+  if (!allowWeakForTesting) assertWriterKdfParams(params);
   final header = encodeExportHeader(params, exportId, chunkSize: chunkSize);
   final key = deriveArgon2idKey(passphrase, params);
   try {
@@ -117,6 +119,7 @@ DecryptedExport decryptExport({
   required Uint8List data,
 }) {
   final h = parseExportHeader(data);
+  assertClientKdfParams(h.params);
   final key = deriveArgon2idKey(passphrase, h.params);
   try {
     final plaintext = decryptChunks(

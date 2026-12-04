@@ -14,6 +14,8 @@ export * from "./identity.js";
 export * from "./keyset.js";
 export * from "./keywrap.js";
 export * from "./kit.js";
+export * from "./pq-kem.js";
+export * from "./pq-sign.js";
 export * from "./record.js";
 export * from "./send.js";
 export * from "./sharing.js";

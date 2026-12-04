@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liso_contracts/liso_contracts.dart';
@@ -21,6 +22,21 @@ final devicesProvider = FutureProvider.autoDispose<List<AccountDevice>>((
   if (liso == null || !liso.isUnlocked || liso.isLocalOnly) return const [];
   return liso.devices.list();
 });
+
+/// Why a scanned or pasted pairing code was refused. Pairing is v2 only (X-Wing, SPEC §15.7): a
+/// code from an older Liso (`"v":1`, or any other version) gets an "update the new device"
+/// message instead of the generic one.
+String pairingQrErrorText(String text) {
+  try {
+    final j = jsonDecode(text.trim());
+    if (j is Map && j['v'] is int && j['v'] != 2) {
+      return t('pairing_qr_outdated');
+    }
+  } on FormatException {
+    // Not JSON at all: not a pairing code.
+  }
+  return t('invalid_pairing_qr');
+}
 
 /// Devices of this account: verified enrollments, revoke, and approving a new device by QR.
 class DevicesScreen extends ConsumerWidget {
@@ -56,7 +72,7 @@ class DevicesScreen extends ConsumerWidget {
     try {
       qr = decodePairingQr(text.trim());
     } on Object {
-      showSnack(context, t('invalid_pairing_qr'), kind: SnackKind.error);
+      showSnack(context, pairingQrErrorText(text), kind: SnackKind.error);
       return;
     }
     if (!await reauthenticate(

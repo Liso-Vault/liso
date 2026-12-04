@@ -20,6 +20,14 @@ export {
   type StorageKind,
   UnrestrictedSelfHostPolicy,
 } from "./hooks/policy.ts";
+// Account deletion cascade, shared by DELETE /v1/account and a deployment's operator route.
+export {
+  type AccountDeletionOptions,
+  type AccountDeletionPreview,
+  type AccountDeletionResult,
+  deleteAccountCascade,
+  previewAccountDeletion,
+} from "./lib/account-deletion.ts";
 // Route helpers for deployments that mount extra routes on the app returned by createSyncApp.
 export { ApiError, fail, toApiError } from "./lib/errors.ts";
 export {
@@ -29,6 +37,7 @@ export {
   type Deps,
   parseJson,
   rateLimit,
+  requireActiveAuth,
   requireAuth,
 } from "./lib/http.ts";
 

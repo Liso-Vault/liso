@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AccountId, B64Url, Epoch, TimestampMs, Uuid, VaultId } from "./common.ts";
+import { AccountId, b64urlOf, Epoch, TimestampMs, Uuid, VaultId } from "./common.ts";
 import { def } from "./registry.ts";
 import { SealedKeys, VaultKind } from "./vaults.ts";
 
@@ -47,12 +47,16 @@ export const EmergencyWaitDays = z
 
 /**
  * One vault key for one epoch, sealed to the contact and signed by the grantor: exactly the
- * crypto-spec §15.5 shared vault key entry (`b64url(sealed(105) ‖ signature(64))`, 169 bytes),
+ * crypto-spec §15.5 shared vault key entry v3 (4593 bytes decoded / 6124 base64url chars),
  * with the grantor as signer and the contact as recipient (spec §15.9).
  */
 export const EmergencyKeyEntry = def(
   "EmergencyKeyEntry",
-  z.object({ vault_id: VaultId, epoch: Epoch, entry: B64Url.length(226) }),
+  z.object({
+    vault_id: VaultId,
+    epoch: Epoch,
+    entry: b64urlOf(4593),
+  }),
 );
 export type EmergencyKeyEntry = z.infer<typeof EmergencyKeyEntry>;
 

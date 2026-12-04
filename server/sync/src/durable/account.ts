@@ -18,14 +18,15 @@ import { systemClock } from "../hooks/clock.ts";
 import {
   type CheckedChallenge,
   issueAccessToken,
+  requireHybridStatement,
   requireSecret,
-  requireStatement,
   verifyAccessToken,
 } from "../lib/crypto.ts";
 import { ApiError, fail, toApiError } from "../lib/errors.ts";
 import { exposeRpc } from "../lib/rpc.ts";
 
-const AUTH_TIMEOUT_MS = 10_000;
+/** Unauthenticated account sockets are closed after this long (also used by the Worker, S4b). */
+export const AUTH_TIMEOUT_MS = 10_000;
 
 interface SocketAttachment {
   deviceId: string;
@@ -36,6 +37,7 @@ interface SocketAttachment {
 type DeviceRow = {
   device_id: string;
   device_pubkey: string;
+  pq_device_pubkey: string;
   platform: string;
   name: string | null;
   created_at: number;
@@ -43,14 +45,19 @@ type DeviceRow = {
   revoked_at: number | null;
   statement: string;
   identity_signature: string;
+  pq_identity_signature: string;
 };
 
 export interface AccountRecord {
   account_id: string;
   liso_id: string;
   identity_pubkey: string;
-  sharing_pubkey: string;
   recovery_auth_pubkey: string;
+  pq_sharing_pubkey: string;
+  pq_identity_pubkey: string;
+  pq_recovery_auth_pubkey: string;
+  key_binding_sig: string;
+  pq_key_binding_sig: string;
   bundle: AccountBundle;
   bundle_version: number;
   is_admin: boolean;
@@ -104,6 +111,18 @@ export class AccountDO extends DurableObject<Env> {
         created_at INTEGER NOT NULL
       );
     `);
+    const cols = new Set(
+      this.sql
+        .exec<{ name: string }>("PRAGMA table_info(devices)")
+        .toArray()
+        .map((c) => c.name),
+    );
+    if (!cols.has("pq_device_pubkey")) {
+      this.sql.exec("ALTER TABLE devices ADD COLUMN pq_device_pubkey TEXT");
+    }
+    if (!cols.has("pq_identity_signature")) {
+      this.sql.exec("ALTER TABLE devices ADD COLUMN pq_identity_signature TEXT");
+    }
   }
 
   // -------------------------------------------------------------------------------------------
@@ -168,10 +187,16 @@ export class AccountDO extends DurableObject<Env> {
     return this.info(acc);
   }
 
-  /** Public keys only (for sharing lookups). */
+  /** Public keys only (for sharing lookups & invite verification). */
   async publicKeys(): Promise<Pick<
     AccountRecord,
-    "account_id" | "liso_id" | "identity_pubkey" | "sharing_pubkey"
+    | "account_id"
+    | "liso_id"
+    | "identity_pubkey"
+    | "pq_sharing_pubkey"
+    | "pq_identity_pubkey"
+    | "key_binding_sig"
+    | "pq_key_binding_sig"
   > | null> {
     const acc = this.loadAccount();
     if (!acc) return null;
@@ -179,7 +204,10 @@ export class AccountDO extends DurableObject<Env> {
       account_id: acc.account_id,
       liso_id: acc.liso_id,
       identity_pubkey: acc.identity_pubkey,
-      sharing_pubkey: acc.sharing_pubkey,
+      pq_sharing_pubkey: acc.pq_sharing_pubkey,
+      pq_identity_pubkey: acc.pq_identity_pubkey,
+      key_binding_sig: acc.key_binding_sig,
+      pq_key_binding_sig: acc.pq_key_binding_sig,
     };
   }
 
@@ -196,19 +224,23 @@ export class AccountDO extends DurableObject<Env> {
     const fields: ("bundle" | "recovery")[] = ["bundle"];
     if (req.recovery_rotation) {
       if (!rotationChallenge) fail("challenge_invalid", "recovery rotation needs a challenge");
-      await requireStatement(
-        req.recovery_rotation.new_recovery_auth_pubkey,
-        req.recovery_rotation.signature,
-        "recovery_rotate",
-        {
+      await requireHybridStatement({
+        edPub: req.recovery_rotation.new_recovery_auth_pubkey,
+        edSig: req.recovery_rotation.signature,
+        pqPub: req.recovery_rotation.new_pq_recovery_auth_pubkey,
+        pqSig: req.recovery_rotation.pq_signature,
+        purpose: "recovery_rotate",
+        statement: {
           challenge: req.recovery_rotation.challenge,
           account_id: acc.account_id,
           new_recovery_auth_pubkey: req.recovery_rotation.new_recovery_auth_pubkey,
+          new_pq_recovery_auth_pubkey: req.recovery_rotation.new_pq_recovery_auth_pubkey,
         },
-        "recovery rotation signature",
-      );
+        what: "recovery rotation signature",
+      });
       this.consumeChallenge(rotationChallenge);
       acc.recovery_auth_pubkey = req.recovery_rotation.new_recovery_auth_pubkey;
+      acc.pq_recovery_auth_pubkey = req.recovery_rotation.new_pq_recovery_auth_pubkey;
       fields.push("recovery");
     }
     acc.bundle = req.bundle;
@@ -251,17 +283,30 @@ export class AccountDO extends DurableObject<Env> {
     challenge: string,
     checked: CheckedChallenge,
     signature: string,
+    pqSignature: string,
   ): Promise<SessionResponse> {
     const acc = this.loadAccount();
-    if (!acc) fail("unauthorized", "unknown account or device");
-    const dev = this.getDevice(deviceId);
-    if (!dev) fail("unauthorized", "unknown account or device");
+    const dev = acc ? this.getDevice(deviceId) : null;
+    // S4b: return a uniform unauthorized error until signature verification passes.
+    if (!acc || !dev) fail("unauthorized", "authentication failed");
+    try {
+      await requireHybridStatement({
+        edPub: dev.device_pubkey,
+        edSig: signature,
+        pqPub: dev.pq_device_pubkey,
+        pqSig: pqSignature,
+        purpose: "auth",
+        statement: {
+          challenge,
+          account_id: acc.account_id,
+          device_id: deviceId,
+        },
+        what: "session signature",
+      });
+    } catch {
+      fail("unauthorized", "authentication failed");
+    }
     if (dev.revoked_at !== null) fail("device_revoked", "device was revoked");
-    await requireStatement(dev.device_pubkey, signature, "auth", {
-      challenge,
-      account_id: acc.account_id,
-      device_id: deviceId,
-    });
     this.consumeChallenge(checked);
     this.sql.exec(
       "UPDATE devices SET last_seen_at = ? WHERE device_id = ?",
@@ -273,17 +318,37 @@ export class AccountDO extends DurableObject<Env> {
 
   async recoveryLogin(
     recoveryPub: string,
+    pqRecoveryPub: string,
     challenge: string,
     checked: CheckedChallenge,
     signature: string,
+    pqSignature: string,
   ): Promise<AccountInfo> {
     const acc = this.loadAccount();
-    if (!acc || acc.recovery_auth_pubkey !== recoveryPub)
-      fail("unauthorized", "unknown recovery key");
-    await requireStatement(recoveryPub, signature, "recovery_auth", {
-      challenge,
-      recovery_auth_pubkey: recoveryPub,
-    });
+    // S4b: return a uniform unauthorized error until signature verification passes.
+    if (
+      !acc ||
+      acc.recovery_auth_pubkey !== recoveryPub ||
+      acc.pq_recovery_auth_pubkey !== pqRecoveryPub
+    ) {
+      fail("unauthorized", "authentication failed");
+    }
+    try {
+      await requireHybridStatement({
+        edPub: recoveryPub,
+        edSig: signature,
+        pqPub: acc.pq_recovery_auth_pubkey,
+        pqSig: pqSignature,
+        purpose: "recovery_auth",
+        statement: {
+          challenge,
+          recovery_auth_pubkey: recoveryPub,
+        },
+        what: "recovery signature",
+      });
+    } catch {
+      fail("unauthorized", "authentication failed");
+    }
     this.consumeChallenge(checked);
     return this.info(acc);
   }
@@ -294,15 +359,44 @@ export class AccountDO extends DurableObject<Env> {
     challenge: string,
     checked: CheckedChallenge,
     signature: string,
+    pqSignature: string,
   ): Promise<AccountInfo> {
     const acc = this.requireAccount();
     this.requireActiveDevice(caller.deviceId);
-    await requireStatement(acc.identity_pubkey, signature, "account_delete", {
-      challenge,
-      account_id: acc.account_id,
+    await requireHybridStatement({
+      edPub: acc.identity_pubkey,
+      edSig: signature,
+      pqPub: acc.pq_identity_pubkey,
+      pqSig: pqSignature,
+      purpose: "account_delete",
+      statement: {
+        challenge,
+        account_id: acc.account_id,
+      },
+      what: "deletion signature",
     });
     this.consumeChallenge(checked);
     return this.info(acc);
+  }
+
+  /**
+   * What this object holds, for account deletion (no device caller; only `deleteAccountCascade`
+   * calls it). Reads row counts only, so it works on storage written by older versions.
+   */
+  async deletionSummary(): Promise<{
+    account: boolean;
+    devices: number;
+    vaults: number;
+    invites: number;
+  }> {
+    const count = (table: string) =>
+      this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`).one().n;
+    return {
+      account: this.sql.exec("SELECT 1 FROM meta WHERE key = 'account'").toArray().length > 0,
+      devices: count("devices"),
+      vaults: count("vaults"),
+      invites: count("invites"),
+    };
   }
 
   /** Wipes everything; closes sockets with 4004. */
@@ -345,6 +439,7 @@ export class AccountDO extends DurableObject<Env> {
     return {
       device_id: row.device_id,
       device_pubkey: row.device_pubkey,
+      pq_device_pubkey: row.pq_device_pubkey,
       platform: row.platform as DeviceInfo["platform"],
       name: row.name,
       created_at: row.created_at,
@@ -352,6 +447,7 @@ export class AccountDO extends DurableObject<Env> {
       revoked_at: row.revoked_at,
       statement: JSON.parse(row.statement),
       identity_signature: row.identity_signature,
+      pq_identity_signature: row.pq_identity_signature,
     };
   }
 
@@ -361,20 +457,24 @@ export class AccountDO extends DurableObject<Env> {
     const skew = LIMITS.statementSkewSeconds * 1000;
     if (Math.abs(st.created_at - this.clock.now()) > skew)
       fail("bad_request", "statement created_at outside the allowed window");
-    await requireStatement(
-      acc.identity_pubkey,
-      req.identity_signature,
-      "device_enroll",
-      st,
-      "identity signature",
-    );
-    await requireStatement(
-      st.device_pubkey,
-      req.device_signature,
-      "device_possession",
-      st,
-      "device signature",
-    );
+    await requireHybridStatement({
+      edPub: acc.identity_pubkey,
+      edSig: req.identity_signature,
+      pqPub: acc.pq_identity_pubkey,
+      pqSig: req.pq_identity_signature,
+      purpose: "device_enroll",
+      statement: st,
+      what: "identity signature",
+    });
+    await requireHybridStatement({
+      edPub: st.device_pubkey,
+      edSig: req.device_signature,
+      pqPub: st.pq_device_pubkey,
+      pqSig: req.pq_device_signature,
+      purpose: "device_possession",
+      statement: st,
+      what: "device signature",
+    });
   }
 
   private insertDevice(req: DeviceEnrollRequest): DeviceRow {
@@ -382,6 +482,7 @@ export class AccountDO extends DurableObject<Env> {
     const row: DeviceRow = {
       device_id: st.device_id,
       device_pubkey: st.device_pubkey,
+      pq_device_pubkey: st.pq_device_pubkey,
       platform: st.platform,
       name: st.name ?? null,
       created_at: this.clock.now(),
@@ -389,17 +490,20 @@ export class AccountDO extends DurableObject<Env> {
       revoked_at: null,
       statement: JSON.stringify(st),
       identity_signature: req.identity_signature,
+      pq_identity_signature: req.pq_identity_signature,
     };
     this.sql.exec(
-      `INSERT INTO devices (device_id, device_pubkey, platform, name, created_at, last_seen_at, revoked_at, statement, identity_signature)
-       VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
+      `INSERT INTO devices (device_id, device_pubkey, pq_device_pubkey, platform, name, created_at, last_seen_at, revoked_at, statement, identity_signature, pq_identity_signature)
+       VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?)`,
       row.device_id,
       row.device_pubkey,
+      row.pq_device_pubkey,
       row.platform,
       row.name,
       row.created_at,
       row.statement,
       row.identity_signature,
+      row.pq_identity_signature,
     );
     return row;
   }
@@ -412,21 +516,18 @@ export class AccountDO extends DurableObject<Env> {
     if (!acc) fail("not_found", "account not found");
     await this.verifyEnrollment(acc, req);
     const existing = this.getDevice(req.statement.device_id);
-    let row: DeviceRow;
     if (existing) {
       if (existing.revoked_at !== null)
         fail("device_revoked", "device id was revoked; generate a new one");
-      if (existing.device_pubkey !== req.statement.device_pubkey)
-        fail("device_exists", "device id already enrolled");
-      row = existing; // idempotent retry
-    } else {
-      row = this.insertDevice(req);
-      this.broadcast({
-        type: "account_updated",
-        bundle_version: acc.bundle_version,
-        fields: ["devices"],
-      });
+      // S3c: reject enroll replay rather than minting a fresh session token.
+      fail("device_exists", "device id already enrolled");
     }
+    const row = this.insertDevice(req);
+    this.broadcast({
+      type: "account_updated",
+      bundle_version: acc.bundle_version,
+      fields: ["devices"],
+    });
     return { device: this.deviceInfo(row), session: await this.session(row.device_id) };
   }
 
@@ -530,6 +631,14 @@ export class AccountDO extends DurableObject<Env> {
 
   async removeInvite(vaultId: string): Promise<void> {
     this.sql.exec("DELETE FROM invites WHERE vault_id = ?", vaultId);
+  }
+
+  /** Vaults with a pending invite, without a device caller (account deletion only). */
+  async inviteVaultIds(): Promise<string[]> {
+    return this.sql
+      .exec<{ vault_id: string }>("SELECT vault_id FROM invites ORDER BY created_at")
+      .toArray()
+      .map((r) => r.vault_id);
   }
 
   async listInvites(caller: Caller): Promise<VaultInvite[]> {
@@ -720,6 +829,7 @@ exposeRpc(AccountDO, [
   "createSession",
   "recoveryLogin",
   "verifyDeletion",
+  "deletionSummary",
   "destroy",
   "isDeviceActive",
   "enrollDevice",
@@ -732,6 +842,7 @@ exposeRpc(AccountDO, [
   "vaultIds",
   "addInvite",
   "removeInvite",
+  "inviteVaultIds",
   "listInvites",
   "notify",
 ]);

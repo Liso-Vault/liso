@@ -25,15 +25,18 @@ class AccountKeys {
   bool get isDisposed => _disposed;
 
   Uint8List get identityPublicKey => keyset.identityPublicKey;
-  Uint8List get sharingPublicKey => keyset.sharingPublicKey;
+  Uint8List get pqIdentityPublicKey => keyset.pqIdentityPublicKey;
+  Uint8List get pqSharingPublicKey => keyset.pqSharingPublicKey;
 
   /// Unwraps the keyset (slot `keyset`) with [amk] and checks it matches the account's
-  /// published identity key.
+  /// published hybrid identity and PQ sharing keys.
   static AccountKeys open({
     required String accountId,
     required Uint8List amk,
     required c.WrappedKey wrappedKeyset,
     String? expectedIdentityPubkey,
+    String? expectedPqIdentityPubkey,
+    String? expectedPqSharingPubkey,
   }) {
     final raw = cr.unwrapKey(
       wrappingKey: amk,
@@ -45,8 +48,23 @@ class AccountKeys {
       final ks = cr.decodeAccountKeyset(raw);
       if (expectedIdentityPubkey != null &&
           b64(ks.identityPublicKey) != expectedIdentityPubkey) {
+        cr.wipeAccountKeyset(ks);
         throw const LisoSecurityException(
           'keyset does not match the account identity key',
+        );
+      }
+      if (expectedPqIdentityPubkey != null &&
+          b64(ks.pqIdentityPublicKey) != expectedPqIdentityPubkey) {
+        cr.wipeAccountKeyset(ks);
+        throw const LisoSecurityException(
+          'keyset does not match the account post-quantum identity key',
+        );
+      }
+      if (expectedPqSharingPubkey != null &&
+          b64(ks.pqSharingPublicKey) != expectedPqSharingPubkey) {
+        cr.wipeAccountKeyset(ks);
+        throw const LisoSecurityException(
+          'keyset does not match the account post-quantum sharing key',
         );
       }
       return AccountKeys(accountId: accountId, amk: amk, keyset: ks);
@@ -59,9 +77,7 @@ class AccountKeys {
     if (_disposed) return;
     _disposed = true;
     cr.wipe(amk);
-    cr.wipe(keyset.identitySeed);
-    cr.wipe(keyset.identitySecretKey);
-    cr.wipe(keyset.sharingSecretKey);
+    cr.wipeAccountKeyset(keyset);
   }
 }
 
@@ -170,9 +186,10 @@ class KeyRing {
         epoch: epoch,
         entry: entry,
         signerIdentityPublicKey: account.identityPublicKey,
+        signerPqIdentityPublicKey: account.pqIdentityPublicKey,
         recipientIdentityPublicKey: account.identityPublicKey,
-        recipientSharingPublicKey: account.sharingPublicKey,
-        recipientSharingSecretKey: account.keyset.sharingSecretKey,
+        recipientPqSharingPublicKey: account.pqSharingPublicKey,
+        recipientPqSharingSecretKey: account.keyset.pqSharingSecretKey,
       );
     } on LisoSecurityException {
       if (openShared == null) rethrow;

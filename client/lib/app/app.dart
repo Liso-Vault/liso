@@ -79,6 +79,7 @@ class _SecurityLayerState extends ConsumerState<SecurityLayer>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     HardwareKeyboard.instance.addHandler(_onKey);
+    SecurePlatform.setOsLockHandler(_lock);
     unawaited(
       SecurePlatform.setSecureScreen(ref.read(prefsProvider).secureScreen),
     );
@@ -88,6 +89,7 @@ class _SecurityLayerState extends ConsumerState<SecurityLayer>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     HardwareKeyboard.instance.removeHandler(_onKey);
+    SecurePlatform.setOsLockHandler(null);
     _idle?.cancel();
     super.dispose();
   }
@@ -142,6 +144,8 @@ class _SecurityLayerState extends ConsumerState<SecurityLayer>
   Widget build(BuildContext context) {
     // Keep native AutoFill credential store synced whenever the vault unlocks or changes.
     ref.watch(autofillControllerProvider);
+    // C6d: subscribe to unverified-signer reports before the vault unlocks (no rebuild here).
+    ref.listen(unverifiedSignersProvider, (_, _) {});
     ref.listen(lisoStateProvider, (prev, next) {
       _resetIdle();
       if (prev == LisoState.unlocked && next != LisoState.unlocked) {

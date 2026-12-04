@@ -58,7 +58,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         f.bytes[3] == 0x9A) {
       showSnack(
         context,
-        'KeePass binary .kdbx files are not read directly. Export as KeePass 2.x XML (.xml) or CSV (.csv) and import that file.',
+        t('import_keepass_kdbx_unsupported'),
         kind: SnackKind.error,
       );
       return;
@@ -71,7 +71,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         trimmedStart.contains('"encKeyValidation_DO_NOT_EDIT"')) {
       showSnack(
         context,
-        'Password-protected Bitwarden JSON is not supported directly. Export as unencrypted Bitwarden JSON and import that file.',
+        t('import_bitwarden_encrypted_unsupported'),
         kind: SnackKind.error,
       );
       return;

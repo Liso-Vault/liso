@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "Gekopieerd"
   },
+  "statusPostQuantum": {
+    "message": "Post-kwantumbescherming: actief ($1)"
+  },
   "statusSaved": {
     "message": "Opgeslagen"
   },

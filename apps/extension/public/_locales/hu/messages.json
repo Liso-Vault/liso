@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "Másolva"
   },
+  "statusPostQuantum": {
+    "message": "Posztkvantum-védelem: bekapcsolva ($1)"
+  },
   "statusSaved": {
     "message": "Mentve"
   },

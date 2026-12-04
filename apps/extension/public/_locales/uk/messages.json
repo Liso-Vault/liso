@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "Скопійовано"
   },
+  "statusPostQuantum": {
+    "message": "Постквантовий захист: увімкнено ($1)"
+  },
   "statusSaved": {
     "message": "Збережено"
   },

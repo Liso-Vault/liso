@@ -65,6 +65,21 @@ class SyncServerHarness {
     Map<String, String> vars = const {},
     Duration timeout = const Duration(seconds: 120),
   }) async {
+    // The probed port can be taken before wrangler binds it (workerd also binds extra
+    // sockets), so a clash with another local server retries on a fresh port.
+    for (var attempt = 1; ; attempt++) {
+      try {
+        return await _startOnce(vars: vars, timeout: timeout);
+      } on _PortInUse {
+        if (attempt >= 3) rethrow;
+      }
+    }
+  }
+
+  static Future<SyncServerHarness> _startOnce({
+    Map<String, String> vars = const {},
+    Duration timeout = const Duration(seconds: 120),
+  }) async {
     final dir = await Directory.systemTemp.createTemp('liso-sync-it-');
     final env = {
       ...Platform.environment,
@@ -108,6 +123,11 @@ class SyncServerHarness {
     final client = HttpClient();
     try {
       while (true) {
+        if (h.recentLog.contains('Address already in use')) {
+          final log = h.recentLog;
+          await h.stop();
+          throw _PortInUse(log);
+        }
         if (DateTime.now().isAfter(end)) {
           await h.stop();
           throw StateError('sync server did not start in time\n${h.recentLog}');
@@ -153,4 +173,13 @@ class SyncServerHarness {
       // best effort
     }
   }
+}
+
+class _PortInUse implements Exception {
+  _PortInUse(this.log);
+
+  final String log;
+
+  @override
+  String toString() => 'sync server port already in use\n$log';
 }

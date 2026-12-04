@@ -12,8 +12,13 @@ import {
   deriveRecordKey,
   encryptRecord,
   uuidToBytes,
+  wipeAccountKeyset,
 } from "@liso/crypto-ts";
-import { openPersonalVaultKey, openSharedVaultKey } from "../account/bundle.js";
+import {
+  openPersonalVaultKey,
+  openSharedVaultKey,
+  type SharedEntrySigner,
+} from "../account/bundle.js";
 import { syncFail } from "../errors.js";
 import { b64, unb64 } from "../util.js";
 
@@ -27,9 +32,7 @@ export class UnlockedKeys {
 
   wipe(): void {
     this.amk.fill(0);
-    this.keyset.identitySeed.fill(0);
-    this.keyset.identitySecretKey.fill(0);
-    this.keyset.sharingSecretKey.fill(0);
+    wipeAccountKeyset(this.keyset);
   }
 }
 
@@ -54,7 +57,7 @@ export class VaultKeyring {
   load(
     keys: UnlockedKeys,
     sealed: Record<string, string>,
-    signers?: readonly Uint8Array[],
+    signers?: readonly SharedEntrySigner[],
   ): { opened: number; failed: string[] } {
     let opened = 0;
     const failed: string[] = [];
@@ -70,7 +73,12 @@ export class VaultKeyring {
                 this.vaultIdBytes,
                 epoch,
                 s,
-                signers ?? [keys.keyset.identityPublicKey],
+                signers ?? [
+                  {
+                    identityPublicKey: keys.keyset.identityPublicKey,
+                    pqIdentityPublicKey: keys.keyset.pqIdentityPublicKey,
+                  },
+                ],
               );
         this.recordKeys.set(epoch, deriveRecordKey(vk));
         this.fileWrapKeys.set(epoch, deriveFileWrapKey(vk));

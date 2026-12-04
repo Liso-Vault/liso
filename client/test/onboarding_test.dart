@@ -30,7 +30,7 @@ void main() {
 
       final phrase = c.read(onboardingProvider).phrase!;
       final words = phrase.split(' ');
-      expect(words, hasLength(12));
+      expect(words, hasLength(24));
       for (final w in words.take(3)) {
         expect(find.textContaining(w), findsWidgets);
       }

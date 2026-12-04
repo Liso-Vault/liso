@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "Kopioitu"
   },
+  "statusPostQuantum": {
+    "message": "Kvanttikestävä suojaus: käytössä ($1)"
+  },
   "statusSaved": {
     "message": "Tallennettu"
   },

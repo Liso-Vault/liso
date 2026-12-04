@@ -15,10 +15,7 @@
       },
       {
         "not": {
-          "eq": [
-            { "meta": "protected" },
-            { "value": true }
-          ]
+          "eq": [{ "meta": "protected" }, { "value": true }]
         }
       }
     ]

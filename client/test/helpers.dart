@@ -62,7 +62,7 @@ Future<Liso> openTestLiso({
     deviceName: deviceName,
     kdf: LisoKdfConfig.testing,
     packs: bundledPacks(),
-    clientVersion: '2.0.0',
+    clientVersion: '2.1.0',
     passkeyAuthenticator: passkeyAuthenticator,
     httpClient: httpClient,
   ),

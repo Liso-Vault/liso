@@ -51,6 +51,20 @@ class SyncServer {
   static Future<SyncServer> start({
     Duration timeout = const Duration(seconds: 120),
   }) async {
+    // The probed port can be taken before wrangler binds it (workerd also binds extra
+    // sockets), so a clash with another local server retries on a fresh port.
+    for (var attempt = 1; ; attempt++) {
+      try {
+        return await _startOnce(timeout: timeout);
+      } on _PortInUse {
+        if (attempt >= 3) rethrow;
+      }
+    }
+  }
+
+  static Future<SyncServer> _startOnce({
+    Duration timeout = const Duration(seconds: 120),
+  }) async {
     final dir = await Directory.systemTemp.createTemp('liso-client-sync-');
     final env = {
       ...Platform.environment,
@@ -97,9 +111,14 @@ class SyncServer {
     final client = HttpClient();
     try {
       while (true) {
+        if (s.recentLog.contains('Address already in use')) {
+          final log = s.recentLog;
+          await s.stop();
+          throw _PortInUse(log);
+        }
         if (DateTime.now().isAfter(end)) {
           await s.stop();
-          throw StateError('sync server did not start in time');
+          throw StateError('sync server did not start in time\n${s.recentLog}');
         }
         try {
           final res = await (await client.getUrl(s.url.resolve('/v1/meta')))
@@ -158,4 +177,13 @@ Future<void> eventually(
     }
     await Future<void>.delayed(const Duration(milliseconds: 50));
   }
+}
+
+class _PortInUse implements Exception {
+  _PortInUse(this.log);
+
+  final String log;
+
+  @override
+  String toString() => 'sync server port already in use\n$log';
 }

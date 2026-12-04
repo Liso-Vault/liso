@@ -17,6 +17,7 @@ import '../../state/providers.dart';
 import '../../state/vault_repository.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/humane_time.dart';
+import '../../ui/safety_number.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../cloud/cloud_plan.dart';
@@ -183,10 +184,8 @@ Future<bool> _compareSafetyNumber(
           Text(t('liso_id'), style: Theme.of(c).textTheme.labelLarge),
           SelectableText(displayLisoId(id.lisoId)),
           const SizedBox(height: 12),
-          SelectableText(
-            n,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 18),
-          ),
+          Text(t('safety_number'), style: Theme.of(c).textTheme.labelLarge),
+          SafetyNumberText(n),
           const SizedBox(height: 12),
           Text(message),
         ],

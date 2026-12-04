@@ -97,7 +97,7 @@ void main() {
     );
 
     expect(find.byKey(const Key('web3.seed_check')), findsOneWidget);
-    expect(find.textContaining('BIP-39 checksum OK'), findsOneWidget);
+    expect(find.textContaining('web3_seed_valid_detail'), findsOneWidget);
     expect(find.byKey(const Key('web3.derive_solana')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('web3.derive_solana')));

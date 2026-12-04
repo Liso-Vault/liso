@@ -490,6 +490,7 @@ class _OtpEntryScreenState extends State<OtpEntryScreen> {
                                     FilteringTextInputFormatter.digitsOnly,
                                   ],
                                   textInputAction: TextInputAction.done,
+                                  onTapOutside: dismissKeyboard,
                                   decoration: InputDecoration(
                                     labelText: t('otp_counter'),
                                   ),

@@ -33,6 +33,8 @@ export type LisoSyncErrorCode =
   | "pairing_failed"
   | "pairing_mismatch"
   | "device_revoked"
+  | "legacy_data_cleared"
+  | "device_key_unavailable"
   | "invalid_argument";
 
 export class LisoSyncError extends Error {

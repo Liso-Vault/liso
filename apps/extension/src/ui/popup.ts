@@ -29,6 +29,9 @@ interface SiteView {
 
 type Tab = "site" | "all" | "generator";
 
+/** Algorithm names in the post-quantum status line (not translated). */
+export const PQ_ALGORITHMS = "X-Wing + ML-DSA-65";
+
 export function qrDataUrl(text: string): string {
   const qr = qrcode(0, "M");
   qr.addData(text);
@@ -506,6 +509,7 @@ class Popup {
       this.status?.lisoId
         ? h("p", { class: "muted", text: t("labelLisoId", [this.status.lisoId]) })
         : null,
+      this.pqLine(),
       passkey === "expired" ? h("p", { class: "warn", text: t("error_passkey_expired") }) : null,
       passkeyBtn ? h("div", { class: "row" }, passkeyBtn, usePassword) : null,
       desktopBtn ? h("div", { class: "row" }, desktopBtn) : null,
@@ -514,6 +518,13 @@ class Popup {
     );
     if (passkey === "ready") passkeyBtn?.focus();
     else pw.focus();
+  }
+
+  /** "Post-quantum protection: on (X-Wing + ML-DSA-65)" once an account exists. */
+  private pqLine(): HTMLElement | null {
+    return this.status?.enrolled && this.status.postQuantum
+      ? h("p", { class: "muted pq-status", text: t("statusPostQuantum", [PQ_ALGORITHMS]) })
+      : null;
   }
 
   // ------------------------------------------------------------------ main
@@ -566,7 +577,7 @@ class Popup {
         },
       },
     });
-    this.mount(this.header([lock]), search, tabs, body);
+    this.mount(this.header([lock]), search, tabs, body, this.pqLine());
     await this.fillBody(body);
     if (this.tab !== "generator") search.focus();
   }

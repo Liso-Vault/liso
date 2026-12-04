@@ -28,15 +28,13 @@ late PackRegistry _packs;
 
 Future<void> main(List<String> args) async {
   final root = args.isEmpty ? Directory.current.path : args.first;
-  final packDirs = Directory('$root/packs')
-      .listSync()
-      .whereType<Directory>()
-      .map((d) => d.path)
-      .toList()
-    ..sort();
+  final packDirs = Directory(
+    '$root/packs',
+  ).listSync().whereType<Directory>().map((d) => d.path).toList()..sort();
   _packs = PackRegistry.loadBundled(packDirs);
   final pending = <Future<void>>[];
-  await for (final line in stdin.transform(utf8.decoder).transform(const LineSplitter())) {
+  await for (final line
+      in stdin.transform(utf8.decoder).transform(const LineSplitter())) {
     if (line.trim().isEmpty) continue;
     final req = jsonDecode(line) as Map<String, Object?>;
     pending.add(_serve(req));
@@ -71,21 +69,30 @@ Map<String, Object?> _info(Liso l) => {
   'lisoId': l.lisoId,
 };
 
+Map<String, Object?> _identity(PinnedIdentity p) => {
+  ...p.toJson(),
+  'trust': p.trust.name,
+};
+
 Future<Object?> _handle(Map<String, Object?> req) async {
   switch (req['cmd']) {
     case 'exit':
       return null;
     case 'open':
-      final l = await Liso.open(LisoConfig(
-        store: MemoryLocalStore(),
-        keyStore: InMemorySecureKeyStore(),
-        serverUrl: Uri.parse(req['serverUrl']! as String),
-        platform: DevicePlatform.fromJson((req['platform'] as String?) ?? 'cli'),
-        deviceName: req['deviceName'] as String?,
-        kdf: LisoKdfConfig.testing,
-        connectSocket: false,
-        packs: _packs,
-      ));
+      final l = await Liso.open(
+        LisoConfig(
+          store: MemoryLocalStore(),
+          keyStore: InMemorySecureKeyStore(),
+          serverUrl: Uri.parse(req['serverUrl']! as String),
+          platform: DevicePlatform.fromJson(
+            (req['platform'] as String?) ?? 'cli',
+          ),
+          deviceName: req['deviceName'] as String?,
+          kdf: LisoKdfConfig.testing,
+          connectSocket: false,
+          packs: _packs,
+        ),
+      );
       _lisos[req['name']! as String] = l;
       return null;
     case 'create':
@@ -133,7 +140,8 @@ Future<Object?> _handle(Map<String, Object?> req) async {
       final l = _l(req);
       final vaultId = (req['vaultId'] as String?) ?? l.personalVaultId;
       final id = req['itemId']! as String;
-      for (final e in ((req['fields'] as Map<String, Object?>?) ?? const {}).entries) {
+      for (final e
+          in ((req['fields'] as Map<String, Object?>?) ?? const {}).entries) {
         await l.items.setField(vaultId, id, e.key, e.value);
       }
       final title = req['title'] as String?;
@@ -208,7 +216,8 @@ Future<Object?> _handle(Map<String, Object?> req) async {
       await l.syncNow();
       return [for (final i in invites) i.invite.vaultId];
     case 'removeMember':
-      await _l(req).sharing.removeMember(req['vaultId']! as String, req['accountId']! as String);
+      await _l(req).sharing
+          .removeMember(req['vaultId']! as String, req['accountId']! as String);
       await _l(req).syncNow();
       return null;
     case 'rotateKey':
@@ -232,13 +241,127 @@ Future<Object?> _handle(Map<String, Object?> req) async {
       return _info(_l(req));
     case 'approvePairing':
       final l = _l(req);
-      final s = await l.approvePairing(decodePairingQr(req['qrText']! as String));
+      final s = await l.approvePairing(
+        decodePairingQr(req['qrText']! as String),
+      );
       _approver[req['name']! as String] = s;
       final peer = await s.peer.timeout(const Duration(seconds: 20));
       return {'code': s.code, 'platform': peer.platform.wire};
     case 'approveDone':
       await _approver[req['name']]!.done.timeout(const Duration(seconds: 60));
       return null;
+    // ---------------------------------------------------------------- identity and sharing
+    case 'keys':
+      final k = _l(req).keys;
+      return {
+        'identityPubkey': cr.toBase64Url(k.identityPublicKey),
+        'pqIdentityPubkey': cr.toBase64Url(k.pqIdentityPublicKey),
+        'pqSharingPubkey': cr.toBase64Url(k.pqSharingPublicKey),
+        'lisoId': wireLisoId(k.identityPublicKey, k.pqIdentityPublicKey),
+      };
+    case 'safetyNumber':
+      return _l(req).sharing.safetyNumber(req['accountId']! as String);
+    case 'identity':
+      final p = await _l(req).identities.pinned(req['accountId']! as String);
+      return p == null ? null : _identity(p);
+    case 'refreshIdentity':
+      return _identity(
+        await _l(req).identities.refresh(req['accountId']! as String),
+      );
+    case 'lookupLisoId':
+      return _identity(
+        await _l(req).identities.lookupLisoId(req['lisoId']! as String),
+      );
+    case 'pendingInvites':
+      return [
+        for (final v in await _l(req).sharing.pendingInvites())
+          {
+            'vaultId': v.invite.vaultId,
+            'inviterAccountId': v.invite.inviterAccountId,
+            'inviterLisoId': v.inviter.lisoId,
+            'safetyNumber': v.safetyNumber,
+            'entries': v.invite.sealedVaultKeys,
+          },
+      ];
+    case 'signText':
+      return _l(req).signing.signText(req['message']! as String);
+    case 'verifyText':
+      final r = SigningService.verifyText(
+        req['armored']! as String,
+        expectedPublicKey: req['expectedPublicKey'] as String?,
+        expectedPqPublicKey: req['expectedPqPublicKey'] as String?,
+      );
+      return {
+        'message': r.message,
+        'signer': r.signer,
+        'publicKey': r.publicKey,
+        'pqPublicKey': r.pqPublicKey,
+        'alg': r.alg,
+      };
+    // ---------------------------------------------------------------- recovery
+    case 'rotateRecovery':
+      return _l(req).rotateRecoveryPhrase(words: (req['words'] as int?) ?? 24);
+    case 'verifyRecovery':
+      return _l(req).verifyRecoveryPhrase(req['phrase']! as String);
+    case 'refreshAccount':
+      await _l(req).refreshAccount();
+      return {
+        'recoveryAuthPubkey': _l(req).account!.info.recoveryAuthPubkey,
+        'pqRecoveryAuthPubkey': _l(req).account!.info.pqRecoveryAuthPubkey,
+      };
+    // ---------------------------------------------------------------- emergency access
+    case 'emInvite':
+      return (await _l(req).emergency.invite(
+        req['lisoId']! as String,
+        waitDays: (req['waitDays'] as int?) ?? EmergencyLimits.defaultWaitDays,
+      )).toJson();
+    case 'emContacts':
+      return [for (final g in await _l(req).emergency.contacts()) g.toJson()];
+    case 'emGranted':
+      return [for (final g in await _l(req).emergency.granted()) g.toJson()];
+    case 'emConfirm':
+      final l = _l(req);
+      final g = (await l.emergency.contacts()).firstWhere(
+        (g) => g.grantId == req['grantId'],
+      );
+      return (await l.emergency.confirm(g)).toJson();
+    case 'emOwnedVaults':
+      return _l(req).emergency.ownedVaultIds();
+    case 'emSyncKeys':
+      return _l(req).emergency.syncKeys();
+    case 'emAccept':
+      return (await _l(req).emergency.accept(req['grantId']! as String))
+          .toJson();
+    case 'emRequest':
+      return (await _l(req).emergency.request(req['grantId']! as String))
+          .toJson();
+    case 'emApprove':
+      return (await _l(req).emergency.approve(req['grantId']! as String))
+          .toJson();
+    case 'emSafetyNumber':
+      return _l(req).emergency.safetyNumber(req['accountId']! as String);
+    case 'emOpen':
+      final l = _l(req);
+      final g = (await l.emergency.granted()).firstWhere(
+        (g) => g.grantId == req['grantId'],
+      );
+      final snap = await l.emergency.open(g);
+      return {
+        'grantorLisoId': snap.grantor.lisoId,
+        'vaults': [
+          for (final v in snap.vaults)
+            {
+              'vault_id': v.vaultId,
+              'kind': v.kind,
+              'name': v.name,
+              'unreadable': v.unreadable,
+              'records': [
+                for (final r in v.records)
+                  {'record_id': r.$1, 'payload': r.$2.toJson()},
+              ],
+            },
+        ],
+      };
     case 'close':
       final l = _lisos.remove(req['name']);
       await l?.close();

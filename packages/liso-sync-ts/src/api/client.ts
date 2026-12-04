@@ -53,19 +53,47 @@ import {
   VaultListResponse,
   VaultMembersResponse,
 } from "@liso/contracts";
-import { signDetached } from "@liso/crypto-ts";
+import { mldsa65Sign, signDetached } from "@liso/crypto-ts";
+import type { DeviceSigner } from "../account/device.js";
 import { LisoApiError } from "../errors.js";
 import { b64 } from "../util.js";
 
 /** Minimal `fetch` signature, so hosts can inject their own (tests, proxies, service workers). */
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
-/** A device's long-lived signing identity, used to obtain 5-minute access tokens. */
-export interface DeviceCredential {
+/**
+ * A device's long-lived hybrid signing identity, used to obtain 5-minute access tokens: either
+ * raw secret keys, or a `DeviceSigner` (e.g. a non-extractable WebCrypto key). The client owns
+ * it: `dispose()` and replacing it with another credential wipe the keys / dispose the signer.
+ */
+export type DeviceCredential = {
   accountId: string;
   deviceId: string;
-  /** 64-byte libsodium Ed25519 secret key of the device. */
-  deviceSecretKey: Uint8Array;
+} & (
+  | {
+      /** 64-byte libsodium Ed25519 secret key of the device. */
+      deviceSecretKey: Uint8Array;
+      /** 4032-byte ML-DSA-65 secret key of the device. */
+      pqDeviceSecretKey: Uint8Array;
+      signer?: never;
+    }
+  | { signer: DeviceSigner; deviceSecretKey?: never; pqDeviceSecretKey?: never }
+);
+
+/** True when both credentials hold the same key material (same signer or same key arrays). */
+function sameKeys(a: DeviceCredential, b: DeviceCredential | null): boolean {
+  if (!b) return false;
+  if (a.signer || b.signer) return a.signer === b.signer;
+  return a.deviceSecretKey === b.deviceSecretKey && a.pqDeviceSecretKey === b.pqDeviceSecretKey;
+}
+
+function wipeCredential(c: DeviceCredential): void {
+  if (c.signer) {
+    c.signer.dispose();
+  } else {
+    c.deviceSecretKey.fill(0);
+    c.pqDeviceSecretKey.fill(0);
+  }
 }
 
 export interface ApiClientOptions {
@@ -130,6 +158,7 @@ export class ApiClient {
   // ------------------------------------------------------------------------------- credentials
 
   setCredential(credential: DeviceCredential | null): void {
+    if (this.credential && !sameKeys(this.credential, credential)) wipeCredential(this.credential);
     if (
       this.credential &&
       (!credential ||
@@ -145,6 +174,18 @@ export class ApiClient {
     return this.credential !== null;
   }
 
+  /** Wipes both Ed25519 and ML-DSA-65 device secret keys (or disposes the signer) and clears the session. */
+  dispose(): void {
+    if (this.credential) wipeCredential(this.credential);
+    this.credential = null;
+    this.session = null;
+  }
+
+  /** Alias for `dispose()`. */
+  close(): void {
+    this.dispose();
+  }
+
   /** Installs a session returned by register/enroll so the first call needs no challenge. */
   setSession(session: SessionResponse | null): void {
     this.session = session;
@@ -158,28 +199,34 @@ export class ApiClient {
     return (await this.renewSession()).access_token;
   }
 
-  /** Forces a new session (challenge → device signature → token). */
+  /** Forces a new session (challenge → hybrid device signatures → token). */
   renewSession(): Promise<SessionResponse> {
     if (!this.renewing) {
       this.renewing = (async () => {
         const cred = this.credential;
         if (!cred) throw new LisoApiError("unauthorized", 401, "no device credential");
         const { challenge } = await this.authChallenge();
-        const signature = b64(
-          signDetached(
-            signingBytes("auth", {
-              challenge,
-              account_id: cred.accountId,
-              device_id: cred.deviceId,
-            }),
-            cred.deviceSecretKey,
-          ),
-        );
+        const msg = signingBytes("auth", {
+          challenge,
+          account_id: cred.accountId,
+          device_id: cred.deviceId,
+        });
+        let signature: string;
+        let pq_signature: string;
+        if (cred.signer) {
+          const sigs = await cred.signer.sign(msg);
+          signature = b64(sigs.signature);
+          pq_signature = b64(sigs.pqSignature);
+        } else {
+          signature = b64(signDetached(msg, cred.deviceSecretKey));
+          pq_signature = b64(mldsa65Sign(msg, cred.pqDeviceSecretKey));
+        }
         const s = await this.authSession({
           account_id: cred.accountId,
           device_id: cred.deviceId,
           challenge,
           signature,
+          pq_signature,
         });
         this.session = s;
         return s;

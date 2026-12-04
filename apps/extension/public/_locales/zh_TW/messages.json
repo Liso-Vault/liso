@@ -501,6 +501,9 @@
   "statusCopied": {
     "message": "已拷貝"
   },
+  "statusPostQuantum": {
+    "message": "後量子防護:已啟用($1)"
+  },
   "statusSaved": {
     "message": "已儲存"
   },

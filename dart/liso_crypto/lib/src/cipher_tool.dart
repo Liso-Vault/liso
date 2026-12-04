@@ -83,6 +83,7 @@ Uint8List _deriveKey(CipherToolKey key) => switch (key) {
     final params = decodeKdfParams(
       Uint8List.sublistView(data, offset + 1, offset + 1 + kdfParamsLength),
     );
+    assertClientKdfParams(params);
     if (passphrase == null) {
       fail(LisoErrorCode.invalidArgument, 'this ciphertext needs a passphrase');
     }
@@ -96,7 +97,11 @@ String cipherToolEncryptText({
   required CipherToolKey key,
   required String text,
   Uint8List? nonce,
+  bool allowWeakForTesting = false,
 }) {
+  if (key is CipherToolPassphraseKey && !allowWeakForTesting) {
+    assertWriterKdfParams(key.params);
+  }
   final pt = utf8Bytes(text);
   if (pt.length > cipherTextMaxPlaintext) {
     fail(LisoErrorCode.tooLarge, 'text too large');
@@ -165,7 +170,11 @@ Uint8List cipherToolEncryptFile({
   required Uint8List plaintext,
   int chunkSize = defaultChunkSize,
   List<Uint8List>? nonces,
+  bool allowWeakForTesting = false,
 }) {
+  if (key is CipherToolPassphraseKey && !allowWeakForTesting) {
+    assertWriterKdfParams(key.params);
+  }
   final k = _deriveKey(key);
   try {
     return concatBytes([

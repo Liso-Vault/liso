@@ -51,6 +51,20 @@ class SyncRollbackDetected extends SyncEvent {
   final String message;
 }
 
+/// Audit C6d (D3 default): a shared vault epoch was opened using an unverified (first-seen)
+/// member's pinned key. Access is not blocked; surface a warning so the user can compare
+/// Safety Numbers.
+class SyncUnverifiedEpochSigner extends SyncEvent {
+  const SyncUnverifiedEpochSigner({
+    required this.vaultId,
+    required this.epoch,
+    required this.signerAccountId,
+  });
+  final String vaultId;
+  final int epoch;
+  final String signerAccountId;
+}
+
 /// This device was revoked; the owner of the engine wipes local data.
 class SyncDeviceRevoked extends SyncEvent {
   const SyncDeviceRevoked();

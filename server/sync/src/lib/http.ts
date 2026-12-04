@@ -17,16 +17,49 @@ export interface Deps {
 export type AppEnv = { Bindings: Env; Variables: { deps: Deps } };
 export type Ctx = Context<AppEnv>;
 
-/** Reads and validates a JSON body, enforcing a byte limit before parsing. */
+/** Reads the request body stream with a strict byte cap (S11b). */
+async function readBodyLimited(req: Request, maxBytes: number): Promise<Uint8Array> {
+  const body = req.body;
+  if (!body) return new Uint8Array(0);
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        fail("payload_too_large", `body exceeds ${maxBytes} bytes`);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const ch of chunks) {
+    out.set(ch, offset);
+    offset += ch.byteLength;
+  }
+  return out;
+}
+
+/** Reads and validates a JSON body, enforcing a strict byte cap while streaming. */
 export async function parseJson<S extends z.ZodType>(
   c: Ctx,
   schema: S,
   maxBytes: number = LIMITS.maxJsonBodyBytes,
 ): Promise<z.infer<S>> {
   const declared = Number(c.req.header("Content-Length") ?? "0");
-  if (declared > maxBytes) fail("payload_too_large", `body exceeds ${maxBytes} bytes`);
-  const text = await c.req.text();
-  if (text.length > maxBytes) fail("payload_too_large", `body exceeds ${maxBytes} bytes`);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    fail("payload_too_large", `body exceeds ${maxBytes} bytes`);
+  }
+  const bytes = await readBodyLimited(c.req.raw, maxBytes);
+  const text = bytes.byteLength ? new TextDecoder().decode(bytes) : "";
   let raw: unknown;
   try {
     raw = text.length ? JSON.parse(text) : {};
@@ -55,6 +88,18 @@ export async function requireAuth(c: Ctx): Promise<Caller> {
     c.var.deps.clock.now(),
   );
   return { accountId: claims.a, deviceId: claims.d };
+}
+
+/**
+ * `requireAuth` plus the AccountDO device check (S5b): a revoked device's token stays valid for
+ * up to 5 minutes, so routes that do not otherwise reach `requireActiveDevice` in a DO use this.
+ */
+export async function requireActiveAuth(c: Ctx): Promise<Caller> {
+  const caller = await requireAuth(c);
+  if (!(await accountStub(c.env, caller.accountId).isDeviceActive(caller.deviceId))) {
+    fail("device_revoked", "device was revoked");
+  }
+  return caller;
 }
 
 export function clientIp(c: Ctx): string | null {

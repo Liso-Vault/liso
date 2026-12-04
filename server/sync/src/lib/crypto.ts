@@ -1,5 +1,6 @@
 import type { CanonicalValue } from "@liso/contracts";
 import { fromB64Url, LIMITS, type SignaturePurpose, signingBytes, toB64Url } from "@liso/contracts";
+import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { ApiError, fail } from "./errors.ts";
 
 const enc = new TextEncoder();
@@ -65,6 +66,91 @@ export async function requireStatement(
 ): Promise<void> {
   if (!(await verifyStatement(publicKeyB64, signatureB64, purpose, statement))) {
     fail("invalid_signature", `${what} does not verify`);
+  }
+}
+
+const MLDSA65_PUBLIC_KEY_BYTES = 1952;
+const MLDSA65_SIGNATURE_BYTES = 3309;
+
+/**
+ * WebCrypto "Modern Algorithms" surface (workerd `webcrypto_modern_algorithms`): ML-DSA keys use
+ * the `raw-public` format, which the standard lib typings don't know yet.
+ */
+type ModernSubtle = {
+  importKey(
+    format: "raw-public",
+    keyData: Uint8Array,
+    algorithm: { name: "ML-DSA-65" },
+    extractable: boolean,
+    usages: ["verify"],
+  ): Promise<CryptoKey>;
+  verify(
+    algorithm: { name: "ML-DSA-65" },
+    key: CryptoKey,
+    signature: Uint8Array,
+    data: Uint8Array,
+  ): Promise<boolean>;
+};
+
+/**
+ * Verifies a pure FIPS 204 ML-DSA-65 signature (empty context) over the canonical signing bytes
+ * of `statement`. Uses workerd's native BoringSSL implementation and falls back to
+ * `@noble/post-quantum` only when the runtime lacks ML-DSA (`NotSupportedError`, e.g. the
+ * compatibility flag is off). Never throws.
+ */
+export async function verifyMlDsa65Statement(
+  publicKeyB64: string,
+  signatureB64: string,
+  purpose: SignaturePurpose,
+  statement: CanonicalValue,
+): Promise<boolean> {
+  let pub: Uint8Array;
+  let sig: Uint8Array;
+  let msg: Uint8Array;
+  try {
+    pub = fromB64Url(publicKeyB64);
+    sig = fromB64Url(signatureB64);
+    if (pub.length !== MLDSA65_PUBLIC_KEY_BYTES || sig.length !== MLDSA65_SIGNATURE_BYTES) {
+      return false;
+    }
+    msg = signingBytes(purpose, statement);
+  } catch {
+    return false;
+  }
+  const subtle = crypto.subtle as unknown as ModernSubtle;
+  try {
+    const key = await subtle.importKey("raw-public", pub, { name: "ML-DSA-65" }, false, ["verify"]);
+    return await subtle.verify({ name: "ML-DSA-65" }, key, sig, msg);
+  } catch (err) {
+    if (!(err instanceof DOMException && err.name === "NotSupportedError")) return false;
+  }
+  try {
+    return ml_dsa65.verify(sig, msg, pub);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Verifies a hybrid Ed25519 + ML-DSA-65 statement (SPEC §10.3). Both signatures are always
+ * required and must verify.
+ */
+export async function requireHybridStatement(opts: {
+  edPub: string;
+  edSig: string;
+  pqPub: string;
+  pqSig: string;
+  purpose: SignaturePurpose;
+  statement: CanonicalValue;
+  what?: string | undefined;
+}): Promise<void> {
+  const what = opts.what ?? "signature";
+  await requireStatement(opts.edPub, opts.edSig, opts.purpose, opts.statement, what);
+  if (!opts.pqPub || !opts.pqSig) {
+    fail("invalid_signature", `${what} is missing its post-quantum signature`);
+  }
+  if (!(await verifyMlDsa65Statement(opts.pqPub, opts.pqSig, opts.purpose, opts.statement))) {
+    fail("invalid_signature", `post-quantum ${what} does not verify`);
   }
 }
 

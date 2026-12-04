@@ -11,15 +11,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as L from "@liso/crypto-ts";
-import sodiumModule from "libsodium-wrappers-sumo";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const vectorsDir = join(here, "..", "vectors");
 const check = process.argv.includes("--check");
 
 await L.ready();
-await sodiumModule.ready;
-const S = sodiumModule;
 
 const hex = L.toHex;
 const det = (label: string, n: number): Uint8Array =>
@@ -50,16 +47,6 @@ function must<T>(value: T | undefined): T {
 }
 function assert(cond: unknown, msg: string): asserts cond {
   if (!cond) throw new Error(`generator self-check failed: ${msg}`);
-}
-
-/** crypto_box_seal with a fixed ephemeral key pair: epk ‖ box_easy(m, blake2b-24(epk ‖ pk), pk, esk). */
-function sealDet(message: Uint8Array, recipientPk: Uint8Array, label: string): Uint8Array {
-  const eph = S.crypto_box_seed_keypair(det(label, 32));
-  const nonce = S.crypto_generichash(24, L.concatBytes(eph.publicKey, recipientPk), null);
-  return L.concatBytes(
-    eph.publicKey,
-    S.crypto_box_easy(message, nonce, recipientPk, eph.privateKey),
-  );
 }
 
 const files: Record<string, unknown> = {};
@@ -225,12 +212,15 @@ const doc = (op: string, description: string, body: Record<string, unknown>) => 
   ].map((c) => {
     const seed = L.mnemonicToSeed(c.mnemonic);
     const auth = L.deriveRecoveryAuthKeyPair(seed);
+    const pqAuth = L.derivePqRecoveryAuthKeyPair(seed);
     return {
       mnemonic: c.mnemonic,
       seed: hex(seed),
       recovery_kek: hex(L.deriveRecoveryKek(seed)),
       recovery_auth_seed: hex(auth.seed),
       recovery_auth_public_key: hex(auth.publicKey),
+      pq_recovery_auth_seed: hex(pqAuth.seed),
+      pq_recovery_auth_public_key: hex(pqAuth.publicKey),
     };
   });
   const vaultKeys = [det("derive/vault-key-1", 32), det("derive/vault-key-2", 32)].map((vk) => ({
@@ -442,6 +432,7 @@ const paramsJson = (p: L.KdfParams) => ({
     accountId,
     params: pwParams,
     nonce: pwNonce,
+    allowWeakForTesting: true,
   });
   const passwordSlot = [
     {
@@ -512,6 +503,7 @@ const paramsJson = (p: L.KdfParams) => ({
     accountId,
     params: pinParams,
     nonce: pinNonce,
+    allowWeakForTesting: true,
   });
   const pinSlotInvalid = [
     pinBad("wrong pin", "480614", pinSlotBytes),
@@ -651,17 +643,23 @@ const paramsJson = (p: L.KdfParams) => ({
     },
   ];
 
-  const ks = L.keysetFromSecrets(det("keyset/identity-seed", 32), det("keyset/sharing-sk", 32));
+  const ks = L.keysetFromSecrets(
+    det("keyset/identity-seed", 32),
+    det("keyset/pq-sharing-seed", 32),
+    det("keyset/pq-identity-seed", 32),
+  );
   const ksEncoded = L.encodeAccountKeyset(ks);
   const ksNonce = det("keyset/nonce", 24);
   const keyset = [
     {
-      name: "account keyset",
+      name: "account keyset v4",
       identity_seed: hex(ks.identitySeed),
-      sharing_secret_key: hex(ks.sharingSecretKey),
+      pq_sharing_seed: hex(ks.pqSharingSeed),
+      pq_identity_seed: hex(ks.pqIdentitySeed),
       identity_public_key: hex(ks.identityPublicKey),
       identity_secret_key: hex(ks.identitySecretKey),
-      sharing_public_key: hex(ks.sharingPublicKey),
+      pq_sharing_public_key: hex(ks.pqSharingPublicKey),
+      pq_identity_public_key: hex(ks.pqIdentityPublicKey),
       encoded: hex(ksEncoded),
       amk: hex(amk),
       account_id: hex(accountId),
@@ -678,18 +676,44 @@ const paramsJson = (p: L.KdfParams) => ({
       ),
     },
   ];
-  const ksV = Uint8Array.from(ksEncoded);
-  ksV[0] = 2;
+  const ksV1 = Uint8Array.from(ksEncoded.subarray(0, 65));
+  ksV1[0] = 1;
+  const ksV2 = Uint8Array.from(ksEncoded);
+  ksV2[0] = 2;
+  const ksV3 = Uint8Array.from(ksEncoded);
+  ksV3[0] = 3;
+  const ksV5 = Uint8Array.from(ksEncoded);
+  ksV5[0] = 5;
   const keysetInvalid = [
     {
-      name: "unknown version",
-      encoded: hex(ksV),
-      error: errorOf(() => L.decodeAccountKeyset(ksV)),
+      name: "legacy v1 rejected as unsupported",
+      encoded: hex(ksV1),
+      error: errorOf(() => L.decodeAccountKeyset(ksV1)),
     },
     {
-      name: "wrong length",
-      encoded: hex(ksEncoded.subarray(0, 64)),
-      error: errorOf(() => L.decodeAccountKeyset(ksEncoded.subarray(0, 64))),
+      name: "legacy v2 rejected as unsupported",
+      encoded: hex(ksV2),
+      error: errorOf(() => L.decodeAccountKeyset(ksV2)),
+    },
+    {
+      name: "legacy v3 rejected as unsupported",
+      encoded: hex(ksV3),
+      error: errorOf(() => L.decodeAccountKeyset(ksV3)),
+    },
+    {
+      name: "unknown version 5",
+      encoded: hex(ksV5),
+      error: errorOf(() => L.decodeAccountKeyset(ksV5)),
+    },
+    {
+      name: "v4 wrong length",
+      encoded: hex(ksEncoded.subarray(0, 96)),
+      error: errorOf(() => L.decodeAccountKeyset(ksEncoded.subarray(0, 96))),
+    },
+    {
+      name: "empty",
+      encoded: "",
+      error: errorOf(() => L.decodeAccountKeyset(new Uint8Array(0))),
     },
   ];
   files["keywrap.json"] = doc(
@@ -970,160 +994,216 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
 {
   const rec = L.keysetFromSecrets(
     det("share/recipient-identity", 32),
-    det("share/recipient-sharing", 32),
+    det("share/recipient-pq-sharing", 32),
+    det("share/recipient-pq-identity", 32),
   );
   const inviter = L.keysetFromSecrets(
     det("share/inviter-identity", 32),
-    det("share/inviter-sharing", 32),
+    det("share/inviter-pq-sharing", 32),
+    det("share/inviter-pq-identity", 32),
   );
   const msg = L.utf8("sealed hello");
-  const sealed = sealDet(msg, rec.sharingPublicKey, "share/eph-1");
+  const ad = L.utf8("liso/v2/sharing-test");
+  const sealed = L.sealBoxPq(msg, rec.pqSharingPublicKey, ad, {
+    kemSeed: det("share/pq-kem-seed-1", 64),
+    nonce: det("share/pq-nonce-1", 24),
+  });
   assert(
-    hex(L.openSealedBox(sealed, rec.sharingPublicKey, rec.sharingSecretKey)) === hex(msg),
-    "sealDet opens",
+    hex(L.openSealedBoxPq(sealed, rec.pqSharingPublicKey, rec.pqSharingSecretKey, ad)) === hex(msg),
+    "sealBoxPq opens",
   );
-  const seal = [
+  const sealPq = [
     {
-      name: "sealed box",
-      recipient_public_key: hex(rec.sharingPublicKey),
-      recipient_secret_key: hex(rec.sharingSecretKey),
+      name: "sealed PQ box",
+      recipient_pq_public_key: hex(rec.pqSharingPublicKey),
+      recipient_pq_secret_key: hex(rec.pqSharingSecretKey),
+      context_ad: hex(ad),
       plaintext: hex(msg),
       sealed: hex(sealed),
     },
   ];
-  const sealNeg = (
+  const sealPqNeg = (
     name: string,
     s: Uint8Array,
-    pk = rec.sharingPublicKey,
-    sk = rec.sharingSecretKey,
+    pk = rec.pqSharingPublicKey,
+    sk = rec.pqSharingSecretKey,
+    ctxAd = ad,
   ) => ({
     name,
-    recipient_public_key: hex(pk),
-    recipient_secret_key: hex(sk),
+    recipient_pq_public_key: hex(pk),
+    recipient_pq_secret_key: hex(sk),
+    context_ad: hex(ctxAd),
     sealed: hex(s),
-    error: errorOf(() => L.openSealedBox(s, pk, sk)),
+    error: errorOf(() => L.openSealedBoxPq(s, pk, sk, ctxAd)),
   });
-  const sealInvalid = [
-    sealNeg("tampered", flip(sealed, 40)),
-    sealNeg("tampered ephemeral key", flip(sealed, 0)),
-    sealNeg("wrong recipient", sealed, inviter.sharingPublicKey, inviter.sharingSecretKey),
-    sealNeg("too short", sealed.subarray(0, 47)),
+  const sealPqInvalid = [
+    sealPqNeg("tampered", flip(sealed, 40)),
+    sealPqNeg(
+      "wrong context AD",
+      sealed,
+      rec.pqSharingPublicKey,
+      rec.pqSharingSecretKey,
+      L.utf8("other"),
+    ),
+    sealPqNeg("wrong recipient", sealed, inviter.pqSharingPublicKey, inviter.pqSharingSecretKey),
+    sealPqNeg("too short", sealed.subarray(0, 47)),
   ];
 
-  const ctx: L.VaultInviteContext = {
+  const ctx: L.VaultInviteV3Context = {
     vaultId: L.uuidToBytes("0192f7a8-4000-7000-8000-000000000009"),
     keyEpoch: 3,
     inviterIdentityPublicKey: inviter.identityPublicKey,
+    inviterPqIdentityPublicKey: inviter.pqIdentityPublicKey,
     recipientIdentityPublicKey: rec.identityPublicKey,
-    recipientSharingPublicKey: rec.sharingPublicKey,
+    recipientPqSharingPublicKey: rec.pqSharingPublicKey,
   };
   const vaultKey = det("share/vault-key", 32);
   const grant = L.encodeVaultKeyGrant(ctx.vaultId, ctx.keyEpoch, vaultKey);
-  const invSealed = sealDet(grant, rec.sharingPublicKey, "share/eph-2");
-  const message = L.vaultInviteMessage(ctx, invSealed);
-  const signature = L.signDetached(message, inviter.identitySecretKey);
-  const ctxJson = (c: L.VaultInviteContext) => ({
+  const inv = L.createVaultInviteV3({
+    ...ctx,
+    vaultKey,
+    inviterIdentitySecretKey: inviter.identitySecretKey,
+    inviterPqIdentitySecretKey: inviter.pqIdentitySecretKey,
+    testOpts: {
+      kemSeed: det("share/inv3-kem-seed", 64),
+      nonce: det("share/inv3-nonce", 24),
+      deterministicSig: true,
+    },
+  });
+  const message = L.vaultInviteV3Message(ctx, inv.sealed);
+  const ctxJson = (c: L.VaultInviteV3Context) => ({
     vault_id: hex(c.vaultId),
     key_epoch: String(c.keyEpoch),
     inviter_identity_public_key: hex(c.inviterIdentityPublicKey),
+    inviter_pq_identity_public_key: hex(c.inviterPqIdentityPublicKey),
     recipient_identity_public_key: hex(c.recipientIdentityPublicKey),
-    recipient_sharing_public_key: hex(c.recipientSharingPublicKey),
+    recipient_pq_sharing_public_key: hex(c.recipientPqSharingPublicKey),
   });
   const invite = [
     {
-      name: "vault invite",
+      name: "vault invite v3",
       ...ctxJson(ctx),
       inviter_identity_secret_key: hex(inviter.identitySecretKey),
-      recipient_sharing_secret_key: hex(rec.sharingSecretKey),
+      inviter_pq_identity_secret_key: hex(inviter.pqIdentitySecretKey),
+      recipient_pq_sharing_secret_key: hex(rec.pqSharingSecretKey),
       vault_key: hex(vaultKey),
       grant: hex(grant),
-      sealed: hex(invSealed),
+      sealed: hex(inv.sealed),
       message: hex(message),
-      signature: hex(signature),
+      signature: hex(inv.signature),
+      pq_signature: hex(inv.pqSignature),
     },
   ];
   assert(
     hex(
-      L.openVaultInvite({
+      L.openVaultInviteV3({
         ...ctx,
-        sealed: invSealed,
-        signature,
-        recipientSharingSecretKey: rec.sharingSecretKey,
+        sealed: inv.sealed,
+        signature: inv.signature,
+        pqSignature: inv.pqSignature,
+        recipientPqSharingSecretKey: rec.pqSharingSecretKey,
       }),
     ) === hex(vaultKey),
-    "invite opens",
+    "invite v3 opens",
   );
-  const mismatchedGrant = sealDet(
+  const mismatchedGrant = L.sealBoxPq(
     L.encodeVaultKeyGrant(ctx.vaultId, 2, vaultKey),
-    rec.sharingPublicKey,
-    "share/eph-3",
+    rec.pqSharingPublicKey,
+    L.vaultGrantPqContextAd(ctx.vaultId, ctx.keyEpoch),
+    { kemSeed: det("share/inv3-mismatch-kem", 64), nonce: det("share/inv3-mismatch-nonce", 24) },
   );
-  const mismatchedSig = L.signDetached(
-    L.vaultInviteMessage(ctx, mismatchedGrant),
-    inviter.identitySecretKey,
-  );
+  const mismatchedMsg = L.vaultInviteV3Message(ctx, mismatchedGrant);
+  const mismatchedSig = L.signDetached(mismatchedMsg, inviter.identitySecretKey);
+  const mismatchedPqSig = L.mldsa65Sign(mismatchedMsg, inviter.pqIdentitySecretKey, {
+    deterministic: true,
+  });
   const invNeg = (
     name: string,
-    over: Partial<L.VaultInviteContext & { sealed: Uint8Array; signature: Uint8Array }>,
+    over: Partial<
+      L.VaultInviteV3Context & {
+        sealed: Uint8Array;
+        signature: Uint8Array;
+        pqSignature: Uint8Array;
+      }
+    >,
   ) => {
     const input = {
       ...ctx,
-      sealed: invSealed,
-      signature,
-      recipientSharingSecretKey: rec.sharingSecretKey,
+      sealed: inv.sealed,
+      signature: inv.signature,
+      pqSignature: inv.pqSignature,
+      recipientPqSharingSecretKey: rec.pqSharingSecretKey,
       ...over,
     };
     return {
       name,
       ...ctxJson(input),
-      recipient_sharing_secret_key: hex(input.recipientSharingSecretKey),
+      recipient_pq_sharing_secret_key: hex(input.recipientPqSharingSecretKey),
       sealed: hex(input.sealed),
       signature: hex(input.signature),
-      error: errorOf(() => L.openVaultInvite(input)),
+      pq_signature: hex(input.pqSignature),
+      error: errorOf(() => L.openVaultInviteV3(input)),
     };
   };
   const inviteInvalid = [
-    invNeg("signature bit flip", { signature: flip(signature, 0) }),
+    invNeg("Ed25519 signature bit flip", { signature: flip(inv.signature, 0) }),
+    invNeg("ML-DSA-65 signature bit flip", { pqSignature: flip(inv.pqSignature, 100) }),
     invNeg("key_epoch differs from signed", { keyEpoch: 4 }),
     invNeg("vault_id differs from signed", {
       vaultId: L.uuidToBytes("0192f7a8-4000-7000-8000-00000000000a"),
     }),
-    invNeg("signed by someone else", { inviterIdentityPublicKey: rec.identityPublicKey }),
-    invNeg("sealed swapped", { sealed: sealed }),
-    invNeg("grant epoch mismatch under valid signature", {
+    invNeg("signed by someone else", {
+      inviterIdentityPublicKey: rec.identityPublicKey,
+      inviterPqIdentityPublicKey: rec.pqIdentityPublicKey,
+    }),
+    invNeg("sealed swapped", { sealed }),
+    invNeg("grant epoch mismatch under valid signatures", {
       sealed: mismatchedGrant,
       signature: mismatchedSig,
+      pqSignature: mismatchedPqSig,
     }),
   ];
-  files["sharing.json"] = doc("sharing", "Sealed boxes and signed vault invites (SPEC §8).", {
-    seal,
-    seal_invalid: sealInvalid,
-    invite,
-    invite_invalid: inviteInvalid,
-  });
+  files["sharing.json"] = doc(
+    "sharing",
+    "Post-quantum sealed boxes and signed vault invites v3 (SPEC §8).",
+    {
+      seal_pq: sealPq,
+      seal_pq_invalid: sealPqInvalid,
+      invite: invite,
+      invite_invalid: inviteInvalid,
+    },
+  );
 }
 
 // ------------------------------------------------------------------ identity
 {
-  const a = L.signingKeyPairFromSeed(det("id/a", 32)).publicKey;
-  const b = L.signingKeyPairFromSeed(det("id/b", 32)).publicKey;
-  const c = L.signingKeyPairFromSeed(det("id/c", 32)).publicKey;
+  const a = L.keysetFromSecrets(det("id/a", 32), det("id/a-sh", 32), det("id/a-pq", 32));
+  const b = L.keysetFromSecrets(det("id/b", 32), det("id/b-sh", 32), det("id/b-pq", 32));
+  const c = L.keysetFromSecrets(det("id/c", 32), det("id/c-sh", 32), det("id/c-pq", 32));
   const sn = [
     [a, b],
     [b, a],
     [a, c],
     [a, a],
   ].map(([x, y]) => ({
-    key_a: hex(must(x)),
-    key_b: hex(must(y)),
-    safety_number: L.safetyNumber(must(x), must(y)),
+    key_a: hex(must(x).identityPublicKey),
+    pq_key_a: hex(must(x).pqIdentityPublicKey),
+    key_b: hex(must(y).identityPublicKey),
+    pq_key_b: hex(must(y).pqIdentityPublicKey),
+    safety_number: L.safetyNumberV2(
+      must(x).identityPublicKey,
+      must(x).pqIdentityPublicKey,
+      must(y).identityPublicKey,
+      must(y).pqIdentityPublicKey,
+    ),
   }));
-  assert(sn[0]?.safety_number === sn[1]?.safety_number, "safety number symmetric");
-  const ids = [a, b, c, new Uint8Array(32)].map((k) => ({
-    identity_public_key: hex(k),
-    liso_id: L.lisoId(k),
+  assert(sn[0]?.safety_number === sn[1]?.safety_number, "safety number v2 symmetric");
+  const ids = [a, b, c].map((k) => ({
+    identity_public_key: hex(k.identityPublicKey),
+    pq_identity_public_key: hex(k.pqIdentityPublicKey),
+    liso_id: L.lisoId(k.identityPublicKey, k.pqIdentityPublicKey),
   }));
-  files["identity.json"] = doc("identity", "Safety Number and Liso ID (SPEC §9).", {
+  files["identity.json"] = doc("identity", "Safety Number v2 and hybrid Liso ID (SPEC §9).", {
     safety_number: sn,
     liso_id: ids,
   });
@@ -1265,6 +1345,7 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
     plaintext,
     chunkSize,
     nonces,
+    allowWeakForTesting: true,
   });
   const cases = [
     {
@@ -1356,7 +1437,12 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
       c.mode === "amk"
         ? { amk: must(c.amk) }
         : { passphrase: must(c.passphrase), params: must(c.params) };
-    const armored = L.cipherToolEncryptText({ key, text: c.text, nonce: c.nonce });
+    const armored = L.cipherToolEncryptText({
+      key,
+      text: c.text,
+      nonce: c.nonce,
+      allowWeakForTesting: true,
+    });
     return {
       name: c.name,
       mode: c.mode,
@@ -1426,6 +1512,7 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
       plaintext: c.plaintext,
       chunkSize: 32,
       nonces,
+      allowWeakForTesting: true,
     });
     return {
       name: c.name,
@@ -1582,8 +1669,13 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
   const accountId = L.uuidToBytes(accountIdText);
   const amk = det("wire/amk", 32);
   const rkek = det("wire/recovery-kek", 32);
-  const ks = L.keysetFromSecrets(det("wire/identity-seed", 32), det("wire/sharing-sk", 32));
+  const ks = L.keysetFromSecrets(
+    det("wire/identity-seed", 32),
+    det("wire/pq-sharing-seed", 32),
+    det("wire/pq-identity-seed", 32),
+  );
   const rauth = L.signingKeyPairFromSeed(det("wire/recovery-auth-seed", 32));
+  const pqRauth = L.mldsa65KeyPairFromSeed(det("wire/pq-recovery-auth-seed", 32));
   const password = "correct horse battery staple";
   const kdf: L.KdfParams = {
     alg: "argon2id13",
@@ -1605,6 +1697,7 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
     accountId,
     params: kdf,
     nonce: det("wire/nonce-password", 24),
+    allowWeakForTesting: true,
   });
   const wrappedKeyset = L.wrapKey({
     wrappingKey: amk,
@@ -1689,10 +1782,11 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
     }),
   );
 
-  // Shared vault key entries: b64url(sealed(105) ‖ signature(64)), SPEC §8.2/§8.3.
+  // Shared vault key entries: b64url(0x03 ‖ sealed_pq(1219) ‖ ed25519_sig(64) ‖ mldsa65_sig(3309)) (4593B), SPEC §15.5.
   const signer = L.keysetFromSecrets(
     det("wire/signer-identity", 32),
-    det("wire/signer-sharing", 32),
+    det("wire/signer-pq-sharing", 32),
+    det("wire/signer-pq-identity", 32),
   );
   const sharedVaultIdText = "0192f7a8-4000-7000-8000-00000000000b";
   const sharedVaultId = L.uuidToBytes(sharedVaultIdText);
@@ -1703,104 +1797,172 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
     epoch: number,
     label: string,
   ): Uint8Array => {
-    const ctx: L.VaultInviteContext = {
+    const inv = L.createVaultInviteV3({
       vaultId: sharedVaultId,
       keyEpoch: epoch,
+      vaultKey: sharedKey,
       inviterIdentityPublicKey: from.identityPublicKey,
+      inviterIdentitySecretKey: from.identitySecretKey,
+      inviterPqIdentityPublicKey: from.pqIdentityPublicKey,
+      inviterPqIdentitySecretKey: from.pqIdentitySecretKey,
       recipientIdentityPublicKey: to.identityPublicKey,
-      recipientSharingPublicKey: to.sharingPublicKey,
-    };
-    const sealed = sealDet(
-      L.encodeVaultKeyGrant(sharedVaultId, epoch, sharedKey),
-      to.sharingPublicKey,
-      label,
-    );
-    return L.concatBytes(
-      sealed,
-      L.signDetached(L.vaultInviteMessage(ctx, sealed), from.identitySecretKey),
-    );
+      recipientPqSharingPublicKey: to.pqSharingPublicKey,
+      testOpts: {
+        kemSeed: det(`${label}/kem`, 64),
+        nonce: det(`${label}/nonce`, 24),
+        deterministicSig: true,
+      },
+    });
+    return L.concatBytes(Uint8Array.of(0x03), inv.sealed, inv.signature, inv.pqSignature);
   };
   const openShared = (
     raw: Uint8Array,
-    signerPk: Uint8Array,
+    signerEdPk: Uint8Array,
+    signerPqPk: Uint8Array,
     epoch: number,
     vid = sharedVaultId,
   ) => {
-    if (raw.length !== 169) throw new L.LisoCryptoError("malformed", "entry length");
-    return L.openVaultInvite({
+    if (raw.length !== 4593) throw new L.LisoCryptoError("malformed", "entry length");
+    if (raw[0] !== 0x03) throw new L.LisoCryptoError("unsupported", "entry version");
+    return L.openVaultInviteV3({
       vaultId: vid,
       keyEpoch: epoch,
-      inviterIdentityPublicKey: signerPk,
+      inviterIdentityPublicKey: signerEdPk,
+      inviterPqIdentityPublicKey: signerPqPk,
       recipientIdentityPublicKey: ks.identityPublicKey,
-      recipientSharingPublicKey: ks.sharingPublicKey,
-      sealed: raw.subarray(0, 105),
-      signature: raw.subarray(105),
-      recipientSharingSecretKey: ks.sharingSecretKey,
+      recipientPqSharingPublicKey: ks.pqSharingPublicKey,
+      sealed: raw.subarray(1, 1220),
+      signature: raw.subarray(1220, 1284),
+      pqSignature: raw.subarray(1284, 4593),
+      recipientPqSharingSecretKey: ks.pqSharingSecretKey,
     });
   };
   const byOther = sharedEntry(signer, ks, 2, "wire/eph-shared-1");
   const bySelf = sharedEntry(ks, ks, 1, "wire/eph-shared-2");
-  assert(hex(openShared(byOther, signer.identityPublicKey, 2)) === hex(sharedKey), "shared entry");
+  assert(
+    hex(openShared(byOther, signer.identityPublicKey, signer.pqIdentityPublicKey, 2)) ===
+      hex(sharedKey),
+    "shared entry v3",
+  );
   const sharedCases = [
     {
       name: "signed by another member",
       entry: byOther,
-      signer: signer.identityPublicKey,
+      signerEd: signer.identityPublicKey,
+      signerPq: signer.pqIdentityPublicKey,
       epoch: 2,
     },
-    { name: "self-signed (vault creator)", entry: bySelf, signer: ks.identityPublicKey, epoch: 1 },
+    {
+      name: "self-signed (vault creator)",
+      entry: bySelf,
+      signerEd: ks.identityPublicKey,
+      signerPq: ks.pqIdentityPublicKey,
+      epoch: 1,
+    },
   ].map((c) => ({
     name: c.name,
     vault_id: sharedVaultIdText,
     epoch: c.epoch,
-    signer_identity_public_key: hex(c.signer),
+    signer_identity_public_key: hex(c.signerEd),
+    signer_pq_identity_public_key: hex(c.signerPq),
     entry: b64(c.entry),
     vault_key: hex(sharedKey),
   }));
+  const badVerEntry = Uint8Array.from(byOther);
+  badVerEntry[0] = 0x04;
   const sharedNeg = (
     name: string,
     entry: Uint8Array,
-    signerPk: Uint8Array,
+    signerEdPk: Uint8Array,
+    signerPqPk: Uint8Array,
     epoch: number,
     vid = sharedVaultIdText,
   ) => ({
     name,
     vault_id: vid,
     epoch,
-    signer_identity_public_key: hex(signerPk),
+    signer_identity_public_key: hex(signerEdPk),
+    signer_pq_identity_public_key: hex(signerPqPk),
     entry: b64(entry),
-    error: errorOf(() => openShared(entry, signerPk, epoch, L.uuidToBytes(vid))),
+    error: errorOf(() => openShared(entry, signerEdPk, signerPqPk, epoch, L.uuidToBytes(vid))),
   });
   const sharedInvalid = [
-    sharedNeg("wrong signer", byOther, ks.identityPublicKey, 2),
-    sharedNeg("wrong epoch", byOther, signer.identityPublicKey, 3),
-    sharedNeg("wrong vault", byOther, signer.identityPublicKey, 2, vaultIdText),
+    sharedNeg("wrong signer", byOther, ks.identityPublicKey, ks.pqIdentityPublicKey, 2),
+    sharedNeg("wrong epoch", byOther, signer.identityPublicKey, signer.pqIdentityPublicKey, 3),
     sharedNeg(
-      "unsigned grant (sealed only)",
-      byOther.subarray(0, 105),
+      "wrong vault",
+      byOther,
       signer.identityPublicKey,
+      signer.pqIdentityPublicKey,
+      2,
+      vaultIdText,
+    ),
+    sharedNeg(
+      "legacy v1 length rejected",
+      byOther.subarray(0, 169),
+      signer.identityPublicKey,
+      signer.pqIdentityPublicKey,
       2,
     ),
-    sharedNeg("truncated signature", byOther.subarray(0, 168), signer.identityPublicKey, 2),
-    sharedNeg("flipped signature", flip(byOther, -1), signer.identityPublicKey, 2),
-    sharedNeg("flipped sealed byte", flip(byOther, 60), signer.identityPublicKey, 2),
+    sharedNeg(
+      "legacy v2 length rejected",
+      byOther.subarray(0, 1284),
+      signer.identityPublicKey,
+      signer.pqIdentityPublicKey,
+      2,
+    ),
+    sharedNeg(
+      "wrong version byte",
+      badVerEntry,
+      signer.identityPublicKey,
+      signer.pqIdentityPublicKey,
+      2,
+    ),
+    sharedNeg(
+      "flipped Ed25519 signature",
+      flip(byOther, 1220),
+      signer.identityPublicKey,
+      signer.pqIdentityPublicKey,
+      2,
+    ),
+    sharedNeg(
+      "flipped ML-DSA-65 signature",
+      flip(byOther, -1),
+      signer.identityPublicKey,
+      signer.pqIdentityPublicKey,
+      2,
+    ),
+    sharedNeg(
+      "flipped sealed byte",
+      flip(byOther, 60),
+      signer.identityPublicKey,
+      signer.pqIdentityPublicKey,
+      2,
+    ),
   ];
 
-  // Liso ID
-  const lisoDisplay = L.lisoId(ks.identityPublicKey);
+  // Liso ID (v3: bound to both identity keys)
+  const lisoDisplay = L.lisoId(ks.identityPublicKey, ks.pqIdentityPublicKey);
   const lisoWire = lisoDisplay.replaceAll("-", "");
 
-  // QR pairing (PLAN §5.3)
-  const ephSecret = det("wire/pairing-eph-sk", 32);
-  const ephPub = L.sharingPublicKeyFromSecret(ephSecret);
+  // QR pairing v2 (X-Wing, SPEC §15.7)
+  const ephSeed = det("wire/pairing-eph-sk", 32);
+  const ephKp = L.xwingKeyPairFromSeed(ephSeed);
+  const ephPubHash = L.sha256(ephKp.publicKey);
   const pairingId = hex(det("wire/pairing-id", 32));
   const qr = {
-    v: 1,
+    v: 2,
+    kem: "xwing",
     pairing_id: pairingId,
-    eph_pub: b64(ephPub),
+    eph_pub_hash: b64(ephPubHash),
     server_url: "https://sync.example.com",
   };
-  const transcript = { pairing_id: pairingId, eph_pub: b64(ephPub), platform: "ios" };
+  const transcript = {
+    eph_pub_hash: b64(ephPubHash),
+    kem: "xwing",
+    pairing_id: pairingId,
+    platform: "ios",
+  };
   const codes = ["042517", "999999", "000000"].map((code) => ({
     code,
     mac: b64(L.hmacSha256(L.utf8(code), sigBytes("pairing_code", transcript))),
@@ -1809,51 +1971,51 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
     account_id: accountIdText,
     liso_id: lisoWire,
     identity_pubkey: b64(ks.identityPublicKey),
-    sharing_pubkey: b64(ks.sharingPublicKey),
+    pq_sharing_pubkey: b64(ks.pqSharingPublicKey),
+    pq_identity_pubkey: b64(ks.pqIdentityPublicKey),
     recovery_auth_pubkey: b64(rauth.publicKey),
+    pq_recovery_auth_pubkey: b64(pqRauth.publicKey),
     bundle,
     bundle_version: 3,
     is_admin: false,
     created_at: 1767225600000,
   };
   const grantObj = {
-    v: 1,
+    v: 2,
     kind: "liso-pairing-grant",
+    pairing_id: pairingId,
     account_id: accountIdText,
     amk: b64(amk),
     account,
   };
   const grantText = canon(grantObj);
-  const grantSealed = sealDet(L.utf8(grantText), ephPub, "wire/eph-pairing");
+  const grantContextAd = L.encodeTuple(["liso/v2/pairing-grant", L.fromHex(pairingId)]);
+  const grantSealed = L.sealBoxPq(L.utf8(grantText), ephKp.publicKey, grantContextAd, {
+    kemSeed: det("wire/eph-pairing-kem", 64),
+    nonce: det("wire/eph-pairing-nonce", 24),
+  });
   assert(
-    L.fromUtf8(L.openSealedBox(grantSealed, ephPub, ephSecret)) === grantText,
-    "pairing grant opens",
+    L.fromUtf8(L.openSealedBoxPq(grantSealed, ephKp.publicKey, ephKp.secretKey, grantContextAd)) ===
+      grantText,
+    "pairing v2 grant opens",
   );
   const grantInvalid = [
     { name: "not JSON", plaintext: "not json" },
-    { name: "version 2", plaintext: canon({ ...grantObj, v: 2 }) },
+    { name: "version 1 rejected", plaintext: canon({ ...grantObj, v: 1 }) },
     { name: "missing kind", plaintext: canon({ ...grantObj, kind: undefined }) },
     { name: "wrong kind", plaintext: canon({ ...grantObj, kind: "liso-pairing" }) },
+    { name: "pairing id mismatch", plaintext: canon({ ...grantObj, pairing_id: "00".repeat(32) }) },
     {
       name: "account id mismatch",
       plaintext: canon({ ...grantObj, account_id: "0192f7a8-3c4d-7e5f-8a9b-0c1d2e3f4a5c" }),
     },
     { name: "short AMK", plaintext: canon({ ...grantObj, amk: b64(amk.subarray(0, 31)) }) },
     { name: "missing account", plaintext: canon({ ...grantObj, account: undefined }) },
-    {
-      name: "legacy TS keyset grant",
-      plaintext: canon({
-        v: 1,
-        account_id: accountIdText,
-        amk: b64(amk),
-        keyset: b64(L.encodeAccountKeyset(ks)),
-      }),
-    },
   ].map((c) => ({ ...c, error: "malformed" }));
 
   files["wire.json"] = doc(
     "wire",
-    "JSON wire encodings of the binary constructions (SPEC §15): WrappedKey, slots, account bundle, sealed vault keys, Liso ID and the QR pairing transcript.",
+    "JSON wire encodings of the binary constructions (SPEC §15): WrappedKey, slots, account bundle, sealed vault keys v3, hybrid Liso ID and QR pairing v2.",
     {
       account: {
         account_id: accountIdText,
@@ -1862,8 +2024,10 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
         password,
         identity_seed: hex(ks.identitySeed),
         identity_public_key: hex(ks.identityPublicKey),
-        sharing_secret_key: hex(ks.sharingSecretKey),
-        sharing_public_key: hex(ks.sharingPublicKey),
+        pq_sharing_seed: hex(ks.pqSharingSeed),
+        pq_sharing_public_key: hex(ks.pqSharingPublicKey),
+        pq_identity_seed: hex(ks.pqIdentitySeed),
+        pq_identity_public_key: hex(ks.pqIdentityPublicKey),
       },
       wrapped_key: wrappedKeyCases,
       wrapped_key_invalid: wrappedKeyInvalid,
@@ -1884,12 +2048,14 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
       shared_vault_key_invalid: sharedInvalid,
       liso_id: {
         identity_public_key: hex(ks.identityPublicKey),
+        pq_identity_public_key: hex(ks.pqIdentityPublicKey),
         wire: lisoWire,
         display: lisoDisplay,
       },
       pairing: {
-        eph_secret_key: hex(ephSecret),
-        eph_public_key: hex(ephPub),
+        eph_secret_key: hex(ephKp.secretKey),
+        eph_public_key: hex(ephKp.publicKey),
+        eph_pub_hash: b64(ephPubHash),
         qr,
         qr_text: canon(qr),
         transcript,
@@ -1898,6 +2064,7 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
         grant: {
           json: grantObj,
           plaintext: grantText,
+          context_ad: hex(grantContextAd),
           sealed: b64(grantSealed),
         },
         grant_invalid: grantInvalid,
@@ -2001,67 +2168,108 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
     ),
   }));
 
-  // Armored Ed25519 Signed Messages (SPEC §17)
+  // Armored Hybrid Signed Messages v2 (SPEC §17)
   const signKp = L.signingKeyPairFromSeed(det("armored-signing/identity-seed", 32));
+  const signPqKp = L.mldsa65KeyPairFromSeed(det("armored-signing/pq-identity-seed", 32));
   const otherKp = L.signingKeyPairFromSeed(det("armored-signing/other-seed", 32));
-  const signerId = L.lisoId(signKp.publicKey);
+  const otherPqKp = L.mldsa65KeyPairFromSeed(det("armored-signing/other-pq-seed", 32));
+  const signerId = L.lisoId(signKp.publicKey, signPqKp.publicKey);
   const pubB64Url = L.toBase64Url(signKp.publicKey);
+  const pqPubB64Url = L.toBase64Url(signPqKp.publicKey);
 
   const msgBasic = "Hello from Liso v2!\nLine 2 ✓";
-  const armoredBasic = L.signArmoredText(msgBasic, signKp.secretKey, {
+  const armoredBasic = L.signArmoredTextV2(msgBasic, signKp.secretKey, signPqKp.secretKey, {
     signer: signerId,
     publicKey: signKp.publicKey,
+    pqPublicKey: signPqKp.publicKey,
+    deterministic: true,
   });
-  const verifiedBasic = L.verifyArmoredText(armoredBasic, { expectedPublicKey: pubB64Url });
+  const verifiedBasic = L.verifyArmoredText(armoredBasic, {
+    expectedPublicKey: pubB64Url,
+    expectedPqPublicKey: pqPubB64Url,
+  });
   assert(
     verifiedBasic.message === msgBasic &&
       verifiedBasic.signer === signerId &&
-      verifiedBasic.publicKey === pubB64Url,
-    "armored basic round-trip",
+      verifiedBasic.publicKey === pubB64Url &&
+      verifiedBasic.pqPublicKey === pqPubB64Url,
+    "armored v2 basic round-trip",
   );
 
   const msgCrlf = "Line one\nLine two\nLine three";
-  const armoredCrlf = L.signArmoredText(msgCrlf, signKp.secretKey, {
+  const armoredCrlf = L.signArmoredTextV2(msgCrlf, signKp.secretKey, signPqKp.secretKey, {
     signer: signerId,
     publicKey: signKp.publicKey,
+    pqPublicKey: signPqKp.publicKey,
+    deterministic: true,
   }).replaceAll("\n", "\r\n");
-  const verifiedCrlf = L.verifyArmoredText(armoredCrlf, { expectedPublicKey: pubB64Url });
-  assert(verifiedCrlf.message === msgCrlf, "armored CRLF round-trip");
+  const verifiedCrlf = L.verifyArmoredText(armoredCrlf, {
+    expectedPublicKey: pubB64Url,
+    expectedPqPublicKey: pqPubB64Url,
+  });
+  assert(verifiedCrlf.message === msgCrlf, "armored v2 CRLF round-trip");
 
   const msgQuoted =
     'Here is an example:\n-----BEGIN LISO SIGNATURE-----\n{"fake":true}\nEnd of quote.';
-  const armoredQuoted = L.signArmoredText(msgQuoted, signKp.secretKey, {
+  const armoredQuoted = L.signArmoredTextV2(msgQuoted, signKp.secretKey, signPqKp.secretKey, {
     signer: signerId,
     publicKey: signKp.publicKey,
+    pqPublicKey: signPqKp.publicKey,
+    deterministic: true,
   });
-  const verifiedQuoted = L.verifyArmoredText(armoredQuoted, { expectedPublicKey: pubB64Url });
-  assert(verifiedQuoted.message === msgQuoted, "armored quoted marker round-trip");
+  const verifiedQuoted = L.verifyArmoredText(armoredQuoted, {
+    expectedPublicKey: pubB64Url,
+    expectedPqPublicKey: pqPubB64Url,
+  });
+  assert(verifiedQuoted.message === msgQuoted, "armored v2 quoted marker round-trip");
 
   const armoredTampered = armoredBasic.replace("Hello from Liso v2!", "Hello from Liso v3!");
+  const legacyV1Meta = JSON.stringify({
+    v: 1,
+    alg: "ed25519",
+    signer: signerId,
+    pubkey: pubB64Url,
+    sig: L.toBase64Url(L.signDetached(L.utf8(msgBasic), signKp.secretKey)),
+  });
+  const legacyV1Armored = `${L.ARMORED_SIGNED_MESSAGE_HEADER}\n${msgBasic}\n${L.ARMORED_SIGNATURE_BEGIN}\n${legacyV1Meta}\n${L.ARMORED_SIGNATURE_END}\n`;
   const armoredInvalid = [
     {
       name: "tampered message",
       armored: armoredTampered,
       expected_public_key: null as string | null,
+      expected_pq_public_key: null as string | null,
     },
     {
       name: "wrong expected public key",
       armored: armoredBasic,
       expected_public_key: L.toBase64Url(otherKp.publicKey),
+      expected_pq_public_key: null as string | null,
+    },
+    {
+      name: "wrong expected pq public key",
+      armored: armoredBasic,
+      expected_public_key: null as string | null,
+      expected_pq_public_key: L.toBase64Url(otherPqKp.publicKey),
+    },
+    {
+      name: "legacy v1 block rejected as unsupported",
+      armored: legacyV1Armored,
+      expected_public_key: null as string | null,
+      expected_pq_public_key: null as string | null,
     },
   ].map((c) => ({
     ...c,
     error: errorOf(() =>
-      L.verifyArmoredText(
-        c.armored,
-        c.expected_public_key ? { expectedPublicKey: c.expected_public_key } : {},
-      ),
+      L.verifyArmoredText(c.armored, {
+        ...(c.expected_public_key ? { expectedPublicKey: c.expected_public_key } : {}),
+        ...(c.expected_pq_public_key ? { expectedPqPublicKey: c.expected_pq_public_key } : {}),
+      }),
     ),
   }));
 
   files["send-and-signing.json"] = doc(
     "send-and-signing",
-    "Liso Send v1 (SPEC §16) and Armored Ed25519 Signed Messages (SPEC §17).",
+    "Liso Send v1 (SPEC §16) and Armored Hybrid Signed Messages v2 (SPEC §17).",
     {
       send: {
         valid: [
@@ -2100,8 +2308,11 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
       },
       armored_signing: {
         identity_seed: hex(signKp.seed),
+        pq_identity_seed: hex(signPqKp.seed),
         identity_public_key: hex(signKp.publicKey),
+        pq_identity_public_key: hex(signPqKp.publicKey),
         public_key_b64url: pubB64Url,
+        pq_public_key_b64url: pqPubB64Url,
         signer: signerId,
         valid: [
           {
@@ -2125,6 +2336,442 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
         ],
         invalid: armoredInvalid,
       },
+    },
+  );
+}
+
+// ------------------------------------------------------------------ pqc (X-Wing + ML-DSA-65)
+{
+  const alicePq = L.keysetFromSecrets(
+    det("pqc/alice-id-seed", 32),
+    det("pqc/alice-pq-sh-seed", 32),
+    det("pqc/alice-pq-id-seed", 32),
+  );
+  const bobPq = L.keysetFromSecrets(
+    det("pqc/bob-id-seed", 32),
+    det("pqc/bob-pq-sh-seed", 32),
+    det("pqc/bob-pq-id-seed", 32),
+  );
+  const sealMsg = L.utf8("liso post-quantum sealed payload");
+  const sealAd = L.utf8("liso/v2/test-ad");
+  const sealedPq = L.sealBoxPq(sealMsg, bobPq.pqSharingPublicKey, sealAd, {
+    kemSeed: det("pqc/seal-kem-seed", 64),
+    nonce: det("pqc/seal-nonce", 24),
+  });
+  assert(
+    hex(L.openSealedBoxPq(sealedPq, bobPq.pqSharingPublicKey, bobPq.pqSharingSecretKey, sealAd)) ===
+      hex(sealMsg),
+    "sealBoxPq opens",
+  );
+  const badSealVer = Uint8Array.from(sealedPq);
+  badSealVer[0] = 3;
+  const badSealAlg = Uint8Array.from(sealedPq);
+  badSealAlg[1] = 2;
+  const sealPqInvalid = [
+    {
+      name: "wrong context AAD",
+      sealed: hex(sealedPq),
+      context_ad: hex(L.utf8("wrong")),
+      error: errorOf(() =>
+        L.openSealedBoxPq(
+          sealedPq,
+          bobPq.pqSharingPublicKey,
+          bobPq.pqSharingSecretKey,
+          L.utf8("wrong"),
+        ),
+      ),
+    },
+    {
+      name: "tampered KEM ciphertext",
+      sealed: hex(flip(sealedPq, 10)),
+      context_ad: hex(sealAd),
+      error: errorOf(() =>
+        L.openSealedBoxPq(
+          flip(sealedPq, 10),
+          bobPq.pqSharingPublicKey,
+          bobPq.pqSharingSecretKey,
+          sealAd,
+        ),
+      ),
+    },
+    {
+      name: "tampered AEAD tag",
+      sealed: hex(flip(sealedPq, -1)),
+      context_ad: hex(sealAd),
+      error: errorOf(() =>
+        L.openSealedBoxPq(
+          flip(sealedPq, -1),
+          bobPq.pqSharingPublicKey,
+          bobPq.pqSharingSecretKey,
+          sealAd,
+        ),
+      ),
+    },
+    {
+      name: "unknown version",
+      sealed: hex(badSealVer),
+      context_ad: hex(sealAd),
+      error: errorOf(() =>
+        L.openSealedBoxPq(badSealVer, bobPq.pqSharingPublicKey, bobPq.pqSharingSecretKey, sealAd),
+      ),
+    },
+    {
+      name: "unknown algorithm",
+      sealed: hex(badSealAlg),
+      context_ad: hex(sealAd),
+      error: errorOf(() =>
+        L.openSealedBoxPq(badSealAlg, bobPq.pqSharingPublicKey, bobPq.pqSharingSecretKey, sealAd),
+      ),
+    },
+    {
+      name: "truncated",
+      sealed: hex(sealedPq.subarray(0, 100)),
+      context_ad: hex(sealAd),
+      error: errorOf(() =>
+        L.openSealedBoxPq(
+          sealedPq.subarray(0, 100),
+          bobPq.pqSharingPublicKey,
+          bobPq.pqSharingSecretKey,
+          sealAd,
+        ),
+      ),
+    },
+    ...[
+      { name: "one byte", bytes: sealedPq.subarray(0, 1) },
+      { name: "one byte below the minimum", bytes: sealedPq.subarray(0, L.SEAL_PQ_OVERHEAD - 1) },
+    ].map((c) => ({
+      name: c.name,
+      sealed: hex(c.bytes),
+      context_ad: hex(sealAd),
+      error: errorOf(() =>
+        L.openSealedBoxPq(c.bytes, bobPq.pqSharingPublicKey, bobPq.pqSharingSecretKey, sealAd),
+      ),
+    })),
+  ];
+
+  const vaultId = L.uuidToBytes("0192f7a8-4000-7000-8000-000000000099");
+  const vaultKey = det("pqc/vault-key", 32);
+  const inv3 = L.createVaultInviteV3({
+    vaultId,
+    keyEpoch: 3,
+    vaultKey,
+    inviterIdentityPublicKey: alicePq.identityPublicKey,
+    inviterIdentitySecretKey: alicePq.identitySecretKey,
+    inviterPqIdentityPublicKey: alicePq.pqIdentityPublicKey,
+    inviterPqIdentitySecretKey: alicePq.pqIdentitySecretKey,
+    recipientIdentityPublicKey: bobPq.identityPublicKey,
+    recipientPqSharingPublicKey: bobPq.pqSharingPublicKey,
+    testOpts: {
+      kemSeed: det("pqc/inv3-kem-seed", 64),
+      nonce: det("pqc/inv3-nonce", 24),
+      deterministicSig: true,
+    },
+  });
+  const storedEntryV3 = L.concatBytes(
+    Uint8Array.of(0x03),
+    inv3.sealed,
+    inv3.signature,
+    inv3.pqSignature,
+  );
+  const bipSeed = det("pqc/bip39-seed", 64);
+  const pqRec = L.derivePqRecoveryAuthKeyPair(bipSeed);
+
+  // 3 deterministic ML-DSA-65 keygen vectors
+  const mldsa65Keygen = [
+    det("pqc/mldsa65-seed-1", 32),
+    det("pqc/mldsa65-seed-2", 32),
+    det("pqc/mldsa65-seed-3", 32),
+  ].map((seed, i) => {
+    const kp = L.mldsa65KeyPairFromSeed(seed);
+    return {
+      name: `seed ${i + 1}`,
+      seed: hex(seed),
+      public_key: hex(kp.publicKey),
+      secret_key_sha256: hex(L.sha256(kp.secretKey)),
+    };
+  });
+
+  // Deterministic ML-DSA-65 signatures over empty, text, and canonical signingBytes("auth", ...)
+  const canonicalAuthStmt = L.utf8(
+    'liso/v2/sig/auth\n{"account_id":"0192f7a8-3c4d-7e5f-8a9b-0c1d2e3f4a5b","challenge":"abc","device_id":"0192f7a8-3c4d-7e5f-8a9b-0c1d2e3f4a5c","expires_at":1767225600000}',
+  );
+  const mldsa65SignCases = [
+    { name: "empty message", message: new Uint8Array(0) },
+    { name: "text message", message: L.utf8("liso post-quantum") },
+    { name: "canonical auth statement", message: canonicalAuthStmt },
+  ].map((c) => ({
+    name: c.name,
+    message: hex(c.message),
+    signature: hex(L.mldsa65Sign(c.message, alicePq.pqIdentitySecretKey, { deterministic: true })),
+  }));
+
+  const snV2 = L.safetyNumberV2(
+    alicePq.identityPublicKey,
+    alicePq.pqIdentityPublicKey,
+    bobPq.identityPublicKey,
+    bobPq.pqIdentityPublicKey,
+  );
+  const aliceLisoId = L.lisoId(alicePq.identityPublicKey, alicePq.pqIdentityPublicKey);
+  const armoredV2 = L.signArmoredTextV2(
+    "Verified quantum-safe message.",
+    alicePq.identitySecretKey,
+    alicePq.pqIdentitySecretKey,
+    {
+      signer: aliceLisoId,
+      publicKey: alicePq.identityPublicKey,
+      pqPublicKey: alicePq.pqIdentityPublicKey,
+      deterministic: true,
+    },
+  );
+
+  // --- negative vectors: keysets
+  const ks4Encoded = L.encodeAccountKeyset(alicePq);
+  const ksV1 = Uint8Array.from(ks4Encoded.subarray(0, 65));
+  ksV1[0] = 1;
+  const ksV2 = Uint8Array.from(ks4Encoded);
+  ksV2[0] = 2;
+  const ksV3 = Uint8Array.from(ks4Encoded);
+  ksV3[0] = 3;
+  const ksV5 = Uint8Array.from(ks4Encoded);
+  ksV5[0] = 5;
+  const keysetPqInvalid = [
+    { name: "v4 truncated to 96 bytes", bytes: ks4Encoded.subarray(0, 96) },
+    { name: "v1 rejected as unsupported", bytes: ksV1 },
+    { name: "v2 rejected as unsupported", bytes: ksV2 },
+    { name: "v3 rejected as unsupported", bytes: ksV3 },
+    { name: "unknown version 5", bytes: ksV5 },
+    { name: "empty", bytes: new Uint8Array(0) },
+  ].map((c) => ({
+    name: c.name,
+    encoded: hex(c.bytes),
+    error: errorOf(() => L.decodeAccountKeyset(c.bytes)),
+  }));
+
+  // --- negative vectors: Invite v3 (recipient bob, inviter alice)
+  const inv3Ctx = {
+    vaultId,
+    inviterIdentityPublicKey: alicePq.identityPublicKey,
+    inviterPqIdentityPublicKey: alicePq.pqIdentityPublicKey,
+    recipientIdentityPublicKey: bobPq.identityPublicKey,
+    recipientPqSharingPublicKey: bobPq.pqSharingPublicKey,
+    recipientPqSharingSecretKey: bobPq.pqSharingSecretKey,
+  };
+  const grantCtx3 = { ...inv3Ctx, keyEpoch: 3 };
+  const mismatchSealed3 = L.sealBoxPq(
+    L.encodeVaultKeyGrant(vaultId, 4, vaultKey),
+    bobPq.pqSharingPublicKey,
+    L.vaultGrantPqContextAd(vaultId, 3),
+    { kemSeed: det("pqc/inv3-mismatch-kem-seed", 64), nonce: det("pqc/inv3-mismatch-nonce", 24) },
+  );
+  const mismatchMsg3 = L.vaultInviteV3Message(grantCtx3, mismatchSealed3);
+  const mismatchSig3 = L.signDetached(mismatchMsg3, alicePq.identitySecretKey);
+  const mismatchPqSig3 = L.mldsa65Sign(mismatchMsg3, alicePq.pqIdentitySecretKey, {
+    deterministic: true,
+  });
+  assert(
+    L.hybridVerify(
+      { ed25519: mismatchSig3, mldsa65: mismatchPqSig3 },
+      mismatchMsg3,
+      alicePq.identityPublicKey,
+      alicePq.pqIdentityPublicKey,
+    ),
+    "v3 grant-mismatch vector has valid signatures",
+  );
+
+  const invite3Invalid = [
+    {
+      name: "grant epoch differs from the signed epoch",
+      keyEpoch: 3,
+      sealed: mismatchSealed3,
+      signature: mismatchSig3,
+      pqSignature: mismatchPqSig3,
+    },
+    {
+      name: "tampered Ed25519 signature",
+      keyEpoch: 3,
+      sealed: inv3.sealed,
+      signature: flip(inv3.signature, 0),
+      pqSignature: inv3.pqSignature,
+    },
+    {
+      name: "tampered ML-DSA-65 signature",
+      keyEpoch: 3,
+      sealed: inv3.sealed,
+      signature: inv3.signature,
+      pqSignature: flip(inv3.pqSignature, 100),
+    },
+    {
+      name: "truncated ML-DSA-65 signature",
+      keyEpoch: 3,
+      sealed: inv3.sealed,
+      signature: inv3.signature,
+      pqSignature: inv3.pqSignature.subarray(0, 3308),
+    },
+    {
+      name: "missing ML-DSA-65 signature",
+      keyEpoch: 3,
+      sealed: inv3.sealed,
+      signature: inv3.signature,
+      pqSignature: new Uint8Array(0),
+    },
+    {
+      name: "tampered sealed payload",
+      keyEpoch: 3,
+      sealed: flip(inv3.sealed, 50),
+      signature: inv3.signature,
+      pqSignature: inv3.pqSignature,
+    },
+    {
+      name: "wrong key epoch",
+      keyEpoch: 4,
+      sealed: inv3.sealed,
+      signature: inv3.signature,
+      pqSignature: inv3.pqSignature,
+    },
+  ].map((c) => ({
+    name: c.name,
+    key_epoch: String(c.keyEpoch),
+    sealed: hex(c.sealed),
+    signature: hex(c.signature),
+    pq_signature: hex(c.pqSignature),
+    error: errorOf(() =>
+      L.openVaultInviteV3({
+        ...inv3Ctx,
+        keyEpoch: c.keyEpoch,
+        sealed: c.sealed,
+        signature: c.signature,
+        pqSignature: c.pqSignature,
+      }),
+    ),
+  }));
+
+  // --- negative vectors: Armored v2.
+  const aliceEdB64 = L.toBase64Url(alicePq.identityPublicKey);
+  const alicePqB64 = L.toBase64Url(alicePq.pqIdentityPublicKey);
+  const bobPqB64 = L.toBase64Url(bobPq.pqIdentityPublicKey);
+  const armoredMetaLine = (armored: string): string => {
+    const lines = armored.split("\n");
+    return must(lines.find((l) => l.startsWith("{")));
+  };
+  const withMeta = (armored: string, edit: (m: Record<string, unknown>) => void): string => {
+    const line = armoredMetaLine(armored);
+    const meta = JSON.parse(line) as Record<string, unknown>;
+    edit(meta);
+    return armored.replace(line, JSON.stringify(meta));
+  };
+  const legacyV1Block = `${L.ARMORED_SIGNED_MESSAGE_HEADER}\nClassical message.\n${L.ARMORED_SIGNATURE_BEGIN}\n${JSON.stringify({ v: 1, alg: "ed25519", signer: aliceLisoId, pubkey: aliceEdB64, sig: L.toBase64Url(L.signDetached(L.utf8("Classical message."), alicePq.identitySecretKey)) })}\n${L.ARMORED_SIGNATURE_END}\n`;
+  const armoredV2Invalid = [
+    {
+      name: "tampered message",
+      armored: armoredV2.replace(
+        "Verified quantum-safe message.",
+        "Verified quantum-safe massage.",
+      ),
+    },
+    {
+      name: "truncated pq_sig",
+      armored: withMeta(armoredV2, (m) => {
+        m.pq_sig = (m.pq_sig as string).slice(0, -8);
+      }),
+    },
+    {
+      name: "tampered Ed25519 sig",
+      armored: withMeta(armoredV2, (m) => {
+        m.sig = L.toBase64Url(flip(L.fromBase64Url(m.sig as string), 0));
+      }),
+    },
+    {
+      name: "tampered ML-DSA-65 sig",
+      armored: withMeta(armoredV2, (m) => {
+        m.pq_sig = L.toBase64Url(flip(L.fromBase64Url(m.pq_sig as string), 100));
+      }),
+    },
+    {
+      name: "pq_pubkey swapped for another key",
+      armored: withMeta(armoredV2, (m) => {
+        m.pq_pubkey = bobPqB64;
+      }),
+    },
+    {
+      name: "unknown algorithm",
+      armored: withMeta(armoredV2, (m) => {
+        m.alg = "ed25519+ml-dsa-87";
+      }),
+    },
+    {
+      name: "wrong expected PQ key",
+      armored: armoredV2,
+      expected_pq_public_key: bobPqB64,
+    },
+    {
+      name: "legacy v1 block rejected as unsupported",
+      armored: legacyV1Block,
+    },
+  ].map((c) => ({
+    ...c,
+    error: errorOf(() =>
+      L.verifyArmoredText(c.armored, {
+        ...(c.expected_pq_public_key ? { expectedPqPublicKey: c.expected_pq_public_key } : {}),
+      }),
+    ),
+  }));
+
+  files["pqc.json"] = doc(
+    "pqc",
+    "Post-quantum hybrid KEM (X-Wing), ML-DSA-65 (FIPS 204), Keyset v4, Invite v3, Safety Number v2, Liso ID v3, and Armored Signing v2.",
+    {
+      keyset_v4: {
+        encoded: hex(ks4Encoded),
+        pq_sharing_public_key: hex(alicePq.pqSharingPublicKey),
+        pq_identity_public_key: hex(alicePq.pqIdentityPublicKey),
+        liso_id: aliceLisoId,
+      },
+      bob_keyset_v4: {
+        encoded: hex(L.encodeAccountKeyset(bobPq)),
+        pq_sharing_public_key: hex(bobPq.pqSharingPublicKey),
+        pq_identity_public_key: hex(bobPq.pqIdentityPublicKey),
+        liso_id: L.lisoId(bobPq.identityPublicKey, bobPq.pqIdentityPublicKey),
+      },
+      seal_pq: {
+        recipient_pq_public_key: hex(bobPq.pqSharingPublicKey),
+        recipient_pq_secret_key: hex(bobPq.pqSharingSecretKey),
+        plaintext: hex(sealMsg),
+        context_ad: hex(sealAd),
+        sealed: hex(sealedPq),
+      },
+      seal_pq_invalid: sealPqInvalid,
+      mldsa65_keygen: mldsa65Keygen,
+      mldsa65_sign: {
+        seed: hex(alicePq.pqIdentitySeed),
+        public_key: hex(alicePq.pqIdentityPublicKey),
+        secret_key_sha256: hex(L.sha256(alicePq.pqIdentitySecretKey)),
+        cases: mldsa65SignCases,
+      },
+      pq_recovery_auth: {
+        seed: hex(bipSeed),
+        pq_recovery_auth_public_key: hex(pqRec.publicKey),
+      },
+      invite_v3: {
+        vault_id: hex(vaultId),
+        key_epoch: "3",
+        vault_key: hex(vaultKey),
+        sealed: hex(inv3.sealed),
+        signature: hex(inv3.signature),
+        pq_signature: hex(inv3.pqSignature),
+        stored_entry_b64url: L.toBase64Url(storedEntryV3),
+      },
+      safety_number_v2: {
+        expected: snV2,
+      },
+      armored_v2: {
+        message: "Verified quantum-safe message.",
+        armored: armoredV2,
+        public_key_b64url: aliceEdB64,
+        pq_public_key_b64url: alicePqB64,
+      },
+      keyset_pq_invalid: keysetPqInvalid,
+      invite_v3_invalid: invite3Invalid,
+      armored_v2_invalid: armoredV2Invalid,
     },
   );
 }
