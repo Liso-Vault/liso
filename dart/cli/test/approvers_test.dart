@@ -294,6 +294,17 @@ void main() {
       expect((await ipc.request(_req())).approved, isFalse);
     });
 
+    test('macOS/Linux default: no socket, so the loopback endpoint beside it answers (sandboxed app)',
+        () async {
+      await serve((r) => answer(r, 'approve'));
+      // the app wrote approval-endpoint.json where the socket would be
+      expect(endpoint, '${dir.path}/$loopbackEndpointName');
+      final socketPath = '${dir.path}/approval.sock';
+      final ipc = DesktopIpcApprover(socketPath: socketPath, pairingKey: key, timeout: const Duration(seconds: 5));
+      expect(ipc.socketTrusted(), isTrue);
+      expect((await ipc.request(_req())).approved, isTrue);
+    }, testOn: 'mac-os || linux');
+
     test('a listener without the pairing key never sees the request (stale-port squatter)', () async {
       final seen = <Map<String, Object?>>[];
       await serve((r) => answer(r, 'approve'), helloKey: cr.randomBytes(32), seenRequests: seen);

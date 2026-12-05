@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /// Version of the `liso` CLI (keep in sync with pubspec.yaml).
-const String lisoCliVersion = '0.1.0';
+const String lisoCliVersion = '0.1.1';
 
 /// Git commit the binary was built from. The release workflow rewrites this line before
 /// `dart build cli` (it has no `--define`); local builds report `dev`.

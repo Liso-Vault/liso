@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show Offset, Rect;
 
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:nativeapi/nativeapi.dart' as na;
 
 import 'desktop_bridge.dart';
@@ -29,6 +30,8 @@ void claimSingleInstance(List<String> args) {
 }
 
 class NativeDesktopBridge implements DesktopBridge {
+  static const _macWindow = MethodChannel('com.liso.app/window');
+
   final _events = StreamController<DesktopEvent>.broadcast();
   na.Window? _window;
   na.TrayIcon? _tray;
@@ -49,6 +52,7 @@ class NativeDesktopBridge implements DesktopBridge {
   na.Size? _savedMinSize;
   bool? _savedResizable;
   bool? _savedMovable;
+  bool _hidDockForPanel = false;
 
   @override
   bool get isSupported => true;
@@ -332,7 +336,8 @@ class NativeDesktopBridge implements DesktopBridge {
   Future<void> enterQuickMode(Rect bounds, {required bool hideDock}) async {
     final w = _win;
     if (w == null) return;
-    if (Platform.isMacOS && hideDock) {
+    _hidDockForPanel = Platform.isMacOS && hideDock;
+    if (_hidDockForPanel) {
       na.Application.instance.setDockIconVisible(false);
     }
     _savedTitleBar ??= w.titleBarStyle;
@@ -377,8 +382,13 @@ class NativeDesktopBridge implements DesktopBridge {
   }) async {
     final w = _win;
     if (w == null) return;
+    final hidDock = _hidDockForPanel;
+    _hidDockForPanel = false;
     // Hide first so the frame change does not flash.
     if (to == PanelExit.hide) w.hide();
+    // On macOS, return focus while the panel is still key. Restoring its window
+    // style can resign key status, in which case libnativeapi's blur is a no-op.
+    if (Platform.isMacOS && to == PanelExit.background) w.blur();
     if (na.Window.isContentProtectionSupported()) {
       w.setContentProtection(false);
     }
@@ -415,10 +425,13 @@ class NativeDesktopBridge implements DesktopBridge {
           ..show()
           ..focus();
       case PanelExit.background:
-        if (Platform.isMacOS) na.Application.instance.setDockIconVisible(true);
-        // Still on screen (it was the panel). Hand the keyboard back to the app that had it
-        // when the panel opened; a no-op when the user already clicked elsewhere.
-        w.blur();
+        if (Platform.isMacOS) {
+          if (hidDock) na.Application.instance.setDockIconVisible(true);
+          // Returning keyboard focus does not undo the panel's window ordering.
+          await _macWindow.invokeMethod<void>('orderMainWindowBack');
+        } else {
+          w.blur();
+        }
       case PanelExit.hide:
         if (Platform.isMacOS) {
           // Give focus back to the app the user came from.

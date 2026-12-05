@@ -469,6 +469,11 @@ abstract interface class ApprovalEndpoint {
   Future<void> close();
 }
 
+/// The loopback endpoint file beside the Unix socket [socketPath] (the CLI's
+/// `loopbackEndpointName`), used on macOS when the sandbox refuses the socket.
+String loopbackEndpointPath(String socketPath) =>
+    _join(_dirname(socketPath), 'approval-endpoint.json');
+
 /// The endpoint for this platform at [path] (see [approvalSocketPath]).
 ApprovalEndpoint approvalEndpointFor(String path) => Platform.isWindows
     ? LoopbackApprovalEndpoint(path)

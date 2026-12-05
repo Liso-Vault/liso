@@ -5,12 +5,16 @@
 // approving (unlocked and locked), and the desktop alert while the window is hidden.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
+import 'package:flutter/services.dart' show MethodCall;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liso/app/router.dart';
 import 'package:liso/core/recent_auth.dart';
 import 'package:liso/features/agents/agent_bridge.dart' show sanitizeAgentText;
+import 'package:liso/features/agents/approval_island.dart';
 import 'package:liso/features/agents/approval_queue.dart';
 import 'package:liso/features/agents/approval_sheet.dart' show approvalHeadline;
 import 'package:liso/features/tray/desktop_bridge.dart';
@@ -608,6 +612,69 @@ void main() {
     expect(bridge.calls.last, 'badge 0');
     expect(notifier.removed, ['local:1']);
   });
+
+  testWidgets(
+    'Mac notch: requests go to the island, not a notification or the window',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      final states = <Map<Object?, Object?>>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        ApprovalIsland.channel,
+        (MethodCall call) async {
+          if (call.method == 'state') states.add(call.arguments as Map);
+          return true;
+        },
+      );
+      final bridge = _HiddenBridge();
+      final notifier = _FakeNotifier();
+      final c = await _pump(
+        tester,
+        extra: [
+          desktopBridgeProvider.overrideWithValue(bridge),
+          systemNotifierProvider.overrideWithValue(notifier),
+        ],
+      );
+      final answers = <_Answer>[];
+      final prompt = _prompt(
+        answers,
+        id: 'remote:5',
+        source: ApprovalSource.remote,
+      );
+      _queue(c).add(prompt);
+      await settle(tester);
+      final req = (states.last['requests']! as List).single as Map;
+      expect(req['id'], 'remote:5');
+      expect(req['headline'], approvalHeadline(prompt));
+      expect(req['item'], contains('GitHub'));
+      expect(req['reason'], isNotEmpty);
+      expect(req['profile_tool'], isNotEmpty);
+      expect(req['grantable'], isTrue);
+      expect(req['can_pause'], isTrue);
+      expect(notifier.shown, isEmpty);
+      expect(bridge.calls, isNot(contains('showMain')));
+
+      // Approving needs Touch ID; without it the window comes forward and nothing is sent.
+      await c
+          .read(approvalIslandProvider.notifier)
+          .answer('remote:5', approve: true);
+      await settle(tester);
+      expect(answers, isEmpty);
+      expect(bridge.calls, contains('showMain'));
+
+      // Deny and pause straight from the notch.
+      await c
+          .read(approvalIslandProvider.notifier)
+          .answer('remote:5', approve: false, pause: true);
+      await settle(tester);
+      expect(answers, [(ApprovalDecision.deny, 0, 3600)]);
+      expect(states.last['requests'], isEmpty);
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        ApprovalIsland.channel,
+        null,
+      );
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
 
   testWidgets('clicking the notification brings the window back', (
     tester,

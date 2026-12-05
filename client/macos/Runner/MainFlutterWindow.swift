@@ -23,12 +23,26 @@ class MainFlutterWindow: NSWindow {
     self.setFrame(windowFrame, display: true)
     self.setFrameAutosaveName(Self.frameName)
 
+    let windowChannel = FlutterMethodChannel(
+      name: "com.liso.app/window", binaryMessenger: flutterViewController.engine.binaryMessenger)
+    windowChannel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "orderMainWindowBack" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      if let window = self, window.isVisible {
+        window.orderBack(nil)
+      }
+      result(nil)
+    }
+
     RegisterGeneratedPlugins(registry: flutterViewController)
     LisoSecurePlugin.register(with: flutterViewController.registrar(forPlugin: "LisoSecurePlugin"))
     LisoAutoFillPlugin.register(
       with: flutterViewController.registrar(forPlugin: "LisoAutoFillPlugin"))
     LisoFolderAccessPlugin.register(
       with: flutterViewController.registrar(forPlugin: "LisoFolderAccessPlugin"))
+    ApprovalIslandController.shared.attach(flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }

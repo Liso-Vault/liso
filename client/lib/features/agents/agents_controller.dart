@@ -314,9 +314,23 @@ class AgentsController extends Notifier<AgentsState> {
     await _stopServer();
     final path = state.socketPath;
     if (path == null) return;
-    final s = ApprovalServer(socketPath: path, key: key);
+    var s = ApprovalServer(socketPath: path, key: key);
     try {
-      await s.start();
+      try {
+        await s.start();
+      } on Object catch (e) {
+        // The Mac sandbox never lets the app bind a Unix socket outside its container, even
+        // in the folder the user picked; files there are fine. Listen on loopback and write
+        // the endpoint file beside the socket path (the CLI looks there too, and makes the
+        // app prove it holds the pairing key first).
+        if (Platform.isWindows || !sandboxBlocked(e)) rethrow;
+        await s.dispose();
+        s = ApprovalServer(
+          key: key,
+          endpoint: LoopbackApprovalEndpoint(loopbackEndpointPath(path)),
+        );
+        await s.start();
+      }
     } on Object catch (e) {
       await s.dispose();
       state = state.copyWith(
@@ -335,7 +349,11 @@ class AgentsController extends Notifier<AgentsState> {
     }
     _server = s;
     _sub = s.changes.listen(_onPending);
-    state = state.copyWith(listening: true, error: () => null);
+    state = state.copyWith(
+      listening: true,
+      folderBlocked: false,
+      error: () => null,
+    );
   }
 
   /// Mirrors the server's pending list into the shared queue: new requests are added, ones

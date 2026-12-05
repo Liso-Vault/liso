@@ -838,6 +838,51 @@ class LoopbackApprovalTransport implements ApprovalTransport {
   }
 }
 
+/// File name of the loopback endpoint next to the Unix socket (macOS and Linux fallback).
+const String loopbackEndpointName = 'approval-endpoint.json';
+
+/// macOS and Linux: the Unix socket, else loopback TCP through the endpoint file beside it.
+/// The sandboxed Mac App Store app may not bind a Unix socket outside its container (even in a
+/// folder the user picked), so it listens on 127.0.0.1 and writes the endpoint file instead,
+/// with the same key-proof hello as on Windows.
+class SocketOrLoopbackTransport implements ApprovalTransport {
+  SocketOrLoopbackTransport(this.socket, this.loopback);
+
+  final ApprovalTransport socket;
+  final ApprovalTransport loopback;
+
+  @override
+  String get endpoint => socket.trusted() || !loopback.trusted() ? socket.endpoint : loopback.endpoint;
+
+  @override
+  bool trusted() => socket.trusted() || loopback.trusted();
+
+  /// Connection failures surface as plain errors (not [ApproverUnavailable]), so the approver
+  /// starts the app and tries again, as it does for a stale socket.
+  @override
+  Future<ApprovalChannel> open(Uint8List key) async {
+    Object? socketError;
+    if (socket.trusted()) {
+      try {
+        return await socket.open(key);
+      } on Object catch (e) {
+        // a stale socket from an earlier, unsandboxed app: try the loopback endpoint
+        if (!loopback.trusted()) rethrow;
+        socketError = e;
+      }
+    }
+    if (!loopback.trusted()) throw const ApproverUnavailable('approval endpoint not trusted');
+    try {
+      return await loopback.open(key);
+    } on ApproverUnavailable catch (e) {
+      if (e.reason == 'desktop app not listening' || e.reason == 'no desktop app endpoint') {
+        throw socketError ?? const SocketException('desktop app not listening');
+      }
+      rethrow;
+    }
+  }
+}
+
 /// Approval by the Liso desktop app over local IPC (PLAN §9.3 step 1):
 ///
 /// - Pairing: `liso mcp link-app` writes a random 32-byte key (base64url) to
@@ -874,7 +919,10 @@ class DesktopIpcApprover implements CancellableApprover {
        transport = transport ??
            (Platform.isWindows
                ? LoopbackApprovalTransport(socketPath!)
-               : UnixSocketApprovalTransport(socketPath!, uid: uid, ownerOf: ownerOf)),
+               : SocketOrLoopbackTransport(
+                   UnixSocketApprovalTransport(socketPath!, uid: uid, ownerOf: ownerOf),
+                   LoopbackApprovalTransport(p.join(p.dirname(socketPath), loopbackEndpointName)),
+                 )),
        _key = pairingKey == null ? null : Uint8List.fromList(pairingKey);
 
   final ApprovalTransport transport;

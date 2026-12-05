@@ -31,6 +31,7 @@
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		8C7C931ED14D4688FE7D01D2 /* LisoAutoFillPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A12030374212E00FA546181C /* LisoAutoFillPlugin.swift */; };
 		5F0A1C2E3D4B5A6978F01A01 /* LisoFolderAccessPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F0A1C2E3D4B5A6978F01A02 /* LisoFolderAccessPlugin.swift */; };
+		5F0A1C2E3D4B5A6978F02B01 /* ApprovalIsland.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F0A1C2E3D4B5A6978F02B02 /* ApprovalIsland.swift */; };
 		938571C8DEB99909F7EFB38E /* CredentialProviderViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAEC74DBBC5B7CB1F018392D /* CredentialProviderViewController.swift */; };
 		CA6F2A7E96DB0972A52BE85F /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8FE2BFD2529D6F8144F953D2 /* Cocoa.framework */; };
 		4C15A0F32F0A7B3D00D1E5A1 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 4C15A0F22F0A7B3D00D1E5A1 /* Localizable.strings */; };
@@ -109,6 +110,7 @@
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		A12030374212E00FA546181C /* LisoAutoFillPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LisoAutoFillPlugin.swift; sourceTree = "<group>"; };
 		5F0A1C2E3D4B5A6978F01A02 /* LisoFolderAccessPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LisoFolderAccessPlugin.swift; sourceTree = "<group>"; };
+		5F0A1C2E3D4B5A6978F02B02 /* ApprovalIsland.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ApprovalIsland.swift; sourceTree = "<group>"; };
 		E4A4749F8F340270A7DFECF9 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		FAEC74DBBC5B7CB1F018392D /* CredentialProviderViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CredentialProviderViewController.swift; sourceTree = "<group>"; };
 		4C15A0F12F0A7B3D00D1E5A1 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -258,6 +260,7 @@
 				33BA886A226E78AF003329D5 /* Configs */,
 				A12030374212E00FA546181C /* LisoAutoFillPlugin.swift */,
 				5F0A1C2E3D4B5A6978F01A02 /* LisoFolderAccessPlugin.swift */,
+				5F0A1C2E3D4B5A6978F02B02 /* ApprovalIsland.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -526,6 +529,7 @@
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 				8C7C931ED14D4688FE7D01D2 /* LisoAutoFillPlugin.swift in Sources */,
 				5F0A1C2E3D4B5A6978F01A01 /* LisoFolderAccessPlugin.swift in Sources */,
+				5F0A1C2E3D4B5A6978F02B01 /* ApprovalIsland.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

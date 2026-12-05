@@ -641,6 +641,12 @@ lines are the same on every platform.
   CLI checks that both are owned by its own uid (`getuid()` against `stat -f %u` on macOS,
   `stat -c %u` on Linux) and have no group or other permission bits; otherwise the approver is
   skipped.
+- **Sandboxed Mac app.** The App Sandbox never lets the app bind a Unix socket outside its
+  container, even in a folder the user picked. When the bind is refused (EPERM/EACCES), the app
+  uses the Windows-style loopback endpoint instead and writes `approval-endpoint.json` beside the
+  socket path (`<config dir>/run/approval-endpoint.json`; file 0600, folder 0700). On macOS and
+  Linux the CLI tries the socket first, then that file, with the owner and mode checks above and
+  the hello below.
 - **Windows endpoint.** The app listens on `127.0.0.1` at a random port and writes
   `{"v":1,"port":N,"pid":P}` to `$LISO_APPROVAL_SOCKET`, else
   `%LOCALAPPDATA%\Liso\run\approval-endpoint.json` (`<config dir>\run\approval-endpoint.json`

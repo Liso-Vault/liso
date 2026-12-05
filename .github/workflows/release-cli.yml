@@ -865,10 +865,11 @@ jobs:
             --version "$VERSION" \
             --dist files/dist \
             --out npm-out
+          # "./" keeps npm from reading "npm-out/<name>" as a GitHub owner/repo shorthand.
           for pkg in npm-out/cli-*; do
-            npm publish "$pkg" --provenance --access public
+            npm publish "./$pkg" --provenance --access public
           done
-          npm publish npm-out/cli --provenance --access public
+          npm publish ./npm-out/cli --provenance --access public
 
   publish-winget:
     name: Submit Winget manifest
@@ -896,16 +897,18 @@ jobs:
           $sha = (Get-FileHash "$name.zip" -Algorithm SHA256).Hash
           $date = Get-Date -Format yyyy-MM-dd
           # Manifests are written here (not `wingetcreate update`) so the first submission works too.
-          $dir = "manifests/l/LisoVault/Liso/$v"
+          $dir = Join-Path $PWD "manifests/l/LisoVault/Liso/$v"
           New-Item -ItemType Directory -Force $dir | Out-Null
           $common = "PackageIdentifier: LisoVault.Liso`nPackageVersion: $v"
           @"
+          # yaml-language-server: `$schema=https://aka.ms/winget-manifest.version.1.9.0.schema.json
           $common
           DefaultLocale: en-US
           ManifestType: version
           ManifestVersion: 1.9.0
           "@ | Set-Content -Encoding utf8NoBOM "$dir/LisoVault.Liso.yaml"
           @"
+          # yaml-language-server: `$schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
           $common
           InstallerType: zip
           NestedInstallerType: portable
@@ -923,6 +926,7 @@ jobs:
           ManifestVersion: 1.9.0
           "@ | Set-Content -Encoding utf8NoBOM "$dir/LisoVault.Liso.installer.yaml"
           @"
+          # yaml-language-server: `$schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
           $common
           PackageLocale: en-US
           Publisher: Stackwares

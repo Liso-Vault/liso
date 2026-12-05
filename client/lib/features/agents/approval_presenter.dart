@@ -20,6 +20,7 @@ import '../tray/quick_panel_controller.dart';
 import '../tray/system_notifier.dart';
 import 'agent_bridge.dart' show sanitizeAgentText;
 import 'agents_controller.dart';
+import 'approval_island.dart';
 import 'approval_queue.dart';
 import 'approval_sheet.dart';
 import 'remote_approvals_controller.dart';
@@ -226,6 +227,8 @@ class _AgentApprovalPresenterState
   Future<void> _alert(ApprovalPrompt p) async {
     final bridge = ref.read(desktopBridgeProvider);
     if (!bridge.isSupported) return;
+    // On a Mac the notch shows the request with its buttons, whatever app is in front.
+    if (ref.read(approvalIslandProvider)) return;
     final panelOpen = ref.read(quickPanelProvider).visible;
     if (bridge.windowVisible && !panelOpen) return;
     final notifier = ref.read(systemNotifierProvider);
@@ -253,6 +256,8 @@ class _AgentApprovalPresenterState
     ref.listen(agentsProvider, (_, _) {});
     // Requests from the account's other devices (socket events and push wake-ups).
     ref.listen(remoteApprovalsProvider, (_, _) {});
+    // The Mac's notch (no-op elsewhere).
+    ref.listen(approvalIslandProvider, (_, _) {});
     // Decided requests: titles go on lock, the whole list on sign-out or account change.
     ref.listen<LisoState?>(
       lisoStateProvider,
