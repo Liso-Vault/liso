@@ -549,6 +549,7 @@ class AgentApprovalService {
     String? endpoint,
     WebPushKeys? keys,
     PushEnvironment? env,
+    String? liveActivityToken,
   }) => _host.api.putDevicePush(
     _host.deviceId,
     PushRegistrationRequest(
@@ -557,6 +558,7 @@ class AgentApprovalService {
       endpoint: endpoint,
       keys: keys,
       env: env,
+      liveActivityToken: liveActivityToken,
     ),
   );
 
@@ -670,6 +672,7 @@ class AgentApprovalService {
         nonce: b64(sealed.nonce),
         ciphertext: b64(sealed.ciphertext),
         expiresAt: expiresAt,
+        clientHint: clientHint(client.nameValue),
       ),
     );
     return AgentApprovalHandle(
@@ -679,6 +682,29 @@ class AgentApprovalService {
       request: req,
       requestHash: sealed.requestHash,
     );
+  }
+
+  /// The AI app's name in plaintext for the iPhone Live Activity (SPEC §15.11): controls and
+  /// invisible format characters removed, whitespace collapsed, at most 40 characters and 64
+  /// UTF-16 units. Null when nothing is left. The server normalizes it again.
+  static String? clientHint(String name) {
+    final cleaned = name
+        .replaceAll(
+          RegExp(
+            '[\u0000-\u001F\u007F-\u009F\u00AD\u061C\u180E'
+            '\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]',
+          ),
+          '',
+        )
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (cleaned.isEmpty) return null;
+    var runes = cleaned.runes.take(40).toList();
+    while (String.fromCharCodes(runes).length > 64) {
+      runes = runes.sublist(0, runes.length - 1);
+    }
+    final out = String.fromCharCodes(runes).trim();
+    return out.isEmpty ? null : out;
   }
 
   static String? _cut(String? s, int max) {

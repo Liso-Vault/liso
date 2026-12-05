@@ -484,7 +484,7 @@ describe("approval delivery", () => {
     expect(rec.calls).toEqual([
       {
         target: { device_id: tablet.deviceId, provider: "fcm", token: "tablet-token" },
-        payload: { t: "aa", id },
+        payload: { t: "aa", id, x: res.approval.expires_at },
       },
     ]);
 
@@ -496,7 +496,11 @@ describe("approval delivery", () => {
     await runDurableObjectAlarm(accountDO(acc));
     await new Promise((r) => setTimeout(r, 50));
     expect(rec.calls).toHaveLength(2);
-    expect(rec.calls[1]?.payload).toEqual({ t: "aa", id: second.id });
+    expect(rec.calls[1]?.payload).toEqual({
+      t: "aa",
+      id: second.id,
+      x: second.res.approval.expires_at,
+    });
 
     // The answer closes it for everyone but the approver; the offline tablet that was pushed
     // gets a silent close push.
@@ -537,11 +541,12 @@ describe("approval delivery", () => {
       200,
     );
     const rec = await installPush(acc);
-    const { id } = await create(cli);
+    const { id, res } = await create(cli);
+    const x = res.approval.expires_at;
     await new Promise((r) => setTimeout(r, 50));
     expect(rec.calls.map((c) => c.payload)).toEqual([
-      { t: "aa", id },
-      { t: "aa", id },
+      { t: "aa", id, x },
+      { t: "aa", id, x },
     ]);
 
     // The laptop comes online: it hears about the close over its socket, so no push.
@@ -574,14 +579,15 @@ describe("approval delivery", () => {
       200,
     );
     const rec = await installPush(acc);
-    const { id } = await create(cli);
+    const { id, res } = await create(cli);
+    const x = res.approval.expires_at;
     await new Promise((r) => setTimeout(r, 50));
-    expect(rec.calls.map((c) => c.payload)).toEqual([{ t: "aa", id }]);
+    expect(rec.calls.map((c) => c.payload)).toEqual([{ t: "aa", id, x }]);
     await shiftClock(acc, (LIMITS.approvalSeconds + 5) * 1000);
     await runDurableObjectAlarm(accountDO(acc));
     await new Promise((r) => setTimeout(r, 50));
     expect(rec.calls.map((c) => c.payload)).toEqual([
-      { t: "aa", id },
+      { t: "aa", id, x },
       { t: "ac", id },
     ]);
   });
@@ -609,6 +615,131 @@ describe("approval delivery", () => {
     }
     expect(rec.calls).toHaveLength(1);
     expect(provider).toBeNull();
+  });
+
+  it("stores a normalized client_hint and sends it with the expiry in the aa push", async () => {
+    const { acc, cli } = await setup();
+    const tablet = await addDevice(acc, "android");
+    await json(
+      call(`/v1/devices/${tablet.deviceId}/push`, {
+        method: "PUT",
+        token: tablet.token,
+        body: { provider: "fcm", token: "tablet-token" },
+      }),
+      200,
+    );
+    const rec = await installPush(acc);
+    const { id, res } = await create(cli, {
+      client_hint: "  \u202EClaude\u200B\n  Code  An Extremely Long MCP Client Name",
+    });
+    expect(res.approval).not.toHaveProperty("client_hint");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(rec.calls.map((c) => c.payload)).toEqual([
+      { t: "aa", id, x: res.approval.expires_at, c: "Claude Code An Extremely Long MCP Client" },
+    ]);
+    // Close pushes carry no hint; the hint is dropped from the row on close.
+    await json(call(`/v1/approvals/${id}`, { method: "DELETE", token: cli.token }), 200);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(rec.calls[1]?.payload).toEqual({ t: "ac", id });
+    const hint = await runInDurableObject(
+      accountDO(acc),
+      (instance: AccountDO) =>
+        (
+          instance as unknown as { getApproval(id: string): { client_hint: string | null } }
+        ).getApproval(id).client_hint,
+    );
+    expect(hint).toBeNull();
+
+    // A hint that normalizes to nothing is dropped; over-long or empty input is refused.
+    await shiftClock(acc, LIMITS.pushIntervalSeconds * 1000 + 100);
+    const blank = await create(cli, { client_hint: "\u200B \u0007" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(rec.calls[2]?.payload).toEqual({
+      t: "aa",
+      id: blank.id,
+      x: blank.res.approval.expires_at,
+    });
+    for (const client_hint of ["x".repeat(65), "😀".repeat(33), ""]) {
+      const body = createBody({ client_hint });
+      const err = await json(call("/v1/approvals", { token: cli.token, body }), 400);
+      expect(err.error.code).toBe("validation_failed");
+    }
+  });
+
+  it("stores the Live Activity token for apns only and clears it on re-registration", async () => {
+    const { acc, cli, phone } = await setup();
+    const tablet = await addDevice(acc, "android");
+    const put = (dev: TestDevice, body: unknown, status = 200) =>
+      json(
+        call(`/v1/devices/${dev.deviceId}/push`, { method: "PUT", token: dev.token, body }),
+        status,
+      );
+    const la = "ab12".repeat(16);
+    for (const body of [
+      { provider: "fcm", token: "t", live_activity_token: la },
+      { provider: "socket", live_activity_token: la },
+      { provider: "apns", token: "abcd", live_activity_token: "not-hex!" },
+    ]) {
+      expect((await put(tablet, body, 400)).error.code).toBe("validation_failed");
+    }
+    await put(phone, { provider: "apns", token: "phone-token", live_activity_token: la });
+    const rec = await installPush(acc);
+    const first = await create(cli, { client_hint: "Cursor" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(rec.calls[0]?.target).toEqual({
+      device_id: phone.deviceId,
+      provider: "apns",
+      token: "phone-token",
+      env: "prod",
+      live_activity_token: la,
+    });
+    expect(rec.calls[0]?.payload).toEqual({
+      t: "aa",
+      id: first.id,
+      x: first.res.approval.expires_at,
+      c: "Cursor",
+    });
+
+    // Re-registering without the field clears it.
+    await put(phone, { provider: "apns", token: "phone-token" });
+    await shiftClock(acc, LIMITS.pushIntervalSeconds * 1000 + 100);
+    await create(cli);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(rec.calls[1]?.target).toEqual({
+      device_id: phone.deviceId,
+      provider: "apns",
+      token: "phone-token",
+      env: "prod",
+    });
+  });
+
+  it("clears only the Live Activity token when the sender reports it invalid", async () => {
+    const { acc, cli, phone } = await setup();
+    const la = "cd34".repeat(16);
+    await json(
+      call(`/v1/devices/${phone.deviceId}/push`, {
+        method: "PUT",
+        token: phone.token,
+        body: { provider: "apns", token: "phone-token", env: "sandbox", live_activity_token: la },
+      }),
+      200,
+    );
+    const rec = await installPush(acc);
+    rec.result = { status: "sent", clear_live_activity_token: true };
+    const { id } = await create(cli);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(rec.calls[0]?.target.live_activity_token).toBe(la);
+    // The close push goes to the same registration, now without the Live Activity token.
+    rec.result = { status: "sent" };
+    await json(call(`/v1/approvals/${id}`, { method: "DELETE", token: cli.token }), 200);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(rec.calls[1]).toEqual({
+      target: { device_id: phone.deviceId, provider: "apns", token: "phone-token", env: "sandbox" },
+      payload: { t: "ac", id },
+    });
+    await runInDurableObject(accountDO(acc), async (instance: AccountDO) => {
+      expect(await instance.pushProviderOf(phone.deviceId)).toBe("apns");
+    });
   });
 
   it("wipes a device's registration and pending requests on revoke", async () => {

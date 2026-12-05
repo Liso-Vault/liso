@@ -416,7 +416,11 @@ void main() {
       final v = (await waiting as AgentApprovalAnswered).verified;
       expect(v.approved, isTrue);
       expect(v.trust, const Duration(hours: 8));
-      expect(v.grant, Duration.zero, reason: 'trust replaces the per-item grant');
+      expect(
+        v.grant,
+        Duration.zero,
+        reason: 'trust replaces the per-item grant',
+      );
     });
 
     test('not offered (or a delete): no trust in the answer', () async {
@@ -425,11 +429,24 @@ void main() {
       final inc = await approver.fetchRequest(h.approvalId);
       expect(inc.request!.maxTrustSeconds, isNull);
       final waiting = requester.waitForAnswer(h);
-      await approver.answer(h.approvalId, decision: AgentApprovalDecision.approve, trustSeconds: 3600);
-      expect((await waiting as AgentApprovalAnswered).verified.trust, Duration.zero);
+      await approver.answer(
+        h.approvalId,
+        decision: AgentApprovalDecision.approve,
+        trustSeconds: 3600,
+      );
+      expect(
+        (await waiting as AgentApprovalAnswered).verified.trust,
+        Duration.zero,
+      );
 
-      final d = await create(action: AgentApprovalAction.delete, maxTrust: 3600);
-      expect((await approver.fetchRequest(d.approvalId)).request!.maxTrustSeconds, isNull);
+      final d = await create(
+        action: AgentApprovalAction.delete,
+        maxTrust: 3600,
+      );
+      expect(
+        (await approver.fetchRequest(d.approvalId)).request!.maxTrustSeconds,
+        isNull,
+      );
     });
   });
 
@@ -445,6 +462,29 @@ void main() {
       expect(relay.push[phone.deviceId]!.provider, PushProvider.socket);
       await approver.unregisterPush();
       expect(relay.push, isEmpty);
+    });
+
+    test('the Live Activity token goes with the registration', () async {
+      await approver.registerPush(
+        provider: PushProvider.apns,
+        token: 'ab' * 32,
+        env: PushEnvironment.sandbox,
+        liveActivityToken: 'cd' * 40,
+      );
+      expect(relay.push[phone.deviceId]!.liveActivityToken, 'cd' * 40);
+    });
+
+    test('client hint: cleaned, short, plaintext name only', () {
+      expect(AgentApprovalService.clientHint('Claude Code'), 'Claude Code');
+      expect(
+        AgentApprovalService.clientHint('  Claude\u200B\u202E  Code\n'),
+        'Claude Code',
+      );
+      expect(AgentApprovalService.clientHint('\u200B \u0007'), isNull);
+      expect(AgentApprovalService.clientHint('x' * 100)!.length, 40);
+      final emoji = AgentApprovalService.clientHint('🤖' * 50)!;
+      expect(emoji.runes.length, 32);
+      expect(emoji.length, lessThanOrEqualTo(64));
     });
 
     test('socket events are forwarded', () async {

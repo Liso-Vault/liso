@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+/* Agent-approval Live Activity (Lock Screen and Dynamic Island). */
+
+/* Title when the AI app's name is unknown. */
+"la_agent" = "AI 에이전트";
+/* Subtitle under the AI app's name while the request is open. */
+"la_asking" = "보관함 액세스를 요청합니다";
+/* Subtitle when more requests wait; %d is how many more. */
+"la_waiting_more" = "액세스 요청 · %d개 더 대기 중";
+/* Subtitle after the user tapped Deny. */
+"la_denied" = "거부됨";
+/* Subtitle after the request timed out. */
+"la_expired" = "요청 만료됨";
+/* Button: deny the request without opening the app. */
+"la_deny" = "거부";
+/* Button: open Liso to see the request and approve or deny. */
+"la_review" = "검토";

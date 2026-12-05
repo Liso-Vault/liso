@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+/* Agent-approval Live Activity (Lock Screen and Dynamic Island). */
+
+/* Title when the AI app's name is unknown. */
+"la_agent" = "MI-ügynök";
+/* Subtitle under the AI app's name while the request is open. */
+"la_asking" = "Hozzáférést kér a széfedhez";
+/* Subtitle when more requests wait; %d is how many more. */
+"la_waiting_more" = "Hozzáférést kér · még %d vár";
+/* Subtitle after the user tapped Deny. */
+"la_denied" = "Elutasítva";
+/* Subtitle after the request timed out. */
+"la_expired" = "A kérés lejárt";
+/* Button: deny the request without opening the app. */
+"la_deny" = "Elutasítás";
+/* Button: open Liso to see the request and approve or deny. */
+"la_review" = "Áttekintés";

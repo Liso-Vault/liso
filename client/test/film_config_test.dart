@@ -175,6 +175,54 @@ void main() {
       );
     });
 
+    test(
+      'youtube.channel: read on YouTube hosts only, cached, kept when disabled',
+      () {
+        Map<String, Object?> withYt(Object? yt, {bool enabled = true}) => {
+          ..._sample(enabled: enabled),
+          'youtube': yt,
+        };
+        final ok = FilmConfig.fromJson(
+          withYt({
+            'channel': 'https://www.youtube.com/@lisovault',
+            'film': 'https://www.youtube.com/watch?v=cffQp1UAcog',
+          }),
+        )!;
+        expect(
+          ok.youtubeChannel,
+          Uri.parse('https://www.youtube.com/@lisovault'),
+        );
+        expect(
+          FilmConfig.tryParse(ok.encode())!.youtubeChannel,
+          ok.youtubeChannel,
+        );
+        expect(FilmConfig.fromJson(withYt(null))!.youtubeChannel, isNull);
+        expect(
+          FilmConfig.fromJson(withYt('https://www.youtube.com/@lisovault'))!
+              .youtubeChannel,
+          isNull,
+        );
+        for (final bad in [
+          'http://www.youtube.com/@lisovault',
+          'https://evil.example/@lisovault',
+          'https://youtube.com.evil.example/x',
+          'javascript:alert(1)',
+        ]) {
+          expect(
+            FilmConfig.fromJson(withYt({'channel': bad}))!.youtubeChannel,
+            isNull,
+            reason: bad,
+          );
+        }
+        final off = FilmConfig.fromJson(
+          withYt({'channel': 'https://youtu.be/cffQp1UAcog'}, enabled: false),
+        )!;
+        expect(off.available, isFalse);
+        expect(off.youtubeChannel, Uri.parse('https://youtu.be/cffQp1UAcog'));
+        expect(kBundledFilm.youtubeChannel?.host, 'www.youtube.com');
+      },
+    );
+
     test('the bundled fallback is usable and https-only', () {
       expect(kBundledFilm.available, isTrue);
       expect(kBundledFilm.durationLabel, '1:42');
@@ -324,20 +372,23 @@ void main() {
       return (c, calls);
     }
 
-    test('first launch uses the bundled copy, then caches a fetched one', () async {
-      final (c, calls) = await make([jsonEncode(_sample())]);
-      expect(c.read(filmConfigProvider).encode(), kBundledFilm.encode());
-      final got = await c.read(filmConfigProvider.notifier).refresh();
-      expect(calls, [Uri.parse(kFilmConfigUrl)]);
-      expect(got.landscape!.mp4, Uri.parse('$_m/a1-1920x1080.mp4'));
-      expect(c.read(filmConfigProvider).encode(), got.encode());
-      final prefs = c.read(prefsProvider);
-      expect(prefs.filmConfigCache, got.encode());
-      expect(prefs.filmConfigFetchedAt, greaterThan(0));
-      // Fresh copy: no second request.
-      await c.read(filmConfigProvider.notifier).refresh();
-      expect(calls, hasLength(1));
-    });
+    test(
+      'first launch uses the bundled copy, then caches a fetched one',
+      () async {
+        final (c, calls) = await make([jsonEncode(_sample())]);
+        expect(c.read(filmConfigProvider).encode(), kBundledFilm.encode());
+        final got = await c.read(filmConfigProvider.notifier).refresh();
+        expect(calls, [Uri.parse(kFilmConfigUrl)]);
+        expect(got.landscape!.mp4, Uri.parse('$_m/a1-1920x1080.mp4'));
+        expect(c.read(filmConfigProvider).encode(), got.encode());
+        final prefs = c.read(prefsProvider);
+        expect(prefs.filmConfigCache, got.encode());
+        expect(prefs.filmConfigFetchedAt, greaterThan(0));
+        // Fresh copy: no second request.
+        await c.read(filmConfigProvider.notifier).refresh();
+        expect(calls, hasLength(1));
+      },
+    );
 
     test('the saved copy is used on the next launch', () async {
       final saved = _parse(_sample(enabled: false)).encode();
@@ -369,7 +420,9 @@ void main() {
     });
 
     test('enabled:false from the website switches the film off', () async {
-      final (c, _) = await make([jsonEncode({'schema': 1, 'enabled': false})]);
+      final (c, _) = await make([
+        jsonEncode({'schema': 1, 'enabled': false}),
+      ]);
       expect(c.read(filmConfigProvider).available, isTrue);
       await c.read(filmConfigProvider.notifier).refresh();
       expect(c.read(filmConfigProvider).available, isFalse);

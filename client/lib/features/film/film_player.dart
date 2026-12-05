@@ -46,6 +46,7 @@ Future<bool> showFilm(BuildContext context, WidgetRef ref) async {
   }
   final notifier = ref.read(filmConfigProvider.notifier);
   final controllerFor = ref.read(filmControllerFactoryProvider);
+  Uri? youtube;
   final played = await Navigator.of(context, rootNavigator: true).push<bool>(
     PageRouteBuilder<bool>(
       opaque: true,
@@ -53,12 +54,17 @@ Future<bool> showFilm(BuildContext context, WidgetRef ref) async {
       reverseTransitionDuration: const Duration(milliseconds: 180),
       pageBuilder: (_, _, _) => FilmPlayerScreen(
         controllerFor: controllerFor,
-        resolve: () async => chooseFilm(
-          await notifier.refresh(),
-          target: target,
-          screen: screen,
-          webmSupported: browserPlaysWebm(),
-        ),
+        youtubeChannel: () => youtube,
+        resolve: () async {
+          final config = await notifier.refresh();
+          youtube = config.youtubeChannel;
+          return chooseFilm(
+            config,
+            target: target,
+            screen: screen,
+            webmSupported: browserPlaysWebm(),
+          );
+        },
       ),
       transitionsBuilder: (_, animation, _, child) =>
           FadeTransition(opacity: animation, child: child),
@@ -73,6 +79,7 @@ class FilmPlayerScreen extends StatefulWidget {
     super.key,
     required this.resolve,
     this.controllerFor,
+    this.youtubeChannel,
   });
 
   /// The file to play (null: nothing to play, so the screen closes).
@@ -80,6 +87,10 @@ class FilmPlayerScreen extends StatefulWidget {
 
   /// Tests pass a player of their own.
   final VideoPlayerController Function(Uri film)? controllerFor;
+
+  /// Liso's YouTube channel from film.json, for the end screen's "More on YouTube" (opens
+  /// outside the app). Null hides the button.
+  final Uri? Function()? youtubeChannel;
 
   @override
   State<FilmPlayerScreen> createState() => _FilmPlayerScreenState();
@@ -419,6 +430,26 @@ class _FilmPlayerScreenState extends State<FilmPlayerScreen> {
                                       ),
                                       label: Text(t('film_replay')),
                                     ),
+                                    if (widget.youtubeChannel?.call()
+                                        case final yt?)
+                                      OutlinedButton.icon(
+                                        key: const Key('film.youtube'),
+                                        style: outlined,
+                                        onPressed: () async {
+                                          if (!await openFilmInBrowser(yt) &&
+                                              context.mounted) {
+                                            showSnack(
+                                              context,
+                                              t('youtube_open_failed'),
+                                            );
+                                          }
+                                        },
+                                        icon: const Icon(
+                                          Symbols.smart_display_rounded,
+                                          size: 18,
+                                        ),
+                                        label: Text(t('film_more_on_youtube')),
+                                      ),
                                     OutlinedButton.icon(
                                       key: const Key('film.done'),
                                       style: outlined,

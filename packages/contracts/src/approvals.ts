@@ -112,6 +112,30 @@ export type ApprovalRequestPlaintext = z.infer<typeof ApprovalRequestPlaintext>;
 
 // HTTP -------------------------------------------------------------------------------------------
 
+/** Longest stored `client_hint`, in code points, after `normalizeClientHint`. */
+export const MAX_CLIENT_HINT_CHARS = 40;
+
+/**
+ * Normalizes an untrusted `ApprovalCreateRequest.client_hint` for display: strips zero-width,
+ * bidi and other invisible format characters and C0/C1 controls, collapses whitespace to one
+ * space, trims, and truncates to `MAX_CLIENT_HINT_CHARS` code points. Returns undefined when
+ * nothing is left.
+ */
+export function normalizeClientHint(raw: string | undefined | null): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const cleaned = raw
+    // Zero-width, soft hyphen, Arabic letter mark, bidi marks/embeddings/isolates, word joiner,
+    // invisible operators and BOM.
+    .replace(/[\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "")
+    .replace(/\s+/g, " ")
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping controls is the point
+    .replace(/[\u0000-\u001F\u007F-\u009F]/g, "")
+    .replace(/ {2,}/g, " ")
+    .trim();
+  const out = Array.from(cleaned).slice(0, MAX_CLIENT_HINT_CHARS).join("").trim();
+  return out.length > 0 ? out : undefined;
+}
+
 /** `POST /v1/approvals`. Account and requester device come from the session. */
 export const ApprovalCreateRequest = def(
   "ApprovalCreateRequest",
@@ -123,6 +147,14 @@ export const ApprovalCreateRequest = def(
     ciphertext: B64Url.min(22).max(MAX_CIPHERTEXT_B64),
     /** At most `LIMITS.approvalSeconds` after now. Bound into the AAD. */
     expires_at: TimestampMs,
+    /**
+     * Plaintext display name of the MCP client (e.g. "Claude Code"), for the iOS Live Activity
+     * only (crypto-spec §15.11, approvals plan A6). NOT authenticated: the server, Apple and
+     * anyone with the CLI's session can set it, so it is never used for a decision. Apps show the
+     * authenticated `client.name` from the decrypted request everywhere else. The server
+     * normalizes it with `normalizeClientHint` before storing.
+     */
+    client_hint: z.string().min(1).max(64).optional(),
   }),
 );
 export type ApprovalCreateRequest = z.infer<typeof ApprovalCreateRequest>;
@@ -223,6 +255,8 @@ export type WebPushKeys = z.infer<typeof WebPushKeys>;
 /**
  * `PUT /v1/devices/:device_id/push`. `token` for APNs and FCM, `endpoint` for UnifiedPush and
  * Web Push (plus `keys` for Web Push), neither for `socket`. `env` is for APNs. Deleted on revoke.
+ * `live_activity_token` (APNs only) is the iOS ActivityKit push-to-start token: Liso Cloud starts
+ * an agent-approval Live Activity with it. Re-registering without it clears it.
  */
 export const PushRegistrationRequest = def(
   "PushRegistrationRequest",
@@ -232,6 +266,10 @@ export const PushRegistrationRequest = def(
     endpoint: z.string().url().max(2048).optional(),
     keys: WebPushKeys.optional(),
     env: PushEnvironment.optional(),
+    live_activity_token: z
+      .string()
+      .regex(/^[0-9a-fA-F]{8,200}$/)
+      .optional(),
   }),
 );
 export type PushRegistrationRequest = z.infer<typeof PushRegistrationRequest>;

@@ -3,3 +3,5 @@
 /* Lock-screen text of an agent-approval push (APNs aps.alert.loc-key). Generic on purpose:
    the push carries no content (packages/liso_push). */
 "agent_approval_notif" = "Agent AI žiada o prístup. Klepnutím ho skontrolujte.";
+/* Title of the agent-approval Live Activity alert (APNs loc-key). */
+"agent_approval_la_title" = "Schválenie agenta AI";

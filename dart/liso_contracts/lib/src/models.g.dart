@@ -840,6 +840,7 @@ final class ApprovalCreateRequest {
     required this.nonce,
     required this.ciphertext,
     required this.expiresAt,
+    this.clientHint,
   });
 
   factory ApprovalCreateRequest.fromJson(Map<String, Object?> json) =>
@@ -848,6 +849,9 @@ final class ApprovalCreateRequest {
         nonce: json['nonce'] as String,
         ciphertext: json['ciphertext'] as String,
         expiresAt: (json['expires_at'] as num).toInt(),
+        clientHint: json['client_hint'] == null
+            ? null
+            : json['client_hint'] as String,
       );
 
   final String approvalId;
@@ -858,11 +862,14 @@ final class ApprovalCreateRequest {
 
   final int expiresAt;
 
+  final String? clientHint;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'approval_id': approvalId,
     'nonce': nonce,
     'ciphertext': ciphertext,
     'expires_at': expiresAt,
+    'client_hint': ?clientHint,
   };
 
   @override
@@ -6404,6 +6411,7 @@ final class PushRegistrationRequest {
     this.endpoint,
     this.keys,
     this.env,
+    this.liveActivityToken,
   });
 
   factory PushRegistrationRequest.fromJson(Map<String, Object?> json) =>
@@ -6417,6 +6425,9 @@ final class PushRegistrationRequest {
         env: json['env'] == null
             ? null
             : PushEnvironment.fromJson(json['env'] as String),
+        liveActivityToken: json['live_activity_token'] == null
+            ? null
+            : json['live_activity_token'] as String,
       );
 
   final PushProvider provider;
@@ -6429,12 +6440,15 @@ final class PushRegistrationRequest {
 
   final PushEnvironment? env;
 
+  final String? liveActivityToken;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'provider': provider.toJson(),
     'token': ?token,
     'endpoint': ?endpoint,
     'keys': ?keys?.toJson(),
     'env': ?env?.toJson(),
+    'live_activity_token': ?liveActivityToken,
   };
 
   @override

@@ -3,3 +3,5 @@
 /* Lock-screen text of an agent-approval push (APNs aps.alert.loc-key). Generic on purpose:
    the push carries no content (packages/liso_push). */
 "agent_approval_notif" = "Egy MI-ügynök hozzáférést kér. Koppintson az áttekintéshez.";
+/* Title of the agent-approval Live Activity alert (APNs loc-key). */
+"agent_approval_la_title" = "MI-ügynök jóváhagyása";

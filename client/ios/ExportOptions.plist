@@ -10,6 +10,7 @@
   <dict>
     <key>com.liso.app</key><string>Liso AppStore</string>
     <key>com.liso.app.AutoFillExtension</key><string>Liso AutoFill AppStore</string>
+    <key>com.liso.app.LiveActivity</key><string>Liso LiveActivity AppStore</string>
   </dict>
   <key>uploadSymbols</key><true/>
   <key>manageAppVersionAndBuildNumber</key><false/>

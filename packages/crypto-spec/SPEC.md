@@ -1136,6 +1136,17 @@ drop, delay or withhold answers (the request then expires and is denied) and hid
 `revoked_at` (removing the device from `agents.approver_devices` stops it without trusting the
 server), but it cannot read a request or forge or alter an answer.
 
+**Transport notes (not cryptographic).** `ApprovalCreateRequest` may carry `client_hint`, a
+plaintext display name of the MCP client (1..64 UTF-16 units). It is outside the AEAD and
+unauthenticated: the server or anyone holding the CLI's session can set it. Apps show it only
+on the iOS Live Activity and never use it for a decision; everywhere else they show the
+authenticated `client.name` from the decrypted plaintext. The server normalizes it (strips C0/C1 controls, bidi and zero-width characters,
+collapses whitespace, trims, truncates to 40 characters, drops it if empty) and deletes it when
+the request closes. Push wake-ups carry `{t, id}`; for `t: "aa"` Liso Cloud also passes the
+hint and `expires_at` to its APNs sender, which puts them only in a Live Activity start sent to
+the device's registered `live_activity_token` (owner decision 2026-12-05). FCM, Web Push and
+UnifiedPush payloads stay `{t, id}`.
+
 ### 15.12 Stored agent trust
 
 "Trust this agent" (a `trust_seconds` answer, or the same choice in the desktop app over IPC) lets

@@ -116,6 +116,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'Settings: Liso on YouTube row shows with a channel, hides without',
+    (tester) async {
+      final c = await open(tester);
+      c.read(routerProvider).go('/settings');
+      await settle(tester, rounds: 4);
+      final row = find.byKey(const Key('settings.youtube'));
+      await tester.ensureVisible(row);
+      expect(row, findsOneWidget);
+      expect(find.text('Liso on YouTube'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Settings: no YouTube row when film.json has no channel', (
+    tester,
+  ) async {
+    final noYt = jsonEncode({
+      'schema': 1,
+      'enabled': true,
+      'landscape': {'mp4': 'https://media.lisovault.com/film/x-1920x1080.mp4'},
+    });
+    final c = await open(
+      tester,
+      prefs: {
+        'film_config': noYt,
+        'film_config_fetched_at': DateTime.now().millisecondsSinceEpoch,
+      },
+    );
+    c.read(routerProvider).go('/settings');
+    await settle(tester, rounds: 4);
+    expect(find.byKey(const Key('settings.film')), findsOneWidget);
+    expect(find.byKey(const Key('settings.youtube')), findsNothing);
+  });
+
   testWidgets('enabled:false hides both entry points', (tester) async {
     final c = await open(
       tester,

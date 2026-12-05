@@ -772,6 +772,13 @@ export const valid: Record<string, unknown[]> = {
       ciphertext: bytes(400, 25),
       expires_at: T + 120000,
     },
+    {
+      approval_id: APPROVAL,
+      nonce: bytes(24, 26),
+      ciphertext: bytes(400, 25),
+      expires_at: T + 120000,
+      client_hint: "Claude Code",
+    },
   ],
   ApprovalAnswerStatement: [
     approvalStatement,
@@ -787,6 +794,12 @@ export const valid: Record<string, unknown[]> = {
   WebPushKeys: [{ p256dh: bytes(65, 29), auth: bytes(16, 30) }],
   PushRegistrationRequest: [
     { provider: "apns", token: "a1b2c3d4e5f6", env: "sandbox" },
+    {
+      provider: "apns",
+      token: "a1b2c3d4e5f6",
+      env: "prod",
+      live_activity_token: "80f1e2d3c4b5a69788796a5b4c3d2e1f",
+    },
     { provider: "fcm", token: "fcm-registration-token" },
     { provider: "unifiedpush", endpoint: "https://ntfy.example.com/upAbCdEf" },
     {

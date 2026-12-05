@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liso/app/router.dart';
 import 'package:liso/core/recent_auth.dart';
 import 'package:liso/features/agents/approval_queue.dart';
+import 'package:liso/features/agents/live_activity.dart';
 import 'package:liso/features/agents/remote_approvals_controller.dart';
 import 'package:liso/l10n/l10n.dart';
 import 'package:liso/state/providers.dart';
@@ -123,7 +124,11 @@ class _FakeBackend implements RemoteApprovalsBackend {
     String? endpoint,
     wire.WebPushKeys? keys,
     wire.PushEnvironment? env,
-  }) async => log.add('registerPush:${provider.wire}');
+    String? liveActivityToken,
+  }) async => log.add(
+    'registerPush:${provider.wire}'
+    '${liveActivityToken == null ? '' : '+la:$liveActivityToken'}',
+  );
   @override
   Future<void> unregisterPush() async => log.add('unregisterPush');
 
@@ -301,12 +306,41 @@ class _FakePush implements LisoPush {
   Future<List<String>> deliveredApprovalIds() async => [...delivered];
 }
 
+/// The iPhone Live Activity channel.
+class _FakeLiveActivity implements LiveActivityBridge {
+  _FakeLiveActivity({required this.log, this.token});
+
+  final List<String> log;
+  String? token;
+  List<LiveActivityEvent> pending = [];
+  final events$ = StreamController<LiveActivityEvent>.broadcast();
+
+  @override
+  bool get enabled => true;
+  @override
+  Stream<LiveActivityEvent> get events => events$.stream;
+  @override
+  Future<String?> start() async => token;
+  @override
+  Future<List<LiveActivityEvent>> takePending() async {
+    final out = pending;
+    pending = [];
+    return out;
+  }
+
+  @override
+  Future<void> end(String id) async => log.add('la.end:$id');
+  @override
+  Future<void> endAll() async => log.add('la.endAll');
+}
+
 /// The app with an account (local store, unlocked unless [locked]) and the fakes in place.
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
   required _FakeBackend backend,
   required _FakePush push,
   bool locked = false,
+  _FakeLiveActivity? la,
 }) async {
   final store = MemoryLocalStore();
   final keys = InMemorySecureKeyStore();
@@ -327,6 +361,7 @@ Future<ProviderContainer> _pump(
       return has ? backend : null;
     }),
     lisoPushProvider.overrideWithValue(push),
+    if (la != null) liveActivityProvider.overrideWithValue(la),
   ];
   final container = await pumpLisoApp(tester, overrides);
   if (!locked) await _unlock(tester, container);
@@ -387,6 +422,105 @@ Future<void> _openSecurityTall(WidgetTester tester, ProviderContainer c) async {
 }
 
 void main() {
+  group('iPhone Live Activity', () {
+    testWidgets('the push-to-start token goes with the APNs registration', (
+      tester,
+    ) async {
+      final log = <String>[];
+      final backend = _FakeBackend(log: log, approver: false);
+      final push = _FakePush(log: log);
+      final la = _FakeLiveActivity(log: log, token: 'aa11');
+      final c = await _pump(tester, backend: backend, push: push, la: la);
+      final toggle = await _openToggle(tester, c);
+      log.clear();
+      await tester.tap(toggle);
+      await settle(tester);
+      expect(log, contains('registerPush:apns+la:aa11'));
+
+      log.clear();
+      la.events$.add(const LiveActivityToken('bb22'));
+      await settle(tester);
+      expect(log, ['registerPush:apns+la:bb22']);
+    });
+
+    testWidgets('Deny while unlocked answers deny and closes the activity', (
+      tester,
+    ) async {
+      final log = <String>[];
+      final backend = _FakeBackend(log: log);
+      final push = _FakePush(log: log);
+      final la = _FakeLiveActivity(log: log);
+      final c = await _pump(tester, backend: backend, push: push, la: la);
+      push.messages$.add(const PushMessage(type: 'aa', id: _approvalId));
+      await settle(tester);
+      expect(_sheet, findsOneWidget);
+
+      la.events$.add(const LiveActivityDeny(_approvalId));
+      await settle(tester);
+      expect(backend.answers, [(wire.AgentApprovalDecision.deny, 0, 0)]);
+      expect(log, contains('la.end:$_approvalId'));
+      expect(c.read(agentApprovalQueueProvider), isEmpty);
+      expect(_sheet, findsNothing);
+      expect(
+        c.read(agentApprovalActivityProvider).first.outcome,
+        ApprovalOutcome.denied,
+      );
+    });
+
+    testWidgets('Deny while locked is sent after unlock, with no prompt', (
+      tester,
+    ) async {
+      final log = <String>[];
+      final backend = _FakeBackend(log: log);
+      final push = _FakePush(log: log);
+      final la = _FakeLiveActivity(log: log);
+      final c = await _pump(tester, backend: backend, push: push, la: la);
+      await _lock(tester, c);
+      push.messages$.add(const PushMessage(type: 'aa', id: _approvalId));
+      await settle(tester);
+      la.events$.add(const LiveActivityDeny(_approvalId));
+      await settle(tester);
+      expect(backend.answers, isEmpty);
+      expect(
+        find.byKey(const Key('agent_approvals.unlock_banner')),
+        findsNothing,
+      );
+
+      backend.closedOnServer[_approvalId] = wire.ApprovalState.answered;
+      await _unlock(tester, c);
+      expect(backend.answers, [(wire.AgentApprovalDecision.deny, 0, 0)]);
+      expect(_sheet, findsNothing);
+    });
+
+    testWidgets('Review opens the request (a tap that launched the app)', (
+      tester,
+    ) async {
+      final log = <String>[];
+      final backend = _FakeBackend(log: log);
+      final push = _FakePush(log: log);
+      final la = _FakeLiveActivity(log: log)
+        ..pending = [const LiveActivityOpen(_approvalId)];
+      final c = await _pump(tester, backend: backend, push: push, la: la);
+      expect(log, contains('fetch:$_approvalId'));
+      expect(
+        c.read(agentApprovalQueueProvider.notifier).byId(_queueId),
+        isNotNull,
+      );
+      expect(_sheet, findsOneWidget);
+    });
+
+    testWidgets('a close push closes the activity', (tester) async {
+      final log = <String>[];
+      final backend = _FakeBackend(log: log);
+      final push = _FakePush(log: log);
+      final la = _FakeLiveActivity(log: log);
+      await _pump(tester, backend: backend, push: push, la: la);
+      push.messages$.add(const PushMessage(type: 'ac', id: _approvalId));
+      await settle(tester);
+      expect(log, contains('la.end:$_approvalId'));
+    });
+  });
+
   testWidgets('approval_requested → prompt queued → approve sends the answer', (
     tester,
   ) async {

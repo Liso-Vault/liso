@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
+import '../../ui/snack.dart';
 import '../settings/settings_tiles.dart';
 import 'film_player.dart';
 import 'film_service.dart';
@@ -168,6 +169,34 @@ class _FilmSettingsRowState extends ConsumerState<FilmSettingsRow> {
       badgeColor: SettingsAccent.violet(context),
       pane: widget.pane,
       onTap: () => showFilm(context, ref),
+    );
+  }
+}
+
+/// Settings → "Liso on YouTube": opens the channel from film.json outside the app. Hidden when
+/// the config has no channel.
+class YouTubeSettingsRow extends ConsumerWidget {
+  const YouTubeSettingsRow({super.key, required this.pane});
+
+  /// Settings is a side pane (wide screens): no subtitle, like the other rows.
+  final bool pane;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final channel = ref.watch(filmConfigProvider).youtubeChannel;
+    if (channel == null) return const SizedBox.shrink();
+    return SettingsRow(
+      tileKey: const Key('settings.youtube'),
+      icon: Symbols.smart_display_rounded,
+      title: t('youtube_channel'),
+      subtitle: pane ? null : t('youtube_channel_desc'),
+      badgeColor: SettingsAccent.violet(context),
+      pane: pane,
+      onTap: () async {
+        if (!await openFilmInBrowser(channel) && context.mounted) {
+          showSnack(context, t('youtube_open_failed'));
+        }
+      },
     );
   }
 }

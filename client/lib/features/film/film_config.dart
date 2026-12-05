@@ -55,6 +55,7 @@ final FilmConfig kBundledFilm = FilmConfig(
       'https://media.lisovault.com/film/liso-film-v5-f87592c1-1080x1920-poster.jpg',
     ),
   ),
+  youtubeChannel: Uri.parse('https://www.youtube.com/@lisovault'),
 );
 
 /// Largest `film.json` the app reads (it is a few hundred bytes).
@@ -118,6 +119,7 @@ class FilmConfig {
     required this.durationSeconds,
     this.landscape,
     this.portrait,
+    this.youtubeChannel,
   });
 
   final int schema;
@@ -128,6 +130,10 @@ class FilmConfig {
   final int durationSeconds;
   final FilmCut? landscape;
   final FilmCut? portrait;
+
+  /// Liso's YouTube channel (`youtube.channel`), opened outside the app from Settings and the
+  /// film's end screen. The film itself never plays from YouTube. Null hides those links.
+  final Uri? youtubeChannel;
 
   /// Whether the film can be offered at all: switched on and at least one cut.
   bool get available => enabled && (landscape != null || portrait != null);
@@ -159,12 +165,15 @@ class FilmConfig {
     final version = json['version'] is String ? json['version'] as String : '';
     final duration =
         _positiveInt(json['duration_s']) ?? kBundledFilm.durationSeconds;
+    final youtube = json['youtube'];
+    final channel = youtube is Map ? _youtubeUri(youtube['channel']) : null;
     if (!enabled) {
       return FilmConfig(
         schema: schema,
         enabled: false,
         version: version,
         durationSeconds: duration,
+        youtubeChannel: channel,
       );
     }
     final landscape = FilmCut.parse(json['landscape'], portrait: false);
@@ -177,6 +186,7 @@ class FilmConfig {
       durationSeconds: duration,
       landscape: landscape,
       portrait: portrait,
+      youtubeChannel: channel,
     );
   }
 
@@ -187,6 +197,7 @@ class FilmConfig {
     'duration_s': durationSeconds,
     'landscape': landscape?.toJson(),
     'portrait': portrait?.toJson(),
+    'youtube': youtubeChannel == null ? null : {'channel': '$youtubeChannel'},
   };
 
   String encode() => jsonEncode(toJson());
@@ -273,6 +284,13 @@ Uri? _httpsUri(Object? v) {
   final u = Uri.tryParse(v);
   if (u == null || u.scheme != 'https' || u.host.isEmpty) return null;
   return u;
+}
+
+/// An https link on YouTube's own hosts only, so a tampered config can't send people elsewhere.
+Uri? _youtubeUri(Object? v) {
+  final u = _httpsUri(v);
+  const hosts = {'youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'};
+  return u != null && hosts.contains(u.host) ? u : null;
 }
 
 int? _positiveInt(Object? v) => switch (v) {

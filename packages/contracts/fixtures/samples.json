@@ -1761,6 +1761,13 @@
         "nonce": "GjlYd5a11PMSMVBvjq3M6wopSGeGpcTj",
         "ciphertext": "GThXdpW00_IRME9ujazL6gkoR2aFpMPiASA_Xn2cu9r5GDdWdZSz0vEQL05tjKvK6QgnRmWEo8LhAB8-XXybutn4FzZVdJOy0fAPLk1si6rJ6AcmRWSDosHg_x49XHuaudj3FjVUc5Kx0O8OLUxriqnI5wYlRGOCocDf_h08W3qZuNf2FTRTcpGwz-4NLEtqiajH5gUkQ2KBoL_e_Rw7WnmYt9b1FDNScZCvzu0MK0ppiKfG5QQjQmGAn77d_Bs6WXiXttX0EzJRcI-uzewLKkloh6bF5AMiQWB_nr3c-xo5WHeWtdTzEjFQb46tzOsKKUhnhqXE4wIhQF9-nbzb-hk4V3aVtNPyETBPbo2sy-oJKEdmhaTD4gEgP159nLva-Rg3VnWUs9LxEC9ObYyryukIJ0ZlhKPC4QAfPl18m7rZ-Bc2VXSTstHwDy5NbIuqyegHJkVkg6LB4P8ePVx7mrnY9xY1VHOSsdDvDi1Ma4qpyOcGJURjgqHA3_4dPFt6mbjX9hU0U3KRsM_uDSxLag",
         "expires_at": 1764662520000
+      },
+      {
+        "approval_id": "0193a5b7-4444-7abc-8def-0123456789ab",
+        "nonce": "GjlYd5a11PMSMVBvjq3M6wopSGeGpcTj",
+        "ciphertext": "GThXdpW00_IRME9ujazL6gkoR2aFpMPiASA_Xn2cu9r5GDdWdZSz0vEQL05tjKvK6QgnRmWEo8LhAB8-XXybutn4FzZVdJOy0fAPLk1si6rJ6AcmRWSDosHg_x49XHuaudj3FjVUc5Kx0O8OLUxriqnI5wYlRGOCocDf_h08W3qZuNf2FTRTcpGwz-4NLEtqiajH5gUkQ2KBoL_e_Rw7WnmYt9b1FDNScZCvzu0MK0ppiKfG5QQjQmGAn77d_Bs6WXiXttX0EzJRcI-uzewLKkloh6bF5AMiQWB_nr3c-xo5WHeWtdTzEjFQb46tzOsKKUhnhqXE4wIhQF9-nbzb-hk4V3aVtNPyETBPbo2sy-oJKEdmhaTD4gEgP159nLva-Rg3VnWUs9LxEC9ObYyryukIJ0ZlhKPC4QAfPl18m7rZ-Bc2VXSTstHwDy5NbIuqyegHJkVkg6LB4P8ePVx7mrnY9xY1VHOSsdDvDi1Ma4qpyOcGJURjgqHA3_4dPFt6mbjX9hU0U3KRsM_uDSxLag",
+        "expires_at": 1764662520000,
+        "client_hint": "Claude Code"
       }
     ],
     "ApprovalAnswerStatement": [
@@ -1917,6 +1924,12 @@
         "provider": "apns",
         "token": "a1b2c3d4e5f6",
         "env": "sandbox"
+      },
+      {
+        "provider": "apns",
+        "token": "a1b2c3d4e5f6",
+        "env": "prod",
+        "live_activity_token": "80f1e2d3c4b5a69788796a5b4c3d2e1f"
       },
       {
         "provider": "fcm",

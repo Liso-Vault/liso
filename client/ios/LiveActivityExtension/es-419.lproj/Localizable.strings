@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+/* Agent-approval Live Activity (Lock Screen and Dynamic Island). */
+
+/* Title when the AI app's name is unknown. */
+"la_agent" = "Agente de IA";
+/* Subtitle under the AI app's name while the request is open. */
+"la_asking" = "Quiere acceder a tu bóveda";
+/* Subtitle when more requests wait; %d is how many more. */
+"la_waiting_more" = "Quiere acceso · %d más en espera";
+/* Subtitle after the user tapped Deny. */
+"la_denied" = "Rechazado";
+/* Subtitle after the request timed out. */
+"la_expired" = "Solicitud vencida";
+/* Button: deny the request without opening the app. */
+"la_deny" = "Rechazar";
+/* Button: open Liso to see the request and approve or deny. */
+"la_review" = "Revisar";

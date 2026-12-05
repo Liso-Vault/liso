@@ -425,6 +425,7 @@ class SettingsList extends ConsumerWidget {
                 onTap: () => _showSupportSheet(context, ref),
               ),
               if (filmAvailable) FilmSettingsRow(pane: pane),
+              YouTubeSettingsRow(pane: pane),
             ],
           ),
           if (!pane) ...[

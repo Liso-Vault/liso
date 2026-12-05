@@ -17,6 +17,7 @@ import {
   type DeviceNetwork,
   fromB64Url,
   LIMITS,
+  normalizeClientHint,
   type PushRegistrationRequest,
   type SessionResponse,
   type VaultInvite,
@@ -59,6 +60,8 @@ type ApprovalRow = {
   answer: string | null;
   approver_device_id: string | null;
   closed_at: number | null;
+  /** Normalized, unauthenticated `client_hint` (display only, for the `aa` push). */
+  client_hint: string | null;
 };
 
 type PushRow = {
@@ -69,6 +72,8 @@ type PushRow = {
   /** JSON `WebPushKeys`, or null. */
   keys: string | null;
   env: string | null;
+  /** APNs ActivityKit push-to-start token, or null. */
+  live_activity_token: string | null;
   updated_at: number;
   last_push_at: number | null;
   deferred_approval_id: string | null;
@@ -208,6 +213,19 @@ export class AccountDO extends DurableObject<Env> {
     }
     if (!cols.has("first_net")) this.sql.exec("ALTER TABLE devices ADD COLUMN first_net TEXT");
     if (!cols.has("last_net")) this.sql.exec("ALTER TABLE devices ADD COLUMN last_net TEXT");
+    const columnsOf = (table: string) =>
+      new Set(
+        this.sql
+          .exec<{ name: string }>(`PRAGMA table_info(${table})`)
+          .toArray()
+          .map((c) => c.name),
+      );
+    if (!columnsOf("approvals").has("client_hint")) {
+      this.sql.exec("ALTER TABLE approvals ADD COLUMN client_hint TEXT");
+    }
+    if (!columnsOf("push_registrations").has("live_activity_token")) {
+      this.sql.exec("ALTER TABLE push_registrations ADD COLUMN live_activity_token TEXT");
+    }
   }
 
   // -------------------------------------------------------------------------------------------
@@ -995,7 +1013,7 @@ export class AccountDO extends DurableObject<Env> {
     const now = this.clock.now();
     const approver = answer?.statement.approver_device_id ?? null;
     this.sql.exec(
-      "UPDATE approvals SET state = ?, ciphertext = NULL, nonce = NULL, answer = ?, approver_device_id = ?, closed_at = ? WHERE approval_id = ? AND state = 'pending'",
+      "UPDATE approvals SET state = ?, ciphertext = NULL, nonce = NULL, client_hint = NULL, answer = ?, approver_device_id = ?, closed_at = ? WHERE approval_id = ? AND state = 'pending'",
       state,
       answer ? JSON.stringify(answer) : null,
       approver,
@@ -1112,6 +1130,9 @@ export class AccountDO extends DurableObject<Env> {
     if (req.expires_at > maxExpiry) {
       fail("validation_failed", `expires_at is more than ${LIMITS.approvalSeconds} s away`);
     }
+    if (req.client_hint !== undefined && req.client_hint.length > 64) {
+      fail("validation_failed", "client_hint is longer than 64 UTF-16 units");
+    }
     if (this.getApproval(req.approval_id)) fail("conflict", "approval_id already used");
     const counts = this.sql
       .exec<{ pending: number; recent: number }>(
@@ -1138,16 +1159,18 @@ export class AccountDO extends DurableObject<Env> {
       answer: null,
       approver_device_id: null,
       closed_at: null,
+      client_hint: normalizeClientHint(req.client_hint) ?? null,
     };
     this.sql.exec(
-      `INSERT INTO approvals (approval_id, requester_device_id, nonce, ciphertext, expires_at, created_at, state)
-       VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
+      `INSERT INTO approvals (approval_id, requester_device_id, nonce, ciphertext, expires_at, created_at, state, client_hint)
+       VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`,
       row.approval_id,
       row.requester_device_id,
       row.nonce,
       row.ciphertext,
       row.expires_at,
       row.created_at,
+      row.client_hint,
     );
     this.fanOutApproval(row);
     await this.scheduleApprovalAlarm();
@@ -1199,8 +1222,18 @@ export class AccountDO extends DurableObject<Env> {
     }
     if (sendNow.length) {
       this.recordApprovalPushes(row.approval_id, sendNow);
-      this.ctx.waitUntil(this.deliverPushes(sendNow, { t: "aa", id: row.approval_id }));
+      this.ctx.waitUntil(this.deliverPushes(sendNow, AccountDO.requestPush(row)));
     }
+  }
+
+  /**
+   * The `aa` push for a request: id, expiry and the unauthenticated client hint (approvals plan
+   * A6, owner decision 2026-12-05: for the iOS Live Activity).
+   */
+  private static requestPush(row: ApprovalRow): PushPayload {
+    const p: PushPayload = { t: "aa", id: row.approval_id, x: row.expires_at };
+    if (row.client_hint) p.c = row.client_hint;
+    return p;
   }
 
   private static pushTarget(reg: PushRow): PushTarget {
@@ -1209,6 +1242,7 @@ export class AccountDO extends DurableObject<Env> {
     if (reg.endpoint) t.endpoint = reg.endpoint;
     if (reg.keys) t.keys = JSON.parse(reg.keys) as NonNullable<PushTarget["keys"]>;
     if (reg.env) t.env = reg.env as NonNullable<PushTarget["env"]>;
+    if (reg.live_activity_token) t.live_activity_token = reg.live_activity_token;
     return t;
   }
 
@@ -1232,6 +1266,14 @@ export class AccountDO extends DurableObject<Env> {
             reg.token ?? "",
             reg.endpoint ?? "",
           );
+        } else if (result.clear_live_activity_token && reg.live_activity_token) {
+          // Only the Live Activity token (the alert fallback used the device token); and only
+          // if the device hasn't registered a new one meanwhile.
+          this.sql.exec(
+            "UPDATE push_registrations SET live_activity_token = NULL WHERE device_id = ? AND live_activity_token = ?",
+            reg.device_id,
+            reg.live_activity_token,
+          );
         }
       }),
     );
@@ -1246,7 +1288,7 @@ export class AccountDO extends DurableObject<Env> {
         now,
       )
       .toArray();
-    const byApproval = new Map<string, PushRow[]>();
+    const byApproval = new Map<string, { row: ApprovalRow; regs: PushRow[] }>();
     for (const reg of due) {
       const approvalId = reg.deferred_approval_id as string;
       this.sql.exec(
@@ -1260,13 +1302,13 @@ export class AccountDO extends DurableObject<Env> {
         now,
         reg.device_id,
       );
-      const list = byApproval.get(approvalId) ?? [];
-      list.push(reg);
-      byApproval.set(approvalId, list);
+      const entry = byApproval.get(approvalId) ?? { row, regs: [] };
+      entry.regs.push(reg);
+      byApproval.set(approvalId, entry);
     }
-    for (const [approvalId, regs] of byApproval) {
+    for (const [approvalId, { row, regs }] of byApproval) {
       this.recordApprovalPushes(approvalId, regs);
-      this.ctx.waitUntil(this.deliverPushes(regs, { t: "aa", id: approvalId }));
+      this.ctx.waitUntil(this.deliverPushes(regs, AccountDO.requestPush(row)));
     }
   }
 
@@ -1460,18 +1502,23 @@ export class AccountDO extends DurableObject<Env> {
     if (req.env !== undefined && req.provider !== "apns") {
       fail("validation_failed", "env is only for apns");
     }
+    if (req.live_activity_token !== undefined && req.provider !== "apns") {
+      fail("validation_failed", "live_activity_token is only for apns");
+    }
+    // Re-registering without live_activity_token clears it.
     this.sql.exec(
-      `INSERT INTO push_registrations (device_id, provider, token, endpoint, keys, env, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO push_registrations (device_id, provider, token, endpoint, keys, env, live_activity_token, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(device_id) DO UPDATE SET provider = excluded.provider, token = excluded.token,
          endpoint = excluded.endpoint, keys = excluded.keys, env = excluded.env,
-         updated_at = excluded.updated_at`,
+         live_activity_token = excluded.live_activity_token, updated_at = excluded.updated_at`,
       caller.deviceId,
       req.provider,
       req.token ?? null,
       req.endpoint ?? null,
       req.keys ? JSON.stringify(req.keys) : null,
       req.provider === "apns" ? (req.env ?? "prod") : null,
+      req.live_activity_token ?? null,
       this.clock.now(),
     );
   }

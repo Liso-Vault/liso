@@ -113,6 +113,19 @@
 		<key>UIStatusBarHidden</key>
 		<false/>
 		<!-- Silent agent-approval "closed" pushes remove the notification (packages/liso_push). -->
+		<key>NSSupportsLiveActivities</key>
+		<true/>
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleURLName</key>
+				<string>com.liso.app</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>liso</string>
+				</array>
+			</dict>
+		</array>
 		<key>UIBackgroundModes</key>
 		<array>
 			<string>remote-notification</string>

@@ -32,6 +32,7 @@ import '../../state/providers.dart';
 import '../devices/devices_screen.dart' show platformLabel;
 import 'agent_bridge.dart' show sanitizeAgentText;
 import 'approval_queue.dart';
+import 'live_activity.dart';
 
 /// One device of the account, as the approvals UI needs it.
 class ApprovalDevice {
@@ -91,6 +92,7 @@ abstract class RemoteApprovalsBackend {
     String? endpoint,
     c.WebPushKeys? keys,
     c.PushEnvironment? env,
+    String? liveActivityToken,
   });
   Future<void> unregisterPush();
 
@@ -156,12 +158,14 @@ class SdkRemoteApprovalsBackend implements RemoteApprovalsBackend {
     String? endpoint,
     c.WebPushKeys? keys,
     c.PushEnvironment? env,
+    String? liveActivityToken,
   }) => _a.registerPush(
     provider: provider,
     token: token,
     endpoint: endpoint,
     keys: keys,
     env: env,
+    liveActivityToken: liveActivityToken,
   );
   @override
   Future<void> unregisterPush() => _a.unregisterPush();
@@ -350,6 +354,14 @@ final remoteApprovalsProvider =
 class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
   RemoteApprovalsBackend? _backend;
   LisoPush? _push;
+  LiveActivityBridge? _la;
+
+  /// iPhone Live Activity push-to-start token, sent with the APNs registration.
+  String? _laToken;
+  PushRegistration? _lastReg;
+
+  /// Deny taps from the Live Activity while locked: answered right after unlock.
+  final Set<String> _pendingDenies = {};
   final List<StreamSubscription<Object?>> _subs = [];
   AppLifecycleListener? _lifecycle;
   bool _ready = false;
@@ -368,8 +380,10 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
   RemoteApprovalsState build() {
     final backend = ref.watch(remoteApprovalsBackendProvider);
     final push = ref.watch(lisoPushProvider);
+    final la = ref.watch(liveActivityProvider);
     _backend = backend;
     _push = push;
+    _la = la;
     _ready = false;
     // Sign-out, another account, or a new engine: the backend that could answer the queued
     // remote prompts is gone, so they go too (with their notifications). Requests of a
@@ -388,6 +402,7 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
         push.opened.listen((m) => _onPush(m, tapped: true), onError: (_) {}),
       )
       ..add(push.registrationChanges.listen(_onRegistration, onError: (_) {}))
+      ..add(la.events.listen(_onLiveActivity, onError: (_) {}))
       ..add(backend.socketStatus.listen(_onSocketStatus, onError: (_) {}));
     ref.listen<LisoState?>(lisoStateProvider, (prev, next) {
       if (next == LisoState.unlocked && prev != LisoState.unlocked) {
@@ -458,10 +473,15 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
     if (b != null) _keepSocket(b, false);
     _backend = null;
     _push = null;
+    _la = null;
+    _lastReg = null;
+    _pendingDenies.clear();
   }
 
   void _onSignedOut(LisoPush push) {
     _dropRemotePrompts(_queue, push);
+    unawaited(_la?.endAll());
+    _pendingDenies.clear();
     for (final id in _waitingIds) {
       unawaited(push.cancelLocal(id).catchError((Object _) {}));
     }
@@ -549,6 +569,8 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
       permission: () => permission,
     );
     _ready = true;
+    await _startLiveActivity(b);
+    if (!_current(b)) return;
     await _checkInitialMessage();
     if (_current(b) && _unlocked) {
       await _onUnlocked();
@@ -765,6 +787,8 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
       state = state.copyWith(waiting: {...state.waiting}..remove(id));
     }
     unawaited(_push?.cancelLocal(id).catchError((Object _) {}));
+    unawaited(_la?.end(id));
+    _pendingDenies.remove(id);
     final b = _backend;
     if (b != null && _queue.byId(queueId(id)) != null) {
       unawaited(_settleClosed(b, id));
@@ -782,6 +806,8 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
       state = state.copyWith(waiting: {...state.waiting}..remove(id));
     }
     unawaited(_push?.cancelLocal(id).catchError((Object _) {}));
+    unawaited(_la?.end(id));
+    _pendingDenies.remove(id);
     final answered =
         outcome == null ||
         outcome == c.AgentApprovalOutcome.approved ||
@@ -840,6 +866,7 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
     final r = inc.request;
     if (!inc.isPending || r == null) {
       unawaited(_push?.cancelLocal(id).catchError((Object _) {}));
+      unawaited(_la?.end(id));
       return;
     }
     if (state.devices.every((d) => d.id != inc.requesterDeviceId)) {
@@ -904,9 +931,11 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
     } on LisoApiException catch (e) {
       if (e.status != 409) rethrow;
       unawaited(_push?.cancelLocal(id).catchError((Object _) {}));
+      unawaited(_la?.end(id));
       throw const ApprovalAnsweredElsewhere();
     }
     unawaited(_push?.cancelLocal(id).catchError((Object _) {}));
+    unawaited(_la?.end(id));
   }
 
   void _onLocked() {
@@ -939,6 +968,8 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
     await _loadDevices(b);
     if (!_current(b)) return;
     if (state.approver && state.available) {
+      await _sendPendingDenies(b);
+      if (!_current(b)) return;
       await _drain();
       await _catchUp();
     } else if (state.waiting.isNotEmpty) {
@@ -973,18 +1004,103 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
     }
   }
 
-  static Future<void> _sendRegistration(
-    RemoteApprovalsBackend b,
-    PushRegistration r,
-  ) => b.registerPush(
-    provider: c.PushProvider.fromJson(r.provider),
-    token: r.token,
-    endpoint: r.endpoint,
-    keys: r.keys == null
-        ? null
-        : c.WebPushKeys(p256dh: r.keys!.p256dh, auth: r.keys!.auth),
-    env: r.env == null ? null : c.PushEnvironment.fromJson(r.env!),
-  );
+  Future<void> _sendRegistration(RemoteApprovalsBackend b, PushRegistration r) {
+    _lastReg = r;
+    final apns = r.provider == 'apns';
+    return b.registerPush(
+      provider: c.PushProvider.fromJson(r.provider),
+      token: r.token,
+      endpoint: r.endpoint,
+      keys: r.keys == null
+          ? null
+          : c.WebPushKeys(p256dh: r.keys!.p256dh, auth: r.keys!.auth),
+      env: r.env == null ? null : c.PushEnvironment.fromJson(r.env!),
+      liveActivityToken: apns ? _laToken : null,
+    );
+  }
+
+  // ------------------------------------------------------------------ live activity
+
+  /// iPhone: picks up the push-to-start token and the taps that launched the app.
+  Future<void> _startLiveActivity(RemoteApprovalsBackend b) async {
+    final la = _la;
+    if (la == null || !la.enabled) return;
+    final token = await la.start();
+    if (!_current(b)) return;
+    if (token != null && token != _laToken) {
+      _laToken = token;
+      await _resendRegistration(b);
+    }
+    for (final e in await la.takePending()) {
+      if (!_current(b)) return;
+      _onLiveActivity(e);
+    }
+  }
+
+  void _onLiveActivity(LiveActivityEvent e) {
+    final b = _backend;
+    if (b == null) return;
+    switch (e) {
+      case LiveActivityToken(:final token):
+        if (token == _laToken) return;
+        _laToken = token;
+        unawaited(_resendRegistration(b));
+      case LiveActivityOpen(:final id):
+        // Review: the sheet opens after unlock (Face ID), like a tapped notification.
+        _arrived(id);
+      case LiveActivityDeny(:final id):
+        unawaited(_denyFromActivity(b, id));
+    }
+  }
+
+  Future<void> _resendRegistration(RemoteApprovalsBackend b) async {
+    final r = _lastReg;
+    if (r == null || r.provider != 'apns' || !state.approver) return;
+    try {
+      await _sendRegistration(b, r);
+    } on Object {
+      // the next token refresh or toggle tries again
+    }
+  }
+
+  /// Deny on the Live Activity. Answers are signed with the device session, which exists only
+  /// while unlocked: when locked, the deny waits for the next unlock (the agent sees no answer
+  /// until then, or the request expires).
+  Future<void> _denyFromActivity(RemoteApprovalsBackend b, String id) async {
+    if (state.waiting.contains(id)) {
+      state = state.copyWith(waiting: {...state.waiting}..remove(id));
+    }
+    if (!_unlocked || !state.approver) {
+      _pendingDenies.add(id);
+      return;
+    }
+    await _sendDeny(b, id);
+  }
+
+  Future<void> _sendPendingDenies(RemoteApprovalsBackend b) async {
+    final ids = [..._pendingDenies];
+    _pendingDenies.clear();
+    for (final id in ids) {
+      if (!_current(b)) return;
+      await _sendDeny(b, id);
+    }
+  }
+
+  Future<void> _sendDeny(RemoteApprovalsBackend b, String id) async {
+    try {
+      await _answer(b, id, ApprovalDecision.deny, 0, 0);
+      if (_current(b)) {
+        _queue.remove(queueId(id), outcome: ApprovalOutcome.denied);
+      }
+    } on ApprovalAnsweredElsewhere {
+      if (_current(b)) {
+        _queue.remove(queueId(id), outcome: ApprovalOutcome.answeredElsewhere);
+      }
+    } on Object {
+      // closed meanwhile (expired, cancelled) or offline: nothing left to deny, or the
+      // request expires on its own
+    }
+  }
 
   // ------------------------------------------------------------------ settings
 

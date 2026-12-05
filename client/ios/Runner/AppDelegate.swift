@@ -23,6 +23,10 @@ import liso_push
     didReceiveRemoteNotification userInfo: [AnyHashable: Any],
     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
   ) {
+    // The approval's Live Activity closes too (LisoLiveActivityPlugin).
+    if userInfo["t"] as? String == "ac", let id = userInfo["id"] as? String {
+      LisoLiveActivityPlugin.endActivity(id: id)
+    }
     let handled = LisoPushPlugin.didReceiveRemoteNotification(userInfo: userInfo) { changed in
       completionHandler(changed ? .newData : .noData)
     }
@@ -40,6 +44,9 @@ import liso_push
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LisoAutoFillPlugin") {
       LisoAutoFillPlugin.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LisoLiveActivityPlugin") {
+      LisoLiveActivityPlugin.register(with: registrar)
     }
   }
 }
