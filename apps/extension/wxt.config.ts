@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { fileURLToPath } from "node:url";
 import { defineConfig, type UserConfig } from "wxt";
+import { giftCodesForBrowser } from "./src/lib/features.ts";
 
 const pkg = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
 
@@ -81,7 +82,13 @@ export default defineConfig({
           : { minimum_chrome_version: "116" }),
     };
   },
-  vite: () => ({
+  vite: ({ browser }) => ({
+    define: {
+      // Gift code redemption: off in Safari builds (src/lib/features.ts).
+      __LISO_GIFT_CODES__: JSON.stringify(
+        giftCodesForBrowser(browser, process.env.LISO_GIFT_CODES),
+      ),
+    },
     resolve: {
       alias: {
         // Build from the workspace sources so the extension never runs a stale `dist/`.

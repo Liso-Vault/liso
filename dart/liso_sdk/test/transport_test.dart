@@ -185,82 +185,79 @@ void main() {
   });
 
   group('SessionManager', () {
-    test(
-      'renews by hybrid-signing a challenge; concurrent callers share one renewal',
-      () async {
-        final kp = cr.generateSigningKeyPair();
-        final pqKp = cr.generateMldsa65KeyPair();
-        var sessions = 0;
-        final clock = FakeClock();
-        late ApiClient api;
-        api = ApiClient(
-          serverUrl: Uri.parse('http://x'),
-          httpClient: MockClient((r) async {
-            if (r.url.path == '/v1/auth/challenge') {
-              return _json(200, {
-                'challenge': 'ch-${sessions + 1}',
-                'expires_at': 0,
-              });
-            }
-            final body = jsonDecode(r.body) as Map<String, Object?>;
-            final st = AuthStatement(
-              challenge: body['challenge']! as String,
-              accountId: 'acc',
-              deviceId: 'dev',
-            );
-            final msg = signingBytes(SignaturePurpose.auth, st.toJson());
-            expect(
-              cr.verifyDetached(
-                cr.fromBase64Url(body['signature']! as String),
-                msg,
-                kp.publicKey,
-              ),
-              isTrue,
-            );
-            expect(
-              cr.mldsa65Verify(
-                cr.fromBase64Url(body['pq_signature']! as String),
-                msg,
-                pqKp.publicKey,
-              ),
-              isTrue,
-            );
-            sessions++;
+    test('renews by hybrid-signing a challenge; concurrent callers share one renewal', () async {
+      final kp = cr.generateSigningKeyPair();
+      final pqKp = cr.generateMldsa65KeyPair();
+      var sessions = 0;
+      final clock = FakeClock();
+      late ApiClient api;
+      api = ApiClient(
+        serverUrl: Uri.parse('http://x'),
+        httpClient: MockClient((r) async {
+          if (r.url.path == '/v1/auth/challenge') {
             return _json(200, {
-              'access_token': 'tok$sessions',
-              'token_type': 'Bearer',
-              'expires_at': clock.nowMs() + 300000,
-              'account_id': 'acc',
-              'device_id': 'dev',
+              'challenge': 'ch-${sessions + 1}',
+              'expires_at': 0,
             });
-          }),
-        );
-        final edSk = Uint8List.fromList(kp.secretKey);
-        final pqSk = Uint8List.fromList(pqKp.secretKey);
-        final s = SessionManager(
-          api: api,
-          accountId: 'acc',
-          deviceId: 'dev',
-          deviceSecretKey: edSk,
-          pqDeviceSecretKey: pqSk,
-          pqDevicePublicKey: pqKp.publicKey,
-          clock: clock,
-        );
-        final r = await Future.wait([s.token(), s.token(), s.token()]);
-        expect(r, ['tok1', 'tok1', 'tok1']);
-        expect(sessions, 1);
-        clock.advance(
-          const Duration(minutes: 4, seconds: 40),
-        ); // inside the renew margin
-        expect(await s.token(), 'tok2');
-        expect(await s.token(forceRefresh: true), 'tok3');
-        s.dispose();
-        expect(edSk.every((b) => b == 0), isTrue);
-        expect(pqSk.every((b) => b == 0), isTrue);
-        expect(api.tokenProvider, isNull);
-        expect(() => s.token(), throwsA(isA<LisoLockedException>()));
-      },
-    );
+          }
+          final body = jsonDecode(r.body) as Map<String, Object?>;
+          final st = AuthStatement(
+            challenge: body['challenge']! as String,
+            accountId: 'acc',
+            deviceId: 'dev',
+          );
+          final msg = signingBytes(SignaturePurpose.auth, st.toJson());
+          expect(
+            cr.verifyDetached(
+              cr.fromBase64Url(body['signature']! as String),
+              msg,
+              kp.publicKey,
+            ),
+            isTrue,
+          );
+          expect(
+            cr.mldsa65Verify(
+              cr.fromBase64Url(body['pq_signature']! as String),
+              msg,
+              pqKp.publicKey,
+            ),
+            isTrue,
+          );
+          sessions++;
+          return _json(200, {
+            'access_token': 'tok$sessions',
+            'token_type': 'Bearer',
+            'expires_at': clock.nowMs() + 300000,
+            'account_id': 'acc',
+            'device_id': 'dev',
+          });
+        }),
+      );
+      final edSk = Uint8List.fromList(kp.secretKey);
+      final pqSk = Uint8List.fromList(pqKp.secretKey);
+      final s = SessionManager(
+        api: api,
+        accountId: 'acc',
+        deviceId: 'dev',
+        deviceSecretKey: edSk,
+        pqDeviceSecretKey: pqSk,
+        pqDevicePublicKey: pqKp.publicKey,
+        clock: clock,
+      );
+      final r = await Future.wait([s.token(), s.token(), s.token()]);
+      expect(r, ['tok1', 'tok1', 'tok1']);
+      expect(sessions, 1);
+      clock.advance(
+        const Duration(minutes: 4, seconds: 40),
+      ); // inside the renew margin
+      expect(await s.token(), 'tok2');
+      expect(await s.token(forceRefresh: true), 'tok3');
+      s.dispose();
+      expect(edSk.every((b) => b == 0), isTrue);
+      expect(pqSk.every((b) => b == 0), isTrue);
+      expect(api.tokenProvider, isNull);
+      expect(() => s.token(), throwsA(isA<LisoLockedException>()));
+    });
 
     test('device_revoked calls onRevoked', () async {
       final api = ApiClient(

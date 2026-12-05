@@ -11,7 +11,9 @@ import '../../ui/dialogs.dart';
 import '../../ui/icons.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
+import '../settings/settings_tiles.dart';
 import 'item_edit_screen.dart' show addableFieldTypes;
+import '../../ui/insets.dart';
 
 /// Field types that hold secrets by default in the builder.
 const Set<String> _sensitiveTypes = {
@@ -34,7 +36,7 @@ class TemplatesScreen extends ConsumerWidget {
     if (repo == null) return const Scaffold();
     final list = repo.customTemplates();
     return Scaffold(
-      appBar: AppBar(title: Text(t('custom_templates'))),
+      appBar: SettingsAppBar(title: t('custom_templates')),
       floatingActionButton: GradientFab(
         key: const Key('templates.add'),
         icon: const Icon(Symbols.add_rounded),
@@ -49,36 +51,51 @@ class TemplatesScreen extends ConsumerWidget {
             )
           : PageBody(
               child: ListView(
+                padding: EdgeInsets.only(
+                  bottom: bottomInset(context, extra: 96),
+                ),
                 children: [
-                  for (final (vaultId, r) in list)
-                    ListTile(
-                      leading: Icon(packIcon(r.definition.icon)),
-                      title: Text(r.definition.title),
-                      subtitle: Text(
-                        tp('fields_count', r.definition.fields.length),
-                      ),
-                      onTap: () =>
-                          context.go('/settings/templates/edit?id=${r.id}'),
-                      trailing: IconButton(
-                        tooltip: t('delete'),
-                        icon: const Icon(Symbols.delete_rounded),
-                        onPressed: () async {
-                          final ok = await confirmDialog(
-                            context,
-                            title: t('delete_template'),
-                            message: t('delete_template_desc'),
-                            confirmLabel: t('delete'),
-                            destructive: true,
-                          );
-                          if (!ok) return;
-                          try {
-                            await repo.deleteCustomTemplate(vaultId, r.id);
-                          } on Object catch (e) {
-                            if (context.mounted) showError(context, e);
-                          }
-                        },
-                      ),
-                    ),
+                  SettingsSection(
+                    topPadding: 12,
+                    children: [
+                      for (final (vaultId, r) in list)
+                        SettingsRow(
+                          icon: packIcon(r.definition.icon),
+                          title: r.definition.title,
+                          subtitle: tp(
+                            'fields_count',
+                            r.definition.fields.length,
+                          ),
+                          onTap: () =>
+                              context.go('/settings/templates/edit?id=${r.id}'),
+                          trailing: IconButton(
+                            tooltip: t('delete'),
+                            icon: Icon(
+                              Symbols.delete_rounded,
+                              size: 20,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                            onPressed: () async {
+                              final ok = await confirmDialog(
+                                context,
+                                title: t('delete_template'),
+                                message: t('delete_template_desc'),
+                                confirmLabel: t('delete'),
+                                destructive: true,
+                              );
+                              if (!ok) return;
+                              try {
+                                await repo.deleteCustomTemplate(vaultId, r.id);
+                              } on Object catch (e) {
+                                if (context.mounted) showError(context, e);
+                              }
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -188,6 +205,7 @@ class _TemplateBuilderScreenState extends ConsumerState<TemplateBuilderScreen> {
   }
 
   Future<void> _addField() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final type = await showDialog<String>(
       context: context,
       builder: (c) => SimpleDialog(
@@ -213,10 +231,8 @@ class _TemplateBuilderScreenState extends ConsumerState<TemplateBuilderScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.recordId == null ? t('new_template') : t('edit_template'),
-        ),
+      appBar: SettingsAppBar(
+        title: widget.recordId == null ? t('new_template') : t('edit_template'),
         actions: [
           TextButton(
             key: const Key('template.save'),
@@ -232,7 +248,12 @@ class _TemplateBuilderScreenState extends ConsumerState<TemplateBuilderScreen> {
       ),
       body: PageBody(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            bottomInset(context, extra: 16),
+          ),
           children: [
             TextField(
               key: const Key('template.title'),
@@ -241,9 +262,12 @@ class _TemplateBuilderScreenState extends ConsumerState<TemplateBuilderScreen> {
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(labelText: t('template_name')),
             ),
-            const SizedBox(height: 16),
-            Text(t('icon'), style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 8),
+            SettingsSectionHeader(
+              t('icon'),
+              topPadding: 20,
+              horizontalPadding: 0,
+            ),
+            const SizedBox(height: 4),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -256,7 +280,8 @@ class _TemplateBuilderScreenState extends ConsumerState<TemplateBuilderScreen> {
                   ),
               ],
             ),
-            SectionTitle(t('fields')),
+            SettingsSectionHeader(t('fields'), horizontalPadding: 0),
+            const SizedBox(height: 4),
             ReorderableListView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),

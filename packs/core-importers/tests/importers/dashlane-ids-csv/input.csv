@@ -1,0 +1,5 @@
+type,number,name,issue_date,expiration_date,place_of_issue,state
+passport,X1234567,Alice Example,2020-01-01,2030-01-01,Exampleland,
+license,D-555-0101,Alice Example,2021-05-01,2031-05-01,,IL
+card,ID-777,Alice Example,2019-03-01,2029-03-01,Springfield,
+social_security,000-00-0000,Alice Example,,,,

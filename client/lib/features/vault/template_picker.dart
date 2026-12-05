@@ -112,7 +112,7 @@ class _TemplatePickerState extends ConsumerState<_TemplatePicker> {
             decoration: InputDecoration(
               prefixIcon: const Icon(Symbols.search_rounded),
               hintText: t('search'),
-            ),
+            ).pill(context),
             onChanged: (v) => setState(() => _q = v),
           ),
         ),

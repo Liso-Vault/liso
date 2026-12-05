@@ -3,7 +3,7 @@
     "message": "Lisää pääsyavain"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "Hyväksy"
   },
   "actionBack": {
     "message": "Takaisin"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "Asetukset"
   },
+  "actionSetupAgain": {
+    "message": "Määritä uudelleen"
+  },
   "actionSignIn": {
     "message": "Kirjaudu sisään"
   },
   "actionSignOut": {
     "message": "Kirjaudu ulos tästä selaimesta"
   },
+  "actionSwitchBrowser": {
+    "message": "Vaihda tämä selain"
+  },
   "actionUnlock": {
     "message": "Avaa lukitus"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "Avaa Liso Desktopilla"
   },
   "actionUnlockPasskey": {
     "message": "Avaa pääsyavaimella"
@@ -147,10 +153,10 @@
     "message": "Anna kelvollinen palvelimen osoite (https tai http localhostissa)."
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "Liso Desktop ei ole käytettävissä. Varmista, että työpöytäsovellus on asennettu ja käynnissä."
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "Avaus Liso Desktopilla epäonnistui. Käytä sen sijaan pääsalasanaa."
   },
   "error_device_revoked": {
     "message": "Tämä selain poistettiin tililtäsi."
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "Liso on lukittu."
+  },
+  "error_move_failed": {
+    "message": "Tämän selaimen vaihtaminen epäonnistui. Yritä uudelleen tai määritä se uudelleen uudella palvelimella."
   },
   "error_network": {
     "message": "Palvelimeen ei saada yhteyttä. Tarkista yhteytesi."
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "Ei löytynyt."
+  },
+  "error_not_moved": {
+    "message": "Tätä tiliä ei ole siirretty."
   },
   "error_pairing_failed": {
     "message": "Laiteparin muodostus ei onnistunut. Aloita alusta."
@@ -300,7 +312,7 @@
     "message": "6-numeroinen koodi"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "Käytä Lisoa pääsyavainpalveluna"
   },
   "labelRecoveryPhrase": {
     "message": "Palautuslause"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1 minuuttia",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "Toinen laitteistasi siirsi tämän tilin. Vaihda tämä selain jatkaaksesi synkronointia. Kohteesi, pääsalasanasi ja palautuslauseesi pysyvät ennallaan."
+  },
+  "movedByDevice": {
+    "message": "Siirretty täältä: $1"
+  },
+  "movedSwitching": {
+    "message": "Vaihdetaan…"
+  },
+  "movedTitle": {
+    "message": "Holvisi siirrettiin Liso Cloudiin"
+  },
+  "movedTitleServer": {
+    "message": "Holvisi siirrettiin palvelimelle $1"
+  },
+  "movedUnlockFirst": {
+    "message": "Holvisi siirrettiin toiselle palvelimelle. Avaa lukitus vaihtaaksesi tämän selaimen."
   },
   "neverSaveEmpty": {
     "message": "Ei sivustoja."
@@ -394,10 +424,10 @@
     "message": "Pääsyavain tällä laitteella"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "Tallennetaanko uusi Liso-pääsyavain sivustolle $1?"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "Kirjaudutaanko Liso-pääsyavaimella sivustolle $1?"
   },
   "passkeyRoaming": {
     "message": "Suojausavain tai puhelin"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "Avaa lukitus antamalla pääsalasanasi."
   },
+  "unlockIntroPasswordless": {
+    "message": "Avaa Liso pääsyavaimellasi tai Liso Desktopilla."
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "Tällä holvilla ei ole vielä pääsalasanaa. Avaa Liso Desktopilla, aseta pääsalasana Lisossa tai kirjaudu ulos ja palauta palautuslauseella."
+  },
   "warnHomograph": {
     "message": "Varo: \"$1\" käyttää samannäköisiä merkkejä. Liso ei täytä tässä automaattisesti.",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "Varo: \"$1\" muistuttaa sivustoa $2, mutta on eri sivusto. Se voi olla tietojenkalastelua.",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "Tuki"
+  },
+  "supportHint": {
+    "message": "Tarvitsetko apua? Lähetä sähköpostia osoitteeseen hello@lisovault.com tai käy tukisivustolla. Älä koskaan jaa pääsalasanaasi tai palautuslausetta."
+  },
+  "actionEmailSupport": {
+    "message": "Lähetä sähköpostia tuelle"
+  },
+  "actionHelpWebsite": {
+    "message": "Tukisivusto"
+  },
+  "gift_section_plan": {
+    "message": "Tilaus"
+  },
+  "gift_have_code": {
+    "message": "Onko sinulla koodi?"
+  },
+  "gift_field_label": {
+    "message": "Lahjakoodi"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX tai lahjalinkki",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "Tarkistetaan koodia…"
+  },
+  "gift_duration_month": {
+    "message": "1 kuukausi"
+  },
+  "gift_duration_months": {
+    "message": "$1 kuukautta",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 vuosi"
+  },
+  "gift_duration_years": {
+    "message": "$1 vuotta",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Perhe",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Elinikäinen",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premiumia",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Familiesia (sinä ja 5 muuta)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Lunasta",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Lunasta $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "Lahja lunastettu. Nauti!"
+  },
+  "gift_result_until": {
+    "message": "$1 $2 asti",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Sinun ikuisesti."
+  },
+  "gift_also_subscribed": {
+    "message": "Sinulla on myös maksullinen tilaus. Voit halutessasi peruuttaa sen, jotta sinua ei veloiteta lahjan voimassaoloaikana."
+  },
+  "gift_locked_hint": {
+    "message": "Avaa Liso lunastaaksesi tämän koodin."
+  },
+  "gift_error_invalid": {
+    "message": "Koodi ei kelpaa. Tarkista se ja yritä uudelleen."
+  },
+  "gift_error_already_redeemed": {
+    "message": "Tällä tilillä on jo lunastettu lahjakoodi."
+  },
+  "gift_error_not_needed": {
+    "message": "Nykyinen tilauksesi kattaa jo tämän lahjan, joten lisättävää ei ole."
+  },
+  "gift_error_unavailable": {
+    "message": "Lahjakoodit eivät ole juuri nyt käytettävissä."
+  },
+  "gift_error_rate_limited": {
+    "message": "Liian monta yritystä. Odota hetki ja yritä uudelleen."
   }
 }

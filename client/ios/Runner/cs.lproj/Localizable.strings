@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+/* Lock-screen text of an agent-approval push (APNs aps.alert.loc-key). Generic on purpose:
+   the push carries no content (packages/liso_push). */
+"agent_approval_notif" = "AI agent žádá o přístup. Klepnutím zkontrolujte.";

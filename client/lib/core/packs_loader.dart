@@ -46,13 +46,19 @@ Future<PackRegistry> loadBundledPacks({
     await b.loadString('assets/packs/index.json'),
   ) as Map<String, Object?>;
   final registry = PackRegistry();
-  for (final name in (index['packs']! as List<Object?>).cast<String>()) {
-    if (disabled.contains('dev.liso.$name') &&
-        !corePackIds.contains('dev.liso.$name')) {
-      continue;
-    }
+  final enabledNames = [
+    for (final name in (index['packs']! as List<Object?>).cast<String>())
+      if (!disabled.contains('dev.liso.$name') ||
+          corePackIds.contains('dev.liso.$name'))
+        name,
+  ];
+  // Fetch bundled pack JSONs in parallel (9 separate HTTP requests on web), then load in order.
+  final rawBundles = await Future.wait([
+    for (final name in enabledNames) b.loadString('assets/packs/$name.json'),
+  ]);
+  for (final raw in rawBundles) {
     registry.loadFiles(
-      decodePackBundle(await b.loadString('assets/packs/$name.json')),
+      decodePackBundle(raw),
       trust: PackTrust.firstParty,
       strict: true,
     );

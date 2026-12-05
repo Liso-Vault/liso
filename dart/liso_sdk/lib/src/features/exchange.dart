@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:liso_contracts/liso_contracts.dart';
 
 import '../core/errors.dart';
+import '../core/ids.dart';
 import '../liso.dart';
 import 'items.dart';
 import 'otp.dart';
@@ -39,7 +40,8 @@ class ExchangeImportResult {
 /// Interoperable credential exchange:
 /// - **FIDO Credential Exchange Format (CXF v1 JSON)** — open standard for logins, passkeys,
 ///   TOTP, SSH keys, and notes (import & export).
-/// - **KeePass 2.x / KeePassXC XML** — full nested-group XML importer with TOTP & custom fields.
+/// - **KeePass 2.x / KeePassXC XML** — nested groups as nested folders, TOTP (KeePassXC `otp`,
+///   KeePass `TimeOtp-*`, legacy `TOTP Seed`) and custom fields.
 class ExchangeService {
   ExchangeService(this.liso);
 
@@ -106,21 +108,15 @@ class ExchangeService {
     if (!xml.contains('<KeePassFile')) {
       throw const LisoSdkException('not a KeePass 2.x XML export');
     }
-    final entries = _parseKeePassEntries(xml);
     var itemsCount = 0;
     final folders = <String>{};
-    for (final e in entries) {
-      final title = (e.fields['Title'] ?? '').trim();
-      final username = e.fields['UserName'] ?? '';
-      final password = e.fields['Password'] ?? '';
-      final notes = e.fields['Notes'] ?? '';
-      if (title.isEmpty && username.isEmpty && password.isEmpty && notes.isEmpty) {
-        continue;
-      }
+    for (final e in _parseKeePassEntries(xml)) {
+      if (!_keepassHasContent(e.fields)) continue;
       itemsCount++;
-      final grp = e.groupName?.trim();
-      if (grp != null && grp.isNotEmpty && grp.toLowerCase() != 'root') {
-        folders.add(grp.toLowerCase());
+      for (var i = 1; i <= e.groupPath.length; i++) {
+        folders.add(
+          e.groupPath.take(i).map((n) => n.toLowerCase()).join('\u0000'),
+        );
       }
     }
     return ExchangePreview(
@@ -177,7 +173,8 @@ class ExchangeService {
             'rpId': f.value!.rpId,
             if (f.value!.rpName != null) 'rpName': f.value!.rpName,
             'userName': f.value!.userName,
-            if (f.value!.userDisplayName != null) 'userDisplayName': f.value!.userDisplayName,
+            if (f.value!.userDisplayName != null)
+              'userDisplayName': f.value!.userDisplayName,
             'userHandle': f.value!.userHandle,
             'key': f.value!.privateKey,
             'algorithm': f.value!.algorithm,
@@ -197,8 +194,10 @@ class ExchangeService {
       if (username != null || password != null) {
         credentials.insert(0, {
           'type': 'basic-auth',
-          if (username != null) 'userName': {'fieldType': 'string', 'value': username},
-          if (password != null) 'password': {'fieldType': 'concealed-string', 'value': password},
+          if (username != null)
+            'userName': {'fieldType': 'string', 'value': username},
+          if (password != null)
+            'password': {'fieldType': 'concealed-string', 'value': password},
           if (item.urls.isNotEmpty) 'urls': [for (final u in item.urls) u.url],
         });
       }
@@ -230,17 +229,16 @@ class ExchangeService {
       'exporterName': 'Liso',
       'timestamp': liso.clock.nowMs() ~/ 1000,
       'accounts': [
-        {
-          'id': liso.accountId,
-          'userName': liso.lisoId,
-          'items': cxfItems,
-        },
+        {'id': liso.accountId, 'userName': liso.lisoId, 'items': cxfItems},
       ],
     };
   }
 
   /// Imports a FIDO CXF v1 JSON string into [vaultId] (default: personal vault).
-  Future<ExchangeImportResult> importCxf(String jsonText, {String? vaultId}) async {
+  Future<ExchangeImportResult> importCxf(
+    String jsonText, {
+    String? vaultId,
+  }) async {
     final vid = vaultId ?? liso.personalVaultId;
     final Object? decoded;
     try {
@@ -317,7 +315,8 @@ class ExchangeService {
                 try {
                   totp = TotpValue(
                     secret: Otp.normalizeSecret(secret),
-                    algorithm: switch ((c['algorithm'] as String?)?.toLowerCase()) {
+                    algorithm: switch ((c['algorithm'] as String?)
+                        ?.toLowerCase()) {
                       'sha256' => OtpAlgorithm.sha256,
                       'sha512' => OtpAlgorithm.sha512,
                       _ => OtpAlgorithm.sha1,
@@ -345,7 +344,9 @@ class ExchangeService {
                   userDisplayName: c['userDisplayName'] as String?,
                   privateKey: priv,
                   algorithm: (c['algorithm'] as num?)?.toInt() ?? -7,
-                  discoverable: c['discoverable'] is bool ? c['discoverable']! as bool : true,
+                  discoverable: c['discoverable'] is bool
+                      ? c['discoverable']! as bool
+                      : true,
                   signCount: (c['signCount'] as num?)?.toInt() ?? 0,
                   createdAt: liso.clock.nowMs(),
                 );
@@ -378,14 +379,18 @@ class ExchangeService {
         ];
 
         final isPasskeyOnly =
-            passkey != null && username == null && password == null && sshKey == null;
+            passkey != null &&
+            username == null &&
+            password == null &&
+            sshKey == null;
         final isNoteOnly =
             username == null &&
             password == null &&
             totp == null &&
             passkey == null &&
             sshKey == null;
-        final templateId = sshKey != null && username == null && password == null
+        final templateId =
+            sshKey != null && username == null && password == null
             ? 'liso.ssh-key'
             : isPasskeyOnly
             ? 'liso.passkey'
@@ -397,7 +402,8 @@ class ExchangeService {
           if (isPasskeyOnly) ...{
             'rp_id': passkey.rpId,
             if (passkey.userName.isNotEmpty) 'username': passkey.userName,
-            if (passkey.userHandle.isNotEmpty) 'user_handle': passkey.userHandle,
+            if (passkey.userHandle.isNotEmpty)
+              'user_handle': passkey.userHandle,
             'credential_id': passkey.credentialId,
             'passkey': passkey.toJson(),
           } else ...{
@@ -450,12 +456,24 @@ class ExchangeService {
 
   static String? _cxfVal(Object? field) {
     if (field is String) return field;
-    if (field is Map && field['value'] is String) return field['value']! as String;
+    if (field is Map && field['value'] is String) {
+      return field['value']! as String;
+    }
     return null;
   }
 
   /// Imports a KeePass 2.x / KeePassXC XML export (`<KeePassFile>`) into [vaultId].
-  Future<ExchangeImportResult> importKeePassXml(String xml, {String? vaultId}) async {
+  ///
+  /// - Groups become nested folders (the database's root group itself is not a folder), and
+  ///   entries in the Recycle Bin are skipped.
+  /// - 2FA secrets are read from KeePassXC's `otp` URI, KeePass 2.47+'s `TimeOtp-*` fields and
+  ///   the older `TOTP Seed` / `TOTP Settings` pair.
+  /// - Every other string field is kept as a custom field; fields KeePass marks as protected
+  ///   become hidden (sensitive) fields.
+  Future<ExchangeImportResult> importKeePassXml(
+    String xml, {
+    String? vaultId,
+  }) async {
     final vid = vaultId ?? liso.personalVaultId;
     if (!xml.contains('<KeePassFile')) {
       throw const LisoSdkException('not a KeePass 2.x XML export');
@@ -464,65 +482,87 @@ class ExchangeService {
     var imported = 0;
     var skipped = 0;
     var foldersCreated = 0;
-    final folderByName = <String, String>{
-      for (final f in liso.folders.list(vid)) f.nameValue.toLowerCase(): f.id,
+    String key(String? parentId, String name) =>
+        '${parentId ?? ''}\u0000${name.toLowerCase()}';
+    final folderByKey = <String, String>{
+      for (final f in liso.folders.list(vid))
+        key(f.parentId, f.nameValue): f.id,
     };
 
-    Future<String?> ensureFolder(String? name) async {
-      final clean = name?.trim();
-      if (clean == null || clean.isEmpty || clean.toLowerCase() == 'root') return null;
-      final existing = folderByName[clean.toLowerCase()];
-      if (existing != null) return existing;
-      final created = await liso.folders.create(vid, clean);
-      folderByName[clean.toLowerCase()] = created.id;
-      foldersCreated++;
-      return created.id;
+    Future<String?> ensureFolderPath(List<String> path) async {
+      String? parentId;
+      for (final raw in path) {
+        final name = raw.trim();
+        if (name.isEmpty) continue;
+        final k = key(parentId, name);
+        var id = folderByKey[k];
+        if (id == null) {
+          final created = await liso.folders.create(
+            vid,
+            name,
+            parentId: parentId,
+          );
+          id = created.id;
+          folderByKey[k] = id;
+          foldersCreated++;
+        }
+        parentId = id;
+      }
+      return parentId;
     }
 
-    // Parse entries while tracking enclosing <Group><Name>...</Name>
-    final entries = _parseKeePassEntries(xml);
-    for (final e in entries) {
-      final title = (e.fields['Title'] ?? '').trim();
-      final username = e.fields['UserName'] ?? '';
-      final password = e.fields['Password'] ?? '';
-      final url = (e.fields['URL'] ?? '').trim();
-      final notes = e.fields['Notes'] ?? '';
-      final otpRaw = e.fields['otp'] ?? e.fields['TOTP'] ?? '';
-
-      if (title.isEmpty && username.isEmpty && password.isEmpty && notes.isEmpty) {
+    for (final e in _parseKeePassEntries(xml)) {
+      final f = e.fields;
+      if (!_keepassHasContent(f)) {
         skipped++;
         continue;
       }
+      final title = (f['Title'] ?? '').trim();
+      final username = f['UserName'] ?? '';
+      final password = f['Password'] ?? '';
+      final url = (f['URL'] ?? '').trim();
+      final notes = f['Notes'] ?? '';
+      final otp = _keepassTotp(f);
 
-      TotpValue? totp;
-      if (otpRaw.trim().isNotEmpty) {
-        try {
-          final parsed = Otp.parseUri(otpRaw.trim());
-          totp = parsed.totp;
-        } on Object {
-          // Ignore malformed OTP string; keep rest of entry.
-        }
-      }
-
-      final folderId = await ensureFolder(e.groupName);
-      final urls = [
-        if (url.isNotEmpty) ItemUrl(url: url, match: UrlMatch.domain),
+      final custom = <ItemField>[
+        for (final entry in f.entries)
+          if (!_keepassStandardKeys.contains(entry.key) &&
+              !otp.consumed.contains(entry.key) &&
+              entry.value.trim().isNotEmpty)
+            makeField(
+              type: _keepassSensitive(entry.key, e.protectedKeys)
+                  ? 'password'
+                  : 'textField',
+              id: newUuidV7(clock: liso.clock),
+              label: entry.key,
+              sensitive: _keepassSensitive(entry.key, e.protectedKeys),
+              value: entry.value,
+            ),
       ];
-      await liso.items.create(
-        vaultId: vid,
+
+      final folderId = await ensureFolderPath(e.groupPath);
+      var item = liso.items.newItem(
         templateId: 'liso.login',
         title: title.isEmpty ? (url.isNotEmpty ? url : 'KeePass Entry') : title,
         values: {
           if (username.isNotEmpty) 'username': username,
           if (password.isNotEmpty) 'password': password,
           if (url.isNotEmpty) 'website': url,
-          if (totp != null) 'totp': totp.toJson(),
+          if (otp.totp != null) 'totp': otp.totp!.toJson(),
         },
         folderId: folderId,
         tags: e.tags,
-        urls: urls,
+        urls: [if (url.isNotEmpty) ItemUrl(url: url, match: UrlMatch.domain)],
         notes: notes,
       );
+      if (custom.isNotEmpty) {
+        item = patchItem(item, {
+          'fields': [
+            for (final x in [...item.fields, ...custom]) x.toJson(),
+          ],
+        });
+      }
+      await liso.engine.put(vid, item);
       imported++;
     }
 
@@ -533,53 +573,252 @@ class ExchangeService {
     );
   }
 
+  static const Set<String> _keepassStandardKeys = {
+    'Title',
+    'UserName',
+    'Password',
+    'URL',
+    'Notes',
+  };
+
+  static bool _keepassHasContent(Map<String, String> f) =>
+      (f['Title'] ?? '').trim().isNotEmpty ||
+      (f['UserName'] ?? '').isNotEmpty ||
+      (f['Password'] ?? '').isNotEmpty ||
+      (f['Notes'] ?? '').isNotEmpty;
+
+  static bool _keepassSensitive(String key, Set<String> protectedKeys) =>
+      protectedKeys.contains(key) || key.toLowerCase().contains('secret');
+
+  /// Reads an entry's TOTP secret from any format KeePass or KeePassXC writes, and returns the
+  /// keys it used so they are not also kept as custom fields. Unreadable values stay as custom
+  /// fields.
+  static ({TotpValue? totp, Set<String> consumed}) _keepassTotp(
+    Map<String, String> f,
+  ) {
+    TotpValue? fromUri(String uri) {
+      try {
+        return Otp.parseUri(uri).totp;
+      } on Object {
+        return null;
+      }
+    }
+
+    String uri(
+      String secretB32, {
+      int digits = 6,
+      int period = 30,
+      String algorithm = 'SHA1',
+    }) => Uri(
+      scheme: 'otpauth',
+      host: 'totp',
+      path: '/',
+      queryParameters: {
+        'secret': secretB32,
+        'digits': '$digits',
+        'period': '$period',
+        'algorithm': algorithm,
+      },
+    ).toString();
+
+    // KeePassXC: an otpauth:// URI (or, rarely, a bare base32 secret).
+    for (final k in const ['otp', 'TOTP']) {
+      final v = f[k]?.trim() ?? '';
+      if (v.isEmpty) continue;
+      final t = v.toLowerCase().startsWith('otpauth://')
+          ? fromUri(v)
+          : fromUri(uri(v));
+      if (t != null) return (totp: t, consumed: {k});
+    }
+
+    // KeePass 2.47+: TimeOtp-Secret[-Base32|-Hex|-Base64], -Length, -Period, -Algorithm.
+    List<int>? secret;
+    String? secretKey;
+    for (final k in const [
+      'TimeOtp-Secret-Base32',
+      'TimeOtp-Secret',
+      'TimeOtp-Secret-Hex',
+      'TimeOtp-Secret-Base64',
+    ]) {
+      final v = f[k]?.trim() ?? '';
+      if (v.isEmpty) continue;
+      try {
+        final hex = v.replaceAll(RegExp(r'\s'), '');
+        secret = switch (k) {
+          'TimeOtp-Secret-Base32' => base32Decode(Otp.normalizeSecret(v)),
+          'TimeOtp-Secret' => utf8.encode(v),
+          'TimeOtp-Secret-Hex' => [
+            for (var i = 0; i + 1 < hex.length; i += 2)
+              int.parse(hex.substring(i, i + 2), radix: 16),
+          ],
+          _ => base64.decode(v),
+        };
+        secretKey = k;
+        break;
+      } on Object {
+        continue;
+      }
+    }
+    if (secret != null && secret.isNotEmpty && secretKey != null) {
+      final digits = int.tryParse(f['TimeOtp-Length']?.trim() ?? '') ?? 6;
+      final period = int.tryParse(f['TimeOtp-Period']?.trim() ?? '') ?? 30;
+      final algorithm = switch ((f['TimeOtp-Algorithm'] ?? '')
+          .toUpperCase()
+          .replaceAll('-', '')) {
+        'HMACSHA256' => 'SHA256',
+        'HMACSHA512' => 'SHA512',
+        _ => 'SHA1',
+      };
+      final t = fromUri(
+        uri(
+          base32Encode(secret),
+          digits: digits,
+          period: period,
+          algorithm: algorithm,
+        ),
+      );
+      if (t != null) {
+        return (
+          totp: t,
+          consumed: {
+            secretKey,
+            for (final k in const [
+              'TimeOtp-Length',
+              'TimeOtp-Period',
+              'TimeOtp-Algorithm',
+            ])
+              if (f.containsKey(k)) k,
+          },
+        );
+      }
+    }
+
+    // Older KeePassXC and TrayTOTP: "TOTP Seed" plus "TOTP Settings" = "period;digits".
+    final seed = f['TOTP Seed']?.trim() ?? '';
+    if (seed.isNotEmpty) {
+      final settings = (f['TOTP Settings'] ?? '30;6').split(';');
+      final period = int.tryParse(settings.first.trim()) ?? 30;
+      final digits = settings.length > 1 ? int.tryParse(settings[1].trim()) : 6;
+      // "S" means Steam's 5-character codes, which are not standard TOTP; those stay as
+      // custom fields.
+      if (digits != null) {
+        final t = fromUri(uri(seed, digits: digits, period: period));
+        if (t != null) {
+          return (
+            totp: t,
+            consumed: {
+              'TOTP Seed',
+              if (f.containsKey('TOTP Settings')) 'TOTP Settings',
+            },
+          );
+        }
+      }
+    }
+    return (totp: null, consumed: const <String>{});
+  }
+
   static final RegExp _stringPairRe = RegExp(
-    r'<String>\s*<Key>(.*?)</Key>\s*<Value(?:\s+[^>]*?)?(?:\s*/>|>(.*?)</Value>)\s*</String>',
+    r'<String>\s*<Key>(.*?)</Key>\s*<Value(\s+[^>]*?)?(?:\s*/>|>(.*?)</Value>)\s*</String>',
     dotAll: true,
   );
+  static final RegExp _protectedAttrRe = RegExp(
+    r"""Protected\s*=\s*["']True["']""",
+    caseSensitive: false,
+  );
   static final RegExp _tagsRe = RegExp(r'<Tags>(.*?)</Tags>', dotAll: true);
-  static final RegExp _historyRe = RegExp(r'<History>.*?</History>', dotAll: true);
+  static final RegExp _historyRe = RegExp(
+    r'<History>.*?</History>',
+    dotAll: true,
+  );
   static final RegExp _numEntityRe = RegExp(r'&#(x[0-9a-fA-F]+|\d+);');
+  static final RegExp _recycleBinRe = RegExp(
+    r'<RecycleBinUUID>(.*?)</RecycleBinUUID>',
+    dotAll: true,
+  );
 
-  static List<({String? groupName, Map<String, String> fields, List<String> tags})>
+  /// Entries with their group path below the database's root group. Entries inside the
+  /// Recycle Bin group are left out.
+  static List<
+    ({
+      List<String> groupPath,
+      Map<String, String> fields,
+      Set<String> protectedKeys,
+      List<String> tags,
+    })
+  >
   _parseKeePassEntries(String xml) {
     final cleaned = xml.replaceAll(_historyRe, '');
-    final out = <({String? groupName, Map<String, String> fields, List<String> tags})>[];
+    final recycleBin = _recycleBinRe.firstMatch(cleaned)?.group(1)?.trim();
+    final hasRecycleBin =
+        recycleBin != null &&
+        recycleBin.isNotEmpty &&
+        recycleBin != 'AAAAAAAAAAAAAAAAAAAAAA==';
+    final out =
+        <
+          ({
+            List<String> groupPath,
+            Map<String, String> fields,
+            Set<String> protectedKeys,
+            List<String> tags,
+          })
+        >[];
     final tokenRe = RegExp(
-      r'<Group\b[^>]*>|</Group>|<Name>(.*?)</Name>|<Entry\b[^>]*>(.*?)</Entry>',
+      r'<Group\b[^>]*>|</Group>|<Name>(.*?)</Name>|<UUID>(.*?)</UUID>|<Entry\b[^>]*>(.*?)</Entry>',
       dotAll: true,
     );
-    final groupStack = <String?>[];
+    final names = <String?>[];
+    final uuids = <String?>[];
     for (final m in tokenRe.allMatches(cleaned)) {
       final full = m.group(0)!;
       if (full.startsWith('<Group')) {
         if (!full.endsWith('/>')) {
-          groupStack.add(null);
+          names.add(null);
+          uuids.add(null);
         }
       } else if (full == '</Group>') {
-        if (groupStack.isNotEmpty) groupStack.removeLast();
+        if (names.isNotEmpty) {
+          names.removeLast();
+          uuids.removeLast();
+        }
       } else if (full.startsWith('<Name>')) {
-        if (groupStack.isNotEmpty && groupStack.last == null) {
-          groupStack[groupStack.length - 1] = _xmlUnescape(m.group(1)!.trim());
+        if (names.isNotEmpty && names.last == null) {
+          names[names.length - 1] = _xmlUnescape(m.group(1)!.trim());
+        }
+      } else if (full.startsWith('<UUID>')) {
+        if (uuids.isNotEmpty && uuids.last == null) {
+          uuids[uuids.length - 1] = m.group(2)!.trim();
         }
       } else if (full.startsWith('<Entry')) {
-        final body = m.group(2)!;
+        if (hasRecycleBin && uuids.contains(recycleBin)) continue;
+        final body = m.group(3)!;
         final fields = <String, String>{};
+        final protectedKeys = <String>{};
         for (final sm in _stringPairRe.allMatches(body)) {
           final k = _xmlUnescape(sm.group(1)!.trim());
-          final v = _xmlUnescape(sm.group(2) ?? '');
-          fields[k] = v;
+          fields[k] = _xmlUnescape(sm.group(3) ?? '');
+          if (_protectedAttrRe.hasMatch(sm.group(2) ?? '')) {
+            protectedKeys.add(k);
+          }
         }
         final tagsMatch = _tagsRe.firstMatch(body);
         final tags = tagsMatch == null
             ? const <String>[]
             : _xmlUnescape(tagsMatch.group(1)!)
-                .split(RegExp(r'[;,]'))
-                .map((t) => t.trim())
-                .where((t) => t.isNotEmpty)
-                .toList();
-        final currentGroup = groupStack.reversed.whereType<String>().firstOrNull;
-        out.add((groupName: currentGroup, fields: fields, tags: tags));
+                  .split(RegExp(r'[;,]'))
+                  .map((t) => t.trim())
+                  .where((t) => t.isNotEmpty)
+                  .toList();
+        // names[0] is the database's root group, which does not become a folder.
+        final path = [
+          for (final n in names.skip(1))
+            if (n != null && n.trim().isNotEmpty) n.trim(),
+        ];
+        out.add((
+          groupPath: path,
+          fields: fields,
+          protectedKeys: protectedKeys,
+          tags: tags,
+        ));
       }
     }
     return out;

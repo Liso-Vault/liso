@@ -1,10 +1,11 @@
-/// Liso v2 vault cryptography: the constructions in
+/// Liso vault cryptography: the constructions in
 /// `packages/crypto-spec/SPEC.md`, on libsodium (Sumo) via `package:sodium`.
 ///
 /// Await [ready] once before calling anything else.
 library;
 
 export 'src/aead.dart';
+export 'src/approval.dart';
 export 'src/argon2.dart';
 export 'src/bip39.dart';
 export 'src/bip39_wordlist.dart';

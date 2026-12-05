@@ -41,6 +41,25 @@ String formatCount(num n) {
   return NumberFormat.decimalPattern('en_US').format(n);
 }
 
+/// [n] with exactly [digits] fraction digits and the app language's separators: "1.5" in
+/// English, "1,5" in German. Used for sizes ("1,5 MB"); falls back like [formatCount].
+String formatDecimal(num n, {int digits = 1}) {
+  for (final l in [_locale, _locale.split('_').first]) {
+    try {
+      return NumberFormat.decimalPatternDigits(
+        locale: l,
+        decimalDigits: digits,
+      ).format(n);
+    } on Object {
+      continue;
+    }
+  }
+  return NumberFormat.decimalPatternDigits(
+    locale: 'en_US',
+    decimalDigits: digits,
+  ).format(n);
+}
+
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 
@@ -51,6 +70,9 @@ String humaneDate(DateTime d, {DateTime? now}) {
       ? _fmt(DateFormat.MMMd).format(d)
       : _fmt(DateFormat.yMMMd).format(d);
 }
+
+/// Always with the year ("4 Mar 2027"): end dates of plans and gifts, which can be a year out.
+String dateWithYear(DateTime d) => _fmt(DateFormat.yMMMd).format(d);
 
 /// Clock time in the language's style ("14:05" or "2:05 PM").
 String humaneClock(DateTime d) => _fmt(DateFormat.jm).format(d);

@@ -69,7 +69,7 @@ async function hasD1Account(env: Env, accountId: string): Promise<boolean> {
 }
 
 /** Deletes every R2 object left under a deleted vault's prefix; returns how many. */
-async function sweepVaultObjects(env: Env, vaultId: string): Promise<number> {
+export async function sweepVaultObjects(env: Env, vaultId: string): Promise<number> {
   const bucket = env.FILES;
   if (!bucket) return 0;
   let removed = 0;

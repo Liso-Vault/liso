@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liso_contracts/liso_contracts.dart';
@@ -11,7 +10,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/l10n.dart';
 import '../cloud/cloud_plan.dart';
+import '../cloud/upsell.dart' show noteTrialOtpUse;
 import '../../ui/humane_time.dart';
+import '../../ui/phone_format.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import 'item_extras.dart' show showLargeTypeDialog;
@@ -210,17 +211,15 @@ class FieldView extends ConsumerWidget {
           children: [
             if (value.publicKey.isNotEmpty)
               FieldRow(
-                label: template?.field('public_key')?.label ?? t('copy_public_key'),
+                label:
+                    template?.field('public_key')?.label ??
+                    t('copy_public_key'),
                 value: Text(
                   value.publicKey,
                   style: const TextStyle(fontFamily: 'monospace'),
                 ),
-                onTap: () => copyValue(
-                  context,
-                  ref,
-                  value.publicKey,
-                  sensitive: false,
-                ),
+                onTap: () =>
+                    copyValue(context, ref, value.publicKey, sensitive: false),
                 trailing: [
                   CopyButton(value: value.publicKey, sensitive: false),
                 ],
@@ -280,7 +279,8 @@ class FieldView extends ConsumerWidget {
         final link = f.type == 'url' ? openableUrl(text) : null;
         return FieldRow(
           label: label,
-          value: Text(text),
+          // Phone numbers are grouped for reading only; tap and Copy use the stored text.
+          value: Text(f.type == 'phone' ? formatPhoneForDisplay(text) : text),
           onTap: text.isEmpty
               ? null
               : () => copyValue(context, ref, text, sensitive: false),
@@ -429,8 +429,67 @@ class OtpCountdown extends StatelessWidget {
   }
 }
 
+/// A blurred stand-in for a 2FA code on Liso Cloud Free, so the locked row reads as a code.
+/// Never the real code: the digits are a fixed placeholder.
+class BlurredCodePreview extends StatelessWidget {
+  const BlurredCodePreview({super.key});
+
+  static const String _placeholder = '482 913';
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.titleMedium;
+    // A blur mask on the glyph paint, not an ImageFiltered layer: no offscreen layer per row,
+    // which kept long free-plan 2FA lists janky on phones and the web.
+    return ExcludeSemantics(
+      child: Text(
+        _placeholder,
+        key: const Key('otp.blurred'),
+        style: style?.copyWith(
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.5,
+          fontFeatures: const [FontFeature.tabularFigures()],
+          foreground: Paint()
+            ..color = style.color ?? theme.colorScheme.onSurface
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.5),
+        ),
+      ),
+    );
+  }
+}
+
+/// [BlurredCodePreview] followed by the "Upgrade to see codes" line.
+class LockedCodeValue extends StatelessWidget {
+  const LockedCodeValue({super.key, this.textKey});
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const BlurredCodePreview(),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            t('otp_locked_code'),
+            key: textKey,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.primary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// A 2FA field on Liso Cloud Free: the secret stays stored (and exportable) but the code is
-/// Premium, so the row shows a lock and opens the paywall. See [premiumProvider].
+/// Premium, so the row shows a blurred placeholder and a lock and opens the paywall. See
+/// [premiumProvider].
 class LockedOtpRow extends StatelessWidget {
   const LockedOtpRow({super.key, required this.label});
   final String label;
@@ -442,10 +501,7 @@ class LockedOtpRow extends StatelessWidget {
       key: const Key('otp.locked'),
       label: label,
       onTap: () => openPremiumPaywall(context, PaywallReason.totp),
-      value: Text(t('otp_locked_code')),
-      valueStyle: theme.textTheme.bodyMedium?.copyWith(
-        color: theme.colorScheme.primary,
-      ),
+      value: const LockedCodeValue(),
       trailing: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -497,11 +553,18 @@ class TotpTile extends ConsumerWidget {
         code = '';
       }
       final left = code.isEmpty ? 0 : Otp.secondsRemaining(value);
-      final nextCode = code.isNotEmpty && left <= 5 ? Otp.nextTotp(value) : null;
+      final nextCode = code.isNotEmpty && left <= 5
+          ? Otp.nextTotp(value)
+          : null;
       final theme = Theme.of(context);
       return FieldRow(
         label: subtitle == null ? label : '$label · $subtitle',
-        onTap: code.isEmpty ? null : () => copyValue(context, ref, code),
+        onTap: code.isEmpty
+            ? null
+            : () {
+                noteTrialOtpUse(ref);
+                copyValue(context, ref, code);
+              },
         value: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,

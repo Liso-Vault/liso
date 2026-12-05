@@ -17,9 +17,28 @@ export {
   type PolicyHook,
   type RateBucket,
   type RegistrationContext,
+  type ServerEvent,
+  type ServerEventKind,
   type StorageKind,
   UnrestrictedSelfHostPolicy,
 } from "./hooks/policy.ts";
+export {
+  type PushHook,
+  type PushHookFactory,
+  type PushPayload,
+  type PushPayloadType,
+  type PushResult,
+  type PushTarget,
+  SocketOnlyPushHook,
+  socketOnlyPushHook,
+} from "./hooks/push.ts";
+// Non-handler values (constants, schemas) must not be exported from a Worker entry: workerd
+// rejects them. The relay's wire contract lives at the "@liso/sync-server/push-relay" subpath.
+export {
+  defaultPushHook,
+  RelayPushHook,
+  relayPushHookFromEnv,
+} from "./hooks/push-relay.ts";
 // Account deletion cascade, shared by DELETE /v1/account and a deployment's operator route.
 export {
   type AccountDeletionOptions,
@@ -35,10 +54,12 @@ export {
   type Ctx,
   clientIp,
   type Deps,
+  emitServerEvent,
   parseJson,
   rateLimit,
   requireActiveAuth,
   requireAuth,
+  runInBackground,
 } from "./lib/http.ts";
 
 const app = createSyncApp();

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -97,6 +98,77 @@ void main() {
     expect(text, isNot(contains('privatebank.internal')));
     expect(text, isNot(contains(liso.accountId)));
     expect(text, isNot(contains(liso.lisoId)));
+    expect(text, isNot(contains(liso.personalVaultId)));
+
+    final mailUri = buildSupportEmailUri(
+      diagnosticsJson: text,
+      appVersion: '2.1.0',
+      bodyPrompt: 'Describe what happened:',
+    );
+    expect(mailUri.scheme, 'mailto');
+    expect(mailUri.path, supportEmail);
+    // RFC 6068: spaces must be %20, not +, so mail clients render cleanly.
+    expect(mailUri.query, isNot(contains('+')));
+    expect(mailUri.queryParameters['subject'], 'Liso Support (2.1.0)');
+    final body = mailUri.queryParameters['body']!;
+    expect(body, contains('liso.diagnostics.v1'));
+    expect(body, isNot(contains('SuperSecretBankTitle')));
+    expect(body, isNot(contains('UltraSecretPassword99!')));
+    expect(body, isNot(contains('secret_user_123')));
+    expect(body, isNot(contains('privatebank.internal')));
+    expect(body, isNot(contains(liso.accountId)));
+    expect(body, isNot(contains(liso.lisoId)));
+  });
+
+  testWidgets('DiagnosticsScreen emails redacted report and falls back to clipboard', (tester) async {
+    final launched = <Uri>[];
+    var shouldSucceed = true;
+    await _openApp(
+      tester,
+      seed: (l) async {
+        await l.items.create(
+          vaultId: l.personalVaultId,
+          templateId: 'liso.login',
+          title: 'PrivateVaultItem',
+          values: {'username': 'alice_secret', 'password': 'TopSecretPassword!'},
+        );
+      },
+    );
+    // Push onto the running app: re-pumping a new tree would dispose the app's ProviderScope
+    // (and its container) and drop the localization wrapper.
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    unawaited(
+      nav.push(
+        MaterialPageRoute<void>(
+          builder: (_) => DiagnosticsScreen(
+            onLaunchUrl: (uri) async {
+              launched.add(uri);
+              return shouldSucceed;
+            },
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+
+    expect(find.byKey(const Key('diagnostics.email')), findsOneWidget);
+    await tapKey(tester, 'diagnostics.email');
+    await settle(tester);
+
+    expect(launched, hasLength(1));
+    expect(launched.single.scheme, 'mailto');
+    expect(launched.single.path, supportEmail);
+    final body = launched.single.queryParameters['body']!;
+    expect(body, contains('liso.diagnostics.v1'));
+    expect(body, isNot(contains('PrivateVaultItem')));
+    expect(body, isNot(contains('TopSecretPassword!')));
+    expect(body, isNot(contains('alice_secret')));
+
+    // Fallback when no mail client is available: copies redacted report and shows snackbar.
+    shouldSucceed = false;
+    await tapKey(tester, 'diagnostics.email');
+    await settle(tester);
+    expect(find.textContaining(supportEmail), findsOneWidget);
   });
 
   testWidgets('ConflictResolutionSection resolves a conflict with Use Theirs', (tester) async {

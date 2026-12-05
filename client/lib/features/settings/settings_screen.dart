@@ -3,18 +3,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../app/config.dart' show appVersionLabel;
 import '../../core/prefs.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../ui/adaptive_sheet.dart';
+import '../../ui/humane_time.dart' show formatCount;
+import '../../ui/snack.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../cloud/billing.dart';
+import '../cloud/cloud_plan.dart' show cloudPlanProvider;
+import '../cloud/upsell.dart' show planShortLabel;
+import '../film/film_entry.dart';
+import '../film/film_service.dart';
 import '../shell/adaptive_shell.dart';
+import 'diagnostics_screen.dart'
+    show buildSupportEmailUri, supportEmail, supportWebsiteUrl;
 import 'settings_tiles.dart';
-
-const _version = '2.1.0 (74)';
+import '../../ui/insets.dart';
 
 /// `/settings`: the category list on phones. On wide screens the list sits in
 /// [SettingsShell]'s side pane, so this route shows an overview in the detail pane instead.
@@ -162,12 +171,13 @@ class SettingsList extends ConsumerWidget {
     final pane = selected != null || isWide(context);
     final phone = isPhoneLayout(context);
     final scheme = Theme.of(context).colorScheme;
-    final prefs = ref.watch(prefsProvider);
+    final serverMode = ref.watch(serverModeProvider);
     final ui = ref.watch(uiSettingsProvider);
     final packs = ref.watch(packsProvider);
+    final filmAvailable = ref.watch(filmConfigProvider).available;
     final showCloud = cloudBillingVisible(
       ref.watch(appConfigProvider),
-      prefs.serverMode,
+      serverMode,
       liso,
     );
 
@@ -187,7 +197,10 @@ class SettingsList extends ConsumerWidget {
 
     final passkeyCount = liso.passkeys.length;
     final securitySubtitle = passkeyCount > 0
-        ? t('settings_security_passkeys_desc', args: {'count': '$passkeyCount'})
+        ? t(
+            'settings_security_passkeys_desc',
+            args: {'count': formatCount(passkeyCount)},
+          )
         : t('settings_security_desc');
 
     Widget row(
@@ -211,7 +224,10 @@ class SettingsList extends ConsumerWidget {
     );
 
     return SingleChildScrollView(
-      padding: EdgeInsets.only(top: pane ? 4 : 8, bottom: 40),
+      padding: EdgeInsets.only(
+        top: pane ? 4 : 8,
+        bottom: bottomInset(context, extra: 40),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -221,7 +237,7 @@ class SettingsList extends ConsumerWidget {
               children: [
                 SettingsIdentityRow(
                   lisoId: liso.lisoId,
-                  subtitle: prefs.serverMode == ServerMode.localOnly
+                  subtitle: serverMode == ServerMode.localOnly
                       ? '${t('liso_id')} · ${t('local_only')}'
                       : t('liso_id'),
                 ),
@@ -232,6 +248,11 @@ class SettingsList extends ConsumerWidget {
                     'liso_cloud',
                     'cloud',
                     subtitle: t('settings_cloud_desc'),
+                    trailingValue: planShortLabel(
+                      ref.watch(cloudPlanProvider).value,
+                      DateTime.now(),
+                      billing: ref.watch(billingStatusProvider).value,
+                    ),
                     badgeColor: SettingsAccent.amber(context),
                   ),
               ],
@@ -321,7 +342,7 @@ class SettingsList extends ConsumerWidget {
                 Symbols.devices_rounded,
                 'devices',
                 'devices',
-                subtitle: prefs.serverMode == ServerMode.localOnly
+                subtitle: serverMode == ServerMode.localOnly
                     ? t('local_only')
                     : t('settings_devices_desc'),
               ),
@@ -394,6 +415,16 @@ class SettingsList extends ConsumerWidget {
                 badgeColor: SettingsAccent.slate(context),
                 k: const Key('settings.diagnostics'),
               ),
+              SettingsRow(
+                tileKey: const Key('settings.support'),
+                icon: Symbols.support_agent_rounded,
+                title: t('contact_support'),
+                subtitle: pane ? null : t('settings_support_desc'),
+                badgeColor: SettingsAccent.blue(context),
+                pane: pane,
+                onTap: () => _showSupportSheet(context, ref),
+              ),
+              if (filmAvailable) FilmSettingsRow(pane: pane),
             ],
           ),
           if (!pane) ...[
@@ -412,7 +443,7 @@ class SettingsList extends ConsumerWidget {
             const SizedBox(height: 24),
             Center(
               child: Text(
-                t('version_n', args: {'v': _version}),
+                t('version_n', args: {'v': appVersionLabel}),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
                 ),
@@ -423,6 +454,79 @@ class SettingsList extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Opens a compact sheet with Liso's zero-telemetry support options: direct email, redacted
+/// diagnostics report, and help website.
+Future<void> _showSupportSheet(BuildContext context, WidgetRef ref) {
+  return showAdaptiveSheet<void>(
+    context,
+    title: t('contact_support'),
+    builder: (sheetCtx) => ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+      children: [
+        ListTile(
+          key: const Key('support.email'),
+          leading: const Icon(Symbols.mail_rounded),
+          title: Text(t('email_support')),
+          subtitle: const Text(supportEmail),
+          onTap: () async {
+            Navigator.of(sheetCtx).pop();
+            final uri = buildSupportEmailUri(
+              bodyPrompt: t('support_email_prompt'),
+            );
+            var opened = false;
+            try {
+              opened = await launchUrl(
+                uri,
+                mode: LaunchMode.externalApplication,
+              );
+            } on Object {
+              opened = false;
+            }
+            if (!opened && context.mounted) {
+              await ref
+                  .read(clipboardProvider)
+                  .copy(supportEmail, sensitive: false);
+              if (context.mounted) {
+                showSnack(
+                  context,
+                  t(
+                    'support_email_address_copied',
+                    args: {'email': supportEmail},
+                  ),
+                );
+              }
+            }
+          },
+        ),
+        ListTile(
+          key: const Key('support.diagnostics'),
+          leading: const Icon(Symbols.troubleshoot_rounded),
+          title: Text(t('diagnostics')),
+          subtitle: Text(t('support_send_diagnostics_desc')),
+          onTap: () {
+            Navigator.of(sheetCtx).pop();
+            context.go('/settings/diagnostics');
+          },
+        ),
+        ListTile(
+          key: const Key('support.website'),
+          leading: const Icon(Symbols.language_rounded),
+          title: Text(t('support_website')),
+          subtitle: Text(supportWebsiteUrl.host),
+          onTap: () async {
+            Navigator.of(sheetCtx).pop();
+            await launchUrl(
+              supportWebsiteUrl,
+              mode: LaunchMode.externalApplication,
+            );
+          },
+        ),
+      ],
+    ),
+  );
 }
 
 /// The detail pane at `/settings` on wide screens: Liso ID, version and the lock action.
@@ -448,7 +552,7 @@ class _SettingsOverview extends ConsumerWidget {
                 Text(t('app_name'), style: text.headlineSmall),
                 const SizedBox(height: 4),
                 Text(
-                  t('version_n', args: {'v': _version}),
+                  t('version_n', args: {'v': appVersionLabel}),
                   style: text.bodySmall,
                 ),
                 const SizedBox(height: 24),

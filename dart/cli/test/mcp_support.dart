@@ -102,6 +102,7 @@ class McpClient {
     Map<String, String>? childEnvironment,
     http.Client Function()? httpClient,
     PlanGate? plan,
+    ApprovalPauses? pauses,
   }) {
     server = LisoMcpServer(
       input: _in.stream,
@@ -112,6 +113,7 @@ class McpClient {
       approvers: approvers,
       packs: testPacks(),
       approveFor: approveFor,
+      pauses: pauses,
       elicitation: elicitation,
       now: now,
       childEnvironment: childEnvironment,

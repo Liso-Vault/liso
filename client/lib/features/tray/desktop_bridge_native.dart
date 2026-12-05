@@ -40,6 +40,9 @@ class NativeDesktopBridge implements DesktopBridge {
   String? _accelerator;
   bool _interceptClose = false;
   bool _initialized = false;
+  String? _tooltip;
+  int _badgeCount = 0;
+  String? _badgeTooltip;
 
   // Window state saved while it is the quick panel.
   na.TitleBarStyle? _savedTitleBar;
@@ -128,10 +131,31 @@ class NativeDesktopBridge implements DesktopBridge {
         }
       });
     }
-    tray.setTooltip(labels.tooltip);
+    _tooltip = labels.tooltip;
+    _applyBadge(tray);
     _setMenu(tray, labels);
     tray.setVisible(true);
     return host;
+  }
+
+  @override
+  Future<void> setTrayBadge(int count, {String? tooltip}) async {
+    _badgeCount = count < 0 ? 0 : count;
+    _badgeTooltip = _badgeCount > 0 ? tooltip : null;
+    final tray = _tray;
+    if (tray != null) _applyBadge(tray);
+  }
+
+  void _applyBadge(na.TrayIcon tray) {
+    try {
+      tray.setTooltip(_badgeTooltip ?? _tooltip);
+      // Only the count: the menu bar title is readable by accessibility APIs, like the menu.
+      if (Platform.isMacOS) {
+        tray.setTitle(_badgeCount > 0 ? '$_badgeCount' : null);
+      }
+    } on Object {
+      // no tooltip or title on this host
+    }
   }
 
   void _setMenu(na.TrayIcon tray, TrayLabels labels) {
@@ -289,6 +313,16 @@ class NativeDesktopBridge implements DesktopBridge {
   bool get windowVisible => _win?.isVisible ?? true;
 
   @override
+  bool get windowFocused => _win?.isFocused ?? false;
+
+  @override
+  Future<void> focusWindow() async {
+    final w = _win;
+    if (w == null || w.isFocused) return;
+    w.focus();
+  }
+
+  @override
   void setInterceptClose(bool on) {
     _interceptClose = on;
     _win; // make sure the listener is attached
@@ -339,12 +373,12 @@ class NativeDesktopBridge implements DesktopBridge {
   @override
   Future<void> exitQuickMode({
     required Rect? restoreBounds,
-    required bool showWindow,
+    required PanelExit to,
   }) async {
     final w = _win;
     if (w == null) return;
     // Hide first so the frame change does not flash.
-    if (!showWindow) w.hide();
+    if (to == PanelExit.hide) w.hide();
     if (na.Window.isContentProtectionSupported()) {
       w.setContentProtection(false);
     }
@@ -374,14 +408,22 @@ class NativeDesktopBridge implements DesktopBridge {
         height: restoreBounds.height,
       );
     }
-    if (showWindow) {
-      if (Platform.isMacOS) na.Application.instance.setDockIconVisible(true);
-      w
-        ..show()
-        ..focus();
-    } else if (Platform.isMacOS) {
-      // Give focus back to the app the user came from.
-      na.Application.instance.hide();
+    switch (to) {
+      case PanelExit.front:
+        if (Platform.isMacOS) na.Application.instance.setDockIconVisible(true);
+        w
+          ..show()
+          ..focus();
+      case PanelExit.background:
+        if (Platform.isMacOS) na.Application.instance.setDockIconVisible(true);
+        // Still on screen (it was the panel). Hand the keyboard back to the app that had it
+        // when the panel opened; a no-op when the user already clicked elsewhere.
+        w.blur();
+      case PanelExit.hide:
+        if (Platform.isMacOS) {
+          // Give focus back to the app the user came from.
+          na.Application.instance.hide();
+        }
     }
   }
 

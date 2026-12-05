@@ -3,14 +3,18 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/args.dart';
+import 'package:liso_crypto/liso_crypto.dart' as cr;
+import 'package:liso_sdk/liso_sdk.dart';
 import 'package:path/path.dart' as p;
 
 import '../command.dart';
 import '../config.dart';
+import '../context.dart';
 import '../mcp/approval.dart';
 import '../output.dart';
 import '../session.dart';
 import '../windows.dart' show windowsPathTrusted;
+import 'account.dart' show defaultLisoCloudUrl, runQrPairing;
 import 'agent_runtime.dart';
 
 /// MCP clients `liso mcp setup` knows.
@@ -229,6 +233,359 @@ ArgResults _parse(
   }
 }
 
+/// Detects which supported MCP clients appear to be installed on this machine.
+List<String> detectInstalledClients(
+  Map<String, String> env, {
+  bool? windows,
+  bool Function(String path)? exists,
+  bool Function(String path)? dirExists,
+  List<String> Function(String dir)? listDirs,
+}) {
+  final fileExists = exists ?? (x) => File(x).existsSync();
+  final dExists = dirExists ?? (x) => Directory(x).existsSync();
+  final win = windows ?? Platform.isWindows;
+  final pc = win ? p.windows : p.context;
+  final home = win
+      ? env['USERPROFILE'] ?? env['HOME'] ?? '.'
+      : env['HOME'] ?? env['USERPROFILE'] ?? '.';
+  final found = <String>[];
+  for (final client in mcpClients) {
+    final cfg = clientConfigPath(
+      client,
+      env,
+      windows: win,
+      exists: fileExists,
+      listDirs: listDirs,
+    );
+    final installed = switch (client) {
+      'claude-code' => fileExists(cfg) || dExists(pc.join(home, '.claude')),
+      'claude-desktop' => fileExists(cfg) || dExists(pc.dirname(cfg)),
+      'cursor' => fileExists(cfg) || dExists(pc.dirname(cfg)),
+      'codex' => fileExists(cfg) || dExists(pc.dirname(cfg)),
+      'vscode' => fileExists(cfg) || dExists(pc.dirname(cfg)),
+      'windsurf' => fileExists(cfg) || dExists(pc.dirname(cfg)),
+      _ => false,
+    };
+    if (installed) found.add(client);
+  }
+  return found;
+}
+
+/// Ensures the vault is signed in and unlocked for interactive setup commands:
+/// - If not logged in yet (and interactive): pairs via QR inline (defaulting to Liso Cloud).
+/// - If locked (and interactive): prompts once for the master password in memory.
+/// No `liso config server`, separate `liso login --qr`, or `export LISO_SESSION` needed.
+Future<Liso> _ensureUnlockedInteractive(CliContext ctx) async {
+  var l = await ctx.open();
+  if (!l.hasAccount) {
+    if (!ctx.canPrompt || !ctx.io.stdinIsTerminal) {
+      return ctx.requireAccount();
+    }
+    if (ctx.config.server == null && !ctx.config.localOnly) {
+      ctx.config
+        ..server = defaultLisoCloudUrl
+        ..localOnly = false;
+      ctx.config.save(ctx.paths);
+      await ctx.close();
+      l = await ctx.open();
+    }
+    if (ctx.config.localOnly || ctx.config.server == null) {
+      return ctx.requireAccount();
+    }
+    ctx.io.err.writeln(
+      'Not signed in yet — starting QR device pairing with ${ctx.config.server}...',
+    );
+    await runQrPairing(ctx, l);
+    ctx.io.err.writeln('Paired as ${l.lisoId}.');
+    return l;
+  }
+  if (l.isUnlocked) return l;
+  if (ctx.sessionText != null) return ctx.unlocked();
+  if (!ctx.canPrompt || !ctx.io.stdinIsTerminal) return ctx.unlocked();
+  ctx.io.err.write('Master password: ');
+  final pw = await ctx.io.readLine(hidden: true);
+  if (pw == null || pw.isEmpty) {
+    throw const CliException(ExitCodes.denied, 'cancelled');
+  }
+  await l.unlockWithPassword(pw);
+  return l;
+}
+
+/// Ensures `approval-link.key` exists so the Liso desktop app can link without a separate command.
+Future<({String path, bool created})> _ensureApprovalKey(CliContext ctx) async {
+  await cr.ready();
+  ctx.paths.ensureApprovalDir();
+  final path = ctx.paths.approvalKey;
+  if (loadApprovalKey(path) != null) {
+    return (path: path, created: false);
+  }
+  final key = cr.randomBytes(approvalKeyLength);
+  try {
+    writePrivateFile(path, '${cr.toBase64Url(key)}\n');
+  } finally {
+    cr.wipe(key);
+  }
+  return (path: path, created: true);
+}
+
+/// Writes a newly issued agent token into `<configDir>/tokens/<profile>.token` (mode 0600).
+String _saveManagedTokenFile(CliContext ctx, String profileName, String token) {
+  final dir = Directory(p.join(ctx.paths.dir, 'tokens'));
+  if (!dir.existsSync()) {
+    dir.createSync(recursive: true);
+    restrictPermissions(dir.path, directory: true);
+  }
+  final path = p.join(dir.path, '$profileName.token');
+  writePrivateFile(path, '$token\n');
+  return path;
+}
+
+/// `liso mcp connect`: one-command zero-friction setup for installed AI apps.
+Future<int> mcpConnect(LisoCommand c, List<String> args) async {
+  final parser = ArgParser()
+    ..addMultiOption(
+      'client',
+      allowed: [...mcpClients, 'auto'],
+      help: 'AI app(s) to connect (default: auto-detect installed apps).',
+    )
+    ..addOption(
+      'profile',
+      defaultsTo: 'agent',
+      help: 'Agent profile name (default: agent).',
+    )
+    ..addFlag(
+      'read-only',
+      negatable: false,
+      help: 'Create a read-only profile (default: read + write with first-use approval).',
+    )
+    ..addFlag(
+      'exec',
+      negatable: false,
+      help: 'Allow run_with_secrets, http_with_secrets, inject_secrets and sign_data.',
+    )
+    ..addFlag('files', negatable: false, help: 'Allow encrypted file tools.')
+    ..addOption(
+      'file-dir',
+      help: 'Folder on disk for file tools and inject_secrets.',
+      valueHelp: 'DIR',
+    )
+    ..addFlag(
+      'share',
+      negatable: false,
+      help: 'Allow shared-vault member and contact tools.',
+    )
+    ..addFlag(
+      'delete',
+      negatable: false,
+      help: 'Allow permanent deletes (needs write).',
+    )
+    ..addOption(
+      'approval',
+      allowed: ['each', 'first-use', 'writes', 'none'],
+      defaultsTo: 'first-use',
+      help: 'Approval mode for a newly created profile (default: first-use).',
+    )
+    ..addOption(
+      'remote-approve',
+      allowed: RemoteApproveScope.values.map((v) => v.wire),
+      defaultsTo: 'writes',
+      help:
+          'For a newly created profile: which requests your phone and other Liso '
+          'devices may approve (none, reads, writes = reads and edits, all).',
+    )
+    ..addOption(
+      'ttl',
+      defaultsTo: '30d',
+      help: 'Agent token lifetime (default 30d).',
+    )
+    ..addOption('command', help: 'Path of the liso binary (default: this one).')
+    ..addOption(
+      'name',
+      defaultsTo: 'liso',
+      help: 'Server name in client configs.',
+    )
+    ..addFlag(
+      'yes',
+      abbr: 'y',
+      negatable: false,
+      hide: true,
+      help: 'Accepted for compatibility; connect never asks.',
+    );
+  const usage = 'liso mcp connect [--client <name|auto>] [options]';
+  final r = _parse(c, parser, args, usage);
+  final ctx = c.ctx;
+  final out = c.out;
+
+  final requested = (r['client'] as List<String>).toList();
+  final List<String> targets;
+  if (requested.isEmpty || requested.contains('auto')) {
+    targets = detectInstalledClients(ctx.io.env);
+    if (targets.isEmpty) {
+      throw const CliException(
+        ExitCodes.notFound,
+        'no supported AI app config detected (claude-code, claude-desktop, cursor, codex, vscode, windsurf); '
+        'pass --client <name> explicitly',
+      );
+    }
+  } else {
+    targets = requested.toSet().toList();
+  }
+
+  final name = r['name'] as String;
+  if (!RegExp(r'^[A-Za-z0-9_-]{1,40}$').hasMatch(name)) {
+    c.usageException('--name uses A-Z a-z 0-9 _ -');
+  }
+  final profileName = r['profile'] as String;
+  if (!RegExp(r'^[A-Za-z0-9._-]{1,40}$').hasMatch(profileName)) {
+    c.usageException('profile names use A-Z a-z 0-9 . _ -');
+  }
+  final Duration ttl;
+  try {
+    ttl = parseDuration(r['ttl'] as String);
+  } on FormatException catch (e) {
+    c.usageException(e.message);
+  }
+  final ApprovalMode approval;
+  try {
+    approval = ApprovalMode.parse(r['approval'] as String);
+  } on FormatException catch (e) {
+    c.usageException(e.message);
+  }
+
+  // 1. Unlock vault (inline password prompt if interactive, no LISO_SESSION export required)
+  await _ensureUnlockedInteractive(ctx);
+
+  // 2. Ensure profile exists (default: read + write, first-use approval)
+  var prof = ctx.config.profiles[profileName];
+  var createdProfile = false;
+  if (prof == null) {
+    final allowWrite = !(r['read-only'] as bool);
+    final allowDelete = r['delete'] as bool;
+    if (allowDelete && !allowWrite) {
+      c.usageException('--delete cannot be combined with --read-only');
+    }
+    final fileDir = r['file-dir'] as String?;
+    prof = McpProfile(
+      name: profileName,
+      read: true,
+      write: allowWrite,
+      delete: allowDelete,
+      files: (r['files'] as bool) || fileDir != null,
+      fileDir: fileDir == null ? null : Directory(fileDir).absolute.path,
+      share: r['share'] as bool,
+      exec: r['exec'] as bool,
+      approval: approval,
+      remoteApprove: RemoteApproveScope.parse(r['remote-approve'] as String),
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    ctx.config.profiles[profileName] = prof;
+    ctx.config.save(ctx.paths);
+    createdProfile = true;
+  }
+
+  // 3. Issue agent token into a private 0600 token file (never embedded in client config JSON)
+  final (_, token) = await ctx.issueAgentToken(prof, ttl);
+  final tokenFile = _saveManagedTokenFile(ctx, profileName, token);
+
+  // 4. Ensure desktop-app approval pairing key exists
+  final linkKey = await _ensureApprovalKey(ctx);
+
+  // 5. Write configs for all detected clients, backing up each existing file
+  final command = r['command'] as String? ?? lisoCommandPath();
+  final entry = McpServerEntry(
+    command: command,
+    args: ['mcp', '--token-file', tokenFile],
+    env: const {},
+  );
+  // Running `liso mcp connect` is the consent: no second y/N. Every existing config is backed
+  // up first and the paths are listed, so the change is visible and reversible.
+  if (!ctx.json) {
+    ctx.io.err.writeln(
+      'Connecting Liso (profile "$profileName", approval ${prof.approval.wire}) to:',
+    );
+    for (final client in targets) {
+      ctx.io.err.writeln(
+        '  - $client (${clientConfigPath(client, ctx.io.env)})',
+      );
+    }
+  }
+
+  final written = <Map<String, Object?>>[];
+  final stamp = DateTime.now()
+      .toUtc()
+      .toIso8601String()
+      .replaceAll(RegExp(r'[^0-9]'), '')
+      .substring(0, 14);
+  for (final client in targets) {
+    final path = clientConfigPath(client, ctx.io.env);
+    final f = File(path);
+    final existing = f.existsSync() ? f.readAsStringSync() : null;
+    final merged = mergeClientConfig(client, existing, entry, name: name);
+    String? backup;
+    if (existing != null) {
+      backup = '$path.liso-backup-$stamp';
+      File(backup).writeAsStringSync(existing, flush: true);
+      restrictPermissions(backup);
+    }
+    f.parent.createSync(recursive: true);
+    final tmp = File('$path.liso-tmp')..writeAsStringSync(merged, flush: true);
+    if (existing != null && !Platform.isWindows) {
+      try {
+        Process.runSync('chmod', [
+          (f.statSync().mode & 0x1ff).toRadixString(8),
+          tmp.path,
+        ]);
+      } on Object {
+        // best effort
+      }
+    }
+    tmp.renameSync(path);
+    written.add({'client': client, 'config_path': path, 'backup': ?backup});
+  }
+
+  out.result(
+    {
+      'connected': [for (final w in written) w['client']],
+      'configs': written,
+      'profile': profileName,
+      'profile_created': createdProfile,
+      'token_file': tokenFile,
+      'approval_key_created': linkKey.created,
+    },
+    () {
+      out.say('Connected Liso to: ${targets.join(', ')}');
+      out.say(
+        '  Profile:    $profileName (${prof!.write ? 'read + write' : 'read only'}, approval ${prof.approval.wire})',
+      );
+      out.say(
+        '  Token file: $tokenFile (mode 0600; not stored in client configs)',
+      );
+      out.say(
+        prof.remoteApprove == RemoteApproveScope.none
+            ? '  Approvals:  on this computer only'
+            : '  Approvals:  on this computer, and on phones or other devices with '
+                  '"Approve agent requests" turned on (${prof.remoteApprove == RemoteApproveScope.all
+                      ? 'every request'
+                      : prof.remoteApprove == RemoteApproveScope.reads
+                      ? 'reads'
+                      : 'reads and edits'})',
+      );
+      if (written.any((w) => w['backup'] != null)) {
+        out.say(
+          '  Backups:    previous configs saved as <config>.liso-backup-$stamp',
+        );
+      }
+      if (linkKey.created) {
+        out.say(
+          '  Desktop app: pairing key ready — click Link on Liso\'s AI Agents page for biometric approvals.',
+        );
+      }
+      out.say('Restart your AI app and ask it: "Check my Liso status".');
+    },
+  );
+  return 0;
+}
+
 /// `liso mcp setup --client <name> [--profile p] [--create-token | --token-file PATH] [--write]`.
 Future<int> mcpSetup(LisoCommand c, List<String> args) async {
   final parser = ArgParser()
@@ -318,7 +675,9 @@ Future<int> mcpSetup(LisoCommand c, List<String> args) async {
       if (!RegExp(r'^[A-Za-z0-9._-]{1,40}$').hasMatch(profileName)) {
         c.usageException('profile names use A-Z a-z 0-9 . _ -');
       }
-      await ctx.unlocked(); // fail before saving if the session is bad
+      await _ensureUnlockedInteractive(
+        ctx,
+      ); // unlock inline if interactive; else require LISO_SESSION
       var mode = r['approval'] as String?;
       if (mode == null && ctx.canPrompt && ctx.io.stdinIsTerminal) {
         ctx.io.err
@@ -359,9 +718,11 @@ Future<int> mcpSetup(LisoCommand c, List<String> args) async {
         c.usageException(e.message);
       }
     }
+    await _ensureUnlockedInteractive(ctx);
     final (_, t) = await ctx.issueAgentToken(prof, ttl);
     token = t;
     env['LISO_AGENT_TOKEN'] = t;
+    await _ensureApprovalKey(ctx);
   } else {
     env['LISO_AGENT_TOKEN'] = '<agent token from `liso mcp token create`>';
   }
@@ -589,6 +950,7 @@ Future<int> mcpDoctor(LisoCommand c, List<String> args) async {
   } else {
     add('approver', 'ok', 'available: ${available.join(', ')}');
   }
+  await _remoteDoctor(ctx, l, profile ?? McpProfile.defaultProfile, add);
   // client configs
   final clients = r['client'] == null ? mcpClients : [r['client']! as String];
   var anyClient = false;
@@ -704,4 +1066,87 @@ Future<int> mcpDoctor(LisoCommand c, List<String> args) async {
     }
   });
   return failed ? ExitCodes.error : 0;
+}
+
+/// `liso mcp doctor`: remote approval status (server support, approver devices, profile scope).
+Future<void> _remoteDoctor(
+  CliContext ctx,
+  Liso l,
+  McpProfile profile,
+  void Function(String name, String status, String message) add,
+) async {
+  const check = 'remote-approval';
+  final scope = profile.remoteApprove;
+  if (!l.hasAccount) return;
+  if (scope == RemoteApproveScope.none) {
+    add(
+      check,
+      'info',
+      'off for profile "${profile.name}" (local approvers only); turn it on with '
+          '`liso mcp profile set ${profile.name} --remote-approve writes`',
+    );
+    return;
+  }
+  if (l.isLocalOnly && ctx.overrides.approvals == null) {
+    add(
+      check,
+      'info',
+      'profile "${profile.name}" allows ${scope.wire}, but this account is local-only (no sync server)',
+    );
+    return;
+  }
+  final svc = approvalServiceFor(ctx.overrides, l);
+  if (svc == null) {
+    add(
+      check,
+      'info',
+      'profile "${profile.name}" allows ${scope.wire}; pass the agent token to check the server and approver devices',
+    );
+    return;
+  }
+  bool supported;
+  try {
+    supported = await svc.serverSupportsAgentApprovals();
+  } on Object {
+    add(
+      check,
+      'warn',
+      'could not reach the sync server to check remote approval support',
+    );
+    return;
+  }
+  if (!supported) {
+    add(
+      check,
+      'warn',
+      'the sync server does not relay agent approvals (old server): local approvers only',
+    );
+    return;
+  }
+  final approvers = await svc.approverDevicesFresh(force: true);
+  if (approvers.isEmpty) {
+    add(
+      check,
+      'warn',
+      'server supports it, but no device approves agent requests: turn on "Approve agent requests on '
+          'this device" in a Liso app (Settings > Security > Agent approvals)',
+    );
+    return;
+  }
+  final names = <String, String>{};
+  try {
+    for (final d in await l.devices.list()) {
+      names[d.info.deviceId] = d.displayName;
+    }
+  } on Object {
+    // names are optional
+  }
+  final list = [for (final a in approvers) names[a.deviceId] ?? a.deviceId]
+      .join(', ');
+  add(
+    check,
+    'ok',
+    'profile "${profile.name}" allows ${scope.wire}; approver devices: $list '
+        '(test with `liso approvals test`)',
+  );
 }

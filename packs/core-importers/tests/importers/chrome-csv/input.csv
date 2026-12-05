@@ -1,3 +1,6 @@
 name,url,username,password,note
 accounts.example.com,https://accounts.example.com/login,alice@example.com,chrome-pass-1,
 ,https://intranet.example.net/,alice,chrome-pass-2,VPN only
+example.org,https://example.org/,,"chrome,pass""3","multi
+line note"
+com.example.app,android://AAAAexamplehash@com.example.app/,alice,chrome-pass-4,

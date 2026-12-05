@@ -18,8 +18,15 @@ import type {
   Response,
 } from "../lib/messages.ts";
 import { clear, h } from "../ui/dom.ts";
-import { PASSKEY_REQ_CHANNEL, PASSKEY_RES_CHANNEL } from "./passkey-inject.ts";
-import { createIsolatedHost, mountHost } from "./ui.ts";
+import { PASSKEY_REQ_CHANNEL, PASSKEY_RES_CHANNEL, REQUEST_TIMEOUT_MS } from "./passkey-inject.ts";
+
+/**
+ * The prompt closes (as a cancel) a little before the page-side wrapper gives up and falls back
+ * to the browser: an approval after that would create a passkey the site never receives.
+ */
+export const PROMPT_TIMEOUT_MS = REQUEST_TIMEOUT_MS - 5_000;
+
+import { ClickGuard, createIsolatedHost, mountHost } from "./ui.ts";
 
 export interface PasskeyBridgeTransport {
   send<T>(req: ContentRequest): Promise<Response<T>>;
@@ -61,7 +68,15 @@ export function showPasskeyPrompt(
     host.style.setProperty("max-width", "calc(100vw - 32px)", "important");
 
     let settled = false;
+    // Same clickjacking defence as the inline menu: an approving click only counts once the
+    // prompt has been visible and unobstructed for ARM_DELAY_MS, so a click aimed at the page
+    // (or an overlay) cannot approve a prompt that just appeared under the pointer.
+    let guard: ClickGuard | null = null;
+    const expiry = setTimeout(() => finish({ approved: false }), PROMPT_TIMEOUT_MS);
     const finish = (result: PasskeyPromptResult) => {
+      clearTimeout(expiry);
+      guard?.detach();
+      guard = null;
       if (settled) return;
       settled = true;
       doc.removeEventListener("keydown", onKey, true);
@@ -103,7 +118,7 @@ export function showPasskeyPrompt(
             type: "button",
             on: {
               click: (e) => {
-                if (!e.isTrusted) return;
+                if (!e.isTrusted || !guard?.allows(e)) return;
                 finish({ approved: true, credentialId: c.credentialId });
               },
             },
@@ -160,7 +175,7 @@ export function showPasskeyPrompt(
             text: t("actionApprove"),
             on: {
               click: (e) => {
-                if (!e.isTrusted) return;
+                if (!e.isTrusted || !guard?.allows(e)) return;
                 finish({ approved: true, ...(selectedId ? { credentialId: selectedId } : {}) });
               },
             },
@@ -171,6 +186,8 @@ export function showPasskeyPrompt(
 
     root.append(panel);
     mountHost(host, doc);
+    guard = new ClickGuard(host, doc.defaultView ?? window);
+    guard.attach();
   });
 }
 

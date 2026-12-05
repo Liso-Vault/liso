@@ -46,7 +46,13 @@ enum PaywallReason {
   needsPlan,
 
   /// Opened from the trial-ending banner.
-  trialEnding;
+  trialEnding,
+
+  /// Opened from the one-time "trial ended" sheet.
+  trialEnded,
+
+  /// Opened from an always-visible upgrade entry (sidebar), not a locked feature.
+  upgradeButton;
 
   static PaywallReason? parse(String? s) =>
       values.where((r) => r.name == s).firstOrNull;
@@ -63,7 +69,17 @@ String paywallReasonKey(PaywallReason reason) => switch (reason) {
   PaywallReason.health => 'paywall_reason_health',
   PaywallReason.emergency => 'paywall_reason_emergency',
   PaywallReason.needsPlan ||
-  PaywallReason.trialEnding => 'paywall_reason_needs_plan',
+  PaywallReason.trialEnding ||
+  PaywallReason.trialEnded ||
+  PaywallReason.upgradeButton => 'paywall_reason_needs_plan',
+};
+
+/// Reasons that explain themselves elsewhere, so the paywall shows no reason pill.
+bool paywallReasonSilent(PaywallReason reason) => switch (reason) {
+  PaywallReason.trialEnding ||
+  PaywallReason.trialEnded ||
+  PaywallReason.upgradeButton => true,
+  _ => false,
 };
 
 /// The server's `error.details.reason` on a `quota_exceeded` error, if any.
@@ -203,6 +219,7 @@ class CloudPlanInfo {
     this.source,
     this.family,
     this.familyInvites = 0,
+    this.gift = false,
   });
 
   factory CloudPlanInfo.fromJson(Map<String, Object?> j) {
@@ -238,6 +255,7 @@ class CloudPlanInfo {
       familyInvites: j['family_invites'] is num
           ? (j['family_invites']! as num).toInt()
           : 0,
+      gift: j['gift'] == true,
     );
   }
 
@@ -254,6 +272,10 @@ class CloudPlanInfo {
 
   /// Liso Families invites sent to this account's Liso ID and waiting for an answer.
   final int familyInvites;
+
+  /// The winning entitlement is a gift code (ends at [expiresAt]; null for lifetime). Nothing
+  /// to manage or renew.
+  final bool gift;
 
   /// Premium features unlocked (the server's `premium`, else derived from [plan]).
   final bool? premium;
@@ -307,6 +329,15 @@ class CloudPlanInfo {
 /// offline Free account stays Free (and a paid one stays Premium) until the next check.
 const String cloudPlanCachePref = 'cloud_plan_last';
 
+/// Device pref holding the account id whose trial this device just saw end (`trial` cached,
+/// `free` reported); the vault list shows the one-time "trial ended" sheet and clears it.
+const String trialEndedPendingPref = 'cloud_trial_ended_pending';
+
+/// Whether the cached plan ([cachedBefore], `<account_id>:<plan>`) was this account's trial
+/// and the server now reports Free.
+bool trialJustEnded(String cachedBefore, String accountId, String planNow) =>
+    planNow == 'free' && cachedBefore == '$accountId:trial';
+
 /// Null when billing is hidden (self-hosted, This Device Only, unofficial builds) or the
 /// device has no server connection. Not retried automatically.
 final cloudPlanProvider = FutureProvider.autoDispose<CloudPlanInfo?>((
@@ -319,9 +350,15 @@ final cloudPlanProvider = FutureProvider.autoDispose<CloudPlanInfo?>((
   final info = CloudPlanInfo.fromJson(
     await api.extensionJson('GET', WebCheckoutBilling.entitlementsPath),
   );
-  ref
-      .read(prefsProvider)
-      .setViewPref(cloudPlanCachePref, '${liso.accountId}:${info.plan}');
+  final prefs = ref.read(prefsProvider);
+  if (trialJustEnded(
+    prefs.viewPref(cloudPlanCachePref, ''),
+    liso.accountId,
+    info.plan,
+  )) {
+    prefs.setViewPref(trialEndedPendingPref, liso.accountId);
+  }
+  prefs.setViewPref(cloudPlanCachePref, '${liso.accountId}:${info.plan}');
   return info;
 }, retry: (_, _) => null);
 

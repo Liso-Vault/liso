@@ -1,10 +1,10 @@
 {
   "id": "liso.import.lastpass-csv",
-  "version": 1,
+  "version": 2,
   "title": "LastPass (CSV)",
   "source": "LastPass",
   "format": "csv",
-  "description": "LastPass's CSV export. Secure notes (url http://sn) become notes.",
+  "description": "LastPass's CSV export. Secure notes (url http://sn) become notes; entries without a site (url http://) get no URL.",
   "detect": {
     "columns": ["url", "username", "password", "extra", "name", "grouping", "fav"]
   },
@@ -28,6 +28,40 @@
         "transforms": ["boolean"]
       },
       "fields": {
+        "note": {
+          "from": "extra"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "url",
+          "value": "http://"
+        }
+      },
+      "template": "liso.login",
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "from": "grouping"
+      },
+      "favorite": {
+        "from": "fav",
+        "transforms": ["boolean"]
+      },
+      "fields": {
+        "username": {
+          "from": "username"
+        },
+        "password": {
+          "from": "password"
+        },
+        "totp": {
+          "from": "totp"
+        },
         "note": {
           "from": "extra"
         }

@@ -9,5 +9,24 @@
       "website": "https://travel.example.com",
       "note": "Frequent flyer"
     }
+  },
+  {
+    "template": "liso.login",
+    "title": "Example Games",
+    "fields": {
+      "username": "alice2",
+      "password": "dash-pass-2",
+      "website": "https://games.example.com",
+      "totp": "otpauth://totp/Games:alice2?secret=JBSWY3DPEHPK3PXP&issuer=Games",
+      "note": "Line 1\nLine 2"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "https://untitled.example.com",
+    "fields": {
+      "password": "dash-pass-3",
+      "website": "https://untitled.example.com"
+    }
   }
 ]

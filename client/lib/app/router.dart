@@ -10,6 +10,10 @@ import '../features/agents/agents_screen.dart' deferred as agents;
 import '../features/autofill/autofill_screen.dart';
 import '../features/cipher/cipher_tool_screen.dart' deferred as cipher;
 import '../features/cloud/cloud_screens.dart' deferred as cloud;
+import '../features/cloud/gifts.dart';
+import '../features/cloud/redeem_screen.dart' deferred as redeem;
+import '../features/move/follow.dart' deferred as move_follow;
+import '../features/move/move_screen.dart' deferred as move;
 import '../features/devices/devices_screen.dart';
 import '../features/emergency/emergency_screen.dart';
 import '../features/files/files_screen.dart';
@@ -44,22 +48,73 @@ import '../features/vault/template_builder_screen.dart';
 import '../features/vault/trash_screen.dart';
 import '../features/vault/vault_screen.dart';
 import '../features/vault/vaults_screen.dart';
+import '../l10n/l10n.dart';
+import '../ui/snack.dart';
 import '../state/providers.dart';
 import '../ui/widgets.dart';
 import 'deferred_screen.dart';
 
+/// Onboarding routes that require an unlocked account and must not remain open after
+/// sign-out or account rollback.
+const _accountOnboardingRoutes = {
+  '/onboarding/device-unlock',
+  '/onboarding/phrase',
+  '/onboarding/confirm',
+  '/onboarding/kit',
+  '/onboarding/migrate',
+};
+
 /// Routes guarded by the engine state: no account → onboarding, locked → unlock, unlocked →
-/// the shell (the create-account flow stays on its screens until it finishes).
-String? guard(LisoState? st, bool onboarding, String loc) {
+/// the shell (the create-account flow stays on its screens until it finishes, and resumes
+/// where it left off if the vault locks mid-onboarding).
+String? guard(
+  LisoState? st,
+  bool onboarding,
+  String loc, {
+  String? onboardingResume,
+  bool needsDeviceUnlock = false,
+}) {
   final isOnboarding = loc == '/welcome' || loc.startsWith('/onboarding');
+  final isPreAccountOnboarding =
+      isOnboarding && !_accountOnboardingRoutes.contains(loc);
   if (st == null) return loc == '/' ? null : '/';
   return switch (st) {
-    LisoState.noAccount => isOnboarding ? null : '/welcome',
+    LisoState.noAccount => isPreAccountOnboarding ? null : '/welcome',
     LisoState.locked => loc == '/unlock' ? null : '/unlock',
     LisoState.unlocked when onboarding && isOnboarding => null,
+    LisoState.unlocked
+        when onboarding &&
+            onboardingResume != null &&
+            (loc == '/unlock' || loc == '/') =>
+      onboardingResume,
+    LisoState.unlocked when needsDeviceUnlock =>
+      loc == '/onboarding/device-unlock' ? null : '/onboarding/device-unlock',
     LisoState.unlocked =>
       isOnboarding || loc == '/unlock' || loc == '/' ? '/vault' : null,
   };
+}
+
+/// Gift codes on top of [guard] (only where a code may be typed): a `/redeem?code=` link that
+/// [guard] sends elsewhere (locked, no account yet, engine still opening) leaves its code in
+/// [pending] (memory only), and once the vault is unlocked and onboarding is done, the next
+/// landing on the vault opens the redeem screen with it.
+String? giftRedirect(
+  PendingGiftCode pending,
+  Uri uri,
+  String? to, {
+  required bool onboarding,
+}) {
+  if (uri.path == giftRedeemPath && to != null) {
+    final code = uri.queryParameters['code'];
+    if (code != null && code.trim().isNotEmpty) pending.hold(code);
+    return to;
+  }
+  final landing = to ?? uri.path;
+  if (landing == '/vault' && !onboarding && pending.held != null) {
+    final code = pending.take()!;
+    return '$giftRedeemPath?code=${Uri.encodeQueryComponent(code)}';
+  }
+  return to;
 }
 
 /// Settings screens that are sidebar pages on tablets and desktops (Settings lists them only
@@ -95,16 +150,36 @@ final routerProvider = Provider<GoRouter>((ref) {
   // Rarely used screens are deferred libraries (downloaded on first use on the web).
   Widget deferred(Future<void> Function() load, Widget Function() build) =>
       DeferredScreen(load: load, builder: build);
+  final giftSurface = giftRedeemSurface();
 
   final router = GoRouter(
     initialLocation: '/',
     observers: [if (kIsWeb) _DropFormsOnPop()],
     refreshListenable: refresh,
-    redirect: (context, state) => guard(
-      ref.read(lisoStateProvider),
-      ref.read(onboardingProvider).inProgress,
-      state.matchedLocation,
-    ),
+    redirect: (context, state) {
+      final ob = ref.read(onboardingProvider);
+      final liso = ref.read(lisoOrNullProvider);
+      final needsUnlock =
+          liso != null &&
+          liso.isUnlocked &&
+          !liso.hasPassword &&
+          !liso.hasLocalUnlockMethod;
+      final to = guard(
+        ref.read(lisoStateProvider),
+        ob.inProgress,
+        state.matchedLocation,
+        onboardingResume: ob.resumeLocation,
+        needsDeviceUnlock: needsUnlock,
+      );
+      return giftSurface == null
+          ? to
+          : giftRedirect(
+              ref.read(pendingGiftCodeProvider.notifier),
+              state.uri,
+              to,
+              onboarding: ob.inProgress,
+            );
+    },
     routes: [
       GoRoute(path: '/', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
@@ -115,7 +190,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/onboarding/create',
+        builder: (_, _) => const SecureVaultScreen(),
+      ),
+      GoRoute(
+        path: '/onboarding/password',
         builder: (_, _) => const CreatePasswordScreen(),
+      ),
+      GoRoute(
+        path: '/onboarding/device-unlock',
+        builder: (_, _) => const DeviceUnlockSetupScreen(),
       ),
       GoRoute(
         path: '/onboarding/phrase',
@@ -144,7 +227,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/onboarding/pair',
         builder: (_, _) => const PairNewDeviceScreen(),
       ),
-      GoRoute(path: '/unlock', builder: (_, _) => const UnlockScreen()),
+      GoRoute(
+        path: '/unlock',
+        pageBuilder: (_, s) =>
+            NoTransitionPage(key: s.pageKey, child: const UnlockScreen()),
+      ),
+      // Gift codes: web, Windows and Linux only. Store builds never register it (§3).
+      if (giftSurface != null)
+        GoRoute(
+          path: giftRedeemPath,
+          builder: (_, s) => deferred(
+            redeem.loadLibrary,
+            () => redeem.RedeemScreen(initialCode: s.uri.queryParameters['code']),
+          ),
+        ),
       StatefulShellRoute.indexedStack(
         builder: (_, s, shell) =>
             AdaptiveShell(shell: shell, location: s.uri.path),
@@ -367,6 +463,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                         ),
                       ),
                       GoRoute(
+                        path: 'move',
+                        builder: (_, _) => SettingsPane(
+                          name: 'move',
+                          child: deferred(
+                            move.loadLibrary,
+                            () => move.MoveScreen(),
+                          ),
+                        ),
+                        routes: [
+                          GoRoute(
+                            path: 'remove-old',
+                            builder: (_, _) => SettingsPane(
+                              name: 'move-remove-old',
+                              child: deferred(
+                                move_follow.loadLibrary,
+                                () => move_follow.RemoveOldCopyScreen(),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      GoRoute(
                         path: 'paywall',
                         builder: (_, _) => deferred(
                           cloud.loadLibrary,
@@ -438,12 +556,43 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-class SplashScreen extends StatelessWidget {
+/// Shown while the engine opens. If opening fails (corrupt store, keychain error) it says so
+/// and offers a retry instead of showing the logo forever.
+class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const Scaffold(body: Center(child: LisoLogo(size: 88)));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final error = ref.watch(lisoProvider.select((v) => v.error));
+    if (error == null) {
+      return const Scaffold(body: Center(child: LisoLogo(size: 88)));
+    }
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const LisoLogo(size: 64),
+              const SizedBox(height: 24),
+              Text(
+                describeError(error),
+                key: const Key('splash.error'),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                key: const Key('splash.retry'),
+                onPressed: () => ref.invalidate(lisoProvider),
+                child: Text(t('retry')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Dialogs and sheets (2FA paste, text prompts) live on the root navigator, not in the URL:

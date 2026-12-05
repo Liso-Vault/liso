@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<resources>
+    <string name="liso_push_channel_name">Agentgodkendelser</string>
+    <string name="liso_push_channel_description">En AI-agent beder om adgang til din boks.</string>
+    <string name="liso_push_notif_title">Liso</string>
+    <string name="liso_push_notif_body">En AI-agent beder om adgang. Tryk for at se.</string>
+</resources>

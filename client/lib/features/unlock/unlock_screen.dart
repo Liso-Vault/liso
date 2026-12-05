@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/recent_auth.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/pin_entry.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
+import '../agents/remote_approvals_widgets.dart';
 import '../onboarding/onboarding_layout.dart';
+import '../tray/quick_panel_controller.dart';
 
 /// Unlock with the master password (Argon2id against the cached password slot), a device-local
 /// passkey slot (SPEC §4.6), the device-local PIN slot (SPEC §4.5) or the hardware-bound
@@ -35,23 +39,57 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
   late bool _usePin;
   late bool _usePasskey;
   String? _pinError;
+  Timer? _autoPromptTimer;
+
+  /// The auto prompt waits until the main window is in front (desktop: hidden in the tray,
+  /// or showing the quick panel, which has its own unlock).
+  bool _autoPromptPending = false;
+
+  bool get _windowInView {
+    final bridge = ref.read(desktopBridgeProvider);
+    if (!bridge.isSupported) return true;
+    return !ref.read(quickPanelProvider).visible && bridge.windowVisible;
+  }
 
   @override
   void initState() {
     super.initState();
+    // Read now: the unlock may take this widget away before it can mark.
+    _recentAuth = ref.read(recentAuthProvider);
     final liso = ref.read(lisoProvider).requireValue;
     _usePasskey = liso.passkeyUsable;
     _usePin = !_usePasskey && liso.pinUsable;
-    if (liso.biometricUsable) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => unawaited(_biometric()),
+    if (liso.biometricUsable || _usePasskey) {
+      // Wait until the screen has fully drawn before auto-triggering biometric/passkey
+      // unlock: the route transition (~300 ms) must finish tearing down the previous
+      // StatefulNavigationShell, so a fast unlock (e.g. Android's 5 s device-credential
+      // window) cannot collide with the exiting shell's GlobalKey; and the content's fade-in
+      // (FadeInUp, 380 ms) must finish, because on macOS/iOS the keychain prompt blocks the
+      // main thread and would freeze the screen half-drawn (blank) while it is up.
+      _autoPromptTimer = Timer(
+        const Duration(milliseconds: 450),
+        () => WidgetsBinding.instance.endOfFrame.then((_) => _runAutoPrompt()),
       );
+    }
+  }
+
+  void _runAutoPrompt() {
+    _autoPromptTimer = null;
+    if (!mounted) return;
+    final liso = ref.read(lisoOrNullProvider);
+    if (liso == null || liso.isUnlocked) return;
+    // No Touch ID or passkey sheet out of nowhere while the window is in the tray, nor a
+    // second one behind the quick panel's.
+    if (!_windowInView) {
+      _autoPromptPending = true;
+      return;
+    }
+    if (liso.biometricUsable) {
+      unawaited(_biometric());
     } else if (_usePasskey) {
       // Tried once on open. A browser that wants a user gesture first answers
       // NotAllowedError, which reads as "cancelled": the button stays for a tap.
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => unawaited(_passkey(auto: true)),
-      );
+      unawaited(_passkey(auto: true));
     }
   }
 
@@ -60,6 +98,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     setState(() => _busy = true);
     try {
       await ref.read(lisoProvider).requireValue.unlockWithPasskey();
+      _unlocked();
     } on LisoPasskeyPrfUnsupportedException {
       if (mounted) {
         setState(() => _usePasskey = false);
@@ -79,17 +118,29 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
 
   @override
   void dispose() {
+    _autoPromptTimer?.cancel();
+    _autoPromptTimer = null;
     _pw.dispose();
     _pin.dispose();
     _focus.dispose();
     super.dispose();
   }
 
+  /// Remembers the unlock for a few seconds (an agent approval right after it skips its own
+  /// prompt; see recent_auth.dart), with a light tap on phones.
+  void _unlocked() {
+    _recentAuth.mark();
+    unawaited(HapticFeedback.lightImpact());
+  }
+
+  late final RecentAuth _recentAuth;
+
   Future<void> _unlock() async {
     if (_pw.text.isEmpty || _busy) return;
     setState(() => _busy = true);
     try {
       await ref.read(lisoProvider).requireValue.unlockWithPassword(_pw.text);
+      _unlocked();
       _pw.clear();
     } on Object catch (e) {
       if (mounted) {
@@ -111,7 +162,9 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
       _pinError = null;
     });
     try {
-      if (!await liso.unlockWithPin(pin) && mounted) {
+      if (await liso.unlockWithPin(pin)) {
+        _unlocked();
+      } else if (mounted) {
         setState(() => _usePin = false); // no PIN slot, or the password is due
       }
     } on LisoPinException catch (e) {
@@ -149,7 +202,11 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
           .read(lisoProvider)
           .requireValue
           .unlockWithBiometric(reason: t('unlock_your_vault'));
-      if (!ok && mounted) showSnack(context, t('biometric_unlock_failed'));
+      if (ok) {
+        _unlocked();
+      } else if (mounted) {
+        showSnack(context, t('biometric_unlock_failed'));
+      }
     } on Object catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -158,24 +215,51 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
   }
 
   Future<void> _forgot() async {
+    if (_busy) return; // not while an unlock is running
     final liso = ref.read(lisoProvider).requireValue;
+    final onboarding = ref.read(onboardingProvider.notifier);
     final ok = await confirmDialog(
       context,
-      title: t('forgot_password'),
+      title: liso.hasPassword ? t('forgot_password') : t('cant_unlock'),
       message: liso.isLocalOnly
           ? t('forgot_password_local')
-          : t('forgot_password_desc'),
+          : liso.hasPassword
+          ? t('forgot_password_desc')
+          : t('cant_unlock_desc'),
       confirmLabel: t('sign_out'),
       destructive: true,
     );
-    if (ok) await liso.signOut();
+    if (!ok) return;
+    try {
+      await liso.signOut();
+      onboarding.finish();
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(quickPanelProvider.select((s) => s.mainShown), (_, _) {
+      if (!_autoPromptPending) return;
+      _autoPromptPending = false;
+      // After the window has drawn (see initState).
+      _autoPromptTimer?.cancel();
+      _autoPromptTimer = Timer(
+        const Duration(milliseconds: 300),
+        () => WidgetsBinding.instance.endOfFrame.then((_) => _runAutoPrompt()),
+      );
+    });
     final liso = ref.watch(lisoOrNullProvider);
+    final hasPassword = liso?.hasPassword ?? true;
     final usePasskey = _usePasskey && liso != null && liso.passkeyUsable;
     final usePin = !usePasskey && _usePin && liso != null && liso.pinUsable;
+    final useBiometricPrimary =
+        !hasPassword &&
+        !usePasskey &&
+        !usePin &&
+        liso != null &&
+        liso.biometricUsable;
     final passkeyOption = !usePasskey && liso != null && liso.passkeyUsable;
     // Passkey, PIN or passcode unlock is set up but the 14-day master-password check is due.
     final passwordDue =
@@ -224,7 +308,33 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     final List<Widget> primary;
     Widget? back;
     final alts = <Widget>[];
-    if (usePasskey) {
+    final noUnlockAvailable =
+        !hasPassword && !useBiometricPrimary && !usePasskey && !usePin;
+    if (useBiometricPrimary) {
+      primary = [
+        FilledButton.icon(
+          key: const Key('unlock.biometric'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: _busy ? null : _biometric,
+          icon: _busy
+              ? spinner()
+              : Icon(
+                  liso.biometricAllowsDeviceCredential
+                      ? Symbols.lock_open_rounded
+                      : Symbols.fingerprint_rounded,
+                ),
+          label: Text(
+            liso.biometricAllowsDeviceCredential
+                ? t('unlock_with_screen_lock')
+                : t('unlock_with_biometrics'),
+          ),
+        ),
+      ];
+      if (passkeyOption) alts.add(passkeyAlt());
+      if (liso.pinUsable) {
+        alts.add(pinAlt(() => setState(() => _usePin = true)));
+      }
+    } else if (usePasskey) {
       primary = [
         FilledButton.icon(
           key: const Key('unlock.passkey'),
@@ -233,16 +343,18 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
           label: Text(t('unlock_with_passkey')),
         ),
       ];
-      back = TextButton(
-        key: const Key('unlock.use_password'),
-        onPressed: _busy
-            ? null
-            : () => setState(() {
-                _usePasskey = false;
-                _usePin = false;
-              }),
-        child: Text(t('use_master_password')),
-      );
+      if (hasPassword) {
+        back = TextButton(
+          key: const Key('unlock.use_password'),
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                  _usePasskey = false;
+                  _usePin = false;
+                }),
+          child: Text(t('use_master_password')),
+        );
+      }
       if (liso.pinUsable) {
         alts.add(
           pinAlt(
@@ -263,18 +375,38 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
           onSubmitted: _unlockPin,
         ),
       ];
-      back = TextButton(
-        key: const Key('unlock.use_password'),
-        onPressed: _busy
-            ? null
-            : () => setState(() {
-                _usePin = false;
-                _pinError = null;
-                _pin.clear();
-              }),
-        child: Text(t('use_master_password')),
-      );
+      if (hasPassword) {
+        back = TextButton(
+          key: const Key('unlock.use_password'),
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                  _usePin = false;
+                  _pinError = null;
+                  _pin.clear();
+                }),
+          child: Text(t('use_master_password')),
+        );
+      }
       if (passkeyOption) alts.add(passkeyAlt());
+    } else if (noUnlockAvailable) {
+      primary = [
+        Callout(
+          key: const Key('unlock.no_method'),
+          icon: Symbols.lock_reset_rounded,
+          tone: CalloutTone.warning,
+          text: liso != null && liso.isLocalOnly
+              ? t('forgot_password_local')
+              : t('cant_unlock_desc'),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          key: const Key('unlock.recover'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: _busy ? null : _forgot,
+          child: Text(t('sign_out')),
+        ),
+      ];
     } else {
       primary = [
         PasswordField(
@@ -299,7 +431,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
         alts.add(pinAlt(() => setState(() => _usePin = true)));
       }
     }
-    if (biometric != null) alts.add(biometric);
+    if (biometric != null && !useBiometricPrimary) alts.add(biometric);
 
     return AuthScaffold(
       showBack: false,
@@ -332,7 +464,9 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              usePasskey
+              noUnlockAvailable
+                  ? t('cant_unlock')
+                  : useBiometricPrimary || usePasskey
                   ? t('unlock_your_vault')
                   : usePin
                   ? t('enter_your_pin')
@@ -345,6 +479,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            const AgentWaitingBanner(),
           ],
         ),
       ),
@@ -360,13 +495,17 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
             alts[i],
           ],
         ],
-        const SizedBox(height: 20),
-        Center(
-          child: TextButton(
-            onPressed: _forgot,
-            child: Text(t('forgot_password')),
+        if (!noUnlockAvailable) ...[
+          const SizedBox(height: 20),
+          Center(
+            child: TextButton(
+              onPressed: _forgot,
+              child: Text(
+                hasPassword ? t('forgot_password') : t('cant_unlock'),
+              ),
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

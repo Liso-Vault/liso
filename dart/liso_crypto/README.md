@@ -1,6 +1,6 @@
 # liso_crypto
 
-Dart implementation of the Liso v2 cryptography spec
+Dart implementation of the Liso cryptography spec
 ([`packages/crypto-spec/SPEC.md`](../../packages/crypto-spec/SPEC.md)) on `package:sodium` (Sumo
 API) plus `package:crypto` for SHA-256, HMAC and PBKDF2. BIP-39 (English) is implemented in house
 with the wordlist as a Dart const. Byte-for-byte compatible with `@liso/crypto-ts`; both run the

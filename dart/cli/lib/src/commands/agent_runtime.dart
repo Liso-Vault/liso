@@ -2,14 +2,18 @@
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:liso_crypto/liso_crypto.dart' as cr;
 import 'package:liso_sdk/liso_sdk.dart';
 
 import '../command.dart';
 import '../config.dart';
 import '../context.dart';
 import '../mcp/approval.dart';
+import '../mcp/approval_remote.dart';
+import '../mcp/audit.dart';
 import '../output.dart';
 import '../session.dart';
+import '../version.dart';
 
 /// What `liso mcp` (stdio or `--http`) and `liso serve` start with: the vault opened with an
 /// agent token, its profile, the approvers and the live token check.
@@ -23,20 +27,68 @@ class AgentRuntime {
     required this.approvers,
     required this.approveFor,
     required this.sessionCheck,
-  });
+    this.remote,
+    ApprovalPauses? pauses,
+    this.trusts,
+  }) : pauses = pauses ?? MemoryApprovalPauses();
 
   final Liso liso;
   final McpProfile profile;
   final AgentSlot? slot;
   final String? lockedReason;
   final String? tokenText;
+  /// Local approvers (desktop app, native dialog), in order.
   final List<Approver> approvers;
+
+  /// The user's other devices, when the profile's `--remote-approve` is not `none`.
+  final Approver? remote;
+
+  /// "Deny and pause" state, persisted in `agents.json`.
+  final ApprovalPauses pauses;
+
+  /// "Trust this agent" state (SPEC §15.12), persisted in `agents.json`; null while locked.
+  final AgentTrusts? trusts;
   final Duration? approveFor;
   final Future<String?> Function() sessionCheck;
 
   DateTime? get expiresAt => slot == null
       ? null
       : DateTime.fromMillisecondsSinceEpoch(slot!.expiresAt);
+
+  /// The approval race for this runtime ([fallback]: MCP elicitation, when allowed).
+  ApprovalRace race({List<Approver> fallback = const [], DateTime Function()? now}) => ApprovalRace(
+    approvers,
+    remote: remote,
+    fallback: fallback,
+    approveFor: approveFor,
+    pauses: pauses,
+    trusts: trusts,
+    now: now,
+  );
+}
+
+/// The remote approver for [profile] (null when its `--remote-approve` is `none`).
+RemoteApprover? remoteApproverFor(
+  CliContext ctx,
+  Liso liso,
+  McpProfile profile, {
+  Duration? approveFor,
+}) {
+  if (profile.remoteApprove == RemoteApproveScope.none) return null;
+  return RemoteApprover(
+    service: () => approvalServiceFor(ctx.overrides, liso),
+    scope: profile.remoteApprove,
+    hostname: approvalHostname(ctx.overrides),
+    maxGrant: approveFor != null && approveFor > Duration.zero ? approveFor : ApprovalRace.appGrantLimit,
+    clientVersionFallback: lisoCliVersion,
+    onRejectedAnswer: (r, rejection) => AuditLog(ctx.paths.auditLog).append('remote_answer_rejected', {
+      'profile': r.profile,
+      'tool': r.tool,
+      'action': r.action.name,
+      'reason': rejection.reason.name,
+    }),
+    now: ctx.overrides.now,
+  );
 }
 
 /// The agent token from `--token-file` or `LISO_AGENT_TOKEN`.
@@ -65,6 +117,7 @@ List<Approver> configuredApprovers(CliContext ctx) {
               ctx.io.env,
             ),
             pairingKey: loadApprovalKey(ctx.paths.approvalKey),
+            launchApp: () => launchLisoDesktopApp(ctx.io.env),
           ),
         if (settings.nativeDialog) NativeDialogApprover(env: ctx.io.env),
       ];
@@ -160,6 +213,17 @@ Future<AgentRuntime> openAgentRuntime(
     lockedReason: lockedReason,
     tokenText: tokenText,
     approvers: configuredApprovers(ctx),
+    remote: remoteApproverFor(ctx, l, profile, approveFor: approveFor),
+    pauses: AgentFilePauses(AgentRegistry(paths.agents)),
+    trusts: bound == null || profile.approval == ApprovalMode.none
+        ? null
+        : AgentFileTrusts(
+            AgentRegistry(paths.agents),
+            profile: profile.name,
+            policyHash: profile.policyHash,
+            trustKey: cr.agentTrustKey(l.keys.amk),
+            accountId: cr.uuidToBytes(l.accountId),
+          ),
     approveFor: approveFor,
     sessionCheck: bound == null
         ? () async => 'locked'

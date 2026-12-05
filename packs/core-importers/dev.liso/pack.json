@@ -6,7 +6,7 @@
   "summary": "Bring your passwords from another manager or browser.",
   "icon": "download",
   "kinds": {
-    "importers": 14
+    "importers": 18
   },
   "requires": ["dev.liso.core-vault"],
   "highlights": [

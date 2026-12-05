@@ -18,9 +18,11 @@ import '../../ui/floating_tab_bar.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../cloud/cloud_plan.dart';
+import '../cloud/upsell.dart' show TitleWithTrialTag, noteTrialOtpUse;
 import '../shell/adaptive_shell.dart';
 import '../vault/field_views.dart';
 import 'otp_setup.dart';
+import '../../ui/insets.dart';
 
 /// Live 2FA codes across vaults, like an authenticator app: tap a code to copy it; hold it (or
 /// use the side panel on wide screens) to rename, transfer, open or delete it. Add by scanning
@@ -113,6 +115,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final premium = ref.watch(premiumProvider);
     final selected = all.where((e) => _entryKey(e) == _selected).firstOrNull;
     final list = ListView(
+      controller: TabReselect.controllerFor(ShellBranch.otp),
       padding: EdgeInsets.only(bottom: FloatingTabBar.listInset(context)),
       children: [
         Padding(
@@ -124,7 +127,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
             decoration: InputDecoration(
               prefixIcon: const Icon(Symbols.search_rounded),
               hintText: t('search_2fa'),
-            ),
+            ).pill(context),
             onChanged: (v) => setState(() => _q = v),
           ),
         ),
@@ -192,47 +195,51 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           ),
       ],
     );
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(t('two_factor')),
-        actions: const [ShellActions()],
-      ),
-      floatingActionButtonLocation: FloatingTabBar.fabLocation(context),
-      floatingActionButton: GradientFab(
-        key: const Key('otp.add'),
-        onPressed: _add,
-        icon: const Icon(Symbols.add_rounded),
-        label: Text(t('add_2fa')),
-      ),
-      body: all.isEmpty
-          ? EmptyState(
-              icon: Symbols.shield_lock_rounded,
-              title: t('no_2fa'),
-              message: t('no_2fa_desc'),
-              action: FilledButton.icon(
-                key: const Key('otp.empty_add'),
-                onPressed: _add,
-                icon: const Icon(Symbols.add_rounded),
-                label: Text(t('add_2fa')),
-              ),
-            )
-          : wide
-          ? Row(
-              children: [
-                SizedBox(width: masterListWidth, child: list),
-                const VerticalDivider(width: 1),
-                Expanded(
-                  child: selected == null
-                      ? EmptyState(
-                          icon: Symbols.pin_rounded,
-                          title: t('select_a_code'),
-                          message: t('select_a_code_desc'),
-                        )
-                      : _OtpDetail(key: ValueKey(_selected), entry: selected),
+    return PrimaryScrollController(
+      // iOS status-bar taps scroll the same list the tab's reselect does.
+      controller: TabReselect.controllerFor(ShellBranch.otp),
+      child: Scaffold(
+        appBar: AppBar(
+          title: TitleWithTrialTag(t('two_factor')),
+          actions: const [ShellActions()],
+        ),
+        floatingActionButtonLocation: FloatingTabBar.fabLocation(context),
+        floatingActionButton: GradientFab(
+          key: const Key('otp.add'),
+          onPressed: _add,
+          icon: const Icon(Symbols.add_rounded),
+          label: Text(t('add_2fa')),
+        ),
+        body: all.isEmpty
+            ? EmptyState(
+                icon: Symbols.shield_lock_rounded,
+                title: t('no_2fa'),
+                message: t('no_2fa_desc'),
+                action: FilledButton.icon(
+                  key: const Key('otp.empty_add'),
+                  onPressed: _add,
+                  icon: const Icon(Symbols.add_rounded),
+                  label: Text(t('add_2fa')),
                 ),
-              ],
-            )
-          : PageBody(child: list),
+              )
+            : wide
+            ? Row(
+                children: [
+                  SizedBox(width: masterListWidth, child: list),
+                  const VerticalDivider(width: 1),
+                  Expanded(
+                    child: selected == null
+                        ? EmptyState(
+                            icon: Symbols.pin_rounded,
+                            title: t('select_a_code'),
+                            message: t('select_a_code_desc'),
+                          )
+                        : _OtpDetail(key: ValueKey(_selected), entry: selected),
+                  ),
+                ],
+              )
+            : PageBody(child: list),
+      ),
     );
   }
 }
@@ -354,10 +361,7 @@ class _PremiumRow extends StatelessWidget {
         onSelect?.call();
         openPremiumPaywall(context, PaywallReason.totp);
       },
-      code: Text(t('otp_locked_code'), key: const Key('otp.locked_code')),
-      codeStyle: theme.textTheme.bodyMedium?.copyWith(
-        color: theme.colorScheme.primary,
-      ),
+      code: const LockedCodeValue(textKey: Key('otp.locked_code')),
       trailing: Tooltip(
         message: t('premium_feature'),
         child: Icon(
@@ -397,10 +401,17 @@ class _LockedRow extends ConsumerWidget {
           return;
         }
         if (!context.mounted) return;
-        final code = entry.totp != null
-            ? Otp.totp(entry.totp!)
-            : await ref.read(vaultRepositoryProvider)!.nextHotp(entry);
-        if (context.mounted) await copyValue(context, ref, code);
+        try {
+          final code = entry.totp != null
+              ? Otp.totp(entry.totp!)
+              : await ref.read(vaultRepositoryProvider)!.nextHotp(entry);
+          if (context.mounted) {
+            noteTrialOtpUse(ref);
+            await copyValue(context, ref, code);
+          }
+        } on Object catch (e) {
+          if (context.mounted) showError(context, e);
+        }
       },
       code: const Text('••• •••'),
       codeStyle: otpCodeStyle(
@@ -452,18 +463,22 @@ class _TotpRow extends ConsumerWidget {
         onLongPress: onLongPress,
         onTap: () {
           onSelect?.call();
-          if (code.isNotEmpty) copyValue(context, ref, code);
+          if (code.isNotEmpty) {
+            noteTrialOtpUse(ref);
+            copyValue(context, ref, code);
+          }
         },
         code: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              code.isEmpty ? t('invalid_otp_secret') : TotpTile.group(code),
-            ),
+            Text(code.isEmpty ? t('invalid_otp_secret') : TotpTile.group(code)),
             if (nextCode != null)
               Text(
-                t('next_code_preview', args: {'code': TotpTile.group(nextCode)}),
+                t(
+                  'next_code_preview',
+                  args: {'code': TotpTile.group(nextCode)},
+                ),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -499,10 +514,34 @@ class _HotpRow extends ConsumerStatefulWidget {
 
 class _HotpRowState extends ConsumerState<_HotpRow> {
   String? _code;
+  bool _busy = false;
+
+  /// Advances the counter (a write): one at a time, with errors shown.
+  Future<void> _next() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final code = await ref
+          .read(vaultRepositoryProvider)!
+          .nextHotp(widget.entry);
+      if (!mounted) return;
+      setState(() => _code = code);
+      noteTrialOtpUse(ref);
+      await copyValue(context, ref, code);
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Next code writes the new counter, which viewers of a shared vault cannot do.
+    final writable =
+        ref.watch(vaultRepositoryProvider)?.canWrite(widget.entry.vaultId) ==
+        true;
     return _Row(
       entry: widget.entry,
       selected: widget.selected,
@@ -528,14 +567,7 @@ class _HotpRowState extends ConsumerState<_HotpRow> {
           foregroundColor: WidgetStatePropertyAll(theme.colorScheme.primary),
           minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
         ),
-        onPressed: () async {
-          final code = await ref
-              .read(vaultRepositoryProvider)!
-              .nextHotp(widget.entry);
-          if (!context.mounted) return;
-          setState(() => _code = code);
-          await copyValue(context, ref, code);
-        },
+        onPressed: writable && !_busy ? _next : null,
         child: Text(t('next_code')),
       ),
     );
@@ -592,7 +624,10 @@ Future<void> runOtpAction(
         final code = e.totp != null
             ? Otp.totp(e.totp!)
             : await ref.read(vaultRepositoryProvider)!.nextHotp(e);
-        if (context.mounted) await copyValue(context, ref, code);
+        if (context.mounted) {
+          noteTrialOtpUse(ref);
+          await copyValue(context, ref, code);
+        }
       case 'rename':
         if (!_isAuthenticatorItem(e)) {
           await context.push('/vault/edit/${e.vaultId}/${e.item.id}');
@@ -617,6 +652,7 @@ Future<void> runOtpAction(
           return;
         }
         if (!context.mounted) return;
+        FocusManager.instance.primaryFocus?.unfocus();
         await showDialog<void>(
           context: context,
           builder: (c) => AlertDialog(
@@ -685,10 +721,13 @@ Future<(String, String)?> _renameDialog(
   BuildContext context,
   String name,
   String account,
-) => showDialog<(String, String)>(
-  context: context,
-  builder: (c) => _RenameDialog(name: name, account: account),
-);
+) {
+  FocusManager.instance.primaryFocus?.unfocus();
+  return showDialog<(String, String)>(
+    context: context,
+    builder: (c) => _RenameDialog(name: name, account: account),
+  );
+}
 
 class _RenameDialog extends StatefulWidget {
   const _RenameDialog({required this.name, required this.account});
@@ -832,7 +871,7 @@ class _OtpDetail extends ConsumerWidget {
         .toUpperCase()
         .replaceAll('SHA', 'SHA-');
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+      padding: EdgeInsets.fromLTRB(24, 24, 24, bottomInset(context, extra: 32)),
       children: [
         Row(
           children: [
@@ -886,8 +925,9 @@ class _OtpDetail extends ConsumerWidget {
                     code = '';
                   }
                   final left = code.isEmpty ? 0 : Otp.secondsRemaining(v);
-                  final nextCode =
-                      code.isNotEmpty && left <= 5 ? Otp.nextTotp(v) : null;
+                  final nextCode = code.isNotEmpty && left <= 5
+                      ? Otp.nextTotp(v)
+                      : null;
                   return Padding(
                     padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
                     child: Row(

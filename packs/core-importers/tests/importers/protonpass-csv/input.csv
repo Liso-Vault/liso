@@ -1,3 +1,6 @@
 type,name,url,email,username,password,note,totp,createTime,modifyTime,vault
-login,Example Cloud,https://cloud.example.com,alice@example.com,,proton-pass-1,,,1700000000,1705000000,Personal
+login,Example Cloud,"https://cloud.example.com,https://app.cloud.example.com",alice@example.com,,proton-pass-1,,otpauth://totp/Cloud:alice?secret=JBSWY3DPEHPK3PXP&issuer=Cloud,1700000000,1705000000,Personal
 note,Bike lock,,,,,Code 0420,,1700000000,1700000000,Personal
+alias,newsletter alias,,shop.xyz123@passmail.net,,,For shop newsletters,,1700000000,1700000000,Work
+login,Example Git,https://git.example.com,,alice,"proton,""pass""","multi
+line",,1700000000,1700000000,Work

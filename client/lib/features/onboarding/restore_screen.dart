@@ -81,6 +81,22 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
     }
   }
 
+  bool _busy = false;
+
+  /// Single entry for the button and the keyboard's Done key (no concurrent recovery logins,
+  /// and errors surface instead of being dropped).
+  Future<void> _submit() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _restore();
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => AuthScaffold(
     step: 2,
@@ -91,14 +107,15 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
       BusyButton(
         key: const Key('restore.submit'),
         label: t('restore'),
-        onPressed: _restore,
+        busy: _busy,
+        onPressed: _submit,
       ),
     ],
     children: [
       TextField(
         key: const Key('restore.phrase'),
         controller: _phrase,
-        autofocus: isAuthSplit(context),
+        autofocus: true,
         minLines: 3,
         maxLines: 4,
         keyboardType: TextInputType.multiline,
@@ -135,9 +152,8 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
-            color: Theme.of(
-              context,
-            ).colorScheme.outlineVariant.withValues(alpha: 0.6),
+            color: Theme.of(context).colorScheme.outlineVariant
+                .withValues(alpha: 0.6),
           ),
         ),
         clipBehavior: Clip.antiAlias,
@@ -155,7 +171,7 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
           label: t('master_password'),
           showStrength: true,
           textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _restore(),
+          onSubmitted: (_) => _submit(),
         ),
       ],
       if (!_notFoundHint) ...[

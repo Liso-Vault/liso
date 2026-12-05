@@ -3,7 +3,7 @@
     "message": "Passkey hozzáadása"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "Jóváhagyás"
   },
   "actionBack": {
     "message": "Vissza"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "Beállítások"
   },
+  "actionSetupAgain": {
+    "message": "Beállítás újra"
+  },
   "actionSignIn": {
     "message": "Bejelentkezés"
   },
   "actionSignOut": {
     "message": "Kijelentkezés ebből a böngészőből"
   },
+  "actionSwitchBrowser": {
+    "message": "Böngésző átváltása"
+  },
   "actionUnlock": {
     "message": "Feloldás"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "Feloldás Liso Desktoppal"
   },
   "actionUnlockPasskey": {
     "message": "Feloldás passkeyjel"
@@ -147,10 +153,10 @@
     "message": "Adjon meg érvényes szervercímet (https, vagy http localhoston)."
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "A Liso Desktop nem érhető el. Ellenőrizze, hogy az asztali alkalmazás telepítve van és fut."
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "Nem sikerült feloldani a Liso Desktoppal. Használja inkább a mesterjelszót."
   },
   "error_device_revoked": {
     "message": "Ezt a böngészőt eltávolították a fiókjából."
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "A Liso zárolva van."
+  },
+  "error_move_failed": {
+    "message": "Nem sikerült átváltani ezt a böngészőt. Próbálja újra, vagy állítsa be újra az új szerveren."
   },
   "error_network": {
     "message": "A szerver nem érhető el. Ellenőrizze a kapcsolatot."
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "Nem található."
+  },
+  "error_not_moved": {
+    "message": "Ez a fiók nem költözött."
   },
   "error_pairing_failed": {
     "message": "A párosítás nem fejeződött be. Kezdje elölről."
@@ -300,7 +312,7 @@
     "message": "6 számjegyű kód"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "A Liso használata passkey-szolgáltatóként"
   },
   "labelRecoveryPhrase": {
     "message": "Helyreállítási kifejezés"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1 perc",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "Egy másik eszköze áthelyezte ezt a fiókot. A szinkronizálás folytatásához váltsa át ezt a böngészőt. Az elemei, a mesterjelszava és a helyreállítási kifejezése változatlan marad."
+  },
+  "movedByDevice": {
+    "message": "Áthelyezte: $1"
+  },
+  "movedSwitching": {
+    "message": "Átváltás…"
+  },
+  "movedTitle": {
+    "message": "A széfje átkerült a Liso Cloudra"
+  },
+  "movedTitleServer": {
+    "message": "A széfje átkerült ide: $1"
+  },
+  "movedUnlockFirst": {
+    "message": "A széfje átkerült egy másik szerverre. Oldja fel a böngésző átváltásához."
   },
   "neverSaveEmpty": {
     "message": "Nincsenek oldalak."
@@ -394,10 +424,10 @@
     "message": "Passkey ezen az eszközön"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "Menti az új Liso passkeyt ehhez: $1?"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "Bejelentkezik Liso passkey-jel ide: $1?"
   },
   "passkeyRoaming": {
     "message": "Biztonsági kulcs vagy telefon"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "A feloldáshoz adja meg a mesterjelszót."
   },
+  "unlockIntroPasswordless": {
+    "message": "Oldja fel a Lisót passkey-jel vagy a Liso Desktoppal."
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "Ennek a széfnek még nincs mesterjelszava. Oldja fel a Liso Desktoppal, állítson be mesterjelszót a Lisóban, vagy jelentkezzen ki, és állítsa vissza a helyreállítási kifejezéssel."
+  },
   "warnHomograph": {
     "message": "Vigyázat: a(z) „$1” megtévesztően hasonló karaktereket használ. A Liso itt nem tölt ki automatikusan.",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "Vigyázat: a(z) „$1” hasonlít erre: $2, de másik oldal. Adathalászat lehet.",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "Ügyfélszolgálat"
+  },
+  "supportHint": {
+    "message": "Segítségre van szüksége? Írjon a hello@lisovault.com címre, vagy látogassa meg a súgót. Soha ne ossza meg a mesterjelszavát vagy a helyreállítási kifejezést."
+  },
+  "actionEmailSupport": {
+    "message": "E-mail az ügyfélszolgálatnak"
+  },
+  "actionHelpWebsite": {
+    "message": "Súgó weboldal"
+  },
+  "gift_section_plan": {
+    "message": "Csomag"
+  },
+  "gift_have_code": {
+    "message": "Van kódja?"
+  },
+  "gift_field_label": {
+    "message": "Ajándékkód"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX vagy ajándéklink",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "Kód ellenőrzése…"
+  },
+  "gift_duration_month": {
+    "message": "1 hónap"
+  },
+  "gift_duration_months": {
+    "message": "$1 hónap",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 év"
+  },
+  "gift_duration_years": {
+    "message": "$1 év",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Család",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Élethosszig",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (Ön és további 5 személy)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Beváltás",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Beváltás: $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "Ajándék beváltva. Jó szórakozást!"
+  },
+  "gift_result_until": {
+    "message": "$1 eddig: $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Örökre az Öné."
+  },
+  "gift_also_subscribed": {
+    "message": "Önnek fizetős előfizetése is van. Érdemes lehet lemondania, hogy ne számlázzanak Önnek, amíg az ajándék tart."
+  },
+  "gift_locked_hint": {
+    "message": "Oldja fel a Lisót a kód beváltásához."
+  },
+  "gift_error_invalid": {
+    "message": "Ez a kód nem érvényes. Ellenőrizze, és próbálja újra."
+  },
+  "gift_error_already_redeemed": {
+    "message": "Ez a fiók már beváltott egy ajándékkódot."
+  },
+  "gift_error_not_needed": {
+    "message": "Jelenlegi csomagja már tartalmazza ezt az ajándékot, így nincs mit hozzáadni."
+  },
+  "gift_error_unavailable": {
+    "message": "Az ajándékkódok jelenleg nem érhetők el."
+  },
+  "gift_error_rate_limited": {
+    "message": "Túl sok próbálkozás. Várjon egy kicsit, és próbálja újra."
   }
 }

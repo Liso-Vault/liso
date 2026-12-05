@@ -1,20 +1,12 @@
 {
   "id": "liso.import.bitwarden-csv",
-  "version": 1,
+  "version": 2,
   "title": "Bitwarden (CSV)",
   "source": "Bitwarden",
   "format": "csv",
-  "description": "Bitwarden's CSV export (logins and secure notes; cards and identities need the JSON export).",
+  "description": "Bitwarden's CSV export, personal or organization (logins and secure notes; cards, identities and SSH keys need the JSON export).",
   "detect": {
-    "columns": [
-      "folder",
-      "favorite",
-      "type",
-      "name",
-      "login_uri",
-      "login_username",
-      "login_password"
-    ]
+    "columns": ["type", "name", "login_uri", "login_username", "login_password"]
   },
   "rules": [
     {
@@ -29,7 +21,7 @@
         "from": "name"
       },
       "folder": {
-        "from": "folder"
+        "from": ["folder", "collections"]
       },
       "favorite": {
         "from": "favorite",
@@ -56,7 +48,7 @@
         "from": "name"
       },
       "folder": {
-        "from": "folder"
+        "from": ["folder", "collections"]
       },
       "favorite": {
         "from": "favorite",
@@ -75,8 +67,7 @@
             {
               "name": "split",
               "arg": ","
-            },
-            "first"
+            }
           ]
         },
         "totp": {

@@ -1,10 +1,14 @@
 {
   "id": "liso.import.protonpass-json",
-  "version": 1,
+  "version": 2,
   "title": "Proton Pass (JSON)",
   "source": "Proton Pass",
   "format": "json",
-  "description": "Proton Pass's unencrypted JSON export (from the ZIP). Vault names are not kept.",
+  "container": {
+    "type": "zip",
+    "entry": "data.json"
+  },
+  "description": "Proton Pass's unencrypted export: Liso opens the .zip and reads data.json (vault names become folders). Logins, aliases, cards, identities, Wi-Fi, SSH keys and notes; trashed items are skipped. PGP-encrypted exports are not read.",
   "json": {
     "root": "$.vaults.*.items[*]"
   },
@@ -13,8 +17,32 @@
   },
   "rules": [
     {
+      "when": {
+        "eq": {
+          "path": "state",
+          "value": "2"
+        }
+      },
+      "template": "liso.secure-note",
       "title": {
         "from": "data.metadata.name"
+      },
+      "fields": {},
+      "skip": true
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "data.type",
+          "value": "login"
+        }
+      },
+      "template": "liso.login",
+      "title": {
+        "from": "data.metadata.name"
+      },
+      "folder": {
+        "from": "^.name"
       },
       "favorite": {
         "from": "pinned",
@@ -28,18 +56,6 @@
         "from": "modifyTime",
         "transforms": ["isoDate"]
       },
-      "customFields": {
-        "from": "data.extraFields",
-        "name": "fieldName",
-        "value": "data.content"
-      },
-      "when": {
-        "eq": {
-          "path": "data.type",
-          "value": "login"
-        }
-      },
-      "template": "liso.login",
       "fields": {
         "username": {
           "from": ["data.content.itemUsername", "data.content.username", "data.content.itemEmail"]
@@ -51,8 +67,7 @@
           "from": "data.content.password"
         },
         "website": {
-          "from": "data.content.urls[*]",
-          "transforms": ["first"]
+          "from": "data.content.urls[*]"
         },
         "totp": {
           "from": "data.content.totpUri"
@@ -60,11 +75,32 @@
         "note": {
           "from": "data.metadata.note"
         }
+      },
+      "customFields": {
+        "from": "data.extraFields",
+        "name": "fieldName",
+        "value": "data.content",
+        "sensitive": {
+          "in": {
+            "path": "type",
+            "values": ["hidden", "totp"]
+          }
+        }
       }
     },
     {
+      "when": {
+        "eq": {
+          "path": "data.type",
+          "value": "alias"
+        }
+      },
+      "template": "liso.login",
       "title": {
         "from": "data.metadata.name"
+      },
+      "folder": {
+        "from": "^.name"
       },
       "favorite": {
         "from": "pinned",
@@ -78,11 +114,30 @@
         "from": "modifyTime",
         "transforms": ["isoDate"]
       },
+      "fields": {
+        "username": {
+          "from": ["aliasEmail", "data.content.aliasEmail"]
+        },
+        "email": {
+          "from": ["aliasEmail", "data.content.aliasEmail"]
+        },
+        "note": {
+          "from": "data.metadata.note"
+        }
+      },
       "customFields": {
         "from": "data.extraFields",
         "name": "fieldName",
-        "value": "data.content"
-      },
+        "value": "data.content",
+        "sensitive": {
+          "in": {
+            "path": "type",
+            "values": ["hidden", "totp"]
+          }
+        }
+      }
+    },
+    {
       "when": {
         "eq": {
           "path": "data.type",
@@ -90,6 +145,24 @@
         }
       },
       "template": "liso.card",
+      "title": {
+        "from": "data.metadata.name"
+      },
+      "folder": {
+        "from": "^.name"
+      },
+      "favorite": {
+        "from": "pinned",
+        "transforms": ["boolean"]
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
       "fields": {
         "cardholder": {
           "from": "data.content.cardholderName"
@@ -110,11 +183,32 @@
         "note": {
           "from": "data.metadata.note"
         }
+      },
+      "customFields": {
+        "from": "data.extraFields",
+        "name": "fieldName",
+        "value": "data.content",
+        "sensitive": {
+          "in": {
+            "path": "type",
+            "values": ["hidden", "totp"]
+          }
+        }
       }
     },
     {
+      "when": {
+        "eq": {
+          "path": "data.type",
+          "value": "identity"
+        }
+      },
+      "template": "liso.identity",
       "title": {
         "from": "data.metadata.name"
+      },
+      "folder": {
+        "from": "^.name"
       },
       "favorite": {
         "from": "pinned",
@@ -128,15 +222,211 @@
         "from": "modifyTime",
         "transforms": ["isoDate"]
       },
+      "fields": {
+        "first_name": {
+          "from": ["data.content.firstName", "data.content.fullName"]
+        },
+        "middle_name": {
+          "from": "data.content.middleName"
+        },
+        "last_name": {
+          "from": "data.content.lastName"
+        },
+        "birth_date": {
+          "from": "data.content.birthdate"
+        },
+        "email": {
+          "from": "data.content.email"
+        },
+        "phone": {
+          "from": "data.content.phoneNumber"
+        },
+        "address": {
+          "concat": [
+            {
+              "from": "data.content.streetAddress"
+            },
+            {
+              "from": "data.content.floor"
+            },
+            {
+              "from": "data.content.city"
+            },
+            {
+              "from": "data.content.stateOrProvince"
+            },
+            {
+              "from": "data.content.zipOrPostalCode"
+            },
+            {
+              "from": "data.content.countryOrRegion"
+            }
+          ],
+          "sep": ", "
+        },
+        "company": {
+          "from": "data.content.company"
+        },
+        "job_title": {
+          "from": "data.content.jobTitle"
+        },
+        "passport_number": {
+          "from": "data.content.passportNumber"
+        },
+        "license_number": {
+          "from": "data.content.licenseNumber"
+        },
+        "national_id": {
+          "from": "data.content.socialSecurityNumber"
+        },
+        "note": {
+          "from": "data.metadata.note"
+        }
+      },
       "customFields": {
         "from": "data.extraFields",
         "name": "fieldName",
-        "value": "data.content"
+        "value": "data.content",
+        "sensitive": {
+          "in": {
+            "path": "type",
+            "values": ["hidden", "totp"]
+          }
+        }
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "data.type",
+          "value": "wifi"
+        }
       },
+      "template": "liso.wifi",
+      "title": {
+        "from": "data.metadata.name"
+      },
+      "folder": {
+        "from": "^.name"
+      },
+      "favorite": {
+        "from": "pinned",
+        "transforms": ["boolean"]
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "ssid": {
+          "from": "data.content.ssid"
+        },
+        "password": {
+          "from": "data.content.password"
+        },
+        "note": {
+          "from": "data.metadata.note"
+        }
+      },
+      "customFields": {
+        "from": "data.extraFields",
+        "name": "fieldName",
+        "value": "data.content",
+        "sensitive": {
+          "in": {
+            "path": "type",
+            "values": ["hidden", "totp"]
+          }
+        }
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "data.type",
+          "value": "sshKey"
+        }
+      },
+      "template": "liso.ssh-key",
+      "title": {
+        "from": "data.metadata.name"
+      },
+      "folder": {
+        "from": "^.name"
+      },
+      "favorite": {
+        "from": "pinned",
+        "transforms": ["boolean"]
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "private_key": {
+          "from": "data.content.privateKey"
+        },
+        "public_key": {
+          "from": "data.content.publicKey"
+        },
+        "note": {
+          "from": "data.metadata.note"
+        }
+      },
+      "customFields": {
+        "from": "data.extraFields",
+        "name": "fieldName",
+        "value": "data.content",
+        "sensitive": {
+          "in": {
+            "path": "type",
+            "values": ["hidden", "totp"]
+          }
+        }
+      }
+    },
+    {
       "template": "liso.secure-note",
+      "title": {
+        "from": "data.metadata.name"
+      },
+      "folder": {
+        "from": "^.name"
+      },
+      "favorite": {
+        "from": "pinned",
+        "transforms": ["boolean"]
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
       "fields": {
         "note": {
           "from": "data.metadata.note"
+        }
+      },
+      "customFields": {
+        "from": "data.extraFields",
+        "name": "fieldName",
+        "value": "data.content",
+        "sensitive": {
+          "in": {
+            "path": "type",
+            "values": ["hidden", "totp"]
+          }
         }
       }
     }

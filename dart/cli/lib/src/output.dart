@@ -49,6 +49,10 @@ CliException mapError(Object e, {bool debug = false}) {
     LisoNotFoundException(:final message) => CliException(ExitCodes.notFound, message),
     LisoNetworkException(:final message) => CliException(ExitCodes.network, 'network error: $message'),
     LisoDeviceRevokedException(:final message) => CliException(ExitCodes.notLoggedIn, message),
+    LisoApiException(wireCode: 'account_moved') => const CliException(
+      ExitCodes.conflict,
+      'this account moved to another server: run `liso account follow` to switch this device',
+    ),
     LisoApiException(:final status, :final wireCode, :final message) => CliException(
       status == 409 ? ExitCodes.conflict : ExitCodes.network,
       'server error ($status $wireCode): $message',
@@ -141,10 +145,17 @@ class Printer {
   }
 }
 
-/// Removes terminal control characters and bidi overrides from untrusted text (item titles,
-/// pack summaries). Newlines and tabs are removed too unless [multiline] is set.
+/// Removes terminal control characters, bidi marks and overrides, and zero-width or invisible
+/// format characters from untrusted text (item titles, pack summaries). Unicode line breaks
+/// (U+0085, U+2028, U+2029) count as newlines. Newlines and tabs are removed too unless
+/// [multiline] is set.
 String sanitizeText(String s, {int max = 200, bool multiline = false}) {
-  var t = s.replaceAll(RegExp('[\\x00-\\x08\\x0b-\\x1f\\x7f\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069]'), '');
+  var t = s
+      .replaceAll(RegExp('[\\u0085\\u2028\\u2029]'), '\n')
+      .replaceAll(
+        RegExp('[\\x00-\\x08\\x0b-\\x1f\\x7f-\\x9f\\u061c\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u2065\\u2066-\\u2069\\ufeff]'),
+        '',
+      );
   if (!multiline) t = t.replaceAll(RegExp('[\\t\\n]+'), ' ');
   return t.length > max ? '${t.substring(0, max)}...' : t;
 }

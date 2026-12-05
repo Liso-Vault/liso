@@ -3,7 +3,7 @@
     "message": "Lägg till passkey"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "Godkänn"
   },
   "actionBack": {
     "message": "Tillbaka"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "Inställningar"
   },
+  "actionSetupAgain": {
+    "message": "Konfigurera igen"
+  },
   "actionSignIn": {
     "message": "Logga in"
   },
   "actionSignOut": {
     "message": "Logga ut från den här webbläsaren"
   },
+  "actionSwitchBrowser": {
+    "message": "Byt den här webbläsaren"
+  },
   "actionUnlock": {
     "message": "Lås upp"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "Lås upp med Liso Desktop"
   },
   "actionUnlockPasskey": {
     "message": "Lås upp med passkey"
@@ -147,10 +153,10 @@
     "message": "Ange en giltig serveradress (https, eller http på localhost)."
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "Liso Desktop är inte tillgängligt. Se till att skrivbordsappen är installerad och körs."
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "Det gick inte att låsa upp med Liso Desktop. Använd ditt huvudlösenord i stället."
   },
   "error_device_revoked": {
     "message": "Den här webbläsaren har tagits bort från ditt konto."
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "Liso är låst."
+  },
+  "error_move_failed": {
+    "message": "Det gick inte att byta den här webbläsaren. Försök igen eller konfigurera den på nytt på den nya servern."
   },
   "error_network": {
     "message": "Det går inte att nå servern. Kontrollera din anslutning."
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "Hittades inte."
+  },
+  "error_not_moved": {
+    "message": "Det här kontot har inte flyttats."
   },
   "error_pairing_failed": {
     "message": "Parkopplingen slutfördes inte. Börja om."
@@ -300,7 +312,7 @@
     "message": "6-siffrig kod"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "Använd Liso som passkey-leverantör"
   },
   "labelRecoveryPhrase": {
     "message": "Återställningsfras"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1 minuter",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "En annan av dina enheter har flyttat det här kontot. Byt den här webbläsaren för att fortsätta synkronisera. Dina objekt, ditt huvudlösenord och din återställningsfras förblir desamma."
+  },
+  "movedByDevice": {
+    "message": "Flyttades från: $1"
+  },
+  "movedSwitching": {
+    "message": "Byter…"
+  },
+  "movedTitle": {
+    "message": "Ditt valv har flyttats till Liso Cloud"
+  },
+  "movedTitleServer": {
+    "message": "Ditt valv har flyttats till $1"
+  },
+  "movedUnlockFirst": {
+    "message": "Ditt valv har flyttats till en annan server. Lås upp för att byta den här webbläsaren."
   },
   "neverSaveEmpty": {
     "message": "Inga webbplatser."
@@ -394,10 +424,10 @@
     "message": "Passkey på den här enheten"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "Spara ny Liso-passkey för $1?"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "Logga in med Liso-passkey för $1?"
   },
   "passkeyRoaming": {
     "message": "Säkerhetsnyckel eller telefon"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "Ange ditt huvudlösenord för att låsa upp."
   },
+  "unlockIntroPasswordless": {
+    "message": "Lås upp Liso med din passkey eller Liso Desktop."
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "Det här valvet har inget huvudlösenord än. Lås upp med Liso Desktop, ange ett huvudlösenord i Liso, eller logga ut och återställ med din återställningsfras."
+  },
   "warnHomograph": {
     "message": "Se upp: \"$1\" använder förväxlingsbara tecken. Liso fyller inte i här automatiskt.",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "Se upp: \"$1\" liknar $2 men är en annan webbplats. Det kan vara nätfiske.",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "Support"
+  },
+  "supportHint": {
+    "message": "Behöver du hjälp? Mejla hello@lisovault.com eller besök hjälpsidan. Dela aldrig ditt huvudlösenord eller din återställningsfras."
+  },
+  "actionEmailSupport": {
+    "message": "Mejla support"
+  },
+  "actionHelpWebsite": {
+    "message": "Hjälpsida"
+  },
+  "gift_section_plan": {
+    "message": "Abonnemang"
+  },
+  "gift_have_code": {
+    "message": "Har du en kod?"
+  },
+  "gift_field_label": {
+    "message": "Presentkod"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX eller en presentlänk",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "Kontrollerar koden…"
+  },
+  "gift_duration_month": {
+    "message": "1 månad"
+  },
+  "gift_duration_months": {
+    "message": "$1 månader",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 år"
+  },
+  "gift_duration_years": {
+    "message": "$1 år",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (du och 5 andra)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Lös in",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Lös in $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "Presenten är inlöst. Njut!"
+  },
+  "gift_result_until": {
+    "message": "$1 till $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Din för alltid."
+  },
+  "gift_also_subscribed": {
+    "message": "Du har också ett betalt abonnemang. Du kanske vill säga upp det så att du inte debiteras medan presenten varar."
+  },
+  "gift_locked_hint": {
+    "message": "Lås upp Liso för att lösa in koden."
+  },
+  "gift_error_invalid": {
+    "message": "Koden är inte giltig. Kontrollera den och försök igen."
+  },
+  "gift_error_already_redeemed": {
+    "message": "Det här kontot har redan löst in en presentkod."
+  },
+  "gift_error_not_needed": {
+    "message": "Ditt nuvarande abonnemang täcker redan den här presenten, så det finns inget att lägga till."
+  },
+  "gift_error_unavailable": {
+    "message": "Presentkoder är inte tillgängliga just nu."
+  },
+  "gift_error_rate_limited": {
+    "message": "För många försök. Vänta en stund och försök igen."
   }
 }

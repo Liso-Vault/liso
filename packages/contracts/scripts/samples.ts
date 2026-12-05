@@ -153,6 +153,53 @@ const capabilities = {
 };
 
 const GRANT = "0193a5b6-3333-7abc-8def-0123456789ab";
+const APPROVAL = "0193a5b7-4444-7abc-8def-0123456789ab";
+const DEV2 = "5f0c6a1e-2b3d-4c5e-9f60-718293a4b5c7";
+const approvalStatement = {
+  v: 1,
+  account_id: ACC,
+  approval_id: APPROVAL,
+  request_hash: SHA_HASH,
+  requester_device_id: DEV,
+  approver_device_id: DEV2,
+  decision: "approve",
+  grant_seconds: 900,
+  pause_seconds: 0,
+  decided_at: T + 7000,
+};
+const approvalAnswer = { statement: approvalStatement, signature: SIG, pq_signature: MLDSA_SIG };
+const approvalPending = {
+  approval_id: APPROVAL,
+  ciphertext: bytes(400, 25),
+  nonce: bytes(24, 26),
+  requester_device_id: DEV,
+  expires_at: T + 120000,
+  state: "pending",
+  created_at: T,
+};
+const approvalAnswered = {
+  ...approvalPending,
+  ciphertext: null,
+  nonce: null,
+  state: "answered",
+  answer: approvalAnswer,
+};
+const approvalPlaintext = {
+  v: 1,
+  action: "read",
+  tool: "get_field",
+  profile: "claude-code",
+  client: { name: "Claude Code", version: "2.1.0" },
+  item: { id: "github", title: "GitHub", vault_id: VAULT, vault: "Personal", folder: "Work" },
+  field: "password",
+  reason: "Deploy the site",
+  requested_at: T,
+  expires_at: T + 120000,
+  nonce_b64: bytes(16, 27),
+  requester: { device_id: DEV, hostname: "work-mac.local" },
+  grantable: true,
+  max_grant_seconds: 900,
+};
 const emergencyGrant = {
   grant_id: GRANT,
   grantor_account_id: ACC,
@@ -302,6 +349,46 @@ export const valid: Record<string, unknown[]> = {
     },
   ],
   AccountDeleteResponse: [{ deleted: true, vaults_deleted: [VAULT], vaults_left: [] }],
+  AccountMovedStatement: [
+    {
+      challenge: bytes(48, 11),
+      account_id: ACC,
+      to_server: "https://api.lisovault.com",
+      moved_at: 1764662400000,
+    },
+  ],
+  AccountMovedRequest: [
+    {
+      challenge: bytes(48, 11),
+      to_server: "https://api.lisovault.com",
+      moved_at: 1764662400000,
+      signature: SIG,
+      pq_signature: MLDSA_SIG,
+    },
+  ],
+  AccountMovedNotice: [
+    {
+      challenge: bytes(48, 11),
+      account_id: ACC,
+      to_server: "https://api.lisovault.com",
+      moved_at: 1764662400000,
+      signature: SIG,
+      pq_signature: MLDSA_SIG,
+    },
+  ],
+  AccountMovedResponse: [
+    {
+      moved: {
+        challenge: bytes(48, 11),
+        account_id: ACC,
+        to_server: "https://api.lisovault.com",
+        moved_at: 1764662400000,
+        signature: SIG,
+        pq_signature: MLDSA_SIG,
+      },
+    },
+    { moved: null },
+  ],
   AccountLookupResponse: [
     {
       account_id: ACC,
@@ -326,7 +413,42 @@ export const valid: Record<string, unknown[]> = {
     },
   ],
   DeviceEnrollResponse: [{ device: deviceInfo, session }],
-  DeviceInfo: [deviceInfo, { ...deviceInfo, name: null, revoked_at: T + 5, last_seen_at: T + 1 }],
+  DeviceInfo: [
+    deviceInfo,
+    { ...deviceInfo, name: null, revoked_at: T + 5, last_seen_at: T + 1 },
+    {
+      ...deviceInfo,
+      last_seen_at: T + 9,
+      first_network: {
+        ip: "203.0.113.x",
+        city: "Lisbon",
+        region: "Lisbon",
+        country: "PT",
+        network: "Example Telecom",
+        at: T,
+      },
+      last_network: {
+        ip: "2001:db8:1234::/48",
+        city: null,
+        region: null,
+        country: "DE",
+        network: null,
+        at: T + 9,
+      },
+      online: true,
+    },
+  ],
+  DeviceNetwork: [
+    {
+      ip: "203.0.113.x",
+      city: "Lisbon",
+      region: "Lisbon",
+      country: "PT",
+      network: "Example",
+      at: T,
+    },
+    { ip: null, city: null, region: null, country: null, network: null, at: T },
+  ],
   DeviceListResponse: [{ devices: [deviceInfo] }],
   DeviceResponse: [{ device: deviceInfo }],
   VaultCreateRequest: [
@@ -515,6 +637,7 @@ export const valid: Record<string, unknown[]> = {
     { kem: "xwing", eph_pub: XWING_PUB, platform: "android", device_name: "Pixel" },
   ],
   PairingCreateResponse: [{ pairing_id: PAIR, secret: bytes(32, 13), expires_at: T + 120000 }],
+  PairingOfferResponse: [{ pairing_id: PAIR, expires_at: T + 120000 }],
   PairingQr: [
     {
       v: 2,
@@ -524,11 +647,28 @@ export const valid: Record<string, unknown[]> = {
       server_url: "https://sync.example.com",
     },
   ],
+  PairingOfferQr: [
+    {
+      v: 2,
+      mode: "offer",
+      pairing_id: PAIR,
+      join_key: bytes(32, 16),
+      server_url: "https://sync.example.com",
+    },
+  ],
   PairingCodeTranscript: [
     { pairing_id: PAIR, kem: "xwing", eph_pub_hash: SHA_HASH, platform: "android" },
   ],
   PairingClientMessage: [
     { type: "hello_new", secret: bytes(32, 13) },
+    {
+      type: "hello_join",
+      kem: "xwing",
+      eph_pub: XWING_PUB,
+      platform: "ios",
+      device_name: "iPhone",
+      join_mac: bytes(32, 17),
+    },
     { type: "hello_approver", token: session.access_token },
     { type: "code_proof", mac: bytes(32, 14) },
     { type: "code_result", ok: false },
@@ -579,8 +719,83 @@ export const valid: Record<string, unknown[]> = {
     { type: "device_revoked", device_id: DEV, revoked_at: T },
     { type: "account_updated", bundle_version: 4, fields: ["bundle", "recovery"] },
     { type: "invite", invite },
+    {
+      type: "approval_requested",
+      approval_id: APPROVAL,
+      expires_at: T + 120000,
+      requester_device_id: DEV,
+    },
+    {
+      type: "approval_closed",
+      approval_id: APPROVAL,
+      outcome: "approved",
+      approver_device_id: DEV2,
+    },
+    {
+      type: "approval_closed",
+      approval_id: APPROVAL,
+      outcome: "expired",
+      approver_device_id: null,
+    },
   ],
-  Capabilities: [capabilities],
+  Capabilities: [
+    capabilities,
+    { ...capabilities, agent_approvals: true, push: ["apns", "fcm", "unifiedpush", "webpush"] },
+  ],
+  ApprovalState: ["pending", "answered", "cancelled", "expired"],
+  AgentApprovalDecision: ["approve", "deny"],
+  AgentApprovalOutcome: ["approved", "denied", "cancelled", "expired"],
+  AgentApprovalAction: ["read", "write", "create", "delete", "share", "exec", "external"],
+  AgentApprovalClient: [{ name: "Claude Code", version: "2.1.0" }],
+  AgentApprovalItem: [{ id: "github", title: "GitHub", vault_id: VAULT, vault: "Personal" }],
+  AgentApprovalRequester: [{ device_id: DEV, hostname: "work-mac.local" }],
+  ApprovalRequestPlaintext: [
+    approvalPlaintext,
+    {
+      v: 1,
+      action: "exec",
+      tool: "run_with_secrets",
+      profile: "ci",
+      client: { name: "Codex", version: "1.0.0" },
+      requested_at: T,
+      expires_at: T + 120000,
+      nonce_b64: bytes(16, 28),
+      requester: { device_id: DEV, hostname: "build-box" },
+      grantable: false,
+      max_grant_seconds: 0,
+    },
+  ],
+  ApprovalCreateRequest: [
+    {
+      approval_id: APPROVAL,
+      nonce: bytes(24, 26),
+      ciphertext: bytes(400, 25),
+      expires_at: T + 120000,
+    },
+  ],
+  ApprovalAnswerStatement: [
+    approvalStatement,
+    { ...approvalStatement, decision: "deny", grant_seconds: 0, pause_seconds: 3600 },
+  ],
+  ApprovalAnswerRequest: [approvalAnswer],
+  ApprovalInfo: [approvalPending, approvalAnswered],
+  ApprovalResponse: [{ approval: approvalPending }],
+  ApprovalListResponse: [{ approvals: [approvalPending] }, { approvals: [] }],
+  ApprovalWaitResponse: [{ state: "pending" }, { state: "answered", answer: approvalAnswer }],
+  PushProvider: ["apns", "socket"],
+  PushEnvironment: ["prod", "sandbox"],
+  WebPushKeys: [{ p256dh: bytes(65, 29), auth: bytes(16, 30) }],
+  PushRegistrationRequest: [
+    { provider: "apns", token: "a1b2c3d4e5f6", env: "sandbox" },
+    { provider: "fcm", token: "fcm-registration-token" },
+    { provider: "unifiedpush", endpoint: "https://ntfy.example.com/upAbCdEf" },
+    {
+      provider: "webpush",
+      endpoint: "https://fcm.googleapis.com/fcm/send/abc",
+      keys: { p256dh: bytes(65, 29), auth: bytes(16, 30) },
+    },
+    { provider: "socket" },
+  ],
   MetaResponse: [
     {
       server: "liso-sync",
@@ -676,6 +891,17 @@ export const invalid: Record<string, unknown[]> = {
     },
   ],
   AuthChallengeResponse: [{ challenge: "has+plus/slash=", expires_at: T }],
+  ApprovalAnswerStatement: [
+    { ...approvalStatement, grant_seconds: 28801 },
+    { ...approvalStatement, pause_seconds: 86401 },
+    { ...approvalStatement, decision: "maybe" },
+    { ...approvalStatement, v: 2 },
+  ],
+  ApprovalCreateRequest: [
+    { approval_id: APPROVAL, nonce: bytes(23, 26), ciphertext: bytes(400, 25), expires_at: T },
+    { approval_id: APPROVAL, nonce: bytes(24, 26), ciphertext: bytes(8193, 25), expires_at: T },
+  ],
+  PushRegistrationRequest: [{ provider: "gcm", token: "x" }],
   ...recordInvalid,
 };
 
@@ -699,6 +925,19 @@ export const canonicalCases = [
       sealed_vault_keys: { "2": "b", "10": "c", "1": "a" },
       created_at: T,
     },
+  },
+  {
+    purpose: "account_moved",
+    statement: {
+      challenge: "Y2hhbGxlbmdl",
+      account_id: "0193a5b2-7c1e-7d3f-8a4b-1c2d3e4f5a6b",
+      to_server: "https://api.lisovault.com",
+      moved_at: T,
+    },
+  },
+  {
+    purpose: "agent_approval",
+    statement: approvalStatement,
   },
   {
     purpose: "pairing_code",

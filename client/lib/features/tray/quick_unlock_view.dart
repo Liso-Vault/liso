@@ -7,6 +7,7 @@ import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/recent_auth.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../ui/pin_entry.dart';
@@ -37,6 +38,8 @@ class _QuickUnlockViewState extends ConsumerState<QuickUnlockView> {
   @override
   void initState() {
     super.initState();
+    // Read now: the unlock may take this widget away before it can mark.
+    _recentAuth = ref.read(recentAuthProvider);
     final liso = ref.read(lisoProvider).requireValue;
     _usePin = !liso.passkeyUsable && liso.pinUsable;
     if (liso.biometricUsable) {
@@ -83,24 +86,42 @@ class _QuickUnlockViewState extends ConsumerState<QuickUnlockView> {
     }
   }
 
+  /// Remembers the unlock for a few seconds (see recent_auth.dart).
+  void _unlocked() => _recentAuth.mark();
+
+  late final RecentAuth _recentAuth;
+
   Future<void> _biometric() => _run((liso) async {
     final ok = await _ctl.holdOpen(
       () => liso.unlockWithBiometric(reason: t('unlock_your_vault')),
     );
-    if (!ok) _error = t('biometric_unlock_failed');
+    if (ok) {
+      _unlocked();
+    } else {
+      _error = t('biometric_unlock_failed');
+    }
   });
 
-  Future<void> _passkey() =>
-      _run((liso) => _ctl.holdOpen(liso.unlockWithPasskey));
+  Future<void> _passkey() => _run((liso) async {
+    await _ctl.holdOpen(liso.unlockWithPasskey);
+    _unlocked();
+  });
 
   Future<void> _password() async {
     if (_pw.text.isEmpty) return;
     final pw = _pw.text;
-    await _run((liso) => liso.unlockWithPassword(pw));
+    await _run((liso) async {
+      await liso.unlockWithPassword(pw);
+      _unlocked();
+    });
   }
 
   Future<void> _unlockPin(String pin) => _run((liso) async {
-    if (!await liso.unlockWithPin(pin)) _usePin = false;
+    if (await liso.unlockWithPin(pin)) {
+      _unlocked();
+    } else {
+      _usePin = false;
+    }
   });
 
   KeyEventResult _onKey(FocusNode _, KeyEvent e) {
@@ -141,7 +162,35 @@ class _QuickUnlockViewState extends ConsumerState<QuickUnlockView> {
                   error: _error,
                   onSubmitted: _unlockPin,
                 )
-              else ...[
+              else if (liso != null && !liso.hasPassword) ...[
+                if (liso.biometricUsable)
+                  FilledButton.icon(
+                    key: const Key('quick.unlock.biometric'),
+                    onPressed: _busy ? null : _biometric,
+                    icon: const Icon(Symbols.fingerprint_rounded),
+                    label: Text(
+                      liso.biometricAllowsDeviceCredential
+                          ? t('unlock_with_screen_lock')
+                          : t('unlock_with_biometrics'),
+                    ),
+                  )
+                else if (liso.passkeyUsable)
+                  FilledButton.icon(
+                    key: const Key('quick.unlock.passkey'),
+                    onPressed: _busy ? null : _passkey,
+                    icon: const Icon(Symbols.passkey_rounded),
+                    label: Text(t('unlock_with_passkey')),
+                  )
+                else
+                  Text(
+                    t('cant_unlock_desc'),
+                    key: const Key('quick.unlock.no_method'),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ] else ...[
                 PasswordField(
                   fieldKey: const Key('quick.unlock.password'),
                   controller: _pw,
@@ -167,7 +216,9 @@ class _QuickUnlockViewState extends ConsumerState<QuickUnlockView> {
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
               ],
-              if (liso != null && liso.biometricUsable)
+              if (liso != null &&
+                  liso.biometricUsable &&
+                  (liso.hasPassword || usePin))
                 TextButton.icon(
                   key: const Key('quick.unlock.biometric'),
                   onPressed: _busy ? null : _biometric,
@@ -178,14 +229,16 @@ class _QuickUnlockViewState extends ConsumerState<QuickUnlockView> {
                         : t('unlock_with_biometrics'),
                   ),
                 ),
-              if (liso != null && liso.passkeyUsable)
+              if (liso != null &&
+                  liso.passkeyUsable &&
+                  (liso.hasPassword || usePin || liso.biometricUsable))
                 TextButton.icon(
                   key: const Key('quick.unlock.passkey'),
                   onPressed: _busy ? null : _passkey,
                   icon: const Icon(Symbols.passkey_rounded),
                   label: Text(t('unlock_with_passkey')),
                 ),
-              if (liso != null && liso.pinUsable)
+              if (liso != null && liso.pinUsable && (liso.hasPassword || !usePin))
                 TextButton(
                   key: const Key('quick.unlock.switch'),
                   onPressed: _busy

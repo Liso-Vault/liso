@@ -1,8 +1,8 @@
-# Liso v2 cryptography specification
+# Liso cryptography specification
 
 Status: **v2.2 (Post-Quantum Cryptography)**. Spec id `liso-crypto-v2`.
 
-This document defines every byte Liso v2 clients write or read for keys, records, files, sharing,
+This document defines every byte Liso clients write or read for keys, records, files, sharing,
 device enrollment, exports, the Cipher Tool and the Emergency Kit, and (§15) how those bytes travel
 in the JSON sync protocol. Two implementations follow it and
 must pass the same vectors in [`vectors/`](vectors):
@@ -159,6 +159,8 @@ All use `HKDF(ikm, info, 32)` with an empty salt.
 | Record key (per vault key epoch)    | vault key (32)    | `liso/v2/record`        |
 | File-wrap key (per vault key epoch) | vault key (32)    | `liso/v2/file-wrap`     |
 | Cipher Tool key                     | AMK (32)          | `liso/v2/cipher-tool`   |
+| Agent approval key (§15.11)         | AMK (32)          | `liso/v2/agent-approval` |
+| Agent trust key (§15.12)            | AMK (32)          | `liso/v2/agent-trust`   |
 | Passkey KEK (§4.6)                  | PRF output (32)   | `liso/v2/passkey-kek`   |
 
 The Recovery Auth Key pair is `Ed25519` from the 32-byte Recovery Auth seed. Its public key is
@@ -292,12 +294,17 @@ Client guidance (policy, not wire format; the reference clients implement it):
 - PIN unlock, and biometric unlock that accepts the device passcode, stop working when the
   master password (or recovery phrase) has not been used on the device for 14 days; the client
   then asks for the master password once. The time of the last master-password use is kept in
-  the secure store.
+  the secure store. When an account has no `password` slot in its `AccountBundle` (§15.3,
+  passwordless fast-start), the 14-day password-freshness check does not apply until a master
+  password is added; clients MUST ensure at least one hardware-backed unlock slot (or passkey)
+  exists before locking and MUST NOT allow disabling the last unlock method without first setting
+  a master password or another unlock method.
 - The slot wraps the AMK, which a password change or recovery-phrase rotation does not change,
   so the slot would stay valid across both; clients nevertheless delete every quick-unlock slot
   on the device (PIN, passkey, biometric and device-passcode items) after either change, and the
-  user sets quick unlock up again. Signing out, account deletion and device revocation delete it
-  too.
+  user sets quick unlock up again — except when adding a master password for the first time on a
+  passwordless account or when minting a never-viewed recovery phrase for initial backup. Signing
+  out, account deletion and device revocation delete it too.
 
 ### 4.6 Passkey slot
 
@@ -586,6 +593,11 @@ half or fails either verification.
 - Purposes: the ML-DSA half of a wire statement uses the same `purpose` as the Ed25519 half, with
   one exception: the account key binding (§8.4) uses `key_binding` for Ed25519 and
   `key_binding_pq` for ML-DSA-65, so a key-binding signature can never be replayed across halves.
+- Purpose list (contracts `SIGNATURE_PURPOSES`): `auth`, `recovery_auth`, `register`,
+  `device_enroll`, `device_possession`, `vault_invite`, `account_delete`, `recovery_rotate`,
+  `pairing_code`, `pairing_join`, `key_binding`, `key_binding_pq`, `account_moved` (§15.10) and
+  `agent_approval` (§15.11). A signature made
+  for one purpose never verifies under another, because the purpose is part of the signed bytes.
 
 Local device keystore dual-seed format (65 bytes, required for all devices):
 
@@ -717,6 +729,7 @@ differ. Binary fields are lowercase hex; u64 fields are decimal strings.
 | `emergency-kit.json` | §13                                                                      | checksum, prefix, version, entropy length, url length, short                                                                                                  |
 | `wire.json`          | §15: WrappedKey/slot/bundle JSON, vault key entries, Liso ID, pairing    | WrappedKey JSON edits, unsigned/truncated/mis-signed shared entries, wrong epoch/vault, malformed pairing grants                                              |
 | `send-and-signing.json` | §16 Liso Send v1 (`liso.send.v1`) and §17 Armored Ed25519 Signed Messages | tampered ciphertext, wrong key, wrong/missing password, tampered message, CRLF normalization, quoted signature marker                                         |
+| `agent-approval.json` | §15.11 approval key, request AEAD and request hash, answer signing bytes and hybrid signatures | wrong key, each AAD field, bit flip, short nonce, oversize, plaintext `v`, mismatched `expires_at` and requester; answer: each field changed, out-of-range limits, decision/seconds mismatch, wrong signer; trust answers and the §15.12 trust key and MAC |
 
 `wire.json` is consumed by the SDKs (`dart/liso_sdk/test/wire_vectors_test.dart`,
 `packages/liso-sync-ts/test/crosslang.test.ts`), since the JSON mapping lives there.
@@ -817,6 +830,10 @@ On the wire (`liso_id` in register requests, account info and lookups) the Liso 
 **without dashes**: 16 characters of `[A-Z2-7]`. Clients show it as `XXXX-XXXX-XXXX-XXXX` and
 accept typed input with or without dashes, spaces and lowercase letters.
 
+At registration (`POST /v1/accounts`) the server recomputes the §9.2 ID from `identity_pubkey`
+and `pq_identity_pubkey` and rejects a request whose `liso_id` differs with 400
+`validation_failed`. So nobody can register someone else's Liso ID on a server before them.
+
 ### 15.7 QR device pairing (v2, post-quantum X-Wing)
 
 The transport is contracts `pairing.ts` (PLAN §5.3). The cryptographic transcript is:
@@ -846,6 +863,29 @@ The transport is contracts `pairing.ts` (PLAN §5.3). The cryptographic transcri
    `G.pairing_id == pairing_id`, `G.account.account_id == G.account_id`, 32-byte AMK, unwraps keyset,
    verifies both identity keys (`identity_pubkey` and `pq_identity_pubkey`), enrolls its dual-seed
    device key (`DeviceSeed v2`), and wipes `eph_sk` and grant.
+
+#### Approver-initiated pairing (`mode: "offer"`)
+
+When the signed-in approver shows the QR code (for example a desktop showing a QR for a phone to
+scan):
+
+1. **Offer & QR.** After re-authentication, the approver generates `join_key = random(32)` (kept
+   only in the QR, never sent to the server) and calls `POST /v1/pairing/offer` to open a 120 s
+   session bound to its account (`{pairing_id, expires_at}`), connects to
+   `GET /v1/pairing/:pairing_id/ws` with `hello_approver`, and shows
+   `canonicalJson({"v": 2, "mode": "offer", "pairing_id": <64 hex>, "join_key": b64url(join_key), "server_url": <origin>})`.
+2. **Join proof.** The new device scans the QR, generates `eph_sk = random(32)`,
+   `eph_pub = XWing_Pub(eph_sk)` (1216 bytes), `eph_pub_hash = SHA256(eph_pub)` (32 bytes), and
+   computes `join_mac = HMAC-SHA256(join_key, signingBytes("pairing_join", {"eph_pub_hash", "kem": "xwing", "pairing_id", "platform"}))`.
+   It connects to `qr.server_url`'s `/v1/pairing/:pairing_id/ws` and sends
+   `hello_join {kem: "xwing", eph_pub, platform, device_name?, join_mac: b64url(join_mac)}`.
+3. **Peer binding & confirmation.** The server relays `peer_info` (including `join_mac` and
+   server-observed location) to the approver. The approver checks `pairing_id`, `kem == "xwing"`,
+   `len(fromB64Url(eph_pub)) == 1216`, recomputes `join_mac` with its local `join_key`, and
+   compares in constant time; any mismatch MUST cancel immediately. After the user confirms the
+   joining device's platform, name and location, the approver sends `code_result {ok: true}` and
+   the same step-5 `grant {sealed}` (sealed to `eph_pub` with `context_ad`). Both sides wipe
+   `join_key` and `eph_sk` on completion or close.
 
 ### 15.8 Files
 
@@ -899,6 +939,223 @@ lookup), for both personal and shared vaults. The server stores the entries and 
   affected vault keys (new epoch) after access was used, since the contact may keep what it
   read.
 - Vectors: the §15.5 shared entries in `wire.json` cover these bytes; no separate vectors.
+
+### 15.10 Account moved
+
+An account can move to another server and keep its identity: the same `account_id`, keys, Liso
+ID, bundle and device keys. The old server learns where it went from a statement signed by the
+account's identity keys. This adds one signature purpose and no primitive.
+
+**Statement.** Contracts `AccountMovedStatement`, signed with purpose `account_moved`:
+
+```
+AccountMovedStatement = {challenge, account_id, to_server, moved_at}
+msg          = signingBytes("account_moved", AccountMovedStatement)
+signature    = Ed25519_sign(identity_sk, msg)
+pq_signature = MLDSA65_sign(pq_identity_sk, msg)                         (hedged, §10.3)
+```
+
+- `challenge`: a fresh single-use challenge from the old server (`POST /v1/auth/challenge`).
+- `account_id`: the account's id. The client does not send it; the server fills it in from the
+  session.
+- `to_server`: the base URL of the new server, at most 2048 characters.
+- `moved_at`: Unix time in milliseconds.
+
+Both signatures are required, as for every wire statement (§10.3). Fixture:
+`packages/contracts/fixtures/canonical.json` (`account_moved`).
+
+**Server.** `POST /v1/account/moved` takes contracts `AccountMovedRequest`
+`{challenge, to_server, moved_at, signature, pq_signature}` from an authenticated, active device.
+The server:
+
+1. Rejects a `to_server` that is not an `https:` URL, unless its host is `localhost` or
+   `127.0.0.1` (400 `validation_failed`).
+2. Verifies both signatures with the account's registered `identity_pubkey` and
+   `pq_identity_pubkey`, and consumes the challenge.
+3. Stores the notice, contracts `AccountMovedNotice` = the statement plus `signature` and
+   `pq_signature`, and returns `{moved: notice}`. `GET /v1/account/moved` returns the same, or
+   `{moved: null}`.
+4. Keeps a tombstone row (D1 `moved_accounts`): `account_id`, both recovery-auth public keys, the
+   hybrid public keys of the account's active devices, the notice, and an expiry one year after
+   the call. The row outlives `DELETE /v1/account`. Each
+   call prunes expired rows.
+
+After that:
+
+- Access tokens issued for the account carry a moved claim. Writes made with them (`POST`, `PUT`
+  and `DELETE` under `/v1/vaults`, `/v1/sends`, `/v1/emergency`, `/v1/registration-invites` and
+  `/v1/account/bundle`) get 409 `account_moved`. Tokens issued before the call stay valid until
+  they expire (5 minutes, §10.2). Reads keep working, so devices can still sync down and find
+  the notice.
+- Device enrollment and recovery login get 409 `account_moved`. Recovery login checks the
+  recovery signature first.
+- Once the account is deleted, a session request signed (both signatures, purpose `auth`) by one
+  of the devices kept in the tombstone, or a recovery request signed by the kept recovery keys,
+  gets 409 `account_moved` with the notice. Every other request gets the uniform 401 (audit
+  S4b), so an account id or recovery public key alone reveals nothing.
+- Every `account_moved` error carries the notice in `error.details.notice`.
+- `/v1/meta` reports `capabilities.moved_notice: true`.
+
+**Encrypted notice.** The moving device also writes the settings-record pref `account.moved` in
+the account's personal vault (§6), so servers without `moved_notice` work too:
+
+```
+{"to_server": url, "moved_at": ms, "from_device"?: name,
+ "vault_map"?: {old_vault_id: new_vault_id}, "dropped"?: [vault_id]}
+```
+
+`vault_map` lists vaults that got a new id on the new server. `dropped` lists vaults that did not
+move. The record AEAD under the personal vault key authenticates it, so only the account's own
+devices can write or read it. It is not signed.
+
+**Clients.**
+
+- Before following a server notice (a 409 `account_moved` or `GET /v1/account/moved`), a client
+  MUST check that `account_id` is its own and verify both signatures over
+  `signingBytes("account_moved", {challenge, account_id, to_server, moved_at})` with the
+  account's identity keys. It ignores a notice that fails either check. The server is not
+  trusted to say where the account went.
+- A client MUST NOT follow a `to_server` that is not `https:`, except `localhost` and
+  `127.0.0.1` for development.
+- Following enrolls the device on `to_server` with its existing device keys (§10.3,
+  `device_enroll` and `device_possession`), then pulls the account from there. No new key is
+  made.
+- A client that knows of a notice does not wipe itself when the old server signs it out; it
+  follows instead.
+
+### 15.11 Agent approvals
+
+When `liso mcp` or `liso serve` needs the user's OK, it can ask the account's other devices
+through the sync server. The server relays an encrypted request and a signed answer and can
+neither read the request nor forge the answer. This adds one HKDF label (§2) and one signature
+purpose (§10.3) and no primitive. Transport: contracts `approvals.ts`. Vectors:
+`vectors/agent-approval.json`.
+
+**Request.**
+
+```
+approval_key = HKDF(AMK, "liso/v2/agent-approval", 32)                          (§2)
+aad          = T("liso/v2/agent-approval", account_id(16), approval_id(16),
+                 requester_device_id(16), u64(expires_at_ms))
+plaintext    = utf8(canonicalJson(ApprovalRequestPlaintext))                    (§15.1)
+nonce        = random(24)
+ciphertext   = AEAD_Enc(approval_key, nonce, plaintext, aad)
+request_hash = SHA256(plaintext)                                                (32 bytes)
+```
+
+- `approval_id` is a fresh UUID chosen by the requesting device for each request.
+  `requester_device_id` is that device's id. `expires_at_ms` is Unix time in milliseconds, 120 s
+  after `requested_at`.
+- `ciphertext` is at most **8192 bytes** (so `plaintext` is at most 8176 bytes); larger is
+  `too_large`.
+- The request travels as contracts `ApprovalCreateRequest`
+  `{approval_id, nonce: b64url(nonce), ciphertext: b64url(ciphertext), expires_at}`. The server
+  takes `account_id` and `requester_device_id` from the session.
+- `request_hash` is computed over the exact plaintext bytes that were sealed (writer) or opened
+  (reader), never over a re-encoding.
+
+`ApprovalRequestPlaintext` (contracts) is a canonical JSON object. Optional fields are omitted,
+not `null`. It mirrors the desktop IPC request (`dart/cli` README, "Desktop app approval
+protocol"), so apps render both with one model:
+
+| Field               | Value                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------- |
+| `v`                 | `1`                                                                                    |
+| `action`            | `read`, `write`, `create`, `delete`, `share`, `exec` or `external`                     |
+| `tool`, `profile`   | the MCP tool and the agent profile name                                                |
+| `client`            | `{name, version}` of the MCP client                                                    |
+| `item`?             | `{id, title, vault_id, vault, folder?}`                                                |
+| `field`?            | the field the agent asks for                                                           |
+| `reason`?, `detail`? | the agent's reason and extra detail (untrusted text, shown quoted)                    |
+| `requested_at`      | Unix time in milliseconds                                                              |
+| `expires_at`        | Unix time in milliseconds; equal to `expires_at_ms` in the AAD                         |
+| `nonce_b64`         | base64url of `random(16)`                                                              |
+| `requester`         | `{device_id, hostname}`; `device_id` equals `requester_device_id` in the AAD           |
+| `grantable`         | `true` when an "Allow for ..." answer is honored for this action                       |
+| `max_grant_seconds` | the longest grant the CLI honors, 0 to 28800                                           |
+| `max_trust_seconds`? | the longest "Trust this agent" answer the CLI honors, 1 to 86400; omitted when trust is not offered for this request |
+
+A reader (approver device) checks, in order: `ciphertext` length at most 8192 (`too_large`),
+`nonce` is 24 bytes (`malformed`), `ciphertext` at least 16 bytes (`malformed`), AEAD with the
+AAD rebuilt from the account id, the approval id, the server-reported requester device id and
+`expires_at` (`auth_failed`), the plaintext is UTF-8 JSON with an object at the top
+(`malformed`), `v = 1` (`unsupported`), then `expires_at` and `requester.device_id` equal the
+AAD values (`malformed`). Writers check the same plaintext rules before sealing. Texts are
+untrusted: apps strip control and bidi characters and show them quoted.
+
+**Answer.** Contracts `ApprovalAnswerStatement`, signed by the approver **device** keys with
+purpose `agent_approval`:
+
+```
+ApprovalAnswerStatement = {v: 1, account_id, approval_id, request_hash, requester_device_id,
+                           approver_device_id, decision, grant_seconds, pause_seconds, decided_at,
+                           trust_seconds?}
+msg          = signingBytes("agent_approval", ApprovalAnswerStatement)          (§15.1)
+signature    = Ed25519_sign(device_sk, msg)
+pq_signature = MLDSA65_sign(pq_device_sk, msg)                                  (hedged, §10.3)
+```
+
+| Field                                                              | Rule                                                        |
+| ------------------------------------------------------------------ | ----------------------------------------------------------- |
+| `v`                                                                | `1`                                                         |
+| `account_id`, `approval_id`, `requester_device_id`, `approver_device_id` | lowercase UUID text (§0.3)                            |
+| `request_hash`                                                     | `b64url(request_hash)`, 43 characters (32 bytes)            |
+| `decision`                                                         | `"approve"` or `"deny"`                                     |
+| `grant_seconds`                                                    | integer 0 to 28800; MUST be 0 when `decision` is `deny`     |
+| `pause_seconds`                                                    | integer 0 to 86400; MUST be 0 when `decision` is `approve`  |
+| `decided_at`                                                       | Unix time in milliseconds                                   |
+| `trust_seconds`?                                                   | integer 1 to 86400, omitted when 0; only with `decision` `approve` and `grant_seconds` 0 |
+
+Implementations refuse to sign a statement that breaks a rule (`invalid_argument`), and
+verification of such a statement returns false. The answer travels as contracts
+`ApprovalAnswerRequest {statement, signature, pq_signature}`. The server verifies both
+signatures with the approver device's keys only to drop junk; its check is not trusted.
+
+**CLI verification.** The requesting CLI accepts an answer only after these checks, in order.
+Any failure, no answer before `expires_at`, or an unknown device means the remote side does not
+approve: a failed answer is recorded and treated as no answer (it cannot end a race with a local
+approver that is still asking), and the request is **denied** unless a local approver approves:
+
+1. `v = 1`, `account_id` is its own account, and `approval_id`, `requester_device_id` and
+   `request_hash` equal those of the request it sealed (constant-time compare of the hash).
+2. `decided_at ≤ expires_at + 30 000` (30 s of clock skew).
+3. The approver device, from the signed device list (`GET /v1/devices`): its `statement` has the
+   account's `account_id` and the `approver_device_id`, its keys equal `device_pubkey` and
+   `pq_device_pubkey`, and both identity signatures (`device_enroll`) verify with the account's
+   `identity_pubkey` and `pq_identity_pubkey`; `revoked_at` is null; `platform` is not `cli`;
+   and the device is listed in the encrypted settings-record pref `agents.approver_devices`.
+4. Both answer signatures verify over `signingBytes("agent_approval", statement)` with that
+   device's `device_pubkey` and `pq_device_pubkey`.
+
+Then `grant_seconds` is capped by local policy (15 minutes unless `--approve-for` allows more,
+and only for grantable actions; a `grant_seconds` of 0 grants nothing) and `pause_seconds` pauses the profile.
+A `trust_seconds` answer is honored only when the request offered `max_trust_seconds`, and is
+capped by it; the CLI then stores the trust (§15.12). An older CLI that ignores the field treats
+the answer as a plain approval. A malicious server can
+drop, delay or withhold answers (the request then expires and is denied) and hide a device's
+`revoked_at` (removing the device from `agents.approver_devices` stops it without trusting the
+server), but it cannot read a request or forge or alter an answer.
+
+### 15.12 Stored agent trust
+
+"Trust this agent" (a `trust_seconds` answer, or the same choice in the desktop app over IPC) lets
+one agent profile read, change and create items in its scope without asking until `until_ms`.
+Deletes, sharing, `exec` and outside checks still ask. The CLI keeps the trust on disk so it
+survives `liso mcp` restarts, authenticated with a key derived from the AMK, so a process that
+can write the CLI folder but cannot open the vault cannot grant itself trust:
+
+```
+trust_key = HKDF(AMK, "liso/v2/agent-trust", 32)                                (§2)
+mac       = HMAC-SHA256(trust_key, T("liso/v2/agent-trust", account_id(16), utf8(profile),
+                                     utf8(policy_hash), u64(until_ms)))
+```
+
+- `policy_hash` is the profile's policy hash (the one agent tokens are bound to), so editing the
+  profile ends its trust. `until_ms` is at most 86 400 000 ms after the trust was given.
+- A record whose MAC does not verify (constant-time compare), whose `until_ms` has passed or is
+  more than 24 hours ahead, or whose profile or policy hash differs is ignored (the agent asks).
+- Removing a record (revoke) needs no key: deleting can only take trust away.
+- Vectors: `vectors/agent-approval.json` (`trust`, `trust_verify_invalid`).
 
 ---
 

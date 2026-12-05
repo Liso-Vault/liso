@@ -265,6 +265,146 @@ final class AccountLookupResponse {
   String toString() => 'AccountLookupResponse(${toJson()})';
 }
 
+final class AccountMovedNotice {
+  const AccountMovedNotice({
+    required this.challenge,
+    required this.accountId,
+    required this.toServer,
+    required this.movedAt,
+    required this.signature,
+    required this.pqSignature,
+  });
+
+  factory AccountMovedNotice.fromJson(Map<String, Object?> json) =>
+      AccountMovedNotice(
+        challenge: json['challenge'] as String,
+        accountId: json['account_id'] as String,
+        toServer: json['to_server'] as String,
+        movedAt: (json['moved_at'] as num).toInt(),
+        signature: json['signature'] as String,
+        pqSignature: json['pq_signature'] as String,
+      );
+
+  final String challenge;
+
+  final String accountId;
+
+  final String toServer;
+
+  final int movedAt;
+
+  final String signature;
+
+  final String pqSignature;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'challenge': challenge,
+    'account_id': accountId,
+    'to_server': toServer,
+    'moved_at': movedAt,
+    'signature': signature,
+    'pq_signature': pqSignature,
+  };
+
+  @override
+  String toString() => 'AccountMovedNotice(${toJson()})';
+}
+
+final class AccountMovedRequest {
+  const AccountMovedRequest({
+    required this.challenge,
+    required this.toServer,
+    required this.movedAt,
+    required this.signature,
+    required this.pqSignature,
+  });
+
+  factory AccountMovedRequest.fromJson(Map<String, Object?> json) =>
+      AccountMovedRequest(
+        challenge: json['challenge'] as String,
+        toServer: json['to_server'] as String,
+        movedAt: (json['moved_at'] as num).toInt(),
+        signature: json['signature'] as String,
+        pqSignature: json['pq_signature'] as String,
+      );
+
+  final String challenge;
+
+  final String toServer;
+
+  final int movedAt;
+
+  final String signature;
+
+  final String pqSignature;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'challenge': challenge,
+    'to_server': toServer,
+    'moved_at': movedAt,
+    'signature': signature,
+    'pq_signature': pqSignature,
+  };
+
+  @override
+  String toString() => 'AccountMovedRequest(${toJson()})';
+}
+
+final class AccountMovedResponse {
+  const AccountMovedResponse({required this.moved});
+
+  factory AccountMovedResponse.fromJson(Map<String, Object?> json) =>
+      AccountMovedResponse(
+        moved: json['moved'] == null
+            ? null
+            : AccountMovedNotice.fromJson(
+                json['moved'] as Map<String, Object?>,
+              ),
+      );
+
+  final AccountMovedNotice? moved;
+
+  Map<String, Object?> toJson() => <String, Object?>{'moved': moved?.toJson()};
+
+  @override
+  String toString() => 'AccountMovedResponse(${toJson()})';
+}
+
+final class AccountMovedStatement {
+  const AccountMovedStatement({
+    required this.challenge,
+    required this.accountId,
+    required this.toServer,
+    required this.movedAt,
+  });
+
+  factory AccountMovedStatement.fromJson(Map<String, Object?> json) =>
+      AccountMovedStatement(
+        challenge: json['challenge'] as String,
+        accountId: json['account_id'] as String,
+        toServer: json['to_server'] as String,
+        movedAt: (json['moved_at'] as num).toInt(),
+      );
+
+  final String challenge;
+
+  final String accountId;
+
+  final String toServer;
+
+  final int movedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'challenge': challenge,
+    'account_id': accountId,
+    'to_server': toServer,
+    'moved_at': movedAt,
+  };
+
+  @override
+  String toString() => 'AccountMovedStatement(${toJson()})';
+}
+
 final class AccountSlot {
   const AccountSlot({required this.type, required this.wrappedAmk, this.kdf});
 
@@ -394,6 +534,633 @@ final class AddressValue {
 
   @override
   String toString() => 'AddressValue(${toJson()})';
+}
+
+enum AgentApprovalAction {
+  read('read'),
+  write('write'),
+  create('create'),
+  delete('delete'),
+  share('share'),
+  exec('exec'),
+  externalValue('external');
+
+  const AgentApprovalAction(this.wire);
+
+  /// The value on the wire.
+  final String wire;
+
+  static AgentApprovalAction fromJson(String value) {
+    for (final v in values) {
+      if (v.wire == value) return v;
+    }
+    throw FormatException('Unknown AgentApprovalAction: $value');
+  }
+
+  String toJson() => wire;
+}
+
+final class AgentApprovalClient {
+  const AgentApprovalClient({required this.nameValue, required this.version});
+
+  factory AgentApprovalClient.fromJson(Map<String, Object?> json) =>
+      AgentApprovalClient(
+        nameValue: json['name'] as String,
+        version: json['version'] as String,
+      );
+
+  final String nameValue;
+
+  final String version;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'name': nameValue,
+    'version': version,
+  };
+
+  @override
+  String toString() => 'AgentApprovalClient(${toJson()})';
+}
+
+enum AgentApprovalDecision {
+  approve('approve'),
+  deny('deny');
+
+  const AgentApprovalDecision(this.wire);
+
+  /// The value on the wire.
+  final String wire;
+
+  static AgentApprovalDecision fromJson(String value) {
+    for (final v in values) {
+      if (v.wire == value) return v;
+    }
+    throw FormatException('Unknown AgentApprovalDecision: $value');
+  }
+
+  String toJson() => wire;
+}
+
+final class AgentApprovalItem {
+  const AgentApprovalItem({
+    required this.id,
+    required this.title,
+    required this.vaultId,
+    required this.vault,
+    this.folder,
+  });
+
+  factory AgentApprovalItem.fromJson(Map<String, Object?> json) =>
+      AgentApprovalItem(
+        id: json['id'] as String,
+        title: json['title'] as String,
+        vaultId: json['vault_id'] as String,
+        vault: json['vault'] as String,
+        folder: json['folder'] == null ? null : json['folder'] as String,
+      );
+
+  final String id;
+
+  final String title;
+
+  final String vaultId;
+
+  final String vault;
+
+  final String? folder;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'title': title,
+    'vault_id': vaultId,
+    'vault': vault,
+    'folder': ?folder,
+  };
+
+  @override
+  String toString() => 'AgentApprovalItem(${toJson()})';
+}
+
+enum AgentApprovalOutcome {
+  approved('approved'),
+  denied('denied'),
+  cancelled('cancelled'),
+  expired('expired');
+
+  const AgentApprovalOutcome(this.wire);
+
+  /// The value on the wire.
+  final String wire;
+
+  static AgentApprovalOutcome fromJson(String value) {
+    for (final v in values) {
+      if (v.wire == value) return v;
+    }
+    throw FormatException('Unknown AgentApprovalOutcome: $value');
+  }
+
+  String toJson() => wire;
+}
+
+final class AgentApprovalRequester {
+  const AgentApprovalRequester({
+    required this.deviceId,
+    required this.hostname,
+  });
+
+  factory AgentApprovalRequester.fromJson(Map<String, Object?> json) =>
+      AgentApprovalRequester(
+        deviceId: json['device_id'] as String,
+        hostname: json['hostname'] as String,
+      );
+
+  final String deviceId;
+
+  final String hostname;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'device_id': deviceId,
+    'hostname': hostname,
+  };
+
+  @override
+  String toString() => 'AgentApprovalRequester(${toJson()})';
+}
+
+final class ApprovalAnswerRequest {
+  const ApprovalAnswerRequest({
+    required this.statement,
+    required this.signature,
+    required this.pqSignature,
+  });
+
+  factory ApprovalAnswerRequest.fromJson(Map<String, Object?> json) =>
+      ApprovalAnswerRequest(
+        statement: ApprovalAnswerStatement.fromJson(
+          json['statement'] as Map<String, Object?>,
+        ),
+        signature: json['signature'] as String,
+        pqSignature: json['pq_signature'] as String,
+      );
+
+  final ApprovalAnswerStatement statement;
+
+  final String signature;
+
+  final String pqSignature;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'statement': statement.toJson(),
+    'signature': signature,
+    'pq_signature': pqSignature,
+  };
+
+  @override
+  String toString() => 'ApprovalAnswerRequest(${toJson()})';
+}
+
+final class ApprovalAnswerStatement {
+  const ApprovalAnswerStatement({
+    required this.accountId,
+    required this.approvalId,
+    required this.requestHash,
+    required this.requesterDeviceId,
+    required this.approverDeviceId,
+    required this.decision,
+    required this.grantSeconds,
+    required this.pauseSeconds,
+    required this.decidedAt,
+    this.trustSeconds,
+  });
+
+  factory ApprovalAnswerStatement.fromJson(Map<String, Object?> json) {
+    if (json['v'] != 1) {
+      throw FormatException('ApprovalAnswerStatement.v must be 1');
+    }
+    return ApprovalAnswerStatement(
+      accountId: json['account_id'] as String,
+      approvalId: json['approval_id'] as String,
+      requestHash: json['request_hash'] as String,
+      requesterDeviceId: json['requester_device_id'] as String,
+      approverDeviceId: json['approver_device_id'] as String,
+      decision: AgentApprovalDecision.fromJson(json['decision'] as String),
+      grantSeconds: (json['grant_seconds'] as num).toInt(),
+      pauseSeconds: (json['pause_seconds'] as num).toInt(),
+      decidedAt: (json['decided_at'] as num).toInt(),
+      trustSeconds: json['trust_seconds'] == null
+          ? null
+          : (json['trust_seconds'] as num).toInt(),
+    );
+  }
+
+  int get v => 1;
+
+  final String accountId;
+
+  final String approvalId;
+
+  final String requestHash;
+
+  final String requesterDeviceId;
+
+  final String approverDeviceId;
+
+  final AgentApprovalDecision decision;
+
+  final int grantSeconds;
+
+  final int pauseSeconds;
+
+  final int decidedAt;
+
+  final int? trustSeconds;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'v': 1,
+    'account_id': accountId,
+    'approval_id': approvalId,
+    'request_hash': requestHash,
+    'requester_device_id': requesterDeviceId,
+    'approver_device_id': approverDeviceId,
+    'decision': decision.toJson(),
+    'grant_seconds': grantSeconds,
+    'pause_seconds': pauseSeconds,
+    'decided_at': decidedAt,
+    'trust_seconds': ?trustSeconds,
+  };
+
+  @override
+  String toString() => 'ApprovalAnswerStatement(${toJson()})';
+}
+
+final class ApprovalClosedEvent implements WsServerMessage {
+  const ApprovalClosedEvent({
+    required this.approvalId,
+    required this.outcome,
+    required this.approverDeviceId,
+  });
+
+  factory ApprovalClosedEvent.fromJson(Map<String, Object?> json) {
+    if (json['type'] != 'approval_closed') {
+      throw FormatException('ApprovalClosedEvent.type must be approval_closed');
+    }
+    return ApprovalClosedEvent(
+      approvalId: json['approval_id'] as String,
+      outcome: AgentApprovalOutcome.fromJson(json['outcome'] as String),
+      approverDeviceId: json['approver_device_id'] == null
+          ? null
+          : json['approver_device_id'] as String,
+    );
+  }
+
+  @override
+  String get type => 'approval_closed';
+
+  final String approvalId;
+
+  final AgentApprovalOutcome outcome;
+
+  final String? approverDeviceId;
+
+  @override
+  Map<String, Object?> toJson() => <String, Object?>{
+    'type': 'approval_closed',
+    'approval_id': approvalId,
+    'outcome': outcome.toJson(),
+    'approver_device_id': approverDeviceId,
+  };
+
+  @override
+  String toString() => 'ApprovalClosedEvent(${toJson()})';
+}
+
+final class ApprovalCreateRequest {
+  const ApprovalCreateRequest({
+    required this.approvalId,
+    required this.nonce,
+    required this.ciphertext,
+    required this.expiresAt,
+  });
+
+  factory ApprovalCreateRequest.fromJson(Map<String, Object?> json) =>
+      ApprovalCreateRequest(
+        approvalId: json['approval_id'] as String,
+        nonce: json['nonce'] as String,
+        ciphertext: json['ciphertext'] as String,
+        expiresAt: (json['expires_at'] as num).toInt(),
+      );
+
+  final String approvalId;
+
+  final String nonce;
+
+  final String ciphertext;
+
+  final int expiresAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'approval_id': approvalId,
+    'nonce': nonce,
+    'ciphertext': ciphertext,
+    'expires_at': expiresAt,
+  };
+
+  @override
+  String toString() => 'ApprovalCreateRequest(${toJson()})';
+}
+
+final class ApprovalInfo {
+  const ApprovalInfo({
+    required this.approvalId,
+    required this.ciphertext,
+    required this.nonce,
+    required this.requesterDeviceId,
+    required this.expiresAt,
+    required this.state,
+    required this.createdAt,
+    this.answer,
+  });
+
+  factory ApprovalInfo.fromJson(Map<String, Object?> json) => ApprovalInfo(
+    approvalId: json['approval_id'] as String,
+    ciphertext: json['ciphertext'] == null
+        ? null
+        : json['ciphertext'] as String,
+    nonce: json['nonce'] == null ? null : json['nonce'] as String,
+    requesterDeviceId: json['requester_device_id'] as String,
+    expiresAt: (json['expires_at'] as num).toInt(),
+    state: ApprovalState.fromJson(json['state'] as String),
+    createdAt: (json['created_at'] as num).toInt(),
+    answer: json['answer'] == null
+        ? null
+        : ApprovalAnswerRequest.fromJson(
+            json['answer'] as Map<String, Object?>,
+          ),
+  );
+
+  final String approvalId;
+
+  final String? ciphertext;
+
+  final String? nonce;
+
+  final String requesterDeviceId;
+
+  final int expiresAt;
+
+  final ApprovalState state;
+
+  final int createdAt;
+
+  final ApprovalAnswerRequest? answer;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'approval_id': approvalId,
+    'ciphertext': ciphertext,
+    'nonce': nonce,
+    'requester_device_id': requesterDeviceId,
+    'expires_at': expiresAt,
+    'state': state.toJson(),
+    'created_at': createdAt,
+    'answer': ?answer?.toJson(),
+  };
+
+  @override
+  String toString() => 'ApprovalInfo(${toJson()})';
+}
+
+final class ApprovalListResponse {
+  const ApprovalListResponse({required this.approvals});
+
+  factory ApprovalListResponse.fromJson(Map<String, Object?> json) =>
+      ApprovalListResponse(
+        approvals: [
+          for (final e0 in json['approvals'] as List<Object?>)
+            ApprovalInfo.fromJson(e0 as Map<String, Object?>),
+        ],
+      );
+
+  final List<ApprovalInfo> approvals;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'approvals': approvals.map((e0) => e0.toJson()).toList(),
+  };
+
+  @override
+  String toString() => 'ApprovalListResponse(${toJson()})';
+}
+
+final class ApprovalRequestPlaintext {
+  const ApprovalRequestPlaintext({
+    required this.action,
+    required this.tool,
+    required this.profile,
+    required this.client,
+    this.item,
+    this.field,
+    this.reason,
+    this.detail,
+    required this.requestedAt,
+    required this.expiresAt,
+    required this.nonceB64,
+    required this.requester,
+    required this.grantable,
+    required this.maxGrantSeconds,
+    this.maxTrustSeconds,
+  });
+
+  factory ApprovalRequestPlaintext.fromJson(Map<String, Object?> json) {
+    if (json['v'] != 1) {
+      throw FormatException('ApprovalRequestPlaintext.v must be 1');
+    }
+    return ApprovalRequestPlaintext(
+      action: AgentApprovalAction.fromJson(json['action'] as String),
+      tool: json['tool'] as String,
+      profile: json['profile'] as String,
+      client: AgentApprovalClient.fromJson(
+        json['client'] as Map<String, Object?>,
+      ),
+      item: json['item'] == null
+          ? null
+          : AgentApprovalItem.fromJson(json['item'] as Map<String, Object?>),
+      field: json['field'] == null ? null : json['field'] as String,
+      reason: json['reason'] == null ? null : json['reason'] as String,
+      detail: json['detail'] == null ? null : json['detail'] as String,
+      requestedAt: (json['requested_at'] as num).toInt(),
+      expiresAt: (json['expires_at'] as num).toInt(),
+      nonceB64: json['nonce_b64'] as String,
+      requester: AgentApprovalRequester.fromJson(
+        json['requester'] as Map<String, Object?>,
+      ),
+      grantable: json['grantable'] as bool,
+      maxGrantSeconds: (json['max_grant_seconds'] as num).toInt(),
+      maxTrustSeconds: json['max_trust_seconds'] == null
+          ? null
+          : (json['max_trust_seconds'] as num).toInt(),
+    );
+  }
+
+  int get v => 1;
+
+  final AgentApprovalAction action;
+
+  final String tool;
+
+  final String profile;
+
+  final AgentApprovalClient client;
+
+  final AgentApprovalItem? item;
+
+  final String? field;
+
+  final String? reason;
+
+  final String? detail;
+
+  final int requestedAt;
+
+  final int expiresAt;
+
+  final String nonceB64;
+
+  final AgentApprovalRequester requester;
+
+  final bool grantable;
+
+  final int maxGrantSeconds;
+
+  final int? maxTrustSeconds;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'v': 1,
+    'action': action.toJson(),
+    'tool': tool,
+    'profile': profile,
+    'client': client.toJson(),
+    'item': ?item?.toJson(),
+    'field': ?field,
+    'reason': ?reason,
+    'detail': ?detail,
+    'requested_at': requestedAt,
+    'expires_at': expiresAt,
+    'nonce_b64': nonceB64,
+    'requester': requester.toJson(),
+    'grantable': grantable,
+    'max_grant_seconds': maxGrantSeconds,
+    'max_trust_seconds': ?maxTrustSeconds,
+  };
+
+  @override
+  String toString() => 'ApprovalRequestPlaintext(${toJson()})';
+}
+
+final class ApprovalRequestedEvent implements WsServerMessage {
+  const ApprovalRequestedEvent({
+    required this.approvalId,
+    required this.expiresAt,
+    required this.requesterDeviceId,
+  });
+
+  factory ApprovalRequestedEvent.fromJson(Map<String, Object?> json) {
+    if (json['type'] != 'approval_requested') {
+      throw FormatException(
+        'ApprovalRequestedEvent.type must be approval_requested',
+      );
+    }
+    return ApprovalRequestedEvent(
+      approvalId: json['approval_id'] as String,
+      expiresAt: (json['expires_at'] as num).toInt(),
+      requesterDeviceId: json['requester_device_id'] as String,
+    );
+  }
+
+  @override
+  String get type => 'approval_requested';
+
+  final String approvalId;
+
+  final int expiresAt;
+
+  final String requesterDeviceId;
+
+  @override
+  Map<String, Object?> toJson() => <String, Object?>{
+    'type': 'approval_requested',
+    'approval_id': approvalId,
+    'expires_at': expiresAt,
+    'requester_device_id': requesterDeviceId,
+  };
+
+  @override
+  String toString() => 'ApprovalRequestedEvent(${toJson()})';
+}
+
+final class ApprovalResponse {
+  const ApprovalResponse({required this.approval});
+
+  factory ApprovalResponse.fromJson(Map<String, Object?> json) =>
+      ApprovalResponse(
+        approval: ApprovalInfo.fromJson(
+          json['approval'] as Map<String, Object?>,
+        ),
+      );
+
+  final ApprovalInfo approval;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'approval': approval.toJson(),
+  };
+
+  @override
+  String toString() => 'ApprovalResponse(${toJson()})';
+}
+
+enum ApprovalState {
+  pending('pending'),
+  answered('answered'),
+  cancelled('cancelled'),
+  expired('expired');
+
+  const ApprovalState(this.wire);
+
+  /// The value on the wire.
+  final String wire;
+
+  static ApprovalState fromJson(String value) {
+    for (final v in values) {
+      if (v.wire == value) return v;
+    }
+    throw FormatException('Unknown ApprovalState: $value');
+  }
+
+  String toJson() => wire;
+}
+
+final class ApprovalWaitResponse {
+  const ApprovalWaitResponse({required this.state, this.answer});
+
+  factory ApprovalWaitResponse.fromJson(Map<String, Object?> json) =>
+      ApprovalWaitResponse(
+        state: ApprovalState.fromJson(json['state'] as String),
+        answer: json['answer'] == null
+            ? null
+            : ApprovalAnswerRequest.fromJson(
+                json['answer'] as Map<String, Object?>,
+              ),
+      );
+
+  final ApprovalState state;
+
+  final ApprovalAnswerRequest? answer;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'state': state.toJson(),
+    'answer': ?answer?.toJson(),
+  };
+
+  @override
+  String toString() => 'ApprovalWaitResponse(${toJson()})';
 }
 
 final class AuthChallengeRequest {
@@ -540,6 +1307,10 @@ final class Capabilities {
     required this.maxRecordBytes,
     required this.filePartBytes,
     required this.maxMutationsPerBatch,
+    this.movedNotice,
+    this.agentApprovals,
+    this.agentTrust,
+    this.push,
   });
 
   factory Capabilities.fromJson(Map<String, Object?> json) => Capabilities(
@@ -552,6 +1323,18 @@ final class Capabilities {
     maxRecordBytes: (json['max_record_bytes'] as num).toInt(),
     filePartBytes: (json['file_part_bytes'] as num).toInt(),
     maxMutationsPerBatch: (json['max_mutations_per_batch'] as num).toInt(),
+    movedNotice: json['moved_notice'] == null
+        ? null
+        : json['moved_notice'] as bool,
+    agentApprovals: json['agent_approvals'] == null
+        ? null
+        : json['agent_approvals'] as bool,
+    agentTrust: json['agent_trust'] == null
+        ? null
+        : json['agent_trust'] as bool,
+    push: json['push'] == null
+        ? null
+        : [for (final e0 in json['push'] as List<Object?>) e0 as String],
   );
 
   final bool files;
@@ -568,6 +1351,14 @@ final class Capabilities {
 
   final int maxMutationsPerBatch;
 
+  final bool? movedNotice;
+
+  final bool? agentApprovals;
+
+  final bool? agentTrust;
+
+  final List<String>? push;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'files': files,
     'registration_mode': registrationMode.toJson(),
@@ -576,6 +1367,10 @@ final class Capabilities {
     'max_record_bytes': maxRecordBytes,
     'file_part_bytes': filePartBytes,
     'max_mutations_per_batch': maxMutationsPerBatch,
+    'moved_notice': ?movedNotice,
+    'agent_approvals': ?agentApprovals,
+    'agent_trust': ?agentTrust,
+    'push': ?push,
   };
 
   @override
@@ -728,6 +1523,9 @@ final class DeviceInfo {
     required this.statement,
     required this.identitySignature,
     required this.pqIdentitySignature,
+    this.firstNetwork,
+    this.lastNetwork,
+    this.online,
   });
 
   factory DeviceInfo.fromJson(Map<String, Object?> json) => DeviceInfo(
@@ -748,6 +1546,13 @@ final class DeviceInfo {
     ),
     identitySignature: json['identity_signature'] as String,
     pqIdentitySignature: json['pq_identity_signature'] as String,
+    firstNetwork: json['first_network'] == null
+        ? null
+        : DeviceNetwork.fromJson(json['first_network'] as Map<String, Object?>),
+    lastNetwork: json['last_network'] == null
+        ? null
+        : DeviceNetwork.fromJson(json['last_network'] as Map<String, Object?>),
+    online: json['online'] == null ? null : json['online'] as bool,
   );
 
   final String deviceId;
@@ -772,6 +1577,12 @@ final class DeviceInfo {
 
   final String pqIdentitySignature;
 
+  final DeviceNetwork? firstNetwork;
+
+  final DeviceNetwork? lastNetwork;
+
+  final bool? online;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'device_id': deviceId,
     'device_pubkey': devicePubkey,
@@ -784,6 +1595,9 @@ final class DeviceInfo {
     'statement': statement.toJson(),
     'identity_signature': identitySignature,
     'pq_identity_signature': pqIdentitySignature,
+    'first_network': ?firstNetwork?.toJson(),
+    'last_network': ?lastNetwork?.toJson(),
+    'online': ?online,
   };
 
   @override
@@ -809,6 +1623,50 @@ final class DeviceListResponse {
 
   @override
   String toString() => 'DeviceListResponse(${toJson()})';
+}
+
+final class DeviceNetwork {
+  const DeviceNetwork({
+    required this.ip,
+    required this.city,
+    required this.region,
+    required this.country,
+    required this.network,
+    required this.at,
+  });
+
+  factory DeviceNetwork.fromJson(Map<String, Object?> json) => DeviceNetwork(
+    ip: json['ip'] == null ? null : json['ip'] as String,
+    city: json['city'] == null ? null : json['city'] as String,
+    region: json['region'] == null ? null : json['region'] as String,
+    country: json['country'] == null ? null : json['country'] as String,
+    network: json['network'] == null ? null : json['network'] as String,
+    at: (json['at'] as num).toInt(),
+  );
+
+  final String? ip;
+
+  final String? city;
+
+  final String? region;
+
+  final String? country;
+
+  final String? network;
+
+  final int at;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'ip': ip,
+    'city': city,
+    'region': region,
+    'country': country,
+    'network': network,
+    'at': at,
+  };
+
+  @override
+  String toString() => 'DeviceNetwork(${toJson()})';
 }
 
 enum DevicePlatform {
@@ -1325,6 +2183,7 @@ enum ErrorCode {
   pairingExpired('pairing_expired'),
   pairingClosed('pairing_closed'),
   serverMisconfigured('server_misconfigured'),
+  accountMoved('account_moved'),
   internal('internal');
 
   const ErrorCode(this.wire);
@@ -4703,6 +5562,7 @@ sealed class PairingClientMessage {
     final type = json['type'];
     return switch (type) {
       'hello_new' => PairingHelloNew.fromJson(json),
+      'hello_join' => PairingHelloJoin.fromJson(json),
       'hello_approver' => PairingHelloApprover.fromJson(json),
       'code_proof' => PairingCodeProof.fromJson(json),
       'code_result' => PairingCodeResult.fromJson(json),
@@ -5028,6 +5888,57 @@ final class PairingHelloApprover implements PairingClientMessage {
   String toString() => 'PairingHelloApprover(${toJson()})';
 }
 
+final class PairingHelloJoin implements PairingClientMessage {
+  const PairingHelloJoin({
+    required this.kem,
+    required this.ephPub,
+    required this.platform,
+    this.deviceName,
+    required this.joinMac,
+  });
+
+  factory PairingHelloJoin.fromJson(Map<String, Object?> json) {
+    if (json['type'] != 'hello_join') {
+      throw FormatException('PairingHelloJoin.type must be hello_join');
+    }
+    return PairingHelloJoin(
+      kem: KemAlgorithm.fromJson(json['kem'] as String),
+      ephPub: json['eph_pub'] as String,
+      platform: DevicePlatform.fromJson(json['platform'] as String),
+      deviceName: json['device_name'] == null
+          ? null
+          : json['device_name'] as String,
+      joinMac: json['join_mac'] as String,
+    );
+  }
+
+  @override
+  String get type => 'hello_join';
+
+  final KemAlgorithm kem;
+
+  final String ephPub;
+
+  final DevicePlatform platform;
+
+  final String? deviceName;
+
+  final String joinMac;
+
+  @override
+  Map<String, Object?> toJson() => <String, Object?>{
+    'type': 'hello_join',
+    'kem': kem.toJson(),
+    'eph_pub': ephPub,
+    'platform': platform.toJson(),
+    'device_name': ?deviceName,
+    'join_mac': joinMac,
+  };
+
+  @override
+  String toString() => 'PairingHelloJoin(${toJson()})';
+}
+
 final class PairingHelloNew implements PairingClientMessage {
   const PairingHelloNew({required this.secret});
 
@@ -5084,6 +5995,74 @@ final class PairingHelloOk implements PairingServerMessage {
   String toString() => 'PairingHelloOk(${toJson()})';
 }
 
+final class PairingOfferQr {
+  const PairingOfferQr({
+    required this.pairingId,
+    required this.joinKey,
+    required this.serverUrl,
+  });
+
+  factory PairingOfferQr.fromJson(Map<String, Object?> json) {
+    if (json['v'] != 2) {
+      throw FormatException('PairingOfferQr.v must be 2');
+    }
+    if (json['mode'] != 'offer') {
+      throw FormatException('PairingOfferQr.mode must be offer');
+    }
+    return PairingOfferQr(
+      pairingId: json['pairing_id'] as String,
+      joinKey: json['join_key'] as String,
+      serverUrl: json['server_url'] as String,
+    );
+  }
+
+  int get v => 2;
+
+  String get mode => 'offer';
+
+  final String pairingId;
+
+  final String joinKey;
+
+  final String serverUrl;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'v': 2,
+    'mode': 'offer',
+    'pairing_id': pairingId,
+    'join_key': joinKey,
+    'server_url': serverUrl,
+  };
+
+  @override
+  String toString() => 'PairingOfferQr(${toJson()})';
+}
+
+final class PairingOfferResponse {
+  const PairingOfferResponse({
+    required this.pairingId,
+    required this.expiresAt,
+  });
+
+  factory PairingOfferResponse.fromJson(Map<String, Object?> json) =>
+      PairingOfferResponse(
+        pairingId: json['pairing_id'] as String,
+        expiresAt: (json['expires_at'] as num).toInt(),
+      );
+
+  final String pairingId;
+
+  final int expiresAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'pairing_id': pairingId,
+    'expires_at': expiresAt,
+  };
+
+  @override
+  String toString() => 'PairingOfferResponse(${toJson()})';
+}
+
 final class PairingPeerInfo implements PairingServerMessage {
   const PairingPeerInfo({
     required this.pairingId,
@@ -5093,6 +6072,7 @@ final class PairingPeerInfo implements PairingServerMessage {
     required this.deviceName,
     required this.country,
     required this.city,
+    this.joinMac,
   });
 
   factory PairingPeerInfo.fromJson(Map<String, Object?> json) {
@@ -5109,6 +6089,7 @@ final class PairingPeerInfo implements PairingServerMessage {
           : json['device_name'] as String,
       country: json['country'] == null ? null : json['country'] as String,
       city: json['city'] == null ? null : json['city'] as String,
+      joinMac: json['join_mac'] == null ? null : json['join_mac'] as String,
     );
   }
 
@@ -5129,6 +6110,8 @@ final class PairingPeerInfo implements PairingServerMessage {
 
   final String? city;
 
+  final String? joinMac;
+
   @override
   Map<String, Object?> toJson() => <String, Object?>{
     'type': 'peer_info',
@@ -5139,6 +6122,7 @@ final class PairingPeerInfo implements PairingServerMessage {
     'device_name': deviceName,
     'country': country,
     'city': city,
+    'join_mac': ?joinMac,
   };
 
   @override
@@ -5370,6 +6354,91 @@ final class PasswordHistoryEntry {
 
   @override
   String toString() => 'PasswordHistoryEntry(${toJson()})';
+}
+
+enum PushEnvironment {
+  prod('prod'),
+  sandbox('sandbox');
+
+  const PushEnvironment(this.wire);
+
+  /// The value on the wire.
+  final String wire;
+
+  static PushEnvironment fromJson(String value) {
+    for (final v in values) {
+      if (v.wire == value) return v;
+    }
+    throw FormatException('Unknown PushEnvironment: $value');
+  }
+
+  String toJson() => wire;
+}
+
+enum PushProvider {
+  apns('apns'),
+  fcm('fcm'),
+  unifiedpush('unifiedpush'),
+  webpush('webpush'),
+  socket('socket');
+
+  const PushProvider(this.wire);
+
+  /// The value on the wire.
+  final String wire;
+
+  static PushProvider fromJson(String value) {
+    for (final v in values) {
+      if (v.wire == value) return v;
+    }
+    throw FormatException('Unknown PushProvider: $value');
+  }
+
+  String toJson() => wire;
+}
+
+final class PushRegistrationRequest {
+  const PushRegistrationRequest({
+    required this.provider,
+    this.token,
+    this.endpoint,
+    this.keys,
+    this.env,
+  });
+
+  factory PushRegistrationRequest.fromJson(Map<String, Object?> json) =>
+      PushRegistrationRequest(
+        provider: PushProvider.fromJson(json['provider'] as String),
+        token: json['token'] == null ? null : json['token'] as String,
+        endpoint: json['endpoint'] == null ? null : json['endpoint'] as String,
+        keys: json['keys'] == null
+            ? null
+            : WebPushKeys.fromJson(json['keys'] as Map<String, Object?>),
+        env: json['env'] == null
+            ? null
+            : PushEnvironment.fromJson(json['env'] as String),
+      );
+
+  final PushProvider provider;
+
+  final String? token;
+
+  final String? endpoint;
+
+  final WebPushKeys? keys;
+
+  final PushEnvironment? env;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'provider': provider.toJson(),
+    'token': ?token,
+    'endpoint': ?endpoint,
+    'keys': ?keys?.toJson(),
+    'env': ?env?.toJson(),
+  };
+
+  @override
+  String toString() => 'PushRegistrationRequest(${toJson()})';
 }
 
 final class RecordConflict {
@@ -7207,6 +8276,27 @@ final class VaultSummary {
   String toString() => 'VaultSummary(${toJson()})';
 }
 
+final class WebPushKeys {
+  const WebPushKeys({required this.p256dh, required this.auth});
+
+  factory WebPushKeys.fromJson(Map<String, Object?> json) => WebPushKeys(
+    p256dh: json['p256dh'] as String,
+    auth: json['auth'] as String,
+  );
+
+  final String p256dh;
+
+  final String auth;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'p256dh': p256dh,
+    'auth': auth,
+  };
+
+  @override
+  String toString() => 'WebPushKeys(${toJson()})';
+}
+
 final class WrappedKey {
   const WrappedKey({
     required this.v,
@@ -7423,6 +8513,8 @@ sealed class WsServerMessage {
       'device_revoked' => DeviceRevokedEvent.fromJson(json),
       'account_updated' => AccountUpdatedEvent.fromJson(json),
       'invite' => InviteEvent.fromJson(json),
+      'approval_requested' => ApprovalRequestedEvent.fromJson(json),
+      'approval_closed' => ApprovalClosedEvent.fromJson(json),
       _ => throw FormatException('Unknown WsServerMessage type: $type'),
     };
   }

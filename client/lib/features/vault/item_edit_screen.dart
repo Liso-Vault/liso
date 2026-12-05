@@ -24,6 +24,7 @@ import '../otp/otp_setup.dart';
 import 'field_views.dart';
 import 'template_picker.dart';
 import 'vault_state.dart';
+import '../../ui/insets.dart';
 
 /// Field types offered first when adding a field; the rest sit under "More Field Types".
 const List<String> commonFieldTypes = [
@@ -257,7 +258,9 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
       }
     }
     _urls.addAll(
-      urls.map((u) => (ctl: TextEditingController(text: u.url), match: u.match)),
+      urls.map(
+        (u) => (ctl: TextEditingController(text: u.url), match: u.match),
+      ),
     );
     // Editing an item that already uses the folded fields: show them.
     _moreFields = _partition().more.any((j) => !_isEmptyField(j));
@@ -421,7 +424,8 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     final old = {for (final u in _item!.urls) u.url: u};
     final urlByKey = <String, ItemUrl>{};
     if (primary.isNotEmpty) {
-      urlByKey[primary] = old[primary] ?? ItemUrl(url: primary, match: UrlMatch.domain);
+      urlByKey[primary] =
+          old[primary] ?? ItemUrl(url: primary, match: UrlMatch.domain);
     }
     for (final entry in _urls) {
       final raw = entry.ctl.text.trim();
@@ -539,10 +543,15 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
       _ctl['url']?.text.trim() ?? '',
       for (final u in _urls) u.ctl.text.trim(),
     ];
-    final rawSite = candidates.firstWhere((s) => s.isNotEmpty, orElse: () => '');
+    final rawSite = candidates.firstWhere(
+      (s) => s.isNotEmpty,
+      orElse: () => '',
+    );
     String? host;
     if (rawSite.isNotEmpty) {
-      final u = Uri.tryParse(rawSite.contains('://') ? rawSite : 'https://$rawSite');
+      final u = Uri.tryParse(
+        rawSite.contains('://') ? rawSite : 'https://$rawSite',
+      );
       if (u != null && u.host.isNotEmpty) host = u.host;
     }
     setState(() => _generatingAlias = true);
@@ -564,6 +573,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
   Future<void> _pickDate(String id, String label) async {
     final c = _ctl[id]!;
     final now = DateTime.now();
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await showDatePicker(
       context: context,
       initialDate: parseIsoDate(c.text) ?? now,
@@ -582,6 +592,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     var year = cur?.year ?? now.year;
     final years = [for (var y = now.year - 15; y <= now.year + 20; y++) y];
     if (!years.contains(year)) years.insert(0, year);
+    FocusManager.instance.primaryFocus?.unfocus();
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
@@ -734,7 +745,9 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
   Widget _sshKeyEditor(Map<String, Object?> j, String label) {
     final id = j['id']! as String;
     final raw = j['value'];
-    final existing = raw is Map<String, Object?> ? SshKeyValue.fromJson(raw) : null;
+    final existing = raw is Map<String, Object?>
+        ? SshKeyValue.fromJson(raw)
+        : null;
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
 
@@ -778,7 +791,9 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     if (existing == null) {
       return Container(
         decoration: BoxDecoration(
-          color: dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLow,
+          color: dark
+              ? scheme.surfaceContainerHigh
+              : scheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(18),
         ),
         padding: const EdgeInsets.all(14),
@@ -831,8 +846,12 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
               spacing: 4,
               children: [
                 TextButton.icon(
-                  onPressed: () =>
-                      copyValue(context, ref, existing.publicKey, sensitive: false),
+                  onPressed: () => copyValue(
+                    context,
+                    ref,
+                    existing.publicKey,
+                    sensitive: false,
+                  ),
                   icon: const Icon(Symbols.content_copy_rounded),
                   label: Text(t('copy_public_key')),
                 ),
@@ -855,7 +874,12 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     );
   }
 
+  /// True while an attachment uploads: Save waits for it, or the item would be saved
+  /// without the file and the upload would end up unlinked.
+  bool _uploading = false;
+
   Future<void> _attachFile() async {
+    if (_uploading) return;
     final liso = ref.read(lisoProvider).requireValue;
     final existingFiles = liso.files
         .list(_vaultId)
@@ -901,6 +925,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
       });
       return;
     }
+    setState(() => _uploading = true);
     try {
       final ent = await liso.entitlements();
       if (!ent.files) {
@@ -922,6 +947,8 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
       showSnack(context, t('successfully_uploaded'), kind: SnackKind.success);
     } on Object catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _uploading = false);
     }
   }
 
@@ -1350,6 +1377,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                 key: const Key('edit.save'),
                 label: t('save'),
                 compact: true,
+                busy: _uploading,
                 onPressed: _save,
               ),
             ),
@@ -1362,7 +1390,12 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
           },
           child: PageBody(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 48),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                4,
+                16,
+                bottomInset(context, extra: 48),
+              ),
               children: [
                 // Header: the item's icon and a large borderless title.
                 Padding(
@@ -1469,7 +1502,8 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: DropdownButtonFormField<String>(
-                        initialValue: vaults.any((v) => v.$1.vaultId == _vaultId)
+                        initialValue:
+                            vaults.any((v) => v.$1.vaultId == _vaultId)
                             ? _vaultId
                             : vaults.first.$1.vaultId,
                         decoration: InputDecoration(labelText: t('vault')),
@@ -1550,8 +1584,13 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton.icon(
                       key: const Key('edit.attach_file'),
-                      onPressed: _attachFile,
-                      icon: const Icon(Symbols.attach_file_add_rounded),
+                      onPressed: _uploading ? null : _attachFile,
+                      icon: _uploading
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Symbols.attach_file_add_rounded),
                       label: Text(t('attach_file')),
                     ),
                   ),
@@ -1577,7 +1616,9 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                                 hintText: 'https://',
                                 suffixIcon: IconButton(
                                   tooltip: t('remove'),
-                                  icon: const Icon(Symbols.remove_circle_rounded),
+                                  icon: const Icon(
+                                    Symbols.remove_circle_rounded,
+                                  ),
                                   onPressed: () => _touch(
                                     () => _urls.removeAt(i).ctl.dispose(),
                                   ),
@@ -1616,12 +1657,10 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton.icon(
                       onPressed: () => _touch(
-                        () => _urls.add(
-                          (
-                            ctl: TextEditingController(),
-                            match: UrlMatch.domain,
-                          ),
-                        ),
+                        () => _urls.add((
+                          ctl: TextEditingController(),
+                          match: UrlMatch.domain,
+                        )),
                       ),
                       icon: const Icon(Symbols.add_link_rounded),
                       label: Text(t('add_website')),

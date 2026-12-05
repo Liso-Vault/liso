@@ -7,16 +7,37 @@
     "fields": {
       "username": "alice",
       "password": "correct-horse-1",
-      "website": "https://social.example.com",
+      "website": "https://social.example.com\nhttps://m.social.example.com",
       "totp": "JBSWY3DPEHPK3PXP",
-      "note": "Two lines\nof notes"
+      "note": "Two lines\nof notes\n\nRecovery: alpha-bravo"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Example Shop",
+    "fields": {
+      "username": "alice@example.com",
+      "password": "pa,ss\"word",
+      "website": "https://shop.example.com"
     }
   },
   {
     "template": "liso.secure-note",
-    "title": "Door codes",
+    "title": "Server notes",
+    "folder": "Work/Servers",
     "fields": {
-      "note": "Front door: 4321"
+      "note": "ssh root@host.example.com\nport 2222"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Café ☕",
+    "folder": "Ünïcode",
+    "fields": {
+      "username": "café-user",
+      "password": "café-pass",
+      "website": "androidapp://com.example.cafe",
+      "totp": "otpauth://totp/Cafe:alice?secret=JBSWY3DPEHPK3PXP&issuer=Cafe"
     }
   }
 ]

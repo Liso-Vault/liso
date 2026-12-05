@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<resources>
+    <string name="liso_push_channel_name">Persetujuan Agen</string>
+    <string name="liso_push_channel_description">Agen AI meminta akses ke brankas Anda.</string>
+    <string name="liso_push_notif_title">Liso</string>
+    <string name="liso_push_notif_body">Agen AI meminta akses. Ketuk untuk meninjau.</string>
+</resources>

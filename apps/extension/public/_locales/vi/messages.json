@@ -3,7 +3,7 @@
     "message": "Thêm passkey"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "Phê duyệt"
   },
   "actionBack": {
     "message": "Quay lại"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "Cài đặt"
   },
+  "actionSetupAgain": {
+    "message": "Thiết lập lại"
+  },
   "actionSignIn": {
     "message": "Đăng nhập"
   },
   "actionSignOut": {
     "message": "Đăng xuất khỏi trình duyệt này"
   },
+  "actionSwitchBrowser": {
+    "message": "Chuyển trình duyệt này"
+  },
   "actionUnlock": {
     "message": "Mở khóa"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "Mở khóa bằng Liso Desktop"
   },
   "actionUnlockPasskey": {
     "message": "Mở khóa bằng passkey"
@@ -147,10 +153,10 @@
     "message": "Nhập địa chỉ máy chủ hợp lệ (https, hoặc http trên localhost)."
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "Liso Desktop không khả dụng. Hãy đảm bảo ứng dụng máy tính đã được cài đặt và đang chạy."
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "Không thể mở khóa bằng Liso Desktop. Hãy dùng mật khẩu chính của bạn."
   },
   "error_device_revoked": {
     "message": "Trình duyệt này đã bị gỡ khỏi tài khoản của bạn."
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "Liso đang bị khóa."
+  },
+  "error_move_failed": {
+    "message": "Không thể chuyển trình duyệt này. Hãy thử lại hoặc thiết lập lại trên máy chủ mới."
   },
   "error_network": {
     "message": "Không thể kết nối máy chủ. Hãy kiểm tra kết nối của bạn."
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "Không tìm thấy."
+  },
+  "error_not_moved": {
+    "message": "Tài khoản này chưa được chuyển."
   },
   "error_pairing_failed": {
     "message": "Ghép nối chưa hoàn tất. Hãy bắt đầu lại."
@@ -300,7 +312,7 @@
     "message": "Mã 6 chữ số"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "Dùng Liso làm nhà cung cấp passkey"
   },
   "labelRecoveryPhrase": {
     "message": "Cụm từ khôi phục"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1 phút",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "Một thiết bị khác của bạn đã chuyển tài khoản này. Hãy chuyển trình duyệt này để tiếp tục đồng bộ. Các mục, mật khẩu chính và cụm từ khôi phục của bạn vẫn giữ nguyên."
+  },
+  "movedByDevice": {
+    "message": "Được chuyển từ: $1"
+  },
+  "movedSwitching": {
+    "message": "Đang chuyển…"
+  },
+  "movedTitle": {
+    "message": "Kho bảo mật của bạn đã được chuyển sang Liso Cloud"
+  },
+  "movedTitleServer": {
+    "message": "Kho bảo mật của bạn đã được chuyển sang $1"
+  },
+  "movedUnlockFirst": {
+    "message": "Kho bảo mật của bạn đã được chuyển sang máy chủ khác. Hãy mở khóa để chuyển trình duyệt này."
   },
   "neverSaveEmpty": {
     "message": "Không có trang nào."
@@ -394,10 +424,10 @@
     "message": "Passkey trên thiết bị này"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "Lưu Passkey Liso mới cho $1?"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "Đăng nhập bằng Passkey Liso cho $1?"
   },
   "passkeyRoaming": {
     "message": "Khóa bảo mật hoặc điện thoại"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "Nhập mật khẩu chính để mở khóa."
   },
+  "unlockIntroPasswordless": {
+    "message": "Mở khóa Liso bằng passkey hoặc Liso Desktop của bạn."
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "Kho bảo mật này chưa có mật khẩu chính. Hãy mở khóa bằng Liso Desktop, đặt mật khẩu chính trong Liso, hoặc đăng xuất và khôi phục bằng cụm từ khôi phục của bạn."
+  },
   "warnHomograph": {
     "message": "Cẩn thận: \"$1\" dùng các ký tự trông giống nhau. Liso sẽ không tự động điền tại đây.",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "Cẩn thận: \"$1\" trông giống $2 nhưng là một trang khác. Có thể là lừa đảo.",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "Hỗ trợ"
+  },
+  "supportHint": {
+    "message": "Cần trợ giúp? Gửi email tới hello@lisovault.com hoặc truy cập trang trợ giúp. Không bao giờ chia sẻ mật khẩu chính hoặc cụm từ khôi phục của bạn."
+  },
+  "actionEmailSupport": {
+    "message": "Gửi email hỗ trợ"
+  },
+  "actionHelpWebsite": {
+    "message": "Trang trợ giúp"
+  },
+  "gift_section_plan": {
+    "message": "Gói"
+  },
+  "gift_have_code": {
+    "message": "Bạn có mã?"
+  },
+  "gift_field_label": {
+    "message": "Mã quà tặng"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX hoặc liên kết quà tặng",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "Đang kiểm tra mã…"
+  },
+  "gift_duration_month": {
+    "message": "1 tháng"
+  },
+  "gift_duration_months": {
+    "message": "$1 tháng",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 năm"
+  },
+  "gift_duration_years": {
+    "message": "$1 năm",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Trọn đời",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (bạn và 5 người khác)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Đổi mã",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Nhận $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "Đã đổi quà. Chúc bạn sử dụng vui vẻ!"
+  },
+  "gift_result_until": {
+    "message": "$1 đến $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Của bạn trọn đời."
+  },
+  "gift_also_subscribed": {
+    "message": "Bạn cũng có một gói đăng ký trả phí. Bạn có thể muốn hủy gói đó để không bị tính phí trong thời gian quà tặng còn hiệu lực."
+  },
+  "gift_locked_hint": {
+    "message": "Hãy mở khóa Liso để đổi mã này."
+  },
+  "gift_error_invalid": {
+    "message": "Mã đó không hợp lệ. Hãy kiểm tra và thử lại."
+  },
+  "gift_error_already_redeemed": {
+    "message": "Tài khoản này đã đổi một mã quà tặng."
+  },
+  "gift_error_not_needed": {
+    "message": "Gói hiện tại của bạn đã bao gồm quà tặng này nên không có gì để thêm."
+  },
+  "gift_error_unavailable": {
+    "message": "Mã quà tặng hiện không khả dụng."
+  },
+  "gift_error_rate_limited": {
+    "message": "Quá nhiều lần thử. Hãy đợi một lúc rồi thử lại."
   }
 }

@@ -3,7 +3,7 @@
     "message": "Додати ключ доступу"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "Підтвердити"
   },
   "actionBack": {
     "message": "Назад"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "Налаштування"
   },
+  "actionSetupAgain": {
+    "message": "Налаштувати знову"
+  },
   "actionSignIn": {
     "message": "Увійти"
   },
   "actionSignOut": {
     "message": "Вийти з цього браузера"
   },
+  "actionSwitchBrowser": {
+    "message": "Перемкнути цей браузер"
+  },
   "actionUnlock": {
     "message": "Розблокувати"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "Розблокувати через Liso Desktop"
   },
   "actionUnlockPasskey": {
     "message": "Розблокувати ключем доступу"
@@ -147,10 +153,10 @@
     "message": "Введіть дійсну адресу сервера (https або http на localhost)."
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "Liso Desktop недоступний. Переконайтеся, що застосунок для комп'ютера встановлено й запущено."
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "Не вдалося розблокувати через Liso Desktop. Використайте натомість головний пароль."
   },
   "error_device_revoked": {
     "message": "Цей браузер видалено з вашого облікового запису."
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "Liso заблоковано."
+  },
+  "error_move_failed": {
+    "message": "Не вдалося перемкнути цей браузер. Спробуйте ще раз або налаштуйте його заново на новому сервері."
   },
   "error_network": {
     "message": "Не вдається підключитися до сервера. Перевірте з'єднання."
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "Не знайдено."
+  },
+  "error_not_moved": {
+    "message": "Цей обліковий запис не було перенесено."
   },
   "error_pairing_failed": {
     "message": "Сполучення не завершено. Почніть знову."
@@ -300,7 +312,7 @@
     "message": "6-значний код"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "Використовувати Liso як постачальника ключів доступу"
   },
   "labelRecoveryPhrase": {
     "message": "Фраза відновлення"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1 хв",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "Інший ваш пристрій переніс цей обліковий запис. Перемкніть цей браузер, щоб синхронізація тривала. Ваші записи, головний пароль і фраза відновлення залишаться тими самими."
+  },
+  "movedByDevice": {
+    "message": "Перенесено з: $1"
+  },
+  "movedSwitching": {
+    "message": "Перемикання…"
+  },
+  "movedTitle": {
+    "message": "Ваш сейф перенесено до Liso Cloud"
+  },
+  "movedTitleServer": {
+    "message": "Ваш сейф перенесено на $1"
+  },
+  "movedUnlockFirst": {
+    "message": "Ваш сейф перенесено на інший сервер. Розблокуйте, щоб перемкнути цей браузер."
   },
   "neverSaveEmpty": {
     "message": "Немає сайтів."
@@ -394,10 +424,10 @@
     "message": "Ключ доступу на цьому пристрої"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "Зберегти новий ключ доступу Liso для $1?"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "Увійти за допомогою ключа доступу Liso на $1?"
   },
   "passkeyRoaming": {
     "message": "Ключ безпеки або телефон"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "Введіть головний пароль для розблокування."
   },
+  "unlockIntroPasswordless": {
+    "message": "Розблокуйте Liso за допомогою ключа доступу або Liso Desktop."
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "У цього сейфа ще немає головного пароля. Розблокуйте через Liso Desktop, задайте головний пароль у Liso або вийдіть і відновіть доступ за допомогою фрази відновлення."
+  },
   "warnHomograph": {
     "message": "Обережно: «$1» містить схожі символи. Liso не заповнюватиме тут автоматично.",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "Обережно: «$1» схожий на $2, але це інший сайт. Це може бути фішинг.",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "Підтримка"
+  },
+  "supportHint": {
+    "message": "Потрібна допомога? Напишіть на hello@lisovault.com або відвідайте сайт допомоги. Ніколи не передавайте майстер-пароль чи фразу відновлення."
+  },
+  "actionEmailSupport": {
+    "message": "Написати в підтримку"
+  },
+  "actionHelpWebsite": {
+    "message": "Сайт допомоги"
+  },
+  "gift_section_plan": {
+    "message": "План"
+  },
+  "gift_have_code": {
+    "message": "Маєте код?"
+  },
+  "gift_field_label": {
+    "message": "Подарунковий код"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX або подарункове посилання",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "Перевірка коду…"
+  },
+  "gift_duration_month": {
+    "message": "1 місяць"
+  },
+  "gift_duration_months": {
+    "message": "$1 міс.",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 рік"
+  },
+  "gift_duration_years": {
+    "message": "$1 роки",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Довічний",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (ви та ще 5 людей)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Активувати",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Активувати: $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "Подарунок активовано. Насолоджуйтеся!"
+  },
+  "gift_result_until": {
+    "message": "$1 до $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Назавжди ваш."
+  },
+  "gift_also_subscribed": {
+    "message": "У вас також є платна підписка. Можливо, варто її скасувати, щоб з вас не стягували плату, поки діє подарунок."
+  },
+  "gift_locked_hint": {
+    "message": "Розблокуйте Liso, щоб активувати цей код."
+  },
+  "gift_error_invalid": {
+    "message": "Цей код недійсний. Перевірте його й спробуйте ще раз."
+  },
+  "gift_error_already_redeemed": {
+    "message": "Цей обліковий запис уже активував подарунковий код."
+  },
+  "gift_error_not_needed": {
+    "message": "Ваш поточний план уже охоплює цей подарунок, тож додавати нічого."
+  },
+  "gift_error_unavailable": {
+    "message": "Подарункові коди зараз недоступні."
+  },
+  "gift_error_rate_limited": {
+    "message": "Забагато спроб. Зачекайте трохи й спробуйте ще раз."
   }
 }

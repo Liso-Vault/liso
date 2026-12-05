@@ -70,6 +70,10 @@ Pull the new version, then apply migrations and deploy (steps 2 and 4), or re-ru
 `selfhost/deploy.sh` (it keeps existing secrets unless you pass `--new-setup-code`).
 Durable Object storage migrates itself on first use.
 
+Server 0.2.0 ships migration `0007_moved_accounts.sql` (moved-account notices). Apply it before
+you deploy the 0.2.0 Worker. Check `/v1/meta` afterwards: it should report
+`capabilities.moved_notice: true`. See "Updating to server 0.2.0" in [`README.md`](README.md).
+
 ## Removing
 
 `wrangler delete --config ...` removes the Worker and its Durable Objects. Delete the D1

@@ -1,0 +1,35 @@
+{
+  "id": "liso.import.dashlane-notes-csv",
+  "version": 1,
+  "title": "Dashlane (CSV)",
+  "source": "Dashlane",
+  "format": "csv",
+  "container": {
+    "type": "zip",
+    "entry": "securenotes.csv"
+  },
+  "csv": {
+    "caseInsensitive": true
+  },
+  "description": "securenotes.csv from Dashlane's CSV export (secure notes).",
+  "detect": {
+    "columns": ["title", "note"]
+  },
+  "rules": [
+    {
+      "template": "liso.secure-note",
+      "title": {
+        "from": "title"
+      },
+      "folder": {
+        "from": "category"
+      },
+      "fields": {
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "drop"
+    }
+  ]
+}

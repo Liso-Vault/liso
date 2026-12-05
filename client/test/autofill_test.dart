@@ -56,12 +56,20 @@ class _FakeAutofillBridge extends AutofillBridge {
     synced = const [];
   }
 
+  final List<List<String>> acks = [];
+
+  /// Models the native queue: entries stay until acknowledged.
   @override
-  Future<List<AutofillPendingSave>> consumePendingSaves() async {
-    final copy = List.of(_pending);
-    _pending.clear();
-    return copy;
+  Future<List<AutofillPendingSave>> peekPendingSaves() async => List.of(_pending);
+
+  @override
+  Future<void> ackPendingSaves(List<String> ids) async {
+    if (ids.isEmpty) return;
+    acks.add(List.of(ids));
+    _pending.removeWhere((p) => ids.contains(p.id));
   }
+
+  List<AutofillPendingSave> get queued => List.unmodifiable(_pending);
 }
 
 VaultItem _makeLogin({
@@ -299,6 +307,7 @@ void main() {
         enabled: true,
         pending: [
           const AutofillPendingSave(
+            id: 'pending:pk-1',
             kind: 'passkey',
             title: 'GitHub',
             username: 'octocat',
@@ -313,6 +322,7 @@ void main() {
             createdAtMs: 1700000000000,
           ),
           const AutofillPendingSave(
+            id: 'pw-1',
             title: 'Example Login',
             username: 'alice',
             password: 'pw-value',
@@ -342,6 +352,8 @@ void main() {
       expect(pkField.value?.credentialId, 'Y3JlZC1wZW5kaW5n');
       expect(pkField.value?.privateKey, 'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg');
       expect(bridge.syncedPasskeys.map((p) => p.credentialId), contains('Y3JlZC1wZW5kaW5n'));
+      // Acknowledged only after it reached the vault; the password save stays queued natively.
+      expect(bridge.queued.map((p) => p.id), ['pw-1']);
 
       // 2. Pending password save survived the passkey's vaultRevisionProvider bump!
       final status = c.read(autofillControllerProvider);
@@ -360,11 +372,50 @@ void main() {
         'https://example.com',
       );
 
+      // Accepted, so it leaves the native queue.
+      expect(bridge.queued, isEmpty);
+
       // 4. Enabling Travel Mode with no travel-safe vaults strips hidden credentials & passkeys from native AutoFill!
       await liso.travelMode.enable();
       await c.read(autofillControllerProvider.notifier).refresh();
       expect(bridge.synced, isEmpty);
       expect(bridge.syncedPasskeys, isEmpty);
+    });
+
+    test('a pending password save survives refreshes until dismissed, then is acknowledged', () async {
+      final bridge = _FakeAutofillBridge(
+        pending: [
+          const AutofillPendingSave(
+            id: 'pw-keep',
+            title: 'Keep Me',
+            username: 'bob',
+            password: 'pw',
+            domain: 'keep.example',
+          ),
+        ],
+      );
+      final c = ProviderContainer(
+        overrides: [
+          ...testOverrides(prefs: await testPrefs()),
+          autofillBridgeProvider.overrideWithValue(bridge),
+        ],
+      );
+      addTearDown(c.dispose);
+      final liso = await c.read(lisoProvider.future);
+      c.listen(lisoStateProvider, (_, _) {});
+      c.listen(autofillControllerProvider, (_, _) {});
+      await liso.createAccount(password: testPassword);
+      final ctrl = c.read(autofillControllerProvider.notifier);
+      await ctrl.refresh();
+      await ctrl.refresh();
+      expect(c.read(autofillControllerProvider).pendingSaves, hasLength(1));
+      expect(bridge.queued, hasLength(1));
+
+      await ctrl.dismissPendingSave(0);
+      expect(c.read(autofillControllerProvider).pendingSaves, isEmpty);
+      expect(bridge.acks.last, ['pw-keep']);
+      await ctrl.refresh();
+      expect(c.read(autofillControllerProvider).pendingSaves, isEmpty);
     });
   });
 }

@@ -71,7 +71,7 @@ class FakeBilling implements BillingService {
   Future<BillingStatus> status() async => current;
 
   @override
-  Future<BillingStatus> purchase(BillingPlan plan) async {
+  Future<BillingStatus> purchase(BillingPlan plan, {String? reason}) async {
     if (purchaseError case final e?) throw e;
     bought.add(plan);
     return current = BillingStatus(
@@ -97,7 +97,12 @@ class FakeCheckout extends FakeBilling implements BrowserCheckout {
   final opened = <BillingPlan>[];
 
   @override
-  Future<void> openCheckout(BillingPlan plan) async => opened.add(plan);
+  Future<void> openCheckout(BillingPlan plan, {String? reason}) async {
+    opened.add(plan);
+    reasons.add(reason);
+  }
+
+  final List<String?> reasons = [];
 
   @override
   Future<Uri?> manageUrl() async => null;
@@ -483,6 +488,8 @@ void main() {
       expect(find.textContaining(r'$'), findsNothing);
       await _tap(tester, 'paywall.buy');
       expect(b.opened.single.period, PlanPeriod.annual);
+      // Attribution (PLAN §10.2): no prompt behind this paywall.
+      expect(b.reasons.single, 'direct');
       expect(find.text('Finish checkout in your browser'), findsOneWidget);
 
       await _tap(tester, 'paywall.checkout_done');

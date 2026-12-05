@@ -22,6 +22,55 @@ export async function sha256B64(data: Uint8Array | string): Promise<string> {
   return toB64Url(await sha256(data));
 }
 
+/** crypto-spec §0.4 canonical tuple: each element as u32 BE length then bytes. */
+function tuple(...parts: (Uint8Array | string)[]): Uint8Array {
+  const bytes = parts.map((p) => (typeof p === "string" ? enc.encode(p) : p));
+  const out = new Uint8Array(bytes.reduce((n, b) => n + 4 + b.length, 0));
+  const view = new DataView(out.buffer);
+  let o = 0;
+  for (const b of bytes) {
+    view.setUint32(o, b.length);
+    out.set(b, o + 4);
+    o += 4 + b.length;
+  }
+  return out;
+}
+
+const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+/**
+ * Liso ID on the wire (crypto-spec §9.2, §15.6): base32 of the first 10 bytes of
+ * SHA-256(T("liso/v3/liso-id", identity_pk, pq_identity_pk)), 16 characters without dashes.
+ * Null when a key is malformed.
+ */
+export async function lisoIdFor(
+  identityPubB64: string,
+  pqIdentityPubB64: string,
+): Promise<string | null> {
+  let ed: Uint8Array;
+  let pq: Uint8Array;
+  try {
+    ed = fromB64Url(identityPubB64);
+    pq = fromB64Url(pqIdentityPubB64);
+  } catch {
+    return null;
+  }
+  if (ed.length !== 32 || pq.length !== 1952) return null;
+  const h = (await sha256(tuple("liso/v3/liso-id", ed, pq))).subarray(0, 10);
+  let bits = 0;
+  let value = 0;
+  let out = "";
+  for (const b of h) {
+    value = (value << 8) | b;
+    bits += 8;
+    while (bits >= 5) {
+      out += B32[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  return out;
+}
+
 /** Constant-time byte comparison. */
 export function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
@@ -202,6 +251,8 @@ export interface TokenClaims {
   iat: number;
   exp: number;
   k: "access";
+  /** Set when the account moved to another server: writes are refused. */
+  m?: 1;
 }
 
 /** `v1.<payload>.<mac>`: a 5-minute HMAC-SHA256 access token carrying account and device. */
@@ -210,9 +261,11 @@ export async function issueAccessToken(
   accountId: string,
   deviceId: string,
   nowMs: number,
+  moved = false,
 ): Promise<{ token: string; expiresAt: number }> {
   const exp = nowMs + LIMITS.accessTokenSeconds * 1000;
   const claims: TokenClaims = { a: accountId, d: deviceId, iat: nowMs, exp, k: "access" };
+  if (moved) claims.m = 1;
   const payload = toB64Url(enc.encode(JSON.stringify(claims)));
   const sig = toB64Url(
     await mac(secret, "liso/v2/server/access-token", enc.encode(`v1.${payload}`)),

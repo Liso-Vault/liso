@@ -47,7 +47,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   Win32Window::Point origin(static_cast<int>(left + (area_w - width) / 2),
                             static_cast<int>(top + (area_h - height) / 2));
   Win32Window::Size size(static_cast<int>(width), static_cast<int>(height));
-  if (!window.Create(L"liso", origin, size)) {
+  if (!window.Create(L"Liso", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

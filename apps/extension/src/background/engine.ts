@@ -16,6 +16,7 @@ import {
 } from "@liso/crypto-ts";
 import {
   b64,
+  browserDeviceDetails,
   buildItemFromTemplate,
   type FetchLike,
   findSlot,
@@ -27,6 +28,8 @@ import {
   type PackRegistry,
   passwordSlotFromJson,
   planCredentialSave,
+  publishDeviceDetails,
+  sameServer,
   saveLogin,
   totp,
   unb64,
@@ -40,7 +43,9 @@ import {
   type NativeMessagingRuntime,
   requestDesktopUnlock,
 } from "../lib/desktop-bridge.ts";
+import { giftCodesBuildEnabled } from "../lib/features.ts";
 import { decideFill, TOP_FRAME_ONLY_SLOTS } from "../lib/fill-policy.ts";
+import { formatGiftCode, giftErrorCode, isGiftPlan, normalizeGiftCode } from "../lib/gift-code.ts";
 import {
   cardValues,
   type FillValues,
@@ -58,6 +63,8 @@ import type {
   ContentRequest,
   CopyWhat,
   FillResult,
+  GiftPreviewData,
+  GiftRedeemData,
   ItemDetail,
   PairStatus,
   PasskeyCandidate,
@@ -93,6 +100,7 @@ import {
 import { decideSave, effectivePassword } from "../lib/save-decision.ts";
 import { isExpired, lockDeadline, SessionKeyStore } from "../lib/session.ts";
 import {
+  LISO_CLOUD_URL,
   loadSettings,
   normalizeServerInput,
   type Settings,
@@ -131,9 +139,24 @@ export interface EngineDeps {
   passkeyStore?: MetaStore;
   /** `GET /cloud/v1/entitlements` (tests pass a fake). Defaults to the vault's API client. */
   cloudPlan?: (vault: LisoVault) => Promise<{ premium?: unknown }>;
+  /** Other `/cloud/v1` calls (gift codes; tests pass a fake). Defaults to the vault's API client. */
+  cloudRequest?: CloudRequest;
   /** Injectable native messaging runtime for Desktop biometric unlock bridge. */
   nativeMessaging?: NativeMessagingRuntime | null;
 }
+
+export interface CloudRequestOpts {
+  auth: boolean;
+  body?: unknown;
+  query?: Record<string, string>;
+}
+
+export type CloudRequest = (
+  vault: LisoVault,
+  method: "GET" | "POST",
+  path: string,
+  opts: CloudRequestOpts,
+) => Promise<unknown>;
 
 export class EngineError extends Error {
   constructor(readonly code: string) {
@@ -145,6 +168,9 @@ export class EngineError extends Error {
 const PENDING_SAVE_KEY = "liso.pendingSave";
 /** Last Premium state the server reported, per account (storage.local), for offline use. */
 const CLOUD_PLAN_KEY = "liso.cloudPlan";
+/** `GET /cloud/v1/gifts/availability?surface=extension`, cached (storage.local) for 6 hours. */
+const GIFT_AVAILABILITY_KEY = "liso.giftAvailability";
+const GIFT_AVAILABILITY_TTL_MS = 6 * 60 * 60_000;
 const PENDING_SAVE_TTL_MS = 3 * 60_000;
 /** A passkey enrolment started with the master password (storage.session, memory-only). */
 const PASSKEY_ENROLL_KEY = "liso.passkeyEnroll";
@@ -197,6 +223,17 @@ function hasPostQuantumKeys(v: LisoVault): boolean {
   return !!(a?.pq_sharing_pubkey && a.pq_identity_pubkey && a.pq_device_public_key);
 }
 
+/** The move the popup offers to follow (no secrets: the target server and who moved it). */
+function movedView(v: LisoVault): NonNullable<StatusData["moved"]> | null {
+  const n = v.isEnrolled ? v.movedNotice : null;
+  if (!n) return null;
+  return {
+    toServer: n.to_server,
+    cloud: sameServer(n.to_server, LISO_CLOUD_URL),
+    ...(n.from_device ? { fromDevice: n.from_device } : {}),
+  };
+}
+
 export class BackgroundEngine {
   private vault: LisoVault | null = null;
   private readonly sessions = new SessionKeyStore();
@@ -207,6 +244,8 @@ export class BackgroundEngine {
   private readonly now: () => number;
   private settings: Settings | null = null;
   private lastActivity = 0;
+  /** This unlock already reported the extension's browser and OS (reset on lock). */
+  private detailsPublished = false;
   private lastSyncAt = 0;
   private syncing = false;
   private pairing: NewDevicePairing | null = null;
@@ -296,13 +335,21 @@ export class BackgroundEngine {
       if (e.source !== "local") this.broadcast({ type: "bg.changed" });
     });
     v.on("realtime", () => this.broadcast({ type: "bg.changed" }));
+    v.on("moved", () => {
+      this.keepAlive.set(this.pairing !== null);
+      this.broadcast({ type: "bg.changed" });
+    });
     v.on("revoked", () => {
       this.premium = null;
       void this.sessions.clear();
       void this.wipePasskeys();
       this.broadcast({ type: "bg.changed" });
     });
-    v.on("locked", () => this.keepAlive.set(this.pairing !== null));
+    v.on("locked", () => {
+      this.keepAlive.set(this.pairing !== null);
+      // Tell open popups so they drop revealed secrets and stop TOTP polling.
+      this.broadcast({ type: "bg.changed" });
+    });
   }
 
   private broadcast(msg: { type: "bg.changed" }): void {
@@ -333,6 +380,11 @@ export class BackgroundEngine {
 
   // ------------------------------------------------------------------------------- status / activity
 
+  private hasPasswordSlot(v: LisoVault): boolean {
+    const st = v.account;
+    return st ? findSlot(st.bundle, "password") !== null : false;
+  }
+
   async status(): Promise<StatusData> {
     const v = this.current;
     return {
@@ -346,6 +398,8 @@ export class BackgroundEngine {
       pairing: this.pairing !== null,
       totpCodes: this.codesAllowed(),
       postQuantum: hasPostQuantumKeys(v),
+      hasPassword: v.isEnrolled ? this.hasPasswordSlot(v) : true,
+      moved: movedView(v),
     };
   }
 
@@ -372,6 +426,35 @@ export class BackgroundEngine {
     if (want) v.startRealtime();
     else v.stopRealtime();
     this.keepAlive.set(want || this.pairing !== null);
+    if (v.isUnlocked && v.isEnrolled && !this.detailsPublished) {
+      this.detailsPublished = true;
+      void this.publishDetails(v);
+    }
+  }
+
+  /**
+   * Reports the browser, OS, extension version, language and time zone to the account's other
+   * devices (end-to-end encrypted in the personal vault; written only when something changed).
+   */
+  private async publishDetails(v: LisoVault): Promise<void> {
+    try {
+      const nav = globalThis.navigator;
+      let version: string | undefined;
+      try {
+        version = browser.runtime.getManifest().version;
+      } catch {
+        version = undefined;
+      }
+      await publishDeviceDetails(v, {
+        ...browserDeviceDetails(nav?.userAgent ?? ""),
+        form_factor: "browser",
+        app_version: version,
+        locale: nav?.language,
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+    } catch {
+      // Best effort: only means fewer details on the Devices screen.
+    }
   }
 
   get keepAliveRunning(): boolean {
@@ -528,10 +611,141 @@ export class BackgroundEngine {
         c?.accountId === accountId && typeof c.premium === "boolean" ? c.premium : null;
       return;
     }
+    await this.setPremium(accountId, premium);
+  }
+
+  /** Records a known Premium state in memory and in the per-account cache. */
+  private async setPremium(accountId: string, premium: boolean): Promise<void> {
     this.premium = premium;
     await browser.storage.local
       .set({ [CLOUD_PLAN_KEY]: { accountId, premium } })
       .catch(() => undefined);
+  }
+
+  // ------------------------------------------------------------------------------- gift codes
+
+  private cloudRequest<T>(
+    v: LisoVault,
+    method: "GET" | "POST",
+    path: string,
+    opts: CloudRequestOpts,
+  ): Promise<T> {
+    if (this.deps.cloudRequest) return this.deps.cloudRequest(v, method, path, opts) as Promise<T>;
+    return v.api.request<T>(method, path, {
+      auth: opts.auth,
+      ...(opts.body !== undefined ? { body: opts.body } : {}),
+      ...(opts.query ? { query: opts.query } : {}),
+      schema: null,
+    });
+  }
+
+  /** This build offers gift codes and the vault lives on Liso Cloud. */
+  private giftsPossible(v: LisoVault): boolean {
+    const url = v.account?.server_url;
+    return giftCodesBuildEnabled() && v.isEnrolled && !!url && sameServer(url, LISO_CLOUD_URL);
+  }
+
+  /** A gift reason (or rate limit) as an engine error; anything else passes through. */
+  private giftError(err: unknown): unknown {
+    const code = giftErrorCode(err);
+    return code ? new EngineError(code) : err;
+  }
+
+  /**
+   * Whether Settings shows "Have a Code?": a gift-enabled build, a Liso Cloud vault, and the
+   * server's availability answer for the extension (cached 6 hours; false on any error).
+   */
+  async giftAvailability(): Promise<boolean> {
+    const v = this.vault;
+    if (!v || !this.giftsPossible(v)) return false;
+    const now = this.now();
+    const got = await browser.storage.local.get(GIFT_AVAILABILITY_KEY).catch(() => ({}));
+    const c = (got as Record<string, unknown>)[GIFT_AVAILABILITY_KEY] as
+      | { at?: unknown; enabled?: unknown }
+      | undefined;
+    if (
+      typeof c?.at === "number" &&
+      typeof c.enabled === "boolean" &&
+      now >= c.at &&
+      now - c.at < GIFT_AVAILABILITY_TTL_MS
+    )
+      return c.enabled;
+    let enabled: boolean;
+    try {
+      const r = await this.cloudRequest<{ enabled?: unknown }>(
+        v,
+        "GET",
+        "/cloud/v1/gifts/availability",
+        { auth: false, query: { surface: "extension" } },
+      );
+      enabled = r?.enabled === true;
+    } catch {
+      return false;
+    }
+    await browser.storage.local
+      .set({ [GIFT_AVAILABILITY_KEY]: { at: now, enabled } })
+      .catch(() => undefined);
+    return enabled;
+  }
+
+  /** What a code gives (no account needed). Input that can't be a code is not valid. */
+  async giftPreview(code: string): Promise<GiftPreviewData> {
+    const v = this.current;
+    if (!this.giftsPossible(v)) throw new EngineError("gift_unavailable");
+    const n = normalizeGiftCode(code);
+    if (!n) return { valid: false };
+    let r: { valid?: unknown; plan?: unknown; months?: unknown };
+    try {
+      r = await this.cloudRequest(v, "GET", "/cloud/v1/gifts/preview", {
+        auth: false,
+        query: { code: formatGiftCode(n) },
+      });
+    } catch (err) {
+      throw this.giftError(err);
+    }
+    if (r?.valid !== true || !isGiftPlan(r.plan)) return { valid: false };
+    return { valid: true, plan: r.plan, months: typeof r.months === "number" ? r.months : null };
+  }
+
+  /**
+   * Redeems a code for this account, then updates the cached Premium state from the
+   * entitlements in the answer so 2FA codes unlock at once.
+   */
+  async giftRedeem(code: string): Promise<GiftRedeemData> {
+    const v = this.requireUnlocked();
+    if (!this.giftsPossible(v)) throw new EngineError("gift_unavailable");
+    const n = normalizeGiftCode(code);
+    if (!n) throw new EngineError("gift_invalid");
+    let r: {
+      plan?: unknown;
+      months?: unknown;
+      ends_at?: unknown;
+      also_subscribed?: unknown;
+      entitlements?: { premium?: unknown } | null;
+    };
+    try {
+      r = await this.cloudRequest(v, "POST", "/cloud/v1/gifts/redeem", {
+        auth: true,
+        body: { code: formatGiftCode(n) },
+      });
+    } catch (err) {
+      throw this.giftError(err);
+    }
+    if (!r || !isGiftPlan(r.plan)) throw new EngineError("bad_response");
+    const accountId = v.accountId;
+    const ent = r.entitlements;
+    if (accountId && ent && typeof ent === "object" && "premium" in ent) {
+      await this.setPremium(accountId, ent.premium !== false);
+    } else {
+      await this.refreshPlan();
+    }
+    this.broadcast({ type: "bg.changed" });
+    return {
+      plan: r.plan,
+      months: typeof r.months === "number" ? r.months : null,
+      endsAt: typeof r.ends_at === "number" ? r.ends_at : null,
+      alsoSubscribed: typeof r.also_subscribed === "string" ? r.also_subscribed : null,
+    };
   }
 
   private requireCodes(): void {
@@ -555,11 +769,57 @@ export class BackgroundEngine {
 
   async lock(): Promise<void> {
     this.vault?.lock();
+    this.detailsPublished = false;
     await this.sessions.clear();
     await browser.alarms.clear(AUTOLOCK_ALARM);
     await browser.storage.session.remove(PENDING_SAVE_KEY);
     await browser.storage.session.remove(PASSKEY_ENROLL_KEY);
     this.keepAlive.set(this.pairing !== null);
+    this.broadcast({ type: "bg.changed" });
+  }
+
+  /**
+   * Follows a move to another server (Liso Cloud): enrolls this browser there with the same
+   * device id and key, drops the old replica and pulls everything from the new server.
+   */
+  async followMove(): Promise<StatusData> {
+    const v = this.requireUnlocked();
+    const n = await v.knownMovedNotice();
+    if (!n) throw new EngineError("not_moved");
+    try {
+      await v.followMove(n);
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      throw new EngineError(code === "network" ? "network" : "move_failed");
+    }
+    const url = v.account?.server_url;
+    if (url) {
+      const cloud = sameServer(url, LISO_CLOUD_URL);
+      this.settings = await saveSettings({
+        serverMode: cloud ? "cloud" : "self",
+        ...(cloud ? {} : { selfHostedUrl: url }),
+      });
+    }
+    await this.dropPasskeysForOtherServers();
+    this.lastSyncAt = this.now();
+    this.applyRealtime();
+    void this.refreshPlan();
+    this.broadcast({ type: "bg.changed" });
+    return this.status();
+  }
+
+  /**
+   * After a move, passkey unlock slots made for the old server's address can never sign in
+   * again (their rp id is bound to that site), so they are deleted; the user adds a new
+   * passkey for the new server from the same screen. Best effort, never throws.
+   */
+  private async dropPasskeysForOtherServers(): Promise<void> {
+    try {
+      const { accountId, candidates } = this.enrolledAccount();
+      for (const s of await this.passkeys.slots(accountId)) {
+        if (!candidates.includes(s.rpId)) await this.passkeys.remove(accountId, s.id);
+      }
+    } catch {}
   }
 
   async signOut(): Promise<void> {
@@ -614,10 +874,12 @@ export class BackgroundEngine {
   }
 
   async passkeyList(): Promise<PasskeyListData> {
-    const { accountId, host, candidates } = this.enrolledAccount();
+    const { v, accountId, host, candidates } = this.enrolledAccount();
     return {
       rpId: await this.enrolRpId(host),
-      passwordFresh: passwordFresh(await this.passkeys.lastPasswordAt(accountId), this.now()),
+      passwordFresh:
+        !this.hasPasswordSlot(v) ||
+        passwordFresh(await this.passkeys.lastPasswordAt(accountId), this.now()),
       passkeys: await this.passkeys.info(accountId, candidates),
     };
   }
@@ -641,14 +903,16 @@ export class BackgroundEngine {
     amk.fill(0);
   }
 
-  /** Step 1 of adding a passkey: re-check the master password and hand out a fresh PRF salt. */
+  /** Step 1 of adding a passkey: re-check the master password (when one exists) and hand out a fresh PRF salt. */
   async passkeyEnrollBegin(password: string): Promise<EnrollBeginData> {
     const { v, accountId, host } = this.enrolledAccount();
     if (!v.isUnlocked) throw new EngineError("locked");
     const rpId = await this.enrolRpId(host);
     if (!rpId) throw new EngineError("passkey_unsupported");
-    this.verifyPassword(v, password);
-    await this.markPasswordUsed();
+    if (this.hasPasswordSlot(v)) {
+      this.verifyPassword(v, password);
+      await this.markPasswordUsed();
+    }
     const pending: PendingEnroll = {
       v: 1,
       ticket: b64(randomBytes(16)),
@@ -753,7 +1017,10 @@ export class BackgroundEngine {
     const newest = allowed.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
     const rpId = newest.rpId;
     const stored = allowed.filter((s) => s.rpId === rpId);
-    if (!passwordFresh(await this.passkeys.lastPasswordAt(accountId), this.now()))
+    if (
+      this.hasPasswordSlot(v) &&
+      !passwordFresh(await this.passkeys.lastPasswordAt(accountId), this.now())
+    )
       throw new EngineError("passkey_expired");
     const slots: { id: string; slot: Uint8Array }[] = [];
     for (const s of stored) {
@@ -853,11 +1120,16 @@ export class BackgroundEngine {
     this.pairing = p;
     this.pairStatus = { state: "waiting", qrText: p.qrText, expiresAt: p.expiresAt };
     this.keepAlive.set(true);
+    // Every handler checks it still belongs to the current pairing: a cancelled one settles
+    // later (when its socket closes) and must not overwrite a newer pairing's state.
+    const current = () => this.pairing === p;
     p.on("approverJoined", () => {
+      if (!current()) return;
       this.pairStatus = { ...this.pairStatus, state: "approver_joined" };
       this.broadcast({ type: "bg.changed" });
     });
     p.on("verdict", (e) => {
+      if (!current()) return;
       this.pairStatus = {
         ...this.pairStatus,
         state: e.ok ? "granted" : "code_rejected",
@@ -867,6 +1139,7 @@ export class BackgroundEngine {
     });
     p.grant
       .then(async () => {
+        if (!current()) return;
         await v.finishPairing(p);
         this.vault = v;
         await this.markPasswordUsed();
@@ -876,12 +1149,14 @@ export class BackgroundEngine {
         this.pairStatus = { state: "done" };
       })
       .catch((err: unknown) => {
+        if (!current()) return;
         this.pairStatus = {
           state: "failed",
           error: (err as { code?: string }).code ?? "pairing_failed",
         };
       })
       .finally(() => {
+        if (!current()) return;
         this.pairing = null;
         this.applyRealtime();
         this.broadcast({ type: "bg.changed" });

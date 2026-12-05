@@ -1,0 +1,16 @@
+[
+  {
+    "template": "liso.secure-note",
+    "title": "Gate code",
+    "fields": {
+      "note": "Front: 1234\nBack: 5678"
+    }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Wi-Fi",
+    "fields": {
+      "note": "SSID \"Example\""
+    }
+  }
+]

@@ -12,6 +12,8 @@ import '../../state/providers.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
+import '../settings/settings_tiles.dart';
+import '../../ui/insets.dart';
 
 /// `.liso` encrypted backup, plaintext JSON and CSV (after a warning and re-authentication).
 class ExportScreen extends ConsumerWidget {
@@ -67,6 +69,7 @@ class ExportScreen extends ConsumerWidget {
       context,
       ref,
       reason: t('authenticate_to_export'),
+      level: ReauthLevel.strong,
     )) {
       return;
     }
@@ -107,14 +110,14 @@ class ExportScreen extends ConsumerWidget {
       context,
       ref,
       reason: t('authenticate_to_export'),
+      level: ReauthLevel.strong,
     )) {
       return;
     }
     final liso = ref.read(lisoProvider).requireValue;
     final visibleIds = liso.travelMode.visibleVaultIds().toSet();
-    final text = const JsonEncoder.withIndent(
-      '  ',
-    ).convert(liso.exchange.exportCxf(vaultIds: visibleIds));
+    final text = const JsonEncoder.withIndent('  ')
+        .convert(liso.exchange.exportCxf(vaultIds: visibleIds));
     final bytes = Uint8List.fromList(utf8.encode(text));
     if (await saveBytes(
           'liso-cxf-${_stamp()}.json',
@@ -128,42 +131,63 @@ class ExportScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    Future<void> guard(Future<void> Function() f) async {
-      try {
-        await f();
-      } on Object catch (e) {
-        if (context.mounted) showError(context, e);
-      }
-    }
+    // One export at a time: a second tap while the passphrase prompt or Argon2 runs is ignored.
+    Future<void> guard(Future<void> Function() f) =>
+        runOnce('export', () async {
+          try {
+            await f();
+          } on Object catch (e) {
+            if (context.mounted) showError(context, e);
+          }
+        });
 
     return Scaffold(
-      appBar: AppBar(title: Text(t('export_vault'))),
+      appBar: SettingsAppBar(title: t('export_vault')),
       body: PageBody(
         child: ListView(
+          padding: EdgeInsets.only(bottom: bottomInset(context, extra: 40)),
           children: [
-            ListTile(
-              leading: const Icon(Symbols.enhanced_encryption_rounded),
-              title: Text(t('encrypted_backup')),
-              subtitle: Text(t('encrypted_backup_desc')),
-              onTap: () => guard(() => _encrypted(context, ref)),
+            SettingsSection(
+              title: t('recommended'),
+              topPadding: 12,
+              children: [
+                SettingsRow(
+                  icon: Symbols.enhanced_encryption_rounded,
+                  title: t('encrypted_backup'),
+                  subtitle: t('encrypted_backup_desc'),
+                  badgeColor: SettingsAccent.emerald(context),
+                  showChevron: false,
+                  onTap: () => guard(() => _encrypted(context, ref)),
+                ),
+              ],
             ),
-            SectionTitle(t('unencrypted')),
-            ListTile(
-              leading: const Icon(Symbols.data_object_rounded),
-              title: Text(t('export_json')),
-              onTap: () => guard(() => _plain(context, ref, csv: false)),
-            ),
-            ListTile(
-              leading: const Icon(Symbols.table_chart_rounded),
-              title: Text(t('export_csv')),
-              onTap: () => guard(() => _plain(context, ref, csv: true)),
-            ),
-            ListTile(
-              key: const Key('export.cxf'),
-              leading: const Icon(Symbols.swap_horiz_rounded),
-              title: Text(t('export_cxf')),
-              subtitle: Text(t('export_cxf_desc')),
-              onTap: () => guard(() => _cxf(context, ref)),
+            SettingsSection(
+              title: t('unencrypted'),
+              children: [
+                SettingsRow(
+                  icon: Symbols.data_object_rounded,
+                  title: t('export_json'),
+                  badgeColor: SettingsAccent.amber(context),
+                  showChevron: false,
+                  onTap: () => guard(() => _plain(context, ref, csv: false)),
+                ),
+                SettingsRow(
+                  icon: Symbols.table_chart_rounded,
+                  title: t('export_csv'),
+                  badgeColor: SettingsAccent.amber(context),
+                  showChevron: false,
+                  onTap: () => guard(() => _plain(context, ref, csv: true)),
+                ),
+                SettingsRow(
+                  tileKey: const Key('export.cxf'),
+                  icon: Symbols.swap_horiz_rounded,
+                  title: t('export_cxf'),
+                  subtitle: t('export_cxf_desc'),
+                  badgeColor: SettingsAccent.amber(context),
+                  showChevron: false,
+                  onTap: () => guard(() => _cxf(context, ref)),
+                ),
+              ],
             ),
           ],
         ),

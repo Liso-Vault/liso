@@ -217,7 +217,7 @@ class CipherToolService {
     }
     if (v1Mnemonic == null) {
       throw const LisoUnsupportedException(
-        'not Liso 2 Cipher Tool text; give the Liso 1.x recovery phrase to try v1',
+        'not Liso Cipher Tool text; give the Liso 1.x recovery phrase to try v1',
       );
     }
     final keys = LegacyV1Keys.fromMnemonic(v1Mnemonic);
@@ -260,7 +260,7 @@ class CipherToolService {
     }
     if (v1Mnemonic == null) {
       throw const LisoUnsupportedException(
-        'not a Liso 2 Cipher Tool file; give the Liso 1.x recovery phrase to try v1',
+        'not a Liso Cipher Tool file; give the Liso 1.x recovery phrase to try v1',
       );
     }
     final keys = LegacyV1Keys.fromMnemonic(v1Mnemonic);

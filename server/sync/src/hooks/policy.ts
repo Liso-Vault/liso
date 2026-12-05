@@ -2,7 +2,14 @@ import type { RegistrationMode } from "@liso/contracts";
 import type { Env } from "../env.ts";
 
 /** Rate-limited operations (PLAN §6.3). */
-export type RateBucket = "auth" | "recovery" | "pairing" | "registration" | "enroll";
+export type RateBucket =
+  | "auth"
+  | "recovery"
+  | "pairing"
+  | "registration"
+  | "enroll"
+  /** Agent approval requests, keyed by account (the AccountDO also enforces an exact cap). */
+  | "approval";
 
 export interface RegistrationContext {
   accountId: string;
@@ -44,6 +51,25 @@ export interface EmergencyInviteContext {
 }
 
 /**
+ * Something that happened on the server, for a deployment that keeps its own counters or
+ * notifications. Carries the account id only: never keys, names, devices' details or IPs.
+ */
+export type ServerEventKind =
+  | "account.created"
+  | "account.moved"
+  | "device.added"
+  | "device.revoked"
+  | "emergency.invited"
+  | "emergency.requested"
+  | "emergency.approved"
+  | "emergency.rejected";
+
+export interface ServerEvent {
+  kind: ServerEventKind;
+  accountId: string;
+}
+
+/**
  * Hooks a deployment can replace (PLAN §6.8). The self-host default allows everything except
  * what the registration mode forbids; Liso Cloud composes `server/sync` with its own policy.
  */
@@ -78,6 +104,12 @@ export interface PolicyHook {
    * the rows it keeps per account (billing, quotas, flags). Optional; errors fail the request.
    */
   accountDeleted?(accountId: string, env: Env): Promise<void>;
+  /**
+   * Told after a request succeeded (see `ServerEventKind`). Optional and off by default: the
+   * self-host server records nothing. Runs in the background after the response; errors are
+   * ignored and never affect the request.
+   */
+  onEvent?(event: ServerEvent, env: Env): Promise<void>;
 }
 
 const BUCKET_BINDING: Record<RateBucket, keyof Env> = {
@@ -86,6 +118,7 @@ const BUCKET_BINDING: Record<RateBucket, keyof Env> = {
   pairing: "RL_PAIRING",
   registration: "RL_REGISTER",
   enroll: "RL_RECOVERY",
+  approval: "RL_APPROVAL",
 };
 
 /** Uses the Workers Rate Limiting bindings when configured; set RATE_LIMITS=off to disable. */

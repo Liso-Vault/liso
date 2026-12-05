@@ -8,12 +8,15 @@ const double mediumBreakpoint = 600;
 bool isWide(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= wideBreakpoint;
 
-/// A bottom sheet on phones, a centered dialog on wider screens.
+/// A bottom sheet on phones, a centered dialog on wider screens. Any focused field is unfocused
+/// first, so closing the sheet does not bring the keyboard back for a field the user had
+/// finished with.
 Future<T?> showAdaptiveSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   String? title,
 }) {
+  FocusManager.instance.primaryFocus?.unfocus();
   Widget body(BuildContext c) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -519,6 +519,13 @@ function renderViewerHtml(nonce: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Liso Send">
+  <meta property="og:title" content="Liso Send — End-to-End Encrypted Secret">
+  <meta property="og:description" content="Open this zero-knowledge link to decrypt and view the shared secret locally in your browser. The decryption key never leaves your device.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Liso Send — End-to-End Encrypted Secret">
+  <meta name="twitter:description" content="Open this zero-knowledge link to decrypt and view the shared secret locally in your browser.">
   <title>Liso Send — End-to-End Encrypted Secret</title>
   <style nonce="${nonce}">${VIEWER_CSS}</style>
 </head>

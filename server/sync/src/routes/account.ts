@@ -3,6 +3,8 @@ import {
   type AccountDeleteResponse,
   AccountId,
   type AccountLookupResponse,
+  AccountMovedRequest,
+  type AccountMovedResponse,
   BundleUpdateRequest,
   DeviceId,
   type DeviceListResponse,
@@ -26,12 +28,14 @@ import {
   type AppEnv,
   accountStub,
   type Ctx,
+  emitServerEvent,
   param,
   parseJson,
   requireActiveAuth,
   requireAuth,
   vaultStub,
 } from "../lib/http.ts";
+import { saveMovedTombstone } from "../lib/moved.ts";
 
 const BASE32 = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -68,6 +72,52 @@ async function requireUnclaimedRecoveryKeys(
 }
 
 export function registerAccountRoutes(app: Hono<AppEnv>): void {
+  /**
+   * Account moved to another server (crypto-spec §15.10), signed by both identity keys. The
+   * account becomes read-only here and the notice outlives account deletion for a year.
+   */
+  app.post("/v1/account/moved", async (c) => {
+    const caller = await requireAuth(c);
+    const req = await parseJson(c, AccountMovedRequest);
+    const now = c.var.deps.clock.now();
+    const checked = await checkChallenge(requireSecret(c.env.TOKEN_SECRET), req.challenge, now);
+    let target: URL;
+    try {
+      target = new URL(req.to_server);
+    } catch {
+      fail("validation_failed", "to_server is not a URL");
+    }
+    if (
+      target.protocol !== "https:" &&
+      target.hostname !== "localhost" &&
+      target.hostname !== "127.0.0.1"
+    )
+      fail("validation_failed", "to_server must use https");
+    const r = await accountStub(c.env, caller.accountId).markMoved(caller, req, checked);
+    // The notice already lives in the account; the tombstone only matters after the account is
+    // deleted. A server that skipped migration 0007 must not leave the move half done.
+    try {
+      await saveMovedTombstone(c.env, {
+        accountId: caller.accountId,
+        recoveryAuthPubkey: r.recovery_auth_pubkey,
+        pqRecoveryAuthPubkey: r.pq_recovery_auth_pubkey,
+        notice: r.notice,
+        devices: r.devices,
+        now,
+      });
+    } catch {
+      // moved_accounts missing: the notice still freezes the account and answers GET
+    }
+    emitServerEvent(c, "account.moved", caller.accountId);
+    return c.json({ moved: r.notice } satisfies AccountMovedResponse);
+  });
+
+  app.get("/v1/account/moved", async (c) => {
+    const caller = await requireAuth(c);
+    const moved = await accountStub(c.env, caller.accountId).getMoved(caller);
+    return c.json({ moved } satisfies AccountMovedResponse);
+  });
+
   app.get("/v1/account", async (c) => {
     const caller = await requireAuth(c);
     return c.json(await accountStub(c.env, caller.accountId).getAccount(caller));
@@ -129,10 +179,27 @@ export function registerAccountRoutes(app: Hono<AppEnv>): void {
       const info = await accountStub(c.env, caller.accountId).updateBundle(caller, req, checked);
       return c.json(info);
     } catch (err) {
+      // Compensate D1 to whatever the DO actually holds, not to the `prev` read at the start:
+      // a concurrent or retried rotation may have committed in the DO meanwhile (or this one
+      // committed and only the reply was lost), and restoring `prev` would leave D1 and the DO
+      // disagreeing, which breaks recovery login for good.
+      let keys = {
+        recovery: prev.recovery_auth_pubkey,
+        pqRecovery: prev.pq_recovery_auth_pubkey,
+      };
+      try {
+        const current = await accountStub(c.env, caller.accountId).getAccount(caller);
+        keys = {
+          recovery: current.recovery_auth_pubkey,
+          pqRecovery: current.pq_recovery_auth_pubkey,
+        };
+      } catch {
+        // DO unreachable: fall back to the previous keys.
+      }
       await c.env.DB.prepare(
         "UPDATE accounts SET recovery_auth_pubkey = ?, pq_recovery_auth_pubkey = ? WHERE account_id = ?",
       )
-        .bind(prev.recovery_auth_pubkey, prev.pq_recovery_auth_pubkey, caller.accountId)
+        .bind(keys.recovery, keys.pqRecovery, caller.accountId)
         .run()
         .catch(() => {});
       throw err;
@@ -214,6 +281,7 @@ export function registerAccountRoutes(app: Hono<AppEnv>): void {
       .all<{ vault_id: string }>();
     const all = [...new Set([...vaultIds, ...indexed.results.map((r) => r.vault_id)])];
     await Promise.all(all.map((v) => vaultStub(c.env, v).revokeDevice(caller.accountId, target)));
+    emitServerEvent(c, "device.revoked", caller.accountId);
     return c.json({ device } satisfies DeviceResponse);
   });
 

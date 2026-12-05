@@ -22,6 +22,16 @@ abstract final class LisoLimits {
   static const int statementSkewSeconds = 600;
   static const int revisionsPerRecord = 20;
   static const int revisionMaxAgeDays = 90;
+  static const int approvalSeconds = 120;
+  static const int maxApprovalCiphertextBytes = 8192;
+  static const int maxApprovalGrantSeconds = 28800;
+  static const int maxAgentTrustSeconds = 86400;
+  static const int maxApprovalPauseSeconds = 86400;
+  static const int approvalSkewSeconds = 30;
+  static const int maxPendingApprovals = 5;
+  static const int approvalsPerMinute = 30;
+  static const int approvalWaitSeconds = 25;
+  static const int pushIntervalSeconds = 10;
 }
 
 /// Close codes on the account socket.
@@ -97,6 +107,12 @@ abstract final class LisoEndpoints {
 
   /// DELETE /v1/account (auth: bearer, request: AccountDeleteRequest, response: AccountDeleteResponse)
   static const String accountDelete = '/v1/account';
+
+  /// GET /v1/account/moved (auth: bearer, response: AccountMovedResponse)
+  static const String accountMovedGet = '/v1/account/moved';
+
+  /// POST /v1/account/moved (auth: bearer, request: AccountMovedRequest, response: AccountMovedResponse)
+  static const String accountMoved = '/v1/account/moved';
 
   /// GET /v1/account/invites (auth: bearer, response: InviteListResponse)
   static const String accountInvites = '/v1/account/invites';
@@ -259,6 +275,39 @@ abstract final class LisoEndpoints {
 
   /// POST /v1/pairing (auth: none, request: PairingCreateRequest, response: PairingCreateResponse)
   static const String pairingCreate = '/v1/pairing';
+
+  /// POST /v1/pairing/offer (auth: bearer, response: PairingOfferResponse)
+  static const String pairingOffer = '/v1/pairing/offer';
+
+  /// POST /v1/approvals (auth: bearer, request: ApprovalCreateRequest, response: ApprovalResponse)
+  static const String approvalCreate = '/v1/approvals';
+
+  /// GET /v1/approvals (auth: bearer, response: ApprovalListResponse)
+  static const String approvalList = '/v1/approvals';
+
+  /// GET /v1/approvals/:approval_id (auth: bearer, response: ApprovalResponse)
+  static String approvalGet(String approvalId) =>
+      '/v1/approvals/${Uri.encodeComponent(approvalId)}';
+
+  /// POST /v1/approvals/:approval_id/answer (auth: bearer, request: ApprovalAnswerRequest, response: ApprovalResponse)
+  static String approvalAnswer(String approvalId) =>
+      '/v1/approvals/${Uri.encodeComponent(approvalId)}/answer';
+
+  /// GET /v1/approvals/:approval_id/wait (auth: bearer, response: ApprovalWaitResponse)
+  static String approvalWait(String approvalId) =>
+      '/v1/approvals/${Uri.encodeComponent(approvalId)}/wait';
+
+  /// DELETE /v1/approvals/:approval_id (auth: bearer, response: OkResponse)
+  static String approvalCancel(String approvalId) =>
+      '/v1/approvals/${Uri.encodeComponent(approvalId)}';
+
+  /// PUT /v1/devices/:device_id/push (auth: bearer, request: PushRegistrationRequest, response: OkResponse)
+  static String devicePushPut(String deviceId) =>
+      '/v1/devices/${Uri.encodeComponent(deviceId)}/push';
+
+  /// DELETE /v1/devices/:device_id/push (auth: bearer, response: OkResponse)
+  static String devicePushDelete(String deviceId) =>
+      '/v1/devices/${Uri.encodeComponent(deviceId)}/push';
 
   /// GET /v1/pairing/:pairing_id/ws (auth: none, response: websocket)
   static String pairingSocket(String pairingId) =>

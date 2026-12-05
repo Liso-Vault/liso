@@ -198,18 +198,23 @@ A declarative mapping from a CSV or JSON export to items.
 ```
 
 - JSON importers set `json.root` (for example `$.items[*]`); `container: {type: "zip", entry}` names
-  the file the app reads from an archive (1PUX).
+  the file the app reads from a zip (1PUX, Proton Pass, Dashlane), by full path or by file name in
+  any folder. Several importers from the same `source` can share one zip.
 - Paths: CSV column names, or JSON paths relative to the record: `a.b`, `a[0]`, `a[*]`, `*` (every
-  value of an object), `a[?key=value]`. Paths starting with `$` read from the document root.
+  value of an object), `a[?key=value]`. Paths starting with `$` read from the document root; `^`
+  reads from the enclosing object (`^.name`, `^^.attrs`). A CSV cell holding JSON is read as
+  `column[*]` or `column.key`.
+- Several URLs in a URL field (newline-separated) all become item URLs; the first fills the field.
 - Value sources: `{from, transforms, default}` (`from` may list alternatives; the first non-empty
   wins), `{const}`, `{concat: [...], sep}`, `{lookup: {from, in, key, value}}`.
 - Transforms, a fixed list: `trim`, `lower`, `upper`, `firstLine`, `nullIfEmpty`, `boolean`,
   `number`, `epochSecondsToIso`, `epochMillisToIso`, `isoDate`, `first`, `lines`, `host`,
   `httpsIfMissing`, `otpauthSecret`, `monthYear`, and with an `arg`: `join`, `split`,
-  `stripPrefix`.
+  `stripPrefix`, `afterFirst`.
 - Rules are tried in order; `when` conditions use `eq`, `in`, `exists`, `startsWith`, `and`, `or`,
   `not`. `skip: true` drops matching records. CSV columns no rule reads become custom fields unless
-  `unmapped` is `drop`; JSON `customFields: {from, name, value}` maps arrays of name/value objects.
+  `unmapped` is `drop`; `customFields: {from, name, value, when, sensitive}` maps arrays of
+  name/value objects (`when` keeps matching objects, `sensitive` masks them).
 
 ### audits
 

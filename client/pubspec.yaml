@@ -2,7 +2,7 @@ name: liso
 description: "Liso: zero-knowledge, local-first password manager and encrypted file vault."
 publish_to: 'none'
 
-version: 2.1.0+74
+version: 2.2.0+75
 
 environment:
   sdk: ^3.14.0
@@ -63,11 +63,20 @@ dependencies:
   passkeys_windows: ^0.1.6
   liso_passkeys_darwin:
     path: packages/liso_passkeys_darwin
+  # Agent-approval push wake-ups (packages/liso_push): APNs on iOS/macOS (no Firebase), FCM only
+  # in the Android `play` flavor, UnifiedPush in `foss`, Web Push on the web, no-op elsewhere.
+  liso_push:
+    path: packages/liso_push
   # Desktop tray / menu bar quick panel (MIT, libnativeapi): tray icon, window control, global
   # shortcut, launch at login and display geometry through one C++ core that a native-assets
   # hook compiles. Not built for Android or iOS (hooks.user_defines below) and never imported on
   # the web (lib/features/tray/ uses conditional imports).
   nativeapi: ^0.6.3
+  device_info_plus: ^13.3.0
+  # Linux system notifications over the freedesktop Notifications D-Bus API (MPL-2.0, pure
+  # Dart; already in the Linux build through file_picker). Imported only by
+  # lib/features/tray/system_notifier_linux.dart.
+  dbus: ^0.8.1
 dependency_overrides:
   liso_contracts:
     path: ../dart/liso_contracts

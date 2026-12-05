@@ -412,7 +412,15 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         DispatchQueue.main.async { completion(success, success) }
       }
     } else {
-      completion(true, false)
+      // No passcode / login password: anyone holding the device could fill passwords or use
+      // passkeys, so refuse instead of skipping verification.
+      extensionContext.cancelRequest(
+        withError: NSError(
+          domain: ASExtensionErrorDomain, code: ASExtensionError.failed.rawValue,
+          userInfo: [
+            NSLocalizedDescriptionKey:
+              "Set a device passcode to use Liso passwords and passkeys"
+          ]))
     }
   }
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<resources>
+    <string name="liso_push_channel_name">การอนุมัติของเอเจนต์</string>
+    <string name="liso_push_channel_description">เอเจนต์ AI กำลังขอสิทธิ์เข้าถึงห้องนิรภัยของคุณ</string>
+    <string name="liso_push_notif_title">Liso</string>
+    <string name="liso_push_notif_body">เอเจนต์ AI กำลังขอสิทธิ์เข้าถึง แตะเพื่อตรวจสอบ</string>
+</resources>

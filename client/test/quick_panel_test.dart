@@ -25,6 +25,7 @@ class FakeBridge implements DesktopBridge {
   final events$ = StreamController<DesktopEvent>.broadcast();
   final calls = <String>[];
   bool visible = true;
+  bool focused = false;
   bool trayShown = false;
   bool intercept = false;
   String? registered;
@@ -51,6 +52,9 @@ class FakeBridge implements DesktopBridge {
   }
 
   @override
+  Future<void> setTrayBadge(int count, {String? tooltip}) async =>
+      calls.add('badge $count');
+  @override
   Rect? get trayIconBounds => const Rect.fromLTWH(1200, 0, 24, 24);
   @override
   Offset? get cursorPosition => null;
@@ -60,6 +64,10 @@ class FakeBridge implements DesktopBridge {
   Rect? get windowBounds => const Rect.fromLTWH(100, 100, 1000, 700);
   @override
   bool get windowVisible => visible;
+  @override
+  bool get windowFocused => focused;
+  @override
+  Future<void> focusWindow() async => calls.add('focus');
   @override
   Future<ShortcutResult> setShortcut(String? accelerator) async {
     if (accelerator == null || accelerator.isEmpty) {
@@ -81,10 +89,11 @@ class FakeBridge implements DesktopBridge {
   @override
   Future<void> exitQuickMode({
     required Rect? restoreBounds,
-    required bool showWindow,
+    required PanelExit to,
   }) async {
-    calls.add('exit show=$showWindow');
-    visible = showWindow;
+    calls.add('exit ${to.name}');
+    visible = to != PanelExit.hide;
+    focused = to == PanelExit.front;
   }
 
   @override
@@ -230,10 +239,13 @@ void main() {
     expect(c.read(lisoStateProvider), LisoState.unlocked);
     expect(find.text('Gmail'), findsOneWidget); // the Favorites tab
 
-    // Lock from the footer: back to the unlock view, nothing listed.
+    // Lock from the footer: locks and closes (no unlock prompt right after choosing to lock);
+    // the next open shows the unlock view, nothing listed.
     await tester.tap(find.byKey(const Key('quick.lock')));
     await settle(tester, rounds: 10);
     expect(c.read(lisoStateProvider), LisoState.locked);
+    expect(c.read(quickPanelProvider).visible, isFalse);
+    await _open(tester, c);
     expect(find.byKey(const Key('quick.unlock')), findsOneWidget);
     expect(find.text('Gmail'), findsNothing);
     expect(clip.copies, isEmpty);
@@ -263,7 +275,9 @@ void main() {
     await settle(tester, rounds: 12);
     expect(clip.copies, ['gm-pass-2']);
     expect(c.read(quickPanelProvider).visible, isFalse, reason: 'hides');
-    expect(bridge.calls.last, 'exit show=true');
+    // The main window was open behind another app: it stays where it was, and the keyboard
+    // goes back to that app (a copy never brings Liso forward).
+    expect(bridge.calls.last, 'exit background');
 
     // Ctrl+B copies the username, Ctrl+C the password.
     await _open(tester, c);
@@ -354,7 +368,7 @@ void main() {
     await settle(tester, rounds: 10);
     expect(clip.copies, isEmpty);
     expect(c.read(quickPanelProvider).visible, isFalse);
-    expect(bridge.calls.last, 'exit show=true');
+    expect(bridge.calls.last, 'exit front');
     expect(
       c.read(routerProvider).routeInformationProvider.value.uri.toString(),
       quickCodesPaywallLocation,
@@ -369,6 +383,197 @@ void main() {
     await settle(tester, rounds: 12);
     expect(clip.copies, ['gh-pass-1']);
   });
+
+  testWidgets('where the window and the keyboard go when the panel closes', (
+    tester,
+  ) async {
+    final (c, bridge, clip, _) = await _pump(tester);
+    Future<void> copyGmail() async {
+      await _open(tester, c);
+      await _key(tester, LogicalKeyboardKey.enter); // Favorites: Gmail
+      await settle(tester, rounds: 12);
+    }
+
+    // Liso itself was in front (the shortcut pressed in the main window): it stays in front.
+    bridge.focused = true;
+    await copyGmail();
+    expect(bridge.calls.last, 'exit front');
+
+    // Main window hidden in the tray: hidden again, focus back to the previous app.
+    bridge
+      ..visible = false
+      ..focused = false;
+    await copyGmail();
+    expect(bridge.calls.last, 'exit hide');
+    expect(clip.copies, ['gm-pass-2', 'gm-pass-2']);
+
+    // A click outside while Liso was in front: the focus stays where the user clicked.
+    bridge
+      ..visible = true
+      ..focused = true;
+    await _open(tester, c);
+    final ctl = c.read(quickPanelProvider.notifier);
+    ctl.now = () => DateTime.now().add(const Duration(seconds: 5));
+    await tester.runAsync(() async {
+      bridge.events$.add(const WindowBlurred());
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    await settle(tester);
+    ctl.now = DateTime.now;
+    expect(bridge.calls.last, 'exit background');
+  });
+
+  testWidgets('a click on a row opens the item in the panel', (tester) async {
+    final (c, bridge, clip, _) = await _pump(tester);
+    final gh = _entryKey(c, 'GitHub');
+    await _open(tester, c);
+    await tester.enterText(find.byKey(const Key('quick.search')), 'git');
+    await settle(tester, rounds: 4);
+    await tester.tap(find.byKey(ValueKey('quick.row.$gh')));
+    await settle(tester, rounds: 6);
+
+    // The item, not a copy: its lines, the password hidden, the live code.
+    expect(clip.copies, isEmpty);
+    expect(c.read(quickPanelProvider).visible, isTrue);
+    expect(find.byKey(Key('quick.item.$gh')), findsOneWidget);
+    expect(find.text('octocat'), findsOneWidget);
+    expect(find.text('gh-pass-1'), findsNothing);
+    expect(find.text(TotpTile.group(Otp.totp(_secret))), findsOneWidget);
+    await tester.tap(find.byKey(const Key('quick.field.reveal.password')));
+    await settle(tester, rounds: 4);
+    expect(find.text('gh-pass-1'), findsOneWidget);
+
+    // Esc goes back to the list, search kept; the panel stays open.
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(c.read(quickPanelProvider).visible, isTrue);
+    expect(find.byKey(Key('quick.item.$gh')), findsNothing);
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('quick.search')),
+    );
+    expect(field.controller!.text, 'git');
+
+    // Copy from the opened item: copied, closed, focus back to the previous app.
+    await tester.tap(find.byKey(ValueKey('quick.row.$gh')));
+    await settle(tester, rounds: 6);
+    await tester.tap(find.byKey(const Key('quick.field.copy.password')));
+    await settle(tester, rounds: 12);
+    expect(clip.copies, ['gh-pass-1']);
+    expect(c.read(quickPanelProvider).visible, isFalse);
+    expect(bridge.calls.last, 'exit background');
+
+    // Open Liso from the item: the main window, in front, on that item.
+    await _open(tester, c);
+    await tester.tap(find.byKey(const Key('segment.QuickTab.all')));
+    await settle(tester, rounds: 4);
+    await tester.tap(find.byKey(ValueKey('quick.row.$gh')));
+    await settle(tester, rounds: 6);
+    await tester.tap(find.byKey(const Key('quick.item.open')));
+    await settle(tester, rounds: 10);
+    expect(c.read(quickPanelProvider).visible, isFalse);
+    expect(bridge.calls.last, 'exit front');
+    expect(
+      c.read(routerProvider).routeInformationProvider.value.uri.path,
+      '/vault/item/$gh',
+    );
+  });
+
+  testWidgets('a protected item opens only after re-authentication', (
+    tester,
+  ) async {
+    final (c, _, clip, _) = await _pump(tester);
+    final bank = _entryKey(c, 'Bank');
+    await _open(tester, c);
+    await tester.enterText(find.byKey(const Key('quick.search')), 'bank');
+    await settle(tester, rounds: 4);
+    await tester.tap(find.byKey(ValueKey('quick.row.$bank')));
+    await settle(tester, rounds: 6);
+
+    // Asked right away; cancelled, nothing shows.
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await settle(tester, rounds: 6);
+    expect(find.text('banker'), findsNothing);
+    expect(find.byKey(const Key('quick.item.authenticate')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('quick.item.authenticate')));
+    await settle(tester, rounds: 6);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      testPassword,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
+    await settle(tester, rounds: 20);
+    expect(find.text('banker'), findsOneWidget);
+
+    // Authenticated while open: the copy does not ask again.
+    await tester.tap(find.byKey(const Key('quick.field.copy.password')));
+    await settle(tester, rounds: 12);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(clip.copies, ['bank-pass-3']);
+  });
+
+  testWidgets(
+    'Esc clears a search first; tab shortcuts; actions on the selected row',
+    (tester) async {
+      final (c, _, clip, _) = await _pump(tester);
+      final gh = _entryKey(c, 'GitHub');
+      final gm = _entryKey(c, 'Gmail');
+      await _open(tester, c);
+
+      // Ctrl+3 (⌘3 on macOS): All. Copy buttons only on the selected row (Bank, first).
+      await _chord(tester, LogicalKeyboardKey.digit3);
+      expect(find.text('GitHub'), findsOneWidget);
+      expect(find.byKey(ValueKey('quick.copy.password.$gh')), findsNothing);
+      await _key(tester, LogicalKeyboardKey.arrowDown); // GitHub
+      expect(find.byKey(ValueKey('quick.copy.password.$gh')), findsOneWidget);
+      expect(find.byKey(ValueKey('quick.copy.password.$gm')), findsNothing);
+      // The footer says what Enter does.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('quick.hints')),
+          matching: find.text('Copy Password'),
+        ),
+        findsOneWidget,
+      );
+
+      // Ctrl+4: the 2FA tab, only the code button on the selected row.
+      await _chord(tester, LogicalKeyboardKey.digit4);
+      expect(find.byKey(ValueKey('quick.copy.code.$gh/totp')), findsOneWidget);
+      expect(
+        find.byKey(ValueKey('quick.copy.password.$gh/totp')),
+        findsNothing,
+      );
+      await _chord(tester, LogicalKeyboardKey.digit1); // Favorites
+      expect(find.text('Gmail'), findsOneWidget);
+      expect(find.text('GitHub'), findsNothing);
+
+      // Esc with a search clears it (the clear button too); the next Esc closes.
+      await tester.enterText(find.byKey(const Key('quick.search')), 'git');
+      await settle(tester, rounds: 4);
+      expect(find.byKey(const Key('quick.search.clear')), findsOneWidget);
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(c.read(quickPanelProvider).visible, isTrue);
+      final field = tester.widget<TextField>(
+        find.byKey(const Key('quick.search')),
+      );
+      expect(field.controller!.text, isEmpty);
+      expect(find.byKey(const Key('quick.search.clear')), findsNothing);
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(c.read(quickPanelProvider).visible, isFalse);
+
+      // A copy shows "Copied to Clipboard" over the panel before it closes.
+      await _open(tester, c);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester, rounds: 3);
+      expect(find.byKey(const Key('quick.copied')), findsOneWidget);
+      await settle(tester, rounds: 12);
+      expect(clip.copies, ['gm-pass-2']);
+      expect(c.read(quickPanelProvider).visible, isFalse);
+    },
+  );
 
   testWidgets('hiding clears search and selection', (tester) async {
     final (c, _, _, _) = await _pump(tester);

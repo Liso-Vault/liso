@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -80,11 +81,11 @@ class FloatingTabBar extends StatelessWidget {
   }
 
   /// Bottom padding for a tab screen's list: clears the bar (inside the Scaffold's padding while
-  /// it shows) or the regular floating action button.
+  /// it shows) or the regular floating action button above the system navigation bar.
   static double listInset(BuildContext context) =>
       FloatingTabScope.visibleOf(context)
       ? MediaQuery.paddingOf(context).bottom + 16
-      : 88;
+      : MediaQuery.viewPaddingOf(context).bottom + 88;
 
   @override
   Widget build(BuildContext context) {
@@ -121,28 +122,24 @@ class FloatingTabBar extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: ClipPath(
-                  clipper: const ShapeBorderClipper(shape: StadiumBorder()),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                    child: Material(
-                      color: background.withValues(alpha: 0.96),
-                      shape: StadiumBorder(
-                        side: BorderSide(
-                          color: scheme.outlineVariant.withValues(
-                            alpha: dark ? 0.6 : 0.5,
-                          ),
+                child: _frosted(
+                  Material(
+                    color: background.withValues(alpha: kIsWeb ? 1 : 0.96),
+                    shape: StadiumBorder(
+                      side: BorderSide(
+                        color: scheme.outlineVariant.withValues(
+                          alpha: dark ? 0.6 : 0.5,
                         ),
                       ),
-                      child: SizedBox(
-                        height: FloatingTabBarMetrics.height,
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: _Tabs(
-                            destinations: destinations,
-                            currentIndex: currentIndex,
-                            onSelected: onSelected,
-                          ),
+                    ),
+                    child: SizedBox(
+                      height: FloatingTabBarMetrics.height,
+                      child: Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: _Tabs(
+                          destinations: destinations,
+                          currentIndex: currentIndex,
+                          onSelected: onSelected,
                         ),
                       ),
                     ),
@@ -161,6 +158,19 @@ class FloatingTabBar extends StatelessWidget {
       ),
     );
   }
+
+  /// The pill's frosted glass: a backdrop blur of what scrolls beneath it. Skipped on the web,
+  /// where a backdrop filter re-blurs the region on every scroll frame (costly on phones) and
+  /// the pill is opaque anyway; Material's StadiumBorder already shapes the fill there.
+  static Widget _frosted(Widget child) => kIsWeb
+      ? child
+      : ClipPath(
+          clipper: const ShapeBorderClipper(shape: StadiumBorder()),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: child,
+          ),
+        );
 }
 
 class _Tabs extends StatelessWidget {

@@ -109,9 +109,7 @@ void main() {
       expectedPqIdentityPubkey: cr.toBase64Url(
         _h(acc['pq_identity_public_key']),
       ),
-      expectedPqSharingPubkey: cr.toBase64Url(
-        _h(acc['pq_sharing_public_key']),
-      ),
+      expectedPqSharingPubkey: cr.toBase64Url(_h(acc['pq_sharing_public_key'])),
     );
     expect(cr.toHex(keys.identityPublicKey), acc['identity_public_key']);
     expect(cr.toHex(keys.pqIdentityPublicKey), acc['pq_identity_public_key']);
@@ -154,10 +152,7 @@ void main() {
     }
     // Wrong length -> malformed; wrong version byte -> unsupported.
     expect(
-      () => open({
-        ...cases.first,
-        'entry': cr.toBase64Url(Uint8List(169)),
-      }),
+      () => open({...cases.first, 'entry': cr.toBase64Url(Uint8List(169))}),
       throwsA(
         isA<LisoSecurityException>().having(
           (e) => e.message,
@@ -171,10 +166,7 @@ void main() {
     );
     wrongVer[0] = 0x02;
     expect(
-      () => open({
-        ...cases.first,
-        'entry': cr.toBase64Url(wrongVer),
-      }),
+      () => open({...cases.first, 'entry': cr.toBase64Url(wrongVer)}),
       throwsA(
         isA<LisoSecurityException>().having(
           (e) => e.message,
@@ -220,10 +212,7 @@ void main() {
   test('Liso ID wire and display forms', () {
     final l = v['liso_id']! as Map<String, Object?>;
     expect(
-      wireLisoId(
-        _h(l['identity_public_key']),
-        _h(l['pq_identity_public_key']),
-      ),
+      wireLisoId(_h(l['identity_public_key']), _h(l['pq_identity_public_key'])),
       l['wire'],
     );
     expect(displayLisoId(l['wire']! as String), l['display']);
@@ -244,6 +233,24 @@ void main() {
     for (final c in (p['codes']! as List).cast<Map<String, Object?>>()) {
       expect(cr.toBase64Url(pairingCodeMac(c['code']! as String, t)), c['mac']);
     }
+    final offerQr = PairingOfferQr.fromJson(
+      p['offer_qr']! as Map<String, Object?>,
+    );
+    expect(encodePairingOfferQr(offerQr), p['offer_qr_text']);
+    expect(
+      decodePairingOfferQr(p['offer_qr_text']! as String).toJson(),
+      p['offer_qr'],
+    );
+    expect(
+      utf8.decode(signingBytes(SignaturePurpose.pairingJoin, t.toJson())),
+      p['join_mac_message'],
+    );
+    expect(
+      cr.toBase64Url(
+        pairingJoinMac(cr.fromBase64Url(p['join_key']! as String), t),
+      ),
+      p['join_mac'],
+    );
     final g = p['grant']! as Map<String, Object?>;
     final gj = g['json']! as Map<String, Object?>;
     final pairingId = gj['pairing_id']! as String;

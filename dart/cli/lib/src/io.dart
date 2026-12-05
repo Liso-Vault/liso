@@ -18,6 +18,10 @@ abstract class CliIo {
 
   /// Reads stdin to the end.
   Future<List<int>> readAllStdin();
+
+  /// Turns terminal echo back on after a hidden read that was abandoned (for example a pairing
+  /// code prompt that expired while waiting).
+  void restoreEcho() {}
 }
 
 /// The real process stdio. Reads stdin asynchronously so sockets keep running while waiting
@@ -60,6 +64,14 @@ class StdIo implements CliIo {
         stdin.echoMode = echo;
         stderr.writeln();
       }
+    }
+  }
+
+  @override
+  void restoreEcho() {
+    if (stdin.hasTerminal && !stdin.echoMode) {
+      stdin.echoMode = true;
+      stderr.writeln();
     }
   }
 
@@ -109,6 +121,9 @@ class BufferIo implements CliIo {
   int hiddenReads = 0;
 
   void addInput(String line) => _input.add(line);
+
+  @override
+  void restoreEcho() {}
 
   @override
   Future<String?> readLine({bool hidden = false}) async {

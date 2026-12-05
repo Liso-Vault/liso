@@ -40,6 +40,24 @@ export const LIMITS = {
   /** Revisions kept per record, and their max age. */
   revisionsPerRecord: 20,
   revisionMaxAgeDays: 90,
+  /** Agent approval request lifetime (crypto-spec §15.11). */
+  approvalSeconds: 120,
+  /** Max agent approval request ciphertext. */
+  maxApprovalCiphertextBytes: 8192,
+  /** Max `grant_seconds` and `pause_seconds` in a signed approval answer. */
+  maxApprovalGrantSeconds: 28800,
+  /** "Trust this agent" (crypto-spec §15.11/§15.12). */
+  maxAgentTrustSeconds: 86400,
+  maxApprovalPauseSeconds: 86400,
+  /** Skew the CLI allows between an answer's `decided_at` and the request's `expires_at`. */
+  approvalSkewSeconds: 30,
+  /** Pending approval requests per account, and new requests per account per minute. */
+  maxPendingApprovals: 5,
+  approvalsPerMinute: 30,
+  /** Default and max long-poll of `GET /v1/approvals/:id/wait`. */
+  approvalWaitSeconds: 25,
+  /** At most one push per device per this many seconds (coalesced). */
+  pushIntervalSeconds: 10,
 } as const;
 
 /** base64url without padding (RFC 4648 §5). Every binary field on the wire uses it. */

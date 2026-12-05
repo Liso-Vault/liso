@@ -1,0 +1,44 @@
+[
+  {
+    "template": "liso.card",
+    "title": "Example Visa",
+    "fields": {
+      "cardholder": "Alice Example",
+      "number": "4111111111111111",
+      "cvc": "123",
+      "expiry": "07/2029",
+      "issuer": "Example Bank"
+    }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Checking",
+    "fields": {},
+    "customFields": [
+      {
+        "name": "type",
+        "value": "bank"
+      },
+      {
+        "name": "account_holder",
+        "value": "Alice Example"
+      },
+      {
+        "name": "routing_number",
+        "value": "011000015"
+      },
+      {
+        "name": "account_number",
+        "value": "000123456789"
+      },
+      {
+        "name": "country",
+        "value": "US"
+      },
+      {
+        "name": "issuing_bank",
+        "value": "Example Credit Union"
+      }
+    ]
+  }
+]

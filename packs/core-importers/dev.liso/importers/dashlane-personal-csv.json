@@ -1,0 +1,79 @@
+{
+  "id": "liso.import.dashlane-personal-csv",
+  "version": 1,
+  "title": "Dashlane (CSV)",
+  "source": "Dashlane",
+  "format": "csv",
+  "container": {
+    "type": "zip",
+    "entry": "personalInfo.csv"
+  },
+  "csv": {
+    "caseInsensitive": true
+  },
+  "description": "personalInfo.csv from Dashlane's CSV export (names, emails, phone numbers and addresses).",
+  "detect": {
+    "columns": ["type", "first_name", "last_name", "email", "phone_number", "address", "item_name"]
+  },
+  "rules": [
+    {
+      "template": "liso.identity",
+      "title": {
+        "from": ["item_name", "first_name", "email", "phone_number", "address"]
+      },
+      "fields": {
+        "first_name": {
+          "from": "first_name"
+        },
+        "middle_name": {
+          "from": "middle_name"
+        },
+        "last_name": {
+          "from": "last_name"
+        },
+        "birth_date": {
+          "from": "date_of_birth"
+        },
+        "email": {
+          "from": "email"
+        },
+        "phone": {
+          "from": "phone_number"
+        },
+        "address": {
+          "concat": [
+            {
+              "from": "address"
+            },
+            {
+              "from": "address_building"
+            },
+            {
+              "from": "address_apartment"
+            },
+            {
+              "from": "city"
+            },
+            {
+              "from": "state"
+            },
+            {
+              "from": "zip"
+            },
+            {
+              "from": "country"
+            }
+          ],
+          "sep": ", "
+        },
+        "job_title": {
+          "from": "job_title"
+        },
+        "username": {
+          "from": "login"
+        }
+      },
+      "unmapped": "drop"
+    }
+  ]
+}

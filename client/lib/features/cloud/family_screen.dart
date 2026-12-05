@@ -15,12 +15,15 @@ import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../state/vault_repository.dart';
 import '../../ui/dialogs.dart';
+import '../../ui/humane_time.dart' show formatCount;
+import '../../ui/display_text.dart';
 import '../../ui/snack.dart';
-import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import '../settings/settings_tiles.dart';
 import 'billing.dart';
 import 'cloud_plan.dart';
 import 'paywall_widgets.dart';
+import '../../ui/insets.dart';
 
 /// Width from which the Family page shows the family beside the actions.
 const double familyTwoColumnWidth = 860;
@@ -360,7 +363,7 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
       title: t('family_remove_title'),
       message: t(
         'family_remove_desc',
-        args: {'id': displayLisoId(m.lisoId ?? '')},
+        args: {'id': displayLisoId(m.lisoId.orPlaceholder())},
       ),
       confirmLabel: t('remove'),
       destructive: true,
@@ -446,7 +449,7 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
     final api = ref.watch(familyApiProvider);
     if (api == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: SettingsAppBar(title: t('family_title')),
         body: EmptyState(
           icon: Symbols.cloud_off_rounded,
           title: t('cloud_unavailable'),
@@ -472,8 +475,8 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
       body = _content(state.value ?? const FamilyState(), myId);
     }
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t('family_title')),
+      appBar: SettingsAppBar(
+        title: t('family_title'),
         bottom: _busy
             ? const PreferredSize(
                 preferredSize: Size.fromHeight(2),
@@ -493,13 +496,15 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
 
   Widget _content(FamilyState s, String? myId) {
     final g = s.family;
+    final canInvite = g == null ? s.canOrganize : g.isOrganizer && g.active;
     final primary = <Widget>[
-      _Header(state: s),
-      if (g != null && !g.active) ...[
-        const SizedBox(height: 12),
-        _Notice(
+      SettingsBlock(child: _Header(state: s)),
+      if (g != null && !g.active)
+        SettingsCallout(
           key: const Key('family.inactive'),
-          text: t(
+          icon: Symbols.info_rounded,
+          color: SettingsAccent.amber(context),
+          title: t(
             g.isOrganizer
                 ? 'family_inactive_organizer'
                 : 'family_inactive_member',
@@ -512,48 +517,50 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
                 )
               : null,
         ),
-      ],
       if (g != null) ...[
-        SectionTitle(t('family_members')),
-        for (final m in g.members) _memberTile(g, m, myId),
-        if (g.isOrganizer && g.invites.isNotEmpty) ...[
-          SectionTitle(t('family_pending_invites')),
-          for (final i in g.invites)
-            ListTile(
-              key: Key('family.invite.${i.inviteId}'),
-              leading: const Icon(Symbols.schedule_send_rounded),
-              title: Text(
-                i.inviteeLisoId == null
-                    ? t('family_invite_code_pending')
-                    : displayLisoId(i.inviteeLisoId!),
-              ),
-              subtitle: i.expiresAt == null
-                  ? null
-                  : Text(
-                      t(
-                        'family_invite_expires',
-                        args: {
-                          'date': MaterialLocalizations.of(context)
-                              .formatMediumDate(i.expiresAt!),
-                        },
-                      ),
-                    ),
-              trailing: TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => _run(
-                        (api) => api.revoke(i.inviteId),
-                        success: t('family_invite_revoked'),
-                      ),
-                child: Text(t('family_revoke')),
-              ),
-            ),
-        ],
+        SettingsSection(
+          title: t('family_members'),
+          children: [for (final m in g.members) _memberTile(g, m, myId)],
+        ),
+        if (g.isOrganizer && g.invites.isNotEmpty)
+          SettingsSection(
+            title: t('family_pending_invites'),
+            children: [
+              for (final i in g.invites)
+                SettingsRow(
+                  tileKey: Key('family.invite.${i.inviteId}'),
+                  icon: Symbols.schedule_send_rounded,
+                  badgeColor: SettingsAccent.slate(context),
+                  showChevron: false,
+                  title: i.inviteeLisoId == null
+                      ? t('family_invite_code_pending')
+                      : displayLisoId(i.inviteeLisoId!),
+                  subtitle: i.expiresAt == null
+                      ? null
+                      : t(
+                          'family_invite_expires',
+                          args: {
+                            'date': MaterialLocalizations.of(context)
+                                .formatMediumDate(i.expiresAt!),
+                          },
+                        ),
+                  trailing: TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _run(
+                            (api) => api.revoke(i.inviteId),
+                            success: t('family_invite_revoked'),
+                          ),
+                    child: Text(t('family_revoke')),
+                  ),
+                ),
+            ],
+          ),
       ],
     ];
     final actions = <Widget>[
       if (s.invitesForMe.isNotEmpty) ...[
-        SectionTitle(t('family_invites_for_you')),
+        SettingsSectionHeader(t('family_invites_for_you')),
         for (final i in s.invitesForMe)
           _InviteForMeCard(
             invite: i,
@@ -565,48 +572,54 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
             onDecline: () => _run((api) => api.decline(i.inviteId)),
           ),
       ],
-      if (g == null ? s.canOrganize : g.isOrganizer && g.active) ...[
-        SectionTitle(t('family_invite_title')),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            tp('family_seats_left', _seatsLeft(s)),
-            key: const Key('family.seats_left'),
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+      if (canInvite) ...[
+        SettingsSectionHeader(t('family_invite_title')),
+        SettingsNote(
+          tp('family_seats_left', _seatsLeft(s)),
+          key: const Key('family.seats_left'),
+          top: 0,
+        ),
+        SettingsSection(
+          children: [
+            _row(
+              enabled: !_busy && _seatsLeft(s) > 0,
+              child: SettingsRow(
+                tileKey: const Key('family.invite_liso_id'),
+                icon: Symbols.person_add_rounded,
+                title: t('family_invite_liso_id'),
+                subtitle: t('family_invite_liso_id_desc'),
+                onTap: !_busy && _seatsLeft(s) > 0 ? _inviteByLisoId : null,
+              ),
             ),
-          ),
-        ),
-        ListTile(
-          key: const Key('family.invite_liso_id'),
-          enabled: !_busy && _seatsLeft(s) > 0,
-          leading: const Icon(Symbols.person_add_rounded),
-          title: Text(t('family_invite_liso_id')),
-          subtitle: Text(t('family_invite_liso_id_desc')),
-          onTap: _inviteByLisoId,
-        ),
-        ListTile(
-          key: const Key('family.invite_code'),
-          enabled: !_busy && _seatsLeft(s) > 0,
-          leading: const Icon(Symbols.qr_code_2_rounded),
-          title: Text(t('family_invite_code')),
-          subtitle: Text(t('family_invite_code_desc')),
-          onTap: _inviteByCode,
+            _row(
+              enabled: !_busy && _seatsLeft(s) > 0,
+              child: SettingsRow(
+                tileKey: const Key('family.invite_code'),
+                icon: Symbols.qr_code_2_rounded,
+                title: t('family_invite_code'),
+                subtitle: t('family_invite_code_desc'),
+                onTap: !_busy && _seatsLeft(s) > 0 ? _inviteByCode : null,
+              ),
+            ),
+            if (g != null && g.isOrganizer && g.active && g.members.length > 1)
+              _row(
+                enabled: !_busy,
+                child: SettingsRow(
+                  tileKey: const Key('family.vault'),
+                  icon: Symbols.family_home_rounded,
+                  badgeColor: SettingsAccent.emerald(context),
+                  title: t('family_vault_create'),
+                  subtitle: t('family_vault_create_hint'),
+                  onTap: _busy ? null : () => _createFamilyVault(g),
+                ),
+              ),
+          ],
         ),
       ],
-      if (g != null && g.isOrganizer && g.active && g.members.length > 1)
-        ListTile(
-          key: const Key('family.vault'),
-          enabled: !_busy,
-          leading: const Icon(Symbols.family_home_rounded),
-          title: Text(t('family_vault_create')),
-          subtitle: Text(t('family_vault_create_hint')),
-          onTap: () => _createFamilyVault(g),
-        ),
       if (g == null && !s.canOrganize) ...[
-        SectionTitle(t('family_get_title')),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+        SettingsSectionHeader(t('family_get_title')),
+        SettingsBlock(
+          top: 4,
           child: FilledButton.icon(
             key: const Key('family.get'),
             icon: const Icon(Symbols.workspace_premium_rounded),
@@ -616,50 +629,72 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
           ),
         ),
       ],
-      if (g == null) ...[
-        SectionTitle(t('family_join_title')),
-        ListTile(
-          key: const Key('family.join'),
-          enabled: !_busy,
-          leading: const Icon(Symbols.key_rounded),
-          title: Text(t('family_join_code')),
-          subtitle: Text(t('family_join_code_desc')),
-          onTap: _joinWithCode,
+      if (g == null)
+        SettingsSection(
+          title: t('family_join_title'),
+          children: [
+            _row(
+              enabled: !_busy,
+              child: SettingsRow(
+                tileKey: const Key('family.join'),
+                icon: Symbols.key_rounded,
+                badgeColor: SettingsAccent.amber(context),
+                title: t('family_join_code'),
+                subtitle: t('family_join_code_desc'),
+                onTap: _busy ? null : _joinWithCode,
+              ),
+            ),
+          ],
         ),
-      ],
-      if (g != null) ...[
-        SectionTitle(t('danger_zone')),
-        if (g.isOrganizer)
-          _dangerTile(
-            const Key('family.end'),
-            t('family_end'),
-            t('family_end_hint'),
-            _end,
-          )
-        else
-          _dangerTile(
-            const Key('family.leave'),
-            t('family_leave'),
-            t('family_leave_hint'),
-            _leave,
-          ),
-      ],
+      if (g != null)
+        SettingsSection(
+          title: t('danger_zone'),
+          children: [
+            if (g.isOrganizer)
+              _dangerTile(
+                const Key('family.end'),
+                t('family_end'),
+                t('family_end_hint'),
+                _end,
+              )
+            else
+              _dangerTile(
+                const Key('family.leave'),
+                t('family_leave'),
+                t('family_leave_hint'),
+                _leave,
+              ),
+          ],
+        ),
     ];
     return LayoutBuilder(
       builder: (context, box) {
         if (box.maxWidth >= familyTwoColumnWidth) {
           return SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            padding: EdgeInsets.only(
+              top: 4,
+              bottom: bottomInset(context, extra: 40),
+            ),
             child: PageBody(
               maxWidth: 1080,
               child: Row(
                 key: const Key('family.wide'),
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: Column(children: primary)),
-                  const SizedBox(width: 24),
-                  Expanded(child: Column(children: actions)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: primary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: actions,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -668,13 +703,20 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
         return PageBody(
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            padding: EdgeInsets.only(
+              top: 4,
+              bottom: bottomInset(context, extra: 40),
+            ),
             children: [...primary, ...actions],
           ),
         );
       },
     );
   }
+
+  /// Dims a row that cannot be used right now (busy, or no seats left), like a disabled tile.
+  static Widget _row({required bool enabled, required Widget child}) =>
+      enabled ? child : Opacity(opacity: 0.5, child: child);
 
   static int _seatsLeft(FamilyState s) {
     final g = s.family;
@@ -691,18 +733,16 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
         : displayLisoId(m.lisoId!);
     final nick = ref.read(lisoOrNullProvider)?.contacts.nameFor(m.accountId);
     final label = (nick != null && nick.isNotEmpty) ? '$nick ($id)' : id;
-    return ListTile(
-      key: Key('family.member.${m.accountId}'),
-      leading: CircleAvatar(
-        child: Icon(
-          m.isOrganizer
-              ? Symbols.shield_person_rounded
-              : Symbols.person_rounded,
-        ),
-      ),
-      title: Text(me ? t('family_you', args: {'id': label}) : label),
-      subtitle: Text(
-        t(m.isOrganizer ? 'family_role_organizer' : 'family_role_member'),
+    return SettingsRow(
+      tileKey: Key('family.member.${m.accountId}'),
+      icon: m.isOrganizer
+          ? Symbols.shield_person_rounded
+          : Symbols.person_rounded,
+      badgeColor: m.isOrganizer ? null : SettingsAccent.blue(context),
+      showChevron: false,
+      title: me ? t('family_you', args: {'id': label}) : label,
+      subtitle: t(
+        m.isOrganizer ? 'family_role_organizer' : 'family_role_member',
       ),
       trailing: g.isOrganizer && !m.isOrganizer
           ? IconButton(
@@ -716,14 +756,18 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
   }
 
   Widget _dangerTile(Key key, String title, String subtitle, VoidCallback f) {
-    final error = Theme.of(context).colorScheme.error;
-    return ListTile(
-      key: key,
+    return _row(
       enabled: !_busy,
-      leading: Icon(Symbols.logout_rounded, color: error),
-      title: Text(title, style: TextStyle(color: error)),
-      subtitle: Text(subtitle),
-      onTap: f,
+      child: SettingsRow(
+        tileKey: key,
+        icon: Symbols.logout_rounded,
+        badgeColor: SettingsAccent.rose(context),
+        titleColor: Theme.of(context).colorScheme.error,
+        showChevron: false,
+        title: title,
+        subtitle: subtitle,
+        onTap: _busy ? null : f,
+      ),
     );
   }
 }
@@ -747,12 +791,15 @@ class _Header extends StatelessWidget {
       title = t('family_organizer_title');
       body = t(
         'family_seats_used',
-        args: {'used': '${g.seatsUsed}', 'total': '${g.maxAccounts}'},
+        args: {
+          'used': formatCount(g.seatsUsed),
+          'total': formatCount(g.maxAccounts),
+        },
       );
     } else {
       title = t(
         'family_member_title',
-        args: {'id': displayLisoId(g.organizerLisoId ?? '')},
+        args: {'id': displayLisoId(g.organizerLisoId.orPlaceholder())},
       );
       body = t(g.active ? 'family_member_desc' : 'family_inactive_member');
     }
@@ -806,32 +853,6 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _Notice extends StatelessWidget {
-  const _Notice({required this.text, this.action, super.key});
-  final String text;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-      decoration: BoxDecoration(
-        color: softFill(c),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          Icon(Symbols.info_rounded, color: c.primary),
-          const SizedBox(width: 12),
-          Expanded(child: Text(text)),
-          ?action,
-        ],
-      ),
-    );
-  }
-}
-
 class _InviteForMeCard extends StatelessWidget {
   const _InviteForMeCard({
     required this.invite,
@@ -845,40 +866,28 @@ class _InviteForMeCard extends StatelessWidget {
   final VoidCallback onDecline;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => SettingsCallout(
     key: Key('family.invite_for_me.${invite.inviteId}'),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            t(
-              'family_invite_from',
-              args: {'id': displayLisoId(invite.organizerLisoId ?? '')},
-            ),
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 4),
-          Text(t('family_invite_from_desc')),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: busy ? null : onDecline,
-                child: Text(t('decline')),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
-                key: Key('family.accept.${invite.inviteId}'),
-                onPressed: busy ? null : onAccept,
-                child: Text(t('accept')),
-              ),
-            ],
-          ),
-        ],
-      ),
+    icon: Symbols.mail_rounded,
+    title: t(
+      'family_invite_from',
+      args: {'id': displayLisoId(invite.organizerLisoId.orPlaceholder())},
+    ),
+    message: t('family_invite_from_desc'),
+    action: Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        TextButton(
+          onPressed: busy ? null : onDecline,
+          child: Text(t('decline')),
+        ),
+        const SizedBox(width: 8),
+        FilledButton(
+          key: Key('family.accept.${invite.inviteId}'),
+          onPressed: busy ? null : onAccept,
+          child: Text(t('accept')),
+        ),
+      ],
     ),
   );
 }

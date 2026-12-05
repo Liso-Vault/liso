@@ -8,6 +8,7 @@ import 'package:liso_sdk/liso_sdk.dart';
 
 import '../command.dart';
 import '../config.dart';
+import '../context.dart';
 import '../output.dart';
 import '../qr_terminal.dart';
 import '../session.dart';
@@ -131,14 +132,56 @@ class InitCommand extends LisoCommand {
   }
 }
 
+/// Default Liso Cloud sync server URL used when a consumer signs in without `--server`.
+const String defaultLisoCloudUrl = 'https://api.lisovault.com';
+
+/// Runs interactive QR device pairing on [l] (defaulting to Liso Cloud if no server is set).
+Future<void> runQrPairing(CliContext ctx, Liso l, {bool codeStdin = false}) async {
+  final s = await l.startPairing();
+  final io = ctx.io;
+  io.err.writeln('Scan this code with Liso on an unlocked device (Settings > Devices > Pair),');
+  io.err.writeln('or paste the text below into `liso device approve` on another computer.');
+  io.err.writeln(renderQr(s.qrText));
+  io.err.writeln(s.qrText);
+  io.err.writeln();
+  final expires = DateTime.fromMillisecondsSinceEpoch(s.expiresAt);
+  io.err.writeln('The code expires at ${expires.toLocal()}.');
+  final done = s.done..ignore();
+  for (;;) {
+    if (!codeStdin && ctx.canPrompt) {
+      io.err.write('Enter the 6-digit code shown on the approving device: ');
+    }
+    // stops waiting for input when the pairing fails or expires
+    // Hidden like a password: the code is a one-time secret for this pairing session.
+    final hide = !codeStdin && ctx.canPrompt;
+    final code = await Future.any([io.readLine(hidden: hide), done.then((_) => null)]);
+    if (code == null) {
+      if (hide) io.restoreEcho();
+      await s.cancel();
+      throw const CliException(ExitCodes.usage, 'no pairing code entered');
+    }
+    final ok = await s.submitCode(code.trim());
+    if (ok) break;
+    if (s.attemptsLeft <= 0) {
+      throw const CliException(ExitCodes.authFailed, 'pairing code rejected too often; pairing closed');
+    }
+    io.err.writeln('Wrong code, ${s.attemptsLeft} attempt(s) left.');
+  }
+  await done;
+}
+
 class LoginCommand extends LisoCommand {
   LoginCommand() {
     argParser
-      ..addOption('server', help: 'Sync server URL (saved in the config).')
+      ..addOption('server', help: 'Sync server URL (default: $defaultLisoCloudUrl; saved in the config).')
       ..addFlag('phrase-stdin', negatable: false, help: 'Read the recovery phrase from stdin.')
       ..addFlag('qr', negatable: false, help: 'Pair with an unlocked device instead (QR code and 6-digit code).')
       ..addFlag('code-stdin', negatable: false, help: 'With --qr: read the 6-digit code from stdin (no prompt).')
-      ..addOption('new-passwordenv', help: 'Also set a new master password from this variable (forgotten password).', valueHelp: 'VAR')
+      ..addOption(
+        'new-passwordenv',
+        help: 'Also set a new master password from this variable (forgotten password).',
+        valueHelp: 'VAR',
+      )
       ..addFlag('raw', negatable: false, help: 'Print only the session key.');
   }
 
@@ -149,9 +192,17 @@ class LoginCommand extends LisoCommand {
 
   @override
   Future<int> run() async {
-    final l = await _openForNewAccount(this);
-    if (ctx.config.localOnly || ctx.config.server == null) {
+    var l = await _openForNewAccount(this);
+    if (ctx.config.localOnly) {
       usageException('login needs a server: pass --server <url> (or `liso config server <url>`)');
+    }
+    if (ctx.config.server == null) {
+      ctx.config
+        ..server = defaultLisoCloudUrl
+        ..localOnly = false;
+      ctx.config.save(ctx.paths);
+      await ctx.close();
+      l = await ctx.open();
     }
     if (flag('qr')) return _qr(l);
     String phrase;
@@ -174,34 +225,7 @@ class LoginCommand extends LisoCommand {
   }
 
   Future<int> _qr(Liso l) async {
-    final s = await l.startPairing();
-    final io = ctx.io;
-    io.err.writeln('Scan this code with Liso on an unlocked device (Settings > Devices > Pair),');
-    io.err.writeln('or paste the text below into `liso device approve` on another computer.');
-    io.err.writeln(renderQr(s.qrText));
-    io.err.writeln(s.qrText);
-    io.err.writeln();
-    final expires = DateTime.fromMillisecondsSinceEpoch(s.expiresAt);
-    io.err.writeln('The code expires at ${expires.toLocal()}.');
-    final done = s.done..ignore();
-    for (;;) {
-      if (!flag('code-stdin') && ctx.canPrompt) {
-        io.err.write('Enter the 6-digit code shown on the approving device: ');
-      }
-      // stops waiting for input when the pairing fails or expires
-      final code = await Future.any([io.readLine(), done.then((_) => null)]);
-      if (code == null) {
-        await s.cancel();
-        throw const CliException(ExitCodes.usage, 'no pairing code entered');
-      }
-      final ok = await s.submitCode(code);
-      if (ok) break;
-      if (s.attemptsLeft <= 0) {
-        throw const CliException(ExitCodes.authFailed, 'pairing code rejected too often; pairing closed');
-      }
-      io.err.writeln('Wrong code, ${s.attemptsLeft} attempt(s) left.');
-    }
-    await done;
+    await runQrPairing(ctx, l, codeStdin: flag('code-stdin'));
     final session = await ctx.issueSession();
     _printSession(this, session, raw: flag('raw'), headline: 'Paired and logged in as ${l.lisoId}.');
     return 0;
@@ -212,8 +236,7 @@ class LogoutCommand extends LisoCommand {
   @override
   String get name => 'logout';
   @override
-  String get description =>
-      'Sign out: revoke this device on the server (when unlocked) and wipe local data.';
+  String get description => 'Sign out: revoke this device on the server (when unlocked) and wipe local data.';
 
   @override
   Future<int> run() async {
@@ -236,8 +259,10 @@ class LogoutCommand extends LisoCommand {
     out.result({'logged_out': true, 'device_revoked': revoked}, () {
       out.say('Logged out; local data wiped.');
       if (!revoked && !l.isLocalOnly) {
-        out.say('This device is still listed on the server: revoke it from another device '
-            '(`liso device revoke`), or unlock before logging out.');
+        out.say(
+          'This device is still listed on the server: revoke it from another device '
+          '(`liso device revoke`), or unlock before logging out.',
+        );
       }
     });
     return 0;
@@ -258,11 +283,7 @@ class UnlockCommand extends LisoCommand {
   @override
   Future<int> run() async {
     final l = await ctx.requireAccount();
-    final pw = await ctx.secret(
-      prompt: 'Master password',
-      envVar: opt('passwordenv'),
-      file: opt('passwordfile'),
-    );
+    final pw = await ctx.secret(prompt: 'Master password', envVar: opt('passwordenv'), file: opt('passwordfile'));
     await l.unlockWithPassword(pw);
     final session = await ctx.issueSession();
     _printSession(this, session, raw: flag('raw'), headline: 'Your vault is unlocked.');
@@ -307,14 +328,14 @@ class SyncCommand extends LisoCommand {
     }
     await l.syncNow();
     final vaults = l.engine.vaults;
-    final dirty = [
-      for (final v in vaults) ...l.engine.records(v.vaultId).where((r) => r.dirty),
-    ].length;
+    final dirty = [for (final v in vaults) ...l.engine.records(v.vaultId).where((r) => r.dirty)].length;
     final items = l.items.list().length;
     out.result(
       {'synced': true, 'vaults': vaults.length, 'items': items, 'pending_changes': dirty},
-      () => out.say('Synced ${vaults.length} vault(s), $items item(s)'
-          '${dirty == 0 ? '' : ', $dirty change(s) still pending'}.'),
+      () => out.say(
+        'Synced ${vaults.length} vault(s), $items item(s)'
+        '${dirty == 0 ? '' : ', $dirty change(s) still pending'}.',
+      ),
     );
     return 0;
   }
@@ -328,8 +349,7 @@ String _keyFingerprint(String b64Pub) {
   }
 }
 
-String _keyPrefix(String b64Pub) =>
-    b64Pub.length > 16 ? '${b64Pub.substring(0, 16)}...' : b64Pub;
+String _keyPrefix(String b64Pub) => b64Pub.length > 16 ? '${b64Pub.substring(0, 16)}...' : b64Pub;
 
 class StatusCommand extends LisoCommand {
   @override
@@ -430,8 +450,10 @@ class _ConfigServer extends LisoCommand {
         ..localOnly = false;
     }
     ctx.config.save(ctx.paths);
-    out.result({'server': ctx.config.server, 'local_only': ctx.config.localOnly},
-        () => out.say(ctx.config.localOnly ? 'Local-only mode.' : 'Server set to ${ctx.config.server}.'));
+    out.result({
+      'server': ctx.config.server,
+      'local_only': ctx.config.localOnly,
+    }, () => out.say(ctx.config.localOnly ? 'Local-only mode.' : 'Server set to ${ctx.config.server}.'));
     return 0;
   }
 }
@@ -440,7 +462,11 @@ class _ConfigSession extends LisoCommand {
   _ConfigSession() {
     argParser
       ..addOption('absolute', help: 'Maximum age of a session key (e.g. 12h; 0 = no limit).', valueHelp: 'DURATION')
-      ..addOption('idle', help: 'End a session key unused for this long (e.g. 2h; 0 = no limit).', valueHelp: 'DURATION');
+      ..addOption(
+        'idle',
+        help: 'End a session key unused for this long (e.g. 2h; 0 = no limit).',
+        valueHelp: 'DURATION',
+      );
   }
 
   @override
@@ -468,8 +494,13 @@ class _ConfigSession extends LisoCommand {
     if (abs != null) s.absoluteSeconds = abs.inSeconds;
     if (idle != null) s.idleSeconds = idle.inSeconds;
     if (abs != null || idle != null) ctx.config.save(ctx.paths);
-    out.result(s.toJson(), () => out.say('Sessions end after ${s.absoluteSeconds == 0 ? 'no fixed time' : '${s.absoluteSeconds}s'}'
-        ' and after ${s.idleSeconds == 0 ? 'no idle limit' : '${s.idleSeconds}s idle'}.'));
+    out.result(
+      s.toJson(),
+      () => out.say(
+        'Sessions end after ${s.absoluteSeconds == 0 ? 'no fixed time' : '${s.absoluteSeconds}s'}'
+        ' and after ${s.idleSeconds == 0 ? 'no idle limit' : '${s.idleSeconds}s idle'}.',
+      ),
+    );
     return 0;
   }
 }

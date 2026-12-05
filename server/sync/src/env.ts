@@ -14,6 +14,7 @@ export interface Env {
   RL_RECOVERY?: RateLimit;
   RL_PAIRING?: RateLimit;
   RL_REGISTER?: RateLimit;
+  RL_APPROVAL?: RateLimit;
 
   /** Secret (>= 32 chars) for access tokens and challenges. */
   TOKEN_SECRET?: string;
@@ -28,4 +29,13 @@ export interface Env {
   RATE_LIMITS?: string;
   /** Seconds before an uncommitted upload is deleted (default 86400). */
   STALE_UPLOAD_SECONDS?: string;
+  /**
+   * Optional Liso push relay for agent approval wake-ups (approvals plan Phase 8; official Liso
+   * apps only): base URL, e.g. https://api.lisovault.com. Needs PUSH_RELAY_KEY too.
+   */
+  PUSH_RELAY_URL?: string;
+  /** Secret installation key for the push relay. */
+  PUSH_RELAY_KEY?: string;
+  /** Optional comma list narrowing the relayed providers (apns, fcm, webpush, unifiedpush). */
+  PUSH_RELAY_PROVIDERS?: string;
 }

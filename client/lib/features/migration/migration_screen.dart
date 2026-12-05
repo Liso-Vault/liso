@@ -12,11 +12,16 @@ import '../../core/file_io.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../ui/dialogs.dart';
+import '../../ui/humane_time.dart' show formatCount;
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
+import '../cloud/cloud_plan.dart' show cloudPlanProvider;
+import '../cloud/billing.dart' show billingStatusProvider;
+import '../settings/settings_tiles.dart';
 import 'claim_pro_dialog.dart';
 import 'legacy_cloud_service.dart';
 import 'legacy_detect.dart';
+import '../../ui/insets.dart';
 
 /// Liso 1.x migration (PLAN §8.3):
 /// - Path 1: in place (official builds),
@@ -56,7 +61,7 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
       message: t(
         'migration_preview',
         args: {
-          'items': '${p.items}',
+          'items': formatCount(p.items),
           'trashed': '${p.trashed}',
           'folders': '${p.folders}',
           'templates': '${p.templates}',
@@ -71,7 +76,7 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
     if (!mounted) return true;
     showSnack(
       context,
-      t('imported_n', args: {'n': '${p.items}'}),
+      t('imported_n', args: {'n': formatCount(p.items)}),
       kind: SnackKind.success,
     );
     if (p.hasSeedItem) {
@@ -252,47 +257,46 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
     );
   }
 
-  Future<LegacyCloudObject?> _pickCloudVault(
-    LegacyRestoreManifest manifest,
-  ) => showDialog<LegacyCloudObject>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text(t('v1_cloud_pick_source')),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            if (manifest.vault != null)
-              ListTile(
-                key: const Key('migration.cloud_source.vault'),
-                leading: const Icon(Symbols.cloud_download_rounded),
-                title: Text(t('v1_cloud_current_vault')),
-                onTap: () => Navigator.pop(c, manifest.vault),
-              ),
-            for (var i = 0; i < manifest.backups.length; i++)
-              ListTile(
-                key: Key('migration.cloud_source.backup.$i'),
-                leading: const Icon(Symbols.history_rounded),
-                title: Text(
-                  t(
-                    'v1_cloud_backup_item',
-                    args: {'name': manifest.backups[i].displayName},
+  Future<LegacyCloudObject?> _pickCloudVault(LegacyRestoreManifest manifest) =>
+      showDialog<LegacyCloudObject>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(t('v1_cloud_pick_source')),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                if (manifest.vault != null)
+                  ListTile(
+                    key: const Key('migration.cloud_source.vault'),
+                    leading: const Icon(Symbols.cloud_download_rounded),
+                    title: Text(t('v1_cloud_current_vault')),
+                    onTap: () => Navigator.pop(c, manifest.vault),
                   ),
-                ),
-                onTap: () => Navigator.pop(c, manifest.backups[i]),
-              ),
+                for (var i = 0; i < manifest.backups.length; i++)
+                  ListTile(
+                    key: Key('migration.cloud_source.backup.$i'),
+                    leading: const Icon(Symbols.history_rounded),
+                    title: Text(
+                      t(
+                        'v1_cloud_backup_item',
+                        args: {'name': manifest.backups[i].displayName},
+                      ),
+                    ),
+                    onTap: () => Navigator.pop(c, manifest.backups[i]),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: Text(t('cancel')),
+            ),
           ],
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(c),
-          child: Text(t('cancel')),
-        ),
-      ],
-    ),
-  );
+      );
 
   /// Path 4: carry over a v1 Pro / Lifetime purchase (RevenueCat or Gumroad) to this account.
   Future<void> _claimPro() async {
@@ -315,6 +319,10 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
         gumroadLicenseKey: input.gumroadKey,
       );
       await _liso.entitlements();
+      // Unlock Premium features now instead of after a restart.
+      ref
+        ..invalidate(cloudPlanProvider)
+        ..invalidate(billingStatusProvider);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -379,12 +387,19 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
     );
   }
 
+  /// True while any action started from a row runs (file reads, confirm dialogs and the
+  /// local commit included), not only the cloud calls that set [_busy].
+  bool _running = false;
+
   Future<void> _guard(Future<void> Function() f) async {
-    if (_busy) return;
+    if (_busy || _running) return;
+    setState(() => _running = true);
     try {
       await f();
     } on Object catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _running = false);
     }
   }
 
@@ -398,68 +413,99 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
         .watch(prefsProvider)
         .legacyInPlaceImportedFor(accountId);
     final cloud = ref.watch(legacyCloudServiceProvider);
+    // SettingsRow has no `enabled`: rows dim and stop taking taps while a restore runs.
+    final busy = _busy || _running;
+    Widget gated(Widget row) => Opacity(opacity: busy ? 0.5 : 1, child: row);
     return Scaffold(
-      appBar: AppBar(title: Text(t('migrate_from_v1'))),
+      appBar: SettingsAppBar(title: t('migrate_from_v1')),
       body: PageBody(
         child: Column(
           children: [
-            if (_busy) const LinearProgressIndicator(),
+            if (busy) const LinearProgressIndicator(),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(8),
+                padding: EdgeInsets.only(
+                  bottom: bottomInset(context, extra: 40),
+                ),
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(t('migration_intro')),
-                  ),
-                  if (install.found) ...[
-                    SectionTitle(t('this_device')),
-                    ListTile(
-                      key: const Key('migration.in_place'),
-                      leading: const Icon(Symbols.phone_iphone_rounded),
-                      title: Text(t('import_v1_this_device')),
-                      subtitle: Text(t('import_v1_this_device_desc')),
-                      onTap: () => _guard(() => _inPlace(install)),
+                  SettingsNote(t('migration_intro'), top: 12),
+                  if (install.found)
+                    SettingsSection(
+                      title: t('this_device'),
+                      children: [
+                        SettingsRow(
+                          tileKey: const Key('migration.in_place'),
+                          icon: Symbols.phone_iphone_rounded,
+                          title: t('import_v1_this_device'),
+                          subtitle: t('import_v1_this_device_desc'),
+                          showChevron: false,
+                          onTap: busy
+                              ? null
+                              : () => _guard(() => _inPlace(install)),
+                        ),
+                        if (importedInPlace)
+                          SettingsRow(
+                            tileKey: const Key('migration.wipe_v1'),
+                            icon: Symbols.delete_sweep_rounded,
+                            title: t('remove_v1_data'),
+                            subtitle: t('remove_v1_data_hint'),
+                            badgeColor: SettingsAccent.rose(context),
+                            titleColor: Theme.of(context).colorScheme.error,
+                            showChevron: false,
+                            onTap: busy
+                                ? null
+                                : () => _guard(() => _wipe(install)),
+                          ),
+                      ],
                     ),
-                    if (importedInPlace)
-                      ListTile(
-                        key: const Key('migration.wipe_v1'),
-                        leading: const Icon(Symbols.delete_sweep_rounded),
-                        title: Text(t('remove_v1_data')),
-                        subtitle: Text(t('remove_v1_data_hint')),
-                        onTap: () => _guard(() => _wipe(install)),
+                  SettingsSection(
+                    title: t('v1_cloud_section'),
+                    children: [
+                      gated(
+                        SettingsRow(
+                          tileKey: const Key('migration.cloud_restore'),
+                          icon: Symbols.cloud_download_rounded,
+                          title: t('v1_cloud_restore'),
+                          subtitle: t('v1_cloud_restore_desc'),
+                          badgeColor: SettingsAccent.blue(context),
+                          showChevron: false,
+                          onTap: busy ? null : () => _guard(_fromCloud),
+                        ),
                       ),
-                  ],
-                  SectionTitle(t('v1_cloud_section')),
-                  ListTile(
-                    key: const Key('migration.cloud_restore'),
-                    leading: const Icon(Symbols.cloud_download_rounded),
-                    title: Text(t('v1_cloud_restore')),
-                    subtitle: Text(t('v1_cloud_restore_desc')),
-                    enabled: !_busy,
-                    onTap: () => _guard(_fromCloud),
+                    ],
                   ),
-                  SectionTitle(t('files')),
-                  ListTile(
-                    key: const Key('migration.file'),
-                    leading: const Icon(Symbols.file_open_rounded),
-                    title: Text(t('import_v1_file')),
-                    subtitle: Text(t('import_v1_file_desc')),
-                    enabled: !_busy,
-                    onTap: () => _guard(_fromFile),
+                  SettingsSection(
+                    title: t('files'),
+                    children: [
+                      gated(
+                        SettingsRow(
+                          tileKey: const Key('migration.file'),
+                          icon: Symbols.file_open_rounded,
+                          title: t('import_v1_file'),
+                          subtitle: t('import_v1_file_desc'),
+                          showChevron: false,
+                          onTap: busy ? null : () => _guard(_fromFile),
+                        ),
+                      ),
+                    ],
                   ),
-                  SectionTitle(t('v1_pro_section')),
-                  ListTile(
-                    key: const Key('migration.pro_claim'),
-                    leading: const Icon(Symbols.workspace_premium_rounded),
-                    title: Text(t('v1_pro_claim')),
-                    subtitle: Text(
-                      cloud.canClaimPro
-                          ? t('v1_pro_claim_desc')
-                          : t('v1_pro_sign_in_needed'),
-                    ),
-                    enabled: !_busy,
-                    onTap: () => _guard(_claimPro),
+                  SettingsSection(
+                    title: t('v1_pro_section'),
+                    children: [
+                      gated(
+                        SettingsRow(
+                          tileKey: const Key('migration.pro_claim'),
+                          icon: Symbols.workspace_premium_rounded,
+                          title: t('v1_pro_claim'),
+                          subtitle: cloud.canClaimPro
+                              ? t('v1_pro_claim_desc')
+                              : t('v1_pro_sign_in_needed'),
+                          badgeColor: SettingsAccent.amber(context),
+                          showChevron: false,
+                          onTap: busy ? null : () => _guard(_claimPro),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

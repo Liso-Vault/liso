@@ -184,45 +184,88 @@ class SyncEngine {
         }),
       );
       s.start();
+      // A socket kept open while locked (Liso.keepAccountSocketWhenLocked) is already
+      // connected, so no `connected` status arrives: catch up now, which also applies every
+      // vault change announced while locked.
+      if (s.status == AccountSocketStatus.connected) unawaited(syncAllSafe());
     } else {
       await syncAllSafe();
     }
   }
 
   /// Stops syncing. No timer (flush debounce, retry back-off, socket reconnect or ping) is left
-  /// running afterwards, so a CLI process can exit once its work is done.
-  Future<void> stop() async {
+  /// running afterwards, so a CLI process can exit once its work is done. With [keepSocket]
+  /// the account socket stays open (its owner closes it later).
+  Future<void> stop({bool keepSocket = false}) async {
     _running = false;
     _debounce.cancel();
     _retry?.cancel();
     _retry = null;
     engine.onLocalWrite = null;
-    for (final s in _subs) {
+    final subs = [..._subs];
+    _subs.clear();
+    for (final s in subs) {
       await s.cancel();
     }
-    _subs.clear();
-    await socket?.stop();
+    if (!keepSocket) await socket?.stop();
   }
 
-  Future<void> dispose() async {
-    await stop();
+  /// Stops and closes. With [keepSocket] the account socket is left open for its owner.
+  Future<void> dispose({bool keepSocket = false}) async {
+    await stop(keepSocket: keepSocket);
     _closed = true;
-    await socket?.dispose();
+    if (!keepSocket) await socket?.dispose();
     await _events.close();
   }
 
   /// Refreshes the vault list, then flushes and catches up every vault.
+  ///
+  /// A vault that cannot be opened or synced (a signer's identity changed, a missing key
+  /// epoch) is reported as a [SyncError] for that vault and skipped, so it never stops the
+  /// other vaults from pushing and pulling. A retry is still scheduled for it.
   Future<void> syncAll() => _syncLock.run(() async {
-    await _refreshVaults();
+    final failed = <Object>[];
+    await _refreshVaults(failed);
     for (final v in engine.vaults) {
       if (v.localOnly) continue;
-      await _flush(v.vaultId);
-      await _catchUp(v.vaultId);
+      final ok = await _isolate(v.vaultId, failed, () async {
+        await _flush(v.vaultId);
+        await _catchUp(v.vaultId);
+      });
+      if (!ok) continue;
       _emit(
         SyncVaultSynced(v.vaultId, engine.vaultOrNull(v.vaultId)?.lastSeq ?? 0),
       );
     }
+    if (failed.isNotEmpty) throw _PartialSyncFailure(failed);
   });
+
+  /// Errors that affect the whole account or connection; everything else is per vault.
+  static bool _isGlobal(Object e) =>
+      e is LisoDeviceRevokedException ||
+      e is LisoClientOutdatedException ||
+      e is LisoNetworkException ||
+      e is LisoAuthException ||
+      (e is LisoApiException &&
+          (e.code == ErrorCode.deviceRevoked ||
+              e.code == ErrorCode.unauthorized));
+
+  /// Runs [f] for one vault; a per-vault failure is emitted and collected instead of thrown.
+  Future<bool> _isolate(
+    String vaultId,
+    List<Object> failed,
+    Future<void> Function() f,
+  ) async {
+    try {
+      await f();
+      return true;
+    } on Object catch (e) {
+      if (_isGlobal(e)) rethrow;
+      _emit(SyncError(e, vaultId));
+      failed.add(e);
+      return false;
+    }
+  }
 
   /// [syncAll] that reports errors as events and schedules a retry instead of throwing.
   Future<void> syncAllSafe() async {
@@ -260,7 +303,8 @@ class SyncEngine {
       _emit(const SyncDeviceRevoked());
       return;
     }
-    _emit(SyncError(e));
+    // Per-vault failures were already emitted with their vault id; only schedule the retry.
+    if (e is! _PartialSyncFailure) _emit(SyncError(e));
     if (!_running || e is LisoClientOutdatedException) return;
     _retry?.cancel();
     final delay = Duration(
@@ -274,16 +318,20 @@ class SyncEngine {
 
   // ------------------------------------------------------------------ vault list
 
-  Future<void> refreshVaults() => _syncLock.run(_refreshVaults);
+  Future<void> refreshVaults() => _syncLock.run(() async {
+    final failed = <Object>[];
+    await _refreshVaults(failed);
+    if (failed.isNotEmpty) throw failed.first;
+  });
 
-  Future<void> _refreshVaults() async {
+  Future<void> _refreshVaults(List<Object> failed) async {
     final summaries = await api.vaults();
     final active = {
       for (final s in summaries)
         if (s.status == MemberStatus.active) s.vaultId,
     };
     for (final id in active) {
-      await _refreshVault(id);
+      await _isolate(id, failed, () => _refreshVault(id));
     }
     for (final v in engine.vaults) {
       if (!v.localOnly && !active.contains(v.vaultId)) {
@@ -549,8 +597,10 @@ class SyncEngine {
   Future<void> _onVaultChanged(VaultChangedEvent e) => _syncLock.run(() async {
     final v = engine.vaultOrNull(e.vaultId);
     if (v == null) {
-      await _refreshVaults();
+      final failed = <Object>[];
+      await _refreshVaults(failed);
       if (engine.vaultOrNull(e.vaultId) != null) await _catchUp(e.vaultId);
+      if (failed.isNotEmpty) throw _PartialSyncFailure(failed);
       return;
     }
     if (e.seq <= v.lastSeq) return;
@@ -585,4 +635,14 @@ class SyncEngine {
     }
     return true;
   }
+}
+
+/// Some vaults failed in [SyncEngine.syncAll] (each already reported); triggers the retry.
+class _PartialSyncFailure implements Exception {
+  const _PartialSyncFailure(this.errors);
+  final List<Object> errors;
+
+  @override
+  String toString() =>
+      'sync failed for ${errors.length} vault(s): ${errors.first}';
 }

@@ -11,12 +11,16 @@ import 'package:purchases_flutter/purchases_flutter.dart' as rc;
 
 import '../../l10n/l10n.dart';
 import '../../ui/segmented.dart';
+import '../../ui/display_text.dart';
 import '../../ui/snack.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import '../../ui/humane_time.dart';
 import 'billing.dart';
 import 'cloud_plan.dart';
+import 'gifts.dart';
 import 'paywall_widgets.dart';
+import '../../ui/insets.dart';
 
 /// Width from which the paywall shows hero and benefits beside the plans.
 const double paywallTwoColumnWidth = 760;
@@ -61,6 +65,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
   Timer? _poll;
   DateTime? _pollEnd;
   bool _checking = false;
+
+  /// Set for silent polls too, so a slow poll and a manual check never overlap.
+  bool _checkInFlight = false;
 
   PaywallReason? get _reason => widget.reason ?? _routeReason;
 
@@ -197,12 +204,15 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
     setState(() => _busy = true);
     try {
       if (b is BrowserCheckout) {
-        await (b as BrowserCheckout).openCheckout(plan);
+        await (b as BrowserCheckout).openCheckout(
+          plan,
+          reason: _reason?.name ?? 'direct',
+        );
         if (mounted) setState(() => _checkoutPlan = plan);
         _startPolling(b);
         return;
       }
-      final s = await b.purchase(plan);
+      final s = await b.purchase(plan, reason: _reason?.name ?? 'direct');
       if (s.active) {
         _activated(s);
       } else if (mounted) {
@@ -245,7 +255,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
 
   Future<void> _check({required bool silent}) async {
     final b = ref.read(billingProvider);
-    if (b == null || _checking) return;
+    if (b == null || _checking || _checkInFlight) return;
+    _checkInFlight = true;
     if (!silent) setState(() => _checking = true);
     try {
       final s = await b.status();
@@ -257,6 +268,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
     } on Object catch (e) {
       if (!silent && mounted) showError(context, e);
     } finally {
+      _checkInFlight = false;
       if (mounted && !silent) setState(() => _checking = false);
     }
   }
@@ -333,7 +345,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
         onReopen: _busy ? null : _buy,
         onCancel: _cancelCheckout,
       );
-    } else if (_status?.active == true || cloud?.paid == true) {
+    } else if ((_status?.active == true || cloud?.paid == true) &&
+        !_giftOffer(cloud)) {
       body = _SubscribedView(
         billing: billing,
         status: _status,
@@ -368,6 +381,29 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
 
   // ------------------------------------------------------------------ the offer
 
+  /// An active gift that isn't Lifetime and has no renewing subscription beside it: the paywall
+  /// still sells (higher plans, or keeping the plan when it ends) instead of "subscribed".
+  bool _giftOffer(CloudPlanInfo? cloud) =>
+      cloud != null &&
+      cloud.gift &&
+      cloud.plan != 'lifetime' &&
+      cloud.expiresAt != null &&
+      _status?.willRenew != true;
+
+  /// Whether the active gift already covers [p] (§7.4): Premium covers the Premium
+  /// subscriptions, Liso Families covers every subscription. Lifetime is always higher.
+  bool _giftCovers(BillingPlan p, CloudPlanInfo? cloud) =>
+      _giftOffer(cloud) &&
+      p.period != PlanPeriod.lifetime &&
+      (cloud!.plan == 'families' || p.tier == PlanTier.premium);
+
+  /// A covered plan can't be bought while the gift lasts, except in its last 7 days, when the
+  /// ending banner's Keep Premium leads here to keep the plan going.
+  bool _giftBlocks(BillingPlan? p, CloudPlanInfo? cloud) =>
+      p != null &&
+      _giftCovers(p, cloud) &&
+      giftDaysLeft(cloud, DateTime.now()) == null;
+
   Widget _offer(BillingService billing, CloudPlanInfo? cloud) {
     final store = billingStoreOf(billing);
     final daysLeft = cloud?.trialDaysLeft(DateTime.now());
@@ -391,7 +427,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
         }
         final heroHeight = short
             ? 0.0
-            : ((box.maxWidth - 40) * 0.66).clamp(170.0, 300.0);
+            : ((box.maxWidth - 40) * 0.45).clamp(120.0, 200.0);
         var i = 0;
         Widget step(Widget w) =>
             Entrance(animation: _entrance, index: i++, child: w);
@@ -417,11 +453,13 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        // Prices come right after the title so nobody scrolls to find
+                        // them; the benefits and the comparison table follow.
                         step(intro),
-                        const SizedBox(height: 16),
-                        step(benefits),
                         const SizedBox(height: 20),
                         step(plans),
+                        const SizedBox(height: 24),
+                        step(benefits),
                         const SizedBox(height: 24),
                         step(const TrustStrip()),
                         const SizedBox(height: 20),
@@ -455,7 +493,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
           ),
           const SizedBox(height: 12),
         ],
-        if (reason != null && reason != PaywallReason.trialEnding) ...[
+        if (reason != null && !paywallReasonSilent(reason)) ...[
           InfoPill(
             key: const Key('paywall.reason'),
             icon: Symbols.info_rounded,
@@ -548,6 +586,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
       final families = _tier == PlanTier.families;
       final savings = annualSavingsPercent(visible);
       final locale = Localizations.maybeLocaleOf(context)?.toLanguageTag();
+      final cloud = ref.watch(cloudPlanProvider).value;
+      final giftUntil = cloud?.expiresAt;
       content = Column(
         key: ValueKey(_tier),
         children: [
@@ -571,7 +611,12 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
                 if (p.period == PlanPeriod.lifetime) t('paywall_lifetime_desc'),
                 if (families) t('paywall_families_plan_desc'),
               ],
-              highlight: p.trialDays > 0
+              highlight: _giftCovers(p, cloud) && giftUntil != null
+                  ? t(
+                      'gift_paywall_have_until',
+                      args: {'date': dateWithYear(giftUntil)},
+                    )
+                  : p.trialDays > 0
                   ? tp('free_trial_days', p.trialDays)
                   : null,
               selected: identical(p, _selected),
@@ -664,7 +709,10 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
         PaywallCta(
           label: _ctaLabel(p),
           busy: _busy,
-          onPressed: p == null ? null : _buy,
+          onPressed:
+              p == null || _giftBlocks(p, ref.watch(cloudPlanProvider).value)
+              ? null
+              : _buy,
         ),
         if (!compact && p != null) ...[
           const SizedBox(height: 8),
@@ -708,6 +756,13 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
               _restoring || _busy ? null : _restore,
               key: const Key('paywall.restore'),
             ),
+            // Gift codes: web, Windows and Linux only, when the server allows them.
+            if (giftEntryVisible(ref))
+              link(
+                t('gift_have_code'),
+                () => GoRouter.maybeOf(context)?.push(giftRedeemPath),
+                key: const Key('paywall.have_code'),
+              ),
             link(t('terms_of_use'), () => openLegalLink(context, termsUrl)),
             link(t('privacy_policy'), () => openLegalLink(context, privacyUrl)),
           ],
@@ -816,7 +871,7 @@ class _WideLayout extends StatelessWidget {
         24,
         MediaQuery.paddingOf(context).top + 64,
         24,
-        32,
+        bottomInset(context, extra: 32),
       ),
       child: Center(
         child: ConstrainedBox(
@@ -1118,7 +1173,7 @@ class _FamilyMemberView extends StatelessWidget {
     title: t('paywall_family_member_title'),
     body: t(
       'family_member_title',
-      args: {'id': displayLisoId(organizerLisoId ?? '')},
+      args: {'id': displayLisoId(organizerLisoId.orPlaceholder())},
     ),
     actions: [
       FilledButton(

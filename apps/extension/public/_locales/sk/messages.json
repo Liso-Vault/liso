@@ -3,7 +3,7 @@
     "message": "Pridať passkey"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "Schváliť"
   },
   "actionBack": {
     "message": "Späť"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "Nastavenia"
   },
+  "actionSetupAgain": {
+    "message": "Nastaviť znova"
+  },
   "actionSignIn": {
     "message": "Prihlásiť sa"
   },
   "actionSignOut": {
     "message": "Odhlásiť sa z tohto prehliadača"
   },
+  "actionSwitchBrowser": {
+    "message": "Prepnúť tento prehliadač"
+  },
   "actionUnlock": {
     "message": "Odomknúť"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "Odomknúť pomocou Liso Desktop"
   },
   "actionUnlockPasskey": {
     "message": "Odomknúť passkey"
@@ -147,10 +153,10 @@
     "message": "Zadajte platnú adresu servera (https alebo http na localhost)."
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "Liso Desktop nie je dostupný. Uistite sa, že je desktopová aplikácia nainštalovaná a spustená."
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "Odomknutie pomocou Liso Desktop zlyhalo. Použite namiesto toho hlavné heslo."
   },
   "error_device_revoked": {
     "message": "Tento prehliadač bol odstránený z vášho účtu."
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "Liso je zamknuté."
+  },
+  "error_move_failed": {
+    "message": "Tento prehliadač sa nepodarilo prepnúť. Skúste to znova alebo ho nastavte znova na novom serveri."
   },
   "error_network": {
     "message": "Server nie je dostupný. Skontrolujte pripojenie."
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "Nenájdené."
+  },
+  "error_not_moved": {
+    "message": "Tento účet nebol presunutý."
   },
   "error_pairing_failed": {
     "message": "Párovanie sa nedokončilo. Začnite znova."
@@ -300,7 +312,7 @@
     "message": "6-miestny kód"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "Používať Liso ako poskytovateľa passkey"
   },
   "labelRecoveryPhrase": {
     "message": "Fráza na obnovenie"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1 min",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "Iné z vašich zariadení presunulo tento účet. Prepnite tento prehliadač, aby synchronizácia pokračovala. Vaše položky, hlavné heslo a fráza na obnovenie zostanú rovnaké."
+  },
+  "movedByDevice": {
+    "message": "Presunuté z: $1"
+  },
+  "movedSwitching": {
+    "message": "Prepína sa…"
+  },
+  "movedTitle": {
+    "message": "Váš trezor bol presunutý do Liso Cloud"
+  },
+  "movedTitleServer": {
+    "message": "Váš trezor bol presunutý na $1"
+  },
+  "movedUnlockFirst": {
+    "message": "Váš trezor bol presunutý na iný server. Odomknite ho a prepnite tento prehliadač."
   },
   "neverSaveEmpty": {
     "message": "Žiadne stránky."
@@ -394,10 +424,10 @@
     "message": "Passkey na tomto zariadení"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "Uložiť nový passkey Liso pre $1?"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "Prihlásiť sa pomocou passkey Liso pre $1?"
   },
   "passkeyRoaming": {
     "message": "Bezpečnostný kľúč alebo telefón"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "Na odomknutie zadajte hlavné heslo."
   },
+  "unlockIntroPasswordless": {
+    "message": "Odomknite Liso pomocou passkey alebo Liso Desktop."
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "Tento trezor zatiaľ nemá hlavné heslo. Odomknite ho pomocou Liso Desktop, nastavte hlavné heslo v Liso, alebo sa odhláste a obnovte trezor pomocou frázy na obnovenie."
+  },
   "warnHomograph": {
     "message": "Pozor: „$1“ používa podobne vyzerajúce znaky. Liso tu nebude vypĺňať automaticky.",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "Pozor: „$1“ vyzerá ako $2, ale je to iná stránka. Môže ísť o phishing.",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "Podpora"
+  },
+  "supportHint": {
+    "message": "Potrebujete pomoc? Napíšte na hello@lisovault.com alebo navštívte web pomocníka. Nikdy nezdieľajte hlavné heslo ani obnovovaciu frázu."
+  },
+  "actionEmailSupport": {
+    "message": "Napísať podpore"
+  },
+  "actionHelpWebsite": {
+    "message": "Web pomocníka"
+  },
+  "gift_section_plan": {
+    "message": "Plán"
+  },
+  "gift_have_code": {
+    "message": "Máte kód?"
+  },
+  "gift_field_label": {
+    "message": "Darčekový kód"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX alebo darčekový odkaz",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "Kontroluje sa kód…"
+  },
+  "gift_duration_month": {
+    "message": "1 mesiac"
+  },
+  "gift_duration_months": {
+    "message": "$1 mes.",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 rok"
+  },
+  "gift_duration_years": {
+    "message": "$1 roky",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Rodina",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Doživotný",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (vy a ďalších 5 ľudí)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Uplatniť",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Uplatniť: $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "Darček uplatnený. Užite si ho!"
+  },
+  "gift_result_until": {
+    "message": "$1 do $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Vaše navždy."
+  },
+  "gift_also_subscribed": {
+    "message": "Máte aj platené predplatné. Možno ho budete chcieť zrušiť, aby vám počas trvania darčeka nebolo nič účtované."
+  },
+  "gift_locked_hint": {
+    "message": "Odomknite Liso, aby ste mohli uplatniť tento kód."
+  },
+  "gift_error_invalid": {
+    "message": "Tento kód nie je platný. Skontrolujte ho a skúste to znova."
+  },
+  "gift_error_already_redeemed": {
+    "message": "Tento účet už uplatnil darčekový kód."
+  },
+  "gift_error_not_needed": {
+    "message": "Váš aktuálny plán už tento darček zahŕňa, takže nie je čo pridať."
+  },
+  "gift_error_unavailable": {
+    "message": "Darčekové kódy momentálne nie sú k dispozícii."
+  },
+  "gift_error_rate_limited": {
+    "message": "Príliš veľa pokusov. Chvíľu počkajte a skúste to znova."
   }
 }

@@ -332,67 +332,168 @@ void main() {
   });
 
   group('PIN dialog', () {
+    Future<Future<String?>> open(
+      WidgetTester tester, {
+      Future<PinCheck> Function(String)? verify,
+    }) async {
+      late BuildContext ctx;
+      await _pumpApp(
+        tester,
+        GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (_, _) => Scaffold(
+                body: Builder(
+                  builder: (context) {
+                    ctx = context;
+                    return const SizedBox.expand();
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      final result = pinInputDialog(
+        ctx,
+        title: 'Enter your PIN',
+        alternativeLabel: 'Use Master Password',
+        verify: verify,
+      );
+      await tester.pumpAndSettle();
+      return result;
+    }
+
+    Future<void> type(WidgetTester tester, String pin) async {
+      for (final d in pin.split('')) {
+        await tester.tap(find.byKey(Key('pin.key.$d')));
+        await tester.pump();
+      }
+      await tester.tap(find.byKey(const Key('pin.submit')));
+      await tester.pumpAndSettle();
+    }
+
     for (final phone in _phones) {
       testWidgets(
-        'Confirm stays above the number pad on '
-        '${phone.width.toInt()}x${phone.height.toInt()}, a tap outside closes it',
+        'whole keypad fits on ${phone.width.toInt()}x${phone.height.toInt()} '
+        'without the system keyboard',
         (tester) async {
           _usePhone(tester, phone);
-          String? result;
-          await _pumpApp(
-            tester,
-            GoRouter(
-              routes: [
-                GoRoute(
-                  path: '/',
-                  builder: (_, _) => Scaffold(
-                    body: Builder(
-                      builder: (context) => Center(
-                        child: TextButton(
-                          onPressed: () async => result = await pinInputDialog(
-                            context,
-                            title: 'Enter your PIN',
-                            alternativeLabel: 'Use Master Password',
-                          ),
-                          child: const Text('open'),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-          await tester.tap(find.text('open'));
-          await tester.pumpAndSettle();
-          final field = find.byKey(const Key('pin.dialog.field'));
-          expect(
-            tester.widget<TextField>(field).keyboardType,
-            TextInputType.number,
-          );
-          _showKeyboard(tester);
-          await tester.pumpAndSettle();
-
-          expect(tester.takeException(), isNull);
-          _expectAboveKeyboard(tester, field, 'PIN field');
-          _expectAboveKeyboard(
-            tester,
-            find.byKey(const Key('pin.dialog.confirm')),
-            'Confirm',
-          );
-
-          expect(tester.testTextInput.isVisible, isTrue);
-          await tester.tap(find.text('Enter your PIN'));
-          await tester.pump();
+          final result = await open(tester);
+          expect(tester.takeException(), isNull); // no overflow
           expect(tester.testTextInput.isVisible, isFalse);
-
-          await tester.enterText(field, '2580');
-          await tester.tap(find.byKey(const Key('pin.dialog.confirm')));
-          await tester.pumpAndSettle();
-          expect(result, '2580');
+          final screen =
+              tester.view.physicalSize / tester.view.devicePixelRatio;
+          for (final k in [
+            'pin.key.1',
+            'pin.key.0',
+            'pin.submit',
+            'pin.dialog.alternative',
+            'pin.dialog.cancel',
+          ]) {
+            final r = tester.getRect(find.byKey(Key(k)));
+            expect(r.top, greaterThanOrEqualTo(0), reason: k);
+            expect(r.bottom, lessThanOrEqualTo(screen.height), reason: k);
+          }
+          await type(tester, '258046');
+          expect(await result, '258046');
         },
       );
     }
+
+    testWidgets(
+      'a wrong PIN shakes and stays open; then the right one closes',
+      (tester) async {
+        _usePhone(tester, _phones.last);
+        var tries = 0;
+        final result = await open(
+          tester,
+          verify: (pin) async {
+            tries++;
+            return pin == '482915'
+                ? const PinCheck.accept()
+                : const PinCheck.retry('Wrong PIN. 4 attempts left.');
+          },
+        );
+        await type(tester, '111222');
+        expect(find.text('Wrong PIN. 4 attempts left.'), findsOneWidget);
+        expect(find.byKey(const Key('pin.dialog.pad')), findsOneWidget);
+        await type(tester, '482915');
+        expect(tries, 2);
+        expect(await result, '482915');
+        expect(find.byKey(const Key('pin.dialog.pad')), findsNothing);
+      },
+    );
+
+    testWidgets('"Use Master Password" returns an empty string', (
+      tester,
+    ) async {
+      _usePhone(tester, _phones.last);
+      final result = await open(tester);
+      await tester.tap(find.byKey(const Key('pin.dialog.alternative')));
+      await tester.pumpAndSettle();
+      expect(await result, '');
+    });
+  });
+
+  group('PIN setup', () {
+    Future<Future<String?>> open(WidgetTester tester) async {
+      late BuildContext ctx;
+      await _pumpApp(
+        tester,
+        GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (_, _) => Scaffold(
+                body: Builder(
+                  builder: (context) {
+                    ctx = context;
+                    return const SizedBox.expand();
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      final result = pinSetupDialog(ctx);
+      await tester.pumpAndSettle();
+      return result;
+    }
+
+    Future<void> type(WidgetTester tester, String pin) async {
+      for (final d in pin.split('')) {
+        await tester.tap(find.byKey(Key('pin.key.$d')));
+        await tester.pump();
+      }
+      await tester.tap(find.byKey(const Key('pin.submit')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('rejects a weak PIN and a mismatch in place, then returns it', (
+      tester,
+    ) async {
+      _usePhone(tester, _phones.first);
+      final result = await open(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text(t('new_pin')), findsOneWidget);
+
+      await type(tester, '123456');
+      expect(find.text(t('pin_too_simple')), findsOneWidget);
+      expect(find.text(t('new_pin')), findsOneWidget);
+
+      await type(tester, '482915');
+      expect(find.text(t('confirm_pin')), findsOneWidget);
+      await type(tester, '482916');
+      expect(find.text(t('pins_do_not_match')), findsOneWidget);
+      expect(find.text(t('new_pin')), findsOneWidget);
+
+      await type(tester, '482915');
+      await type(tester, '482915');
+      expect(await result, '482915');
+    });
   });
 
   test('number and phone pads count as having no return key', () {

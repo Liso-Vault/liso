@@ -3,7 +3,7 @@
     "message": "Ajouter une clé d'accès"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "Approuver"
   },
   "actionBack": {
     "message": "Retour"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "Paramètres"
   },
+  "actionSetupAgain": {
+    "message": "Reconfigurer"
+  },
   "actionSignIn": {
     "message": "Se connecter"
   },
   "actionSignOut": {
     "message": "Se déconnecter de ce navigateur"
   },
+  "actionSwitchBrowser": {
+    "message": "Changer ce navigateur"
+  },
   "actionUnlock": {
     "message": "Déverrouiller"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "Déverrouiller avec Liso Desktop"
   },
   "actionUnlockPasskey": {
     "message": "Déverrouiller avec une clé d'accès"
@@ -147,10 +153,10 @@
     "message": "Saisissez une adresse de serveur valide (https, ou http sur localhost)."
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "Liso Desktop n'est pas disponible. Vérifiez que l'application de bureau est installée et en cours d'exécution."
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "Impossible de déverrouiller avec Liso Desktop. Utilisez plutôt votre mot de passe principal."
   },
   "error_device_revoked": {
     "message": "Ce navigateur a été retiré de votre compte."
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "Liso est verrouillé."
+  },
+  "error_move_failed": {
+    "message": "Impossible de changer ce navigateur. Réessayez ou reconfigurez-le sur le nouveau serveur."
   },
   "error_network": {
     "message": "Impossible de joindre le serveur. Vérifiez votre connexion."
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "Introuvable."
+  },
+  "error_not_moved": {
+    "message": "Ce compte n'a pas été déplacé."
   },
   "error_pairing_failed": {
     "message": "L'appairage n'a pas abouti. Recommencez."
@@ -300,7 +312,7 @@
     "message": "Code à 6 chiffres"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "Utiliser Liso comme fournisseur de clés d'accès"
   },
   "labelRecoveryPhrase": {
     "message": "Phrase de récupération"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1 minutes",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "Un autre de vos appareils a déplacé ce compte. Changez ce navigateur pour continuer la synchronisation. Vos éléments, votre mot de passe principal et votre phrase de récupération restent les mêmes."
+  },
+  "movedByDevice": {
+    "message": "Déplacé depuis : $1"
+  },
+  "movedSwitching": {
+    "message": "Changement…"
+  },
+  "movedTitle": {
+    "message": "Votre coffre a été déplacé vers Liso Cloud"
+  },
+  "movedTitleServer": {
+    "message": "Votre coffre a été déplacé vers $1"
+  },
+  "movedUnlockFirst": {
+    "message": "Votre coffre a été déplacé vers un autre serveur. Déverrouillez pour changer ce navigateur."
   },
   "neverSaveEmpty": {
     "message": "Aucun site."
@@ -394,10 +424,10 @@
     "message": "Clé d'accès sur cet appareil"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "Enregistrer une nouvelle clé d'accès Liso pour $1 ?"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "Se connecter avec la clé d'accès Liso pour $1 ?"
   },
   "passkeyRoaming": {
     "message": "Clé de sécurité ou téléphone"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "Saisissez votre mot de passe principal pour déverrouiller."
   },
+  "unlockIntroPasswordless": {
+    "message": "Déverrouillez Liso avec votre clé d'accès ou Liso Desktop."
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "Ce coffre n'a pas encore de mot de passe principal. Déverrouillez avec Liso Desktop, définissez un mot de passe principal dans Liso, ou déconnectez-vous et restaurez avec votre phrase de récupération."
+  },
   "warnHomograph": {
     "message": "Attention : « $1 » utilise des caractères trompeurs. Liso ne remplira pas automatiquement ici.",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "Attention : « $1 » ressemble à $2 mais c'est un site différent. Il peut s'agir d'hameçonnage.",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "Assistance"
+  },
+  "supportHint": {
+    "message": "Besoin d'aide ? Écrivez à hello@lisovault.com ou visitez le site d'aide. Ne partagez jamais votre mot de passe principal ni votre phrase de récupération."
+  },
+  "actionEmailSupport": {
+    "message": "Envoyer un e-mail au support"
+  },
+  "actionHelpWebsite": {
+    "message": "Site d'aide"
+  },
+  "gift_section_plan": {
+    "message": "Forfait"
+  },
+  "gift_have_code": {
+    "message": "Vous avez un code ?"
+  },
+  "gift_field_label": {
+    "message": "Code cadeau"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX ou un lien cadeau",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "Vérification du code…"
+  },
+  "gift_duration_month": {
+    "message": "1 mois"
+  },
+  "gift_duration_months": {
+    "message": "$1 mois",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 an"
+  },
+  "gift_duration_years": {
+    "message": "$1 ans",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Familles",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso à vie",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 de Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 de Liso Families (vous et 5 autres personnes)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Activer",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Activer $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "Cadeau activé. Profitez-en !"
+  },
+  "gift_result_until": {
+    "message": "$1 jusqu'au $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. À vous pour toujours."
+  },
+  "gift_also_subscribed": {
+    "message": "Vous avez aussi un abonnement payant. Vous pouvez le résilier pour ne pas être facturé pendant la durée de votre cadeau."
+  },
+  "gift_locked_hint": {
+    "message": "Déverrouillez Liso pour activer ce code."
+  },
+  "gift_error_invalid": {
+    "message": "Ce code n'est pas valide. Vérifiez-le et réessayez."
+  },
+  "gift_error_already_redeemed": {
+    "message": "Ce compte a déjà activé un code cadeau."
+  },
+  "gift_error_not_needed": {
+    "message": "Votre forfait actuel couvre déjà ce cadeau, il n'y a donc rien à ajouter."
+  },
+  "gift_error_unavailable": {
+    "message": "Les codes cadeaux ne sont pas disponibles pour le moment."
+  },
+  "gift_error_rate_limited": {
+    "message": "Trop de tentatives. Patientez un moment et réessayez."
   }
 }

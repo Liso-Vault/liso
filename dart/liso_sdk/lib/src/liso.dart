@@ -19,7 +19,9 @@ import 'core/ids.dart';
 import 'core/mutex.dart';
 import 'core/wire_formats.dart';
 import 'features/cipher_tool.dart';
+import 'features/account_move.dart';
 import 'features/aliases.dart';
+import 'features/approvals.dart';
 import 'features/contacts.dart';
 import 'features/exchange.dart';
 import 'features/sends.dart';
@@ -139,6 +141,21 @@ class Liso {
   static Future<Liso> open(LisoConfig config) async {
     await cr.ready();
     await config.store.open();
+    try {
+      return await _openWith(config);
+    } on Object {
+      // Close what we opened: callers retry with a fresh store (a second connection to the
+      // same SQLite file, which on web has no cross-connection locking).
+      try {
+        await config.store.close();
+      } on Object {
+        // Keep the original error.
+      }
+      rethrow;
+    }
+  }
+
+  static Future<Liso> _openWith(LisoConfig config) async {
     final l = Liso._(config);
     try {
       l._account = await StoredAccount.load(config.store);
@@ -149,7 +166,8 @@ class Liso {
         String? legacyAccountId;
         try {
           final parsed = jsonDecode(raw);
-          if (parsed is Map<String, Object?> && parsed['account_id'] is String) {
+          if (parsed is Map<String, Object?> &&
+              parsed['account_id'] is String) {
             legacyAccountId = parsed['account_id']! as String;
           }
         } on Object {
@@ -227,6 +245,16 @@ class Liso {
   IdentityDirectory? _identities;
   final List<StreamSubscription<Object?>> _subs = [];
 
+  /// Listeners that live as long as the account socket (approval events, status).
+  final List<StreamSubscription<Object?>> _socketSubs = [];
+
+  /// Listeners that run only while locked with the socket kept open.
+  final List<StreamSubscription<Object?>> _lockedSubs = [];
+  final _socketStatusCtl = StreamController<AccountSocketStatus>.broadcast();
+  bool _keepSocketWhenLocked = false;
+  bool _changedWhileLocked = false;
+  bool _accountUpdatedWhileLocked = false;
+
   // ------------------------------------------------------------------ state
 
   LisoState get state => _state;
@@ -248,6 +276,17 @@ class Liso {
   bool get hasAccount => _account != null;
   bool get isUnlocked => _state == LisoState.unlocked;
   bool get isLocalOnly => _account?.localOnly ?? config.serverUrl == null;
+
+  /// Whether this account's bundle includes a master password slot (SPEC §15.3).
+  /// Passwordless fast-start accounts have only a recovery slot until a password is added.
+  bool get hasPassword =>
+      _account != null &&
+      findSlot(_account!.info.bundle, SlotType.password) != null;
+
+  /// Whether at least one device-local unlock slot (biometric/screen-lock, PIN, or passkey)
+  /// is configured on this device.
+  bool get hasLocalUnlockMethod =>
+      biometricEnabled || pinEnabled || passkeyEnabled;
 
   StoredAccount get _acc =>
       _account ?? (throw const LisoStateException('no account on this device'));
@@ -311,6 +350,8 @@ class Liso {
   late final ExportService exports = ExportService(this);
   late final ImportService importers = ImportService(this);
   late final LegacyMigrationService legacy = LegacyMigrationService(this);
+  late final MoveService moves = MoveService(this);
+  late final AgentApprovalService approvals = AgentApprovalService(this);
 
   // ------------------------------------------------------------------ server info
 
@@ -344,9 +385,11 @@ class Liso {
   /// and v4 post-quantum keyset, cross-signed v2 key binding, both recovery auth keys,
   /// registration (with [setupCode] or [inviteCode] on self-hosted servers), this device's
   /// dual-seed enrollment and the personal vault. Local-only when [LisoConfig.serverUrl] is null.
+  /// [password] may be omitted for passwordless fast-start accounts (SPEC §15.3); callers must
+  /// enroll a local unlock slot (biometric/screen-lock or passkey) before locking.
   /// Returns the recovery phrase to show once.
   Future<String> createAccount({
-    required String password,
+    String? password,
     int words = 24,
     String? setupCode,
     String? inviteCode,
@@ -361,17 +404,19 @@ class Liso {
     final amk = cr.generateKey();
     final accountId = newUuidV7(clock: clock);
     final scope = uuidBytes(accountId);
-    final Uint8List passwordSlot;
+    final Uint8List? passwordSlot;
     final Uint8List seed;
     try {
-      passwordSlot = await createPasswordSlotOffloaded(
-        password: password,
-        amk: amk,
-        accountId: scope,
-        params: config.kdf.newParams(),
-        isolate: config.kdfInIsolate,
-        allowWeakForTesting: config.kdf.allowWeakForTesting,
-      );
+      passwordSlot = password == null
+          ? null
+          : await createPasswordSlotOffloaded(
+              password: password,
+              amk: amk,
+              accountId: scope,
+              params: config.kdf.newParams(),
+              isolate: config.kdfInIsolate,
+              allowWeakForTesting: config.kdf.allowWeakForTesting,
+            );
       seed = await mnemonicToSeedOffloaded(
         phrase,
         isolate: config.kdfInIsolate,
@@ -483,7 +528,11 @@ class Liso {
         deviceName: config.deviceName,
       );
       await _account!.save(store);
-      await _resetQuickUnlock(accountId, passwordUsed: true);
+      await store.putMeta(
+        DeviceService.addedViaMetaKey,
+        DeviceAddedVia.created.wire,
+      );
+      await _resetQuickUnlock(accountId, passwordUsed: password != null);
       await _startUnlocked(
         AccountKeys(accountId: accountId, amk: amk, keyset: ks),
         session: sessionResp,
@@ -591,11 +640,7 @@ class Liso {
         ),
         deviceSignature: b64(cr.signDetached(possMsg, kp.secretKey)),
         pqDeviceSignature: b64(
-          cr.mldsa65Sign(
-            possMsg,
-            pqKp.secretKey,
-            publicKey: pqKp.publicKey,
-          ),
+          cr.mldsa65Sign(possMsg, pqKp.secretKey, publicKey: pqKp.publicKey),
         ),
       );
     } finally {
@@ -608,6 +653,96 @@ class Liso {
 
   static String _deviceKeyName(String accountId) =>
       'liso.device_key.$accountId';
+
+  // ------------------------------------------------------------------ moving servers (MoveService)
+
+  Future<Uint8List> _deviceSeed() async {
+    final seed = await config.keyStore.read(_deviceKeyName(accountId));
+    if (seed == null) {
+      throw const LisoStateException('device key missing; sign in again');
+    }
+    return seed;
+  }
+
+  /// Internal, for [MoveService]: a fresh enrollment of this device (same id and key) for
+  /// another server. Needs the account unlocked.
+  Future<DeviceEnrollRequest> moveEnrollRequest() async {
+    final seed = await _deviceSeed();
+    try {
+      return _enrollRequest(accountId, deviceId, seed, keys.keyset);
+    } finally {
+      cr.wipe(seed);
+    }
+  }
+
+  /// Internal, for [MoveService]: a session on [server] signed with this device's key. The
+  /// caller disposes it.
+  Future<SessionManager> moveSession(ApiClient server) async {
+    final seed = await _deviceSeed();
+    final ({Uint8List ed25519Seed, Uint8List mldsa65Seed}) decoded;
+    try {
+      decoded = decodeDeviceSeedV2(seed);
+    } finally {
+      cr.wipe(seed);
+    }
+    final kp = cr.signingKeyPairFromSeed(decoded.ed25519Seed);
+    final pqKp = cr.mldsa65KeyPairFromSeed(decoded.mldsa65Seed);
+    cr.wipe(decoded.ed25519Seed);
+    cr.wipe(decoded.mldsa65Seed);
+    cr.wipe(kp.seed);
+    cr.wipe(pqKp.seed);
+    return SessionManager(
+      api: server,
+      accountId: accountId,
+      deviceId: deviceId,
+      deviceSecretKey: kp.secretKey,
+      pqDeviceSecretKey: pqKp.secretKey,
+      pqDevicePublicKey: pqKp.publicKey,
+      clock: clock,
+    );
+  }
+
+  /// Internal, for [MoveService]: points this unlocked account at [serverUrl] with [info] from
+  /// that server and restarts the engine and sync there, staying unlocked. [prepare] runs on
+  /// the store while nothing else touches it (the engine is stopped).
+  Future<void> moveRehome({
+    required String serverUrl,
+    required AccountInfo info,
+    String? personalVaultId,
+    required Future<void> Function(LocalStore store) prepare,
+  }) async {
+    final acc = _acc;
+    _checkSameIdentity(acc, info);
+    final amk = Uint8List.fromList(keys.amk);
+    await _teardown();
+    AccountKeys k;
+    try {
+      await store.transaction(() async {
+        await prepare(store);
+        acc.serverUrl = serverUrl;
+        acc.info = info;
+        if (personalVaultId != null) acc.personalVaultId = personalVaultId;
+        await acc.save(store);
+      });
+      k = AccountKeys.open(
+        accountId: acc.accountId,
+        amk: amk,
+        wrappedKeyset: info.bundle.wrappedKeyset,
+        expectedIdentityPubkey: info.identityPubkey,
+        expectedPqIdentityPubkey: info.pqIdentityPubkey,
+        expectedPqSharingPubkey: info.pqSharingPubkey,
+      );
+    } on Object {
+      cr.wipe(amk);
+      _setState(LisoState.locked);
+      rethrow;
+    }
+    _api?.close();
+    _api = null;
+    _identities = null;
+    await _startUnlocked(k);
+  }
+
   static String _bkekName(String accountId) => 'liso.bkek.$accountId';
 
   // ------------------------------------------------------------------ recovery login
@@ -691,7 +826,13 @@ class Liso {
         expectedPqIdentityPubkey: info.pqIdentityPubkey,
         expectedPqSharingPubkey: info.pqSharingPubkey,
       );
-      await _enrollAndStart(a, info, keys, deviceSeed);
+      await _enrollAndStart(
+        a,
+        info,
+        keys,
+        deviceSeed,
+        addedVia: DeviceAddedVia.recovery,
+      );
       // The recovery phrase is at least as strong a proof as the master password.
       await _quick?.markPassword(clock.nowMs());
       if (newPassword != null) await changePassword(newPassword);
@@ -710,8 +851,9 @@ class Liso {
     ApiClient a,
     AccountInfo info,
     AccountKeys keys,
-    Uint8List deviceSeed,
-  ) async {
+    Uint8List deviceSeed, {
+    required DeviceAddedVia addedVia,
+  }) async {
     final deviceId = newUuidV7(clock: clock);
     final DeviceEnrollResponse res;
     try {
@@ -742,6 +884,7 @@ class Liso {
     );
     _account!.personalVaultId = personal.isEmpty ? '' : personal.first.vaultId;
     await _account!.save(store);
+    await store.putMeta(DeviceService.addedViaMetaKey, addedVia.wire);
     await _startSync();
   }
 
@@ -764,7 +907,13 @@ class Liso {
     );
     final deviceSeed = generateDeviceSeedV2();
     try {
-      await _enrollAndStart(a, grant.account, keys, deviceSeed);
+      await _enrollAndStart(
+        a,
+        grant.account,
+        keys,
+        deviceSeed,
+        addedVia: DeviceAddedVia.pairing,
+      );
     } finally {
       cr.wipe(deviceSeed);
     }
@@ -800,6 +949,40 @@ class Liso {
       api: _api!,
       session: s,
       qr: qr,
+      connector: config.webSocketConnector,
+    );
+  }
+
+  /// Existing unlocked device: opens an offer pairing session and shows a QR code for a new
+  /// device to scan (SPEC §15.7, reverse pairing). The caller must have re-authenticated first.
+  Future<PairingOfferSession> offerPairing() async {
+    final s = _session ?? (throw const LisoStateException('not online'));
+    return PairingOfferSession.start(
+      liso: this,
+      api: _api!,
+      session: s,
+      connector: config.webSocketConnector,
+    );
+  }
+
+  /// New device: joins an approver-initiated offer pairing session from a scanned QR.
+  Future<PairingJoinOfferSession> joinPairingOffer(PairingOfferQr qr) async {
+    if (_account != null) {
+      throw const LisoStateException(
+        'an account already exists on this device',
+      );
+    }
+    final a = api ?? (throw const LisoStateException('pairing needs a server'));
+    if (a.serverUrl.toString() != Uri.parse(qr.serverUrl).toString() &&
+        a.serverOrigin != Uri.parse(qr.serverUrl).origin.toLowerCase()) {
+      throw const LisoSecurityException('the QR code is for another server');
+    }
+    return PairingJoinOfferSession.join(
+      liso: this,
+      api: a,
+      qr: qr,
+      platform: config.platform,
+      deviceName: config.deviceName,
       connector: config.webSocketConnector,
     );
   }
@@ -1030,12 +1213,26 @@ class Liso {
       pinEnabled ? PinPolicy.maxAttempts - (_quick?.failures ?? 0) : null;
 
   /// The master password (or recovery phrase) has not been used on this device within
-  /// [PinPolicy.freshness]: PIN and device-passcode unlock refuse until it is.
+  /// [quickUnlockFreshness]: PIN, passkey and device-passcode unlock refuse until it is.
+  /// Always false while the account has no master password slot (passwordless fast-start).
   bool get quickUnlockNeedsPassword =>
-      _quick?.needsPassword(clock.nowMs()) ?? true;
+      hasPassword && (_quick?.needsPassword(clock.nowMs()) ?? true);
 
   /// Whether [unlockWithPin] can work now.
   bool get pinUsable => pinEnabled && !quickUnlockNeedsPassword;
+
+  /// How long PIN, passkey and device-passcode unlock work on this device without the master
+  /// password: one of [PinPolicy.freshnessChoices].
+  Duration get quickUnlockFreshness => _quick?.freshness ?? PinPolicy.freshness;
+
+  /// Sets [quickUnlockFreshness] for this device (device-local, never synced). Must be
+  /// unlocked; the caller re-authenticates with the master password before making it longer.
+  /// Throws [ArgumentError] for a value outside [PinPolicy.freshnessChoices].
+  Future<void> setQuickUnlockFreshness(Duration value) async {
+    final acc = _acc;
+    final q = _quick ??= QuickUnlockStore(config.keyStore, acc.accountId);
+    await q.setFreshness(value);
+  }
 
   /// Whether this device's secure store is not hardware-bound (Windows, Linux, the CLI): the
   /// PIN then needs [PinPolicy.minLengthSoftwareStore] digits.
@@ -1453,45 +1650,48 @@ class Liso {
     _subs.add(engine.changes.listen(_changeCtl.add));
     final a = api;
     if (a != null) {
-      final seed = await config.keyStore.read(_deviceKeyName(acc.accountId));
-      if (seed == null) {
-        await _teardown();
-        throw const LisoStateException('device key missing; sign in again');
-      }
-      final ({Uint8List ed25519Seed, Uint8List mldsa65Seed}) decoded;
-      try {
-        decoded = decodeDeviceSeedV2(seed);
-      } on cr.LisoCryptoException catch (e) {
-        cr.wipe(seed);
-        if (e.code == cr.LisoErrorCode.unsupported) {
-          await signOut();
-          throw const LisoLegacyDataClearedException();
+      // A socket kept open while locked (keepAccountSocketWhenLocked) carries on: same
+      // device-key session, no reconnect. Anything else that was announced while locked is
+      // caught up by the first full sync below.
+      final kept = _keptSocketFor(acc);
+      _cancelLockedWatch();
+      final SessionManager s;
+      if (kept != null) {
+        s = kept;
+      } else {
+        final seed = await config.keyStore.read(_deviceKeyName(acc.accountId));
+        if (seed == null) {
+          await _teardown();
+          throw const LisoStateException('device key missing; sign in again');
         }
-        await _teardown();
-        throw const LisoSecurityException('malformed device key; sign in again');
+        final SessionManager fresh;
+        try {
+          fresh = _sessionFromSeed(acc, a, seed);
+        } on cr.LisoCryptoException catch (e) {
+          if (e.code == cr.LisoErrorCode.unsupported) {
+            await signOut();
+            throw const LisoLegacyDataClearedException();
+          }
+          await _teardown();
+          throw const LisoSecurityException(
+            'malformed device key; sign in again',
+          );
+        } finally {
+          cr.wipe(seed);
+        }
+        // A locked-mode socket may have opened while the key was read.
+        final raced = _keptSocketFor(acc);
+        _cancelLockedWatch();
+        if (raced != null) {
+          fresh.dispose();
+          s = raced;
+        } else {
+          await _closeSocket();
+          s = _session = fresh;
+          _attachSocket(a, s);
+        }
       }
-      cr.wipe(seed);
-      final kp = cr.signingKeyPairFromSeed(decoded.ed25519Seed);
-      final pqKp = cr.mldsa65KeyPairFromSeed(decoded.mldsa65Seed);
-      cr.wipe(decoded.ed25519Seed);
-      cr.wipe(decoded.mldsa65Seed);
-      cr.wipe(kp.seed);
-      cr.wipe(pqKp.seed);
-      final s = _session = SessionManager(
-        api: a,
-        accountId: acc.accountId,
-        deviceId: acc.deviceId,
-        deviceSecretKey: kp.secretKey,
-        pqDeviceSecretKey: pqKp.secretKey,
-        pqDevicePublicKey: pqKp.publicKey,
-        clock: clock,
-      );
       if (session != null) s.adopt(session);
-      _socket = AccountSocket(
-        api: a,
-        session: s,
-        connector: config.webSocketConnector,
-      );
       _sync = SyncEngine(
         api: a,
         engine: engine,
@@ -1506,11 +1706,210 @@ class Liso {
     try {
       await engine.loadAll();
     } on Object {
-      await _teardown();
+      await _teardown(
+        keepSocket: _keepSocketWhenLocked && config.connectSocket,
+      );
       rethrow;
     }
     _setState(LisoState.unlocked);
+    final accountUpdated = _accountUpdatedWhileLocked;
+    _changedWhileLocked = false;
+    _accountUpdatedWhileLocked = false;
     if (startSync) await _startSync();
+    if (accountUpdated) unawaited(refreshAccount().catchError((Object _) {}));
+  }
+
+  // ------------------------------------------------------------------ account socket
+
+  /// Builds the session from the stored device key (Ed25519 + ML-DSA-65; no AMK). Throws
+  /// [cr.LisoCryptoException] for a malformed key. The caller wipes [seed].
+  SessionManager _sessionFromSeed(
+    StoredAccount acc,
+    ApiClient a,
+    Uint8List seed,
+  ) {
+    final decoded = decodeDeviceSeedV2(seed);
+    final kp = cr.signingKeyPairFromSeed(decoded.ed25519Seed);
+    final pqKp = cr.mldsa65KeyPairFromSeed(decoded.mldsa65Seed);
+    cr.wipe(decoded.ed25519Seed);
+    cr.wipe(decoded.mldsa65Seed);
+    cr.wipe(kp.seed);
+    cr.wipe(pqKp.seed);
+    return SessionManager(
+      api: a,
+      accountId: acc.accountId,
+      deviceId: acc.deviceId,
+      deviceSecretKey: kp.secretKey,
+      pqDeviceSecretKey: pqKp.secretKey,
+      pqDevicePublicKey: pqKp.publicKey,
+      clock: clock,
+    );
+  }
+
+  /// The session of a socket kept open while locked for [acc], or null.
+  SessionManager? _keptSocketFor(StoredAccount acc) {
+    final s = _session;
+    if (_socket == null || s == null) return null;
+    if (s.accountId == acc.accountId && s.deviceId == acc.deviceId) return s;
+    return null;
+  }
+
+  /// Creates the account socket for [s] (not started) and wires the listeners that live as
+  /// long as the socket: approval events and the status stream.
+  AccountSocket _attachSocket(ApiClient a, SessionManager s) {
+    final sock = _socket = AccountSocket(
+      api: a,
+      session: s,
+      connector: config.webSocketConnector,
+    );
+    _socketSubs
+      ..add(sock.events.listen(approvals.handleSocketEvent))
+      ..add(
+        sock.statusChanges.listen((st) {
+          if (!_socketStatusCtl.isClosed) _socketStatusCtl.add(st);
+        }),
+      );
+    return sock;
+  }
+
+  /// Closes the account socket and its session (they always go together).
+  Future<void> _closeSocket() async {
+    _cancelLockedWatch();
+    final subs = [..._socketSubs];
+    _socketSubs.clear();
+    for (final s in subs) {
+      await s.cancel();
+    }
+    final sock = _socket;
+    _socket = null;
+    if (sock != null) await sock.dispose();
+    _session?.dispose();
+    _session = null;
+  }
+
+  void _cancelLockedWatch() {
+    final subs = [..._lockedSubs];
+    _lockedSubs.clear();
+    for (final s in subs) {
+      unawaited(s.cancel());
+    }
+  }
+
+  /// While locked, only revocation and account deletion act at once (they wipe this device);
+  /// approval events flow through [approvals]. Everything else needs vault keys and waits for
+  /// the full sync at unlock.
+  void _watchWhileLocked(AccountSocket sock) {
+    _cancelLockedWatch();
+    _lockedSubs
+      ..add(sock.events.listen(_onLockedSocketEvent))
+      ..add(
+        sock.statusChanges.listen((st) {
+          if (st != AccountSocketStatus.closed) return;
+          if (sock.lastCloseCode == LisoWsClose.deviceRevoked) {
+            _onSyncEvent(const SyncDeviceRevoked());
+          } else if (sock.lastCloseCode == LisoWsClose.accountDeleted) {
+            _onSyncEvent(const SyncAccountDeleted());
+          }
+        }),
+      );
+  }
+
+  void _onLockedSocketEvent(WsServerMessage e) {
+    switch (e) {
+      case DeviceRevokedEvent(:final deviceId):
+        _onSyncEvent(
+          deviceId == _account?.deviceId
+              ? const SyncDeviceRevoked()
+              : SyncOtherDeviceRevoked(deviceId),
+        );
+      case ApprovalRequestedEvent() || ApprovalClosedEvent():
+        break; // forwarded to [approvals] by the socket listener
+      case AccountUpdatedEvent():
+        _accountUpdatedWhileLocked = true;
+        _changedWhileLocked = true;
+      default:
+        // vault_changed, membership_changed, invites: they need the vault keys, so the full
+        // sync at unlock picks them up. Nothing here touches vault data while locked.
+        _changedWhileLocked = true;
+    }
+  }
+
+  /// Opt-in for approver devices (approvals plan §6.5.3): when true, [lock] keeps the account
+  /// socket open (and [openAccountSocketWhileLocked] opens it on a locked cold start). The
+  /// socket authenticates with the device key, never the AMK (PLAN §5.2). While locked it only
+  /// delivers approval events ([AgentApprovalService.events]) and acts on revocation and
+  /// account deletion; vault changes are deferred to the full sync at unlock. Setting it to
+  /// false while locked closes the socket; setting it to true while locked opens it.
+  bool get keepAccountSocketWhenLocked => _keepSocketWhenLocked;
+  set keepAccountSocketWhenLocked(bool keep) {
+    if (_keepSocketWhenLocked == keep) return;
+    _keepSocketWhenLocked = keep;
+    if (isUnlocked) return;
+    if (keep) {
+      unawaited(openAccountSocketWhileLocked().catchError((Object _) => false));
+    } else {
+      unawaited(_closeSocket());
+    }
+  }
+
+  /// Whether the account socket is open while the vault is locked.
+  bool get hasAccountSocketWhileLocked => !isUnlocked && _socket != null;
+
+  /// Whether a vault or account change was announced while locked (caught up at unlock).
+  bool get changedWhileLocked => _changedWhileLocked;
+
+  /// Status changes of the account socket, locked or unlocked (for example to list pending
+  /// approvals again after a reconnect).
+  Stream<AccountSocketStatus> get accountSocketStatus =>
+      _socketStatusCtl.stream;
+
+  /// The account socket's current status.
+  AccountSocketStatus get accountSocketStatusNow =>
+      _socket?.status ?? AccountSocketStatus.disconnected;
+
+  /// Reconnects the account socket now if it is down (for example on app resume).
+  void reconnectAccountSocket() => _socket?.reconnectNow();
+
+  /// Opens the account socket while locked, for an approver device that starts locked. Returns
+  /// whether a socket is open (or opening). Does nothing unless [keepAccountSocketWhenLocked],
+  /// a synced account and the locked state. Never reads vault data.
+  Future<bool> openAccountSocketWhileLocked() async {
+    final acc = _account;
+    if (!_keepSocketWhenLocked ||
+        acc == null ||
+        acc.localOnly ||
+        isUnlocked ||
+        !config.connectSocket) {
+      return false;
+    }
+    if (_socket != null) {
+      _socket!.reconnectNow();
+      return true;
+    }
+    final a = api;
+    if (a == null) return false;
+    final seed = await config.keyStore.read(_deviceKeyName(acc.accountId));
+    if (seed == null) return false;
+    final SessionManager s;
+    try {
+      s = _sessionFromSeed(acc, a, seed);
+    } on Object {
+      return false;
+    } finally {
+      cr.wipe(seed);
+    }
+    if (isUnlocked ||
+        _socket != null ||
+        !_keepSocketWhenLocked ||
+        !identical(_account, acc)) {
+      s.dispose();
+      return _socket != null;
+    }
+    _session = s;
+    final sock = _attachSocket(a, s);
+    _watchWhileLocked(sock);
+    sock.start();
+    return true;
   }
 
   Future<void> _startSync() async {
@@ -1525,14 +1924,27 @@ class Liso {
     if (!_syncCtl.isClosed) _syncCtl.add(e);
     switch (e) {
       case SyncDeviceRevoked():
-        unawaited(_wipeAfterRemoteEnd());
+        unawaited(_wipeUnlessMoved());
       case SyncAccountDeleted():
-        unawaited(_wipeAfterRemoteEnd());
+        unawaited(_wipeUnlessMoved());
+      case SyncError(:final error):
+        unawaited(moves.noticeFromError(error).catchError((Object _) => null));
       case SyncAccountUpdated():
         unawaited(refreshAccount().catchError((Object _) {}));
       default:
         break;
     }
+  }
+
+  /// A device that knows its account moved follows it instead of wiping itself when the old
+  /// server ends the account (move plan §5.4, invariant 8).
+  Future<void> _wipeUnlessMoved() async {
+    try {
+      if (await moves.knownNotice() != null) return;
+    } on Object {
+      // fall through: no readable notice
+    }
+    await _wipeAfterRemoteEnd();
   }
 
   Future<void> _wipeAfterRemoteEnd() async {
@@ -1553,8 +1965,15 @@ class Liso {
     final acc = _account;
     if (a == null || acc == null || _session == null) return;
     final info = await a.account();
-    // C11b: the identity and PQ sharing keys never change for an account; a different one means
-    // a hostile or broken server, and caching it would let it swap keys on the next unlock.
+    _checkSameIdentity(acc, info);
+    acc.info = info;
+    await acc.save(store);
+  }
+
+  /// C11b: the identity and PQ sharing keys never change for an account; a different one means
+  /// a hostile or broken server, and caching it would let it swap keys on the next unlock.
+  /// Applies to every server response that replaces the cached [AccountInfo].
+  static void _checkSameIdentity(StoredAccount acc, AccountInfo info) {
     if (info.accountId != acc.accountId ||
         info.identityPubkey != acc.info.identityPubkey ||
         info.pqIdentityPubkey != acc.info.pqIdentityPubkey ||
@@ -1563,17 +1982,18 @@ class Liso {
         'server returned a different identity key',
       );
     }
-    acc.info = info;
-    await acc.save(store);
   }
 
   // ------------------------------------------------------------------ account changes
 
-  /// Re-wraps the AMK under [newPassword] and pushes the new bundle (PLAN §5.2). Devices with a
-  /// cached old slot keep unlocking with the old password until they sync. Every quick-unlock
-  /// slot on this device is removed ([wipeQuickUnlockSlots]).
+  /// Sets or replaces the master password by wrapping the AMK under [newPassword] and pushing
+  /// the new bundle (PLAN §5.2). Devices with a cached old slot keep unlocking with the old
+  /// password until they sync. When *changing* an existing password, every quick-unlock slot on
+  /// this device is removed ([wipeQuickUnlockSlots]); when *adding* a password for the first
+  /// time on a passwordless account, existing quick-unlock slots are preserved.
   Future<void> changePassword(String newPassword) async {
     final acc = _acc;
+    final hadPassword = hasPassword;
     final slot = await createPasswordSlotOffloaded(
       password: newPassword,
       amk: keys.amk,
@@ -1592,7 +2012,7 @@ class Liso {
         wrappedKeyset: b.wrappedKeyset,
       ),
     );
-    await wipeQuickUnlockSlots();
+    if (hadPassword) await wipeQuickUnlockSlots();
     await _markPasswordUsed();
   }
 
@@ -1628,18 +2048,22 @@ class Liso {
     }
     for (var attempt = 0; ; attempt++) {
       try {
-        acc.info = await a.updateBundle(
+        final updated = await a.updateBundle(
           BundleUpdateRequest(
             expectedVersion: acc.info.bundleVersion,
             bundle: change(acc.info.bundle),
             recoveryRotation: rotation == null ? null : await rotation(),
           ),
         );
+        _checkSameIdentity(acc, updated);
+        acc.info = updated;
         await acc.save(store);
         return;
       } on LisoApiException catch (e) {
         if (e.code != ErrorCode.conflict || attempt > 0) rethrow;
-        acc.info = await a.account();
+        final latest = await a.account();
+        _checkSameIdentity(acc, latest);
+        acc.info = latest;
       }
     }
   }
@@ -1678,7 +2102,14 @@ class Liso {
 
   /// Replaces an exposed recovery phrase without changing identity or memberships (PLAN §5.1).
   /// Defaults to 24 words. Returns the new phrase to show once.
-  Future<String> rotateRecoveryPhrase({int words = 24}) async {
+  ///
+  /// When [preserveQuickUnlock] is true (used when minting an initial backup phrase that was
+  /// never shown to the user during deferred onboarding), existing quick-unlock slots are kept
+  /// intact so passwordless accounts do not lose their only local unlock method.
+  Future<String> rotateRecoveryPhrase({
+    int words = 24,
+    bool preserveQuickUnlock = false,
+  }) async {
     final acc = _acc;
     final phrase = cr.generateMnemonic(words: words);
     final seed = await mnemonicToSeedOffloaded(
@@ -1716,7 +2147,10 @@ class Liso {
             newRecoveryAuthPubkey: newPub,
             newPqRecoveryAuthPubkey: newPqPub,
           );
-          final msg = signingBytes(SignaturePurpose.recoveryRotate, st.toJson());
+          final msg = signingBytes(
+            SignaturePurpose.recoveryRotate,
+            st.toJson(),
+          );
           return RecoveryRotation(
             newRecoveryAuthPubkey: newPub,
             newPqRecoveryAuthPubkey: newPqPub,
@@ -1732,7 +2166,7 @@ class Liso {
           );
         },
       );
-      await wipeQuickUnlockSlots();
+      if (!preserveQuickUnlock) await wipeQuickUnlockSlots();
       return phrase;
     } finally {
       cr.wipe(rkek);
@@ -1803,28 +2237,54 @@ class Liso {
   // ------------------------------------------------------------------ lock / sign out
 
   /// Locks: stops sync, overwrites the AMK, keyset, vault keys and the plaintext index.
-  Future<void> lock() async {
-    if (!isUnlocked) return;
-    await _teardown();
-    _setState(_account == null ? LisoState.noAccount : LisoState.locked);
+  Future<void>? _locking;
+
+  /// Re-entrant: a second call while the first is tearing down (app pause then detach, idle
+  /// timer plus OS lock) joins it instead of iterating the same subscriptions again.
+  Future<void> lock() {
+    final pending = _locking;
+    if (pending != null) return pending;
+    if (!isUnlocked) return Future.value();
+    final run = () async {
+      try {
+        await _teardown(
+          keepSocket: _keepSocketWhenLocked && config.connectSocket,
+        );
+        _setState(_account == null ? LisoState.noAccount : LisoState.locked);
+      } finally {
+        _locking = null;
+      }
+    }();
+    return _locking = run;
   }
 
-  Future<void> _teardown() async {
-    for (final s in _subs) {
+  /// Stops sync and drops the vault keys. With [keepSocket] (and a socket to keep) the account
+  /// socket and its device-key session stay open in locked mode; otherwise they close too.
+  Future<void> _teardown({bool keepSocket = false}) async {
+    // Detach the list before awaiting so a concurrent teardown cannot hit a list that is being
+    // cleared under its iterator.
+    final subs = [..._subs];
+    _subs.clear();
+    for (final s in subs) {
       await s.cancel();
     }
-    _subs.clear();
+    final keep = keepSocket && _socket != null && _session != null;
+    if (!keep) _cancelLockedWatch();
     final sync = _sync;
     _sync = null;
-    if (sync != null) await sync.dispose();
-    _socket = null;
-    _session?.dispose();
-    _session = null;
+    if (sync != null) await sync.dispose(keepSocket: keep);
+    if (keep) {
+      _watchWhileLocked(_socket!);
+    } else {
+      await _closeSocket();
+    }
     final e = _engine;
     _engine = null;
     if (e != null) await e.close();
     _keyring?.dispose();
     _keyring = null;
+    // Decrypted agent-approval requests go with the keys.
+    approvals.forgetFetched();
   }
 
   /// Removes the account from this device: wipes the local store and the device keys. Used for
@@ -1860,6 +2320,8 @@ class Liso {
     await _stateCtl.close();
     await _syncCtl.close();
     await _changeCtl.close();
+    await _socketStatusCtl.close();
+    await approvals.dispose();
   }
 }
 

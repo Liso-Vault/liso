@@ -25,6 +25,7 @@ import {
   type AppEnv,
   accountStub,
   type Ctx,
+  emitServerEvent,
   param,
   parseJson,
   requireAuth,
@@ -295,6 +296,7 @@ export function registerEmergencyRoutes(app: Hono<AppEnv>): void {
       .bind(grantId, me.accountId, req.grantee_account_id, req.wait_days, now, now)
       .run();
     const row = (await findGrant(c, grantId)) as GrantRow;
+    emitServerEvent(c, "emergency.invited", me.accountId);
     return c.json({ grant: await grantorView(c, row) } satisfies EmergencyGrantResponse, 201);
   });
 
@@ -342,6 +344,7 @@ export function registerEmergencyRoutes(app: Hono<AppEnv>): void {
       out = await setStatus(c, row, "recovery_approved", {
         approved_at: c.var.deps.clock.now(),
       });
+      emitServerEvent(c, "emergency.approved", me.accountId);
     } else if (row.status !== "recovery_approved") {
       fail("conflict", "there is no open request to approve");
     }
@@ -355,6 +358,7 @@ export function registerEmergencyRoutes(app: Hono<AppEnv>): void {
       fail("conflict", "there is no open request to reject");
     }
     const out = await setStatus(c, row, "confirmed", { requested_at: null, approved_at: null });
+    emitServerEvent(c, "emergency.rejected", me.accountId);
     return c.json({ grant: await grantorView(c, out) } satisfies EmergencyGrantResponse);
   });
 
@@ -399,6 +403,7 @@ export function registerEmergencyRoutes(app: Hono<AppEnv>): void {
           approved_at: null,
         }),
       );
+      emitServerEvent(c, "emergency.requested", me.accountId);
     } else if (row.status === "invited" || row.status === "accepted") {
       fail("conflict", "the grantor has not confirmed you yet");
     }

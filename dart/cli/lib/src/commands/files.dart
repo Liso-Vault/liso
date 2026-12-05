@@ -257,7 +257,7 @@ class _FileUpload extends LisoCommand {
       folderId: folderId,
     );
     if (opt('item') case final q?) {
-      final vi = resolveItem(l, q, l.items.list(vaultId: vid));
+      final vi = resolveItem(l, q, cliItems(l, vaultId: vid));
       await l.files.attach(vid, vi.item.id, m.fileId);
     }
     await pushChanges(ctx, l);

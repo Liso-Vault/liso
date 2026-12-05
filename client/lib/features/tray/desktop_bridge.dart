@@ -81,6 +81,20 @@ enum TrayHost { available, missing, unknown }
 
 enum ShortcutResult { registered, cleared, invalid, unavailable, unsupported }
 
+/// Where the window goes when it stops being the quick panel.
+enum PanelExit {
+  /// Hidden to the tray; the app the user came from gets the keyboard back (macOS also
+  /// hides the app, so the previous app is in front).
+  hide,
+
+  /// The main window again, where it was, but behind: the keyboard goes back to the app the
+  /// user came from (after a copy, so they can paste) or stays where they clicked.
+  background,
+
+  /// The main window again, in front and focused (Open Liso, open an item).
+  front,
+}
+
 /// The OS layer of the quick panel: tray icon, window geometry and chrome, global shortcut,
 /// launch at login. Desktop builds use libnativeapi (`desktop_bridge_native.dart`); the web and
 /// mobile get [NoDesktopBridge]; widget tests pass a fake.
@@ -98,6 +112,11 @@ abstract class DesktopBridge {
   Future<TrayHost> showTray(TrayLabels labels);
   Future<void> hideTray();
 
+  /// Marks the tray icon while [count] agent requests wait: [tooltip] replaces the tooltip
+  /// (null restores it) and the macOS menu bar shows the count next to the icon. 0 clears it.
+  /// Kept across [showTray] calls. A no-op where the tray cannot show it.
+  Future<void> setTrayBadge(int count, {String? tooltip});
+
   /// The tray icon's screen rectangle, when the platform reports it (macOS, Windows).
   Rect? get trayIconBounds;
   Offset? get cursorPosition;
@@ -107,6 +126,12 @@ abstract class DesktopBridge {
 
   Rect? get windowBounds;
   bool get windowVisible;
+
+  /// The window has the keyboard focus (Liso is the active app).
+  bool get windowFocused;
+
+  /// Gives the window the keyboard focus again (after a Touch ID or passkey prompt).
+  Future<void> focusWindow();
 
   /// Registers [accelerator] (`CmdOrCtrl+Shift+Space`) as the global shortcut, replacing the
   /// previous one; null or empty clears it.
@@ -125,11 +150,10 @@ abstract class DesktopBridge {
   /// can (macOS, Windows), shown and focused. Hides the Dock icon on macOS when [hideDock].
   Future<void> enterQuickMode(Rect bounds, {required bool hideDock});
 
-  /// Back to the normal window at [restoreBounds]; shown when [showWindow], else hidden (and on
-  /// macOS the previous app gets focus back).
+  /// Back to the normal window at [restoreBounds], then hidden, behind or in front ([to]).
   Future<void> exitQuickMode({
     required Rect? restoreBounds,
-    required bool showWindow,
+    required PanelExit to,
   });
 
   Future<void> showMainWindow();
@@ -161,6 +185,8 @@ class NoDesktopBridge implements DesktopBridge {
   @override
   Future<void> hideTray() async {}
   @override
+  Future<void> setTrayBadge(int count, {String? tooltip}) async {}
+  @override
   Rect? get trayIconBounds => null;
   @override
   Offset? get cursorPosition => null;
@@ -170,6 +196,10 @@ class NoDesktopBridge implements DesktopBridge {
   Rect? get windowBounds => null;
   @override
   bool get windowVisible => true;
+  @override
+  bool get windowFocused => true;
+  @override
+  Future<void> focusWindow() async {}
   @override
   Future<ShortcutResult> setShortcut(String? accelerator) async =>
       ShortcutResult.unsupported;
@@ -182,7 +212,7 @@ class NoDesktopBridge implements DesktopBridge {
   @override
   Future<void> exitQuickMode({
     required Rect? restoreBounds,
-    required bool showWindow,
+    required PanelExit to,
   }) async {}
   @override
   Future<void> showMainWindow() async {}

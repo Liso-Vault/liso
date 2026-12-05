@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:liso_crypto/liso_crypto.dart' as cr;
 import 'package:path/path.dart' as p;
 
+import 'mcp/approval.dart' show ApprovalAction;
 import 'windows.dart' show restrictToCurrentUser;
 
 /// Where the CLI keeps its state. Override with `--config-dir` or `LISO_CONFIG_DIR`.
@@ -132,6 +133,39 @@ enum ApprovalMode {
   );
 }
 
+/// Which requests of a profile the user's other devices may approve (`--remote-approve`,
+/// plan §6.6). Local approvers (desktop app, native dialog) always race too.
+enum RemoteApproveScope {
+  /// Local approvers only (profiles saved without the setting).
+  none('none'),
+
+  /// Secret reads.
+  reads('reads'),
+
+  /// Reads and changes to existing items (the default for new profiles). Creates, deletes,
+  /// sharing, `exec` and online checks stay local.
+  writes('writes'),
+
+  /// Every request.
+  all('all');
+
+  const RemoteApproveScope(this.wire);
+  final String wire;
+
+  static RemoteApproveScope parse(String s) => values.firstWhere(
+    (m) => m.wire == s,
+    orElse: () => throw FormatException('--remote-approve must be none, reads, writes or all (got "$s")'),
+  );
+
+  /// Whether a request for [a] may be approved remotely.
+  bool covers(ApprovalAction a) => switch (this) {
+    none => false,
+    reads => a == ApprovalAction.read,
+    writes => a == ApprovalAction.read || a == ApprovalAction.write,
+    all => true,
+  };
+}
+
 /// An agent profile for `liso mcp --profile <name>`: what an MCP client may see and do.
 class McpProfile {
   McpProfile({
@@ -151,6 +185,7 @@ class McpProfile {
     this.createdAt,
     this.elicitation = false,
     this.approveForMaxSeconds,
+    this.remoteApprove = RemoteApproveScope.none,
   });
 
   factory McpProfile.fromJson(String name, Map<String, Object?> j) => McpProfile(
@@ -170,6 +205,7 @@ class McpProfile {
     createdAt: (j['created_at'] as num?)?.toInt(),
     elicitation: j['elicitation'] as bool? ?? false,
     approveForMaxSeconds: (j['approve_for_max_seconds'] as num?)?.toInt(),
+    remoteApprove: _remote(j['remote_approve']),
   );
 
   /// The profile used when `liso mcp` runs without `--profile`: every vault, read only.
@@ -221,13 +257,27 @@ class McpProfile {
   /// Longest `liso mcp --approve-for` allowed with this profile; null: the flag is refused.
   final int? approveForMaxSeconds;
 
+  /// Which requests the user's other devices may approve. Profiles saved without it: none.
+  final RemoteApproveScope remoteApprove;
+
+  /// A copy with another [remoteApprove] (`liso mcp profile set`).
+  McpProfile withRemoteApprove(RemoteApproveScope scope) => McpProfile.fromJson(
+    name,
+    {...toJson(), 'remote_approve': scope.wire},
+  );
+
   /// Whether scope limits apply (vault, folder or tag lists).
   bool get restricted => vaults.isNotEmpty || folders.isNotEmpty || tags.isNotEmpty;
 
   /// Hash of everything that limits an agent (scope, access, TTL, approval options). Agent
   /// tokens are bound to it, so editing the profile in `config.json` invalidates them.
+  /// [remoteApprove] is left out: like the global approver settings it changes who may
+  /// approve, not what the agent may do, so `liso mcp profile set --remote-approve` keeps the
+  /// profile's agent tokens.
   String get policyHash {
-    final j = toJson()..remove('created_at');
+    final j = toJson()
+      ..remove('created_at')
+      ..remove('remote_approve');
     final canonical = jsonEncode({for (final k in j.keys.toList()..sort()) k: j[k]});
     return cr.toBase64Url(cr.sha256(cr.utf8Bytes('liso-cli/agent-policy/v1\n$name\n$canonical'))).substring(0, 16);
   }
@@ -250,6 +300,7 @@ class McpProfile {
     'created_at': createdAt,
     'elicitation': elicitation,
     'approve_for_max_seconds': approveForMaxSeconds,
+    if (remoteApprove != RemoteApproveScope.none) 'remote_approve': remoteApprove.wire,
   };
 
   /// Every option, for `profile show`, `status` and the desktop app.
@@ -265,6 +316,7 @@ class McpProfile {
     'created_at': createdAt,
     'elicitation': elicitation,
     'approve_for_max_seconds': approveForMaxSeconds,
+    'remote_approve': remoteApprove.wire,
   };
 
   /// Granted permission flags, in a fixed order.
@@ -283,6 +335,15 @@ class McpProfile {
       return ApprovalMode.parse(v);
     } on FormatException {
       return ApprovalMode.each;
+    }
+  }
+
+  static RemoteApproveScope _remote(Object? v) {
+    if (v is! String) return RemoteApproveScope.none;
+    try {
+      return RemoteApproveScope.parse(v);
+    } on FormatException {
+      return RemoteApproveScope.none;
     }
   }
 

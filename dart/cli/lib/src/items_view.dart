@@ -4,6 +4,17 @@ import 'package:liso_sdk/liso_sdk.dart';
 
 import 'output.dart';
 
+/// Items the CLI may show: like [ItemService.list], minus vaults hidden by Travel Mode (the
+/// setting syncs to this device, and hidden vaults must stay hidden here too).
+List<VaultItem> cliItems(Liso l, {String? vaultId, bool trashed = false}) {
+  final all = l.items.list(vaultId: vaultId, trashed: trashed);
+  if (!l.travelMode.isEnabled) return all;
+  return [
+    for (final vi in all)
+      if (l.travelMode.isVaultSafe(vi.vaultId)) vi,
+  ];
+}
+
 /// Label of [f]: its own label, else the template field's label, else its id.
 String fieldLabel(Liso l, ItemRecord item, ItemField f) {
   if (f.label != null && f.label!.isNotEmpty) return f.label!;

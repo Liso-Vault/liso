@@ -19,6 +19,14 @@ export const Capabilities = def(
     max_record_bytes: z.number().int().positive(),
     file_part_bytes: z.number().int().positive(),
     max_mutations_per_batch: z.number().int().positive(),
+    /** The server supports `POST /v1/account/moved` (read-only after a move, kept after deletion). */
+    moved_notice: z.boolean().optional(),
+    /** The server relays agent approvals (`/v1/approvals`). Absent from older servers. */
+    agent_approvals: z.boolean().optional(),
+    /** Relays `trust_seconds` answers ("Trust this agent"). */
+    agent_trust: z.boolean().optional(),
+    /** Push providers this server can send through (`PushProvider` values; `socket` is implied). */
+    push: z.array(z.string().max(32)).max(16).optional(),
   }),
 );
 export type Capabilities = z.infer<typeof Capabilities>;

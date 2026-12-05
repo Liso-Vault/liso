@@ -1,0 +1,35 @@
+[
+  {
+    "template": "liso.identity",
+    "title": "Alice",
+    "fields": {
+      "first_name": "Alice",
+      "middle_name": "B",
+      "last_name": "Example",
+      "birth_date": "1990-01-01",
+      "job_title": "Engineer",
+      "username": "alice_ex"
+    }
+  },
+  {
+    "template": "liso.identity",
+    "title": "Personal email",
+    "fields": {
+      "email": "alice@example.com"
+    }
+  },
+  {
+    "template": "liso.identity",
+    "title": "Mobile",
+    "fields": {
+      "phone": "+1 555 0101"
+    }
+  },
+  {
+    "template": "liso.identity",
+    "title": "Home",
+    "fields": {
+      "address": "1 Example Way, 4B, Springfield, IL, 12345, US"
+    }
+  }
+]

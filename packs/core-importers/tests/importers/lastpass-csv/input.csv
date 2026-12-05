@@ -2,3 +2,5 @@ url,username,password,totp,extra,name,grouping,fav
 https://bank.example.com,alice,lp-pass-1,,Branch 12,Example Bank,Finance,1
 http://sn,,,,"NoteType:Server
 Hostname:10.0.0.2",Home server,,0
+https://mail.example.com,alice@example.com,"lp,""pass""",JBSWY3DPEHPK3PXP,,Example Mail,Email\Personal,0
+http://,,,,,Empty URL entry,,0

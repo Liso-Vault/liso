@@ -150,13 +150,17 @@ Uint8List recoverySlotFromWire(c.AccountSlot s) {
   return wrappedKeyFromWire(s.wrappedAmk);
 }
 
-/// Builds the opaque account bundle from binary slots.
+/// Builds the opaque account bundle from binary slots. [passwordSlot] may be omitted for
+/// passwordless accounts (SPEC §15.3: `[RecoverySlot, PasswordSlot?]`).
 c.AccountBundle buildBundle({
   required Uint8List recoverySlot,
-  required Uint8List passwordSlot,
+  Uint8List? passwordSlot,
   required Uint8List wrappedKeyset,
 }) => c.AccountBundle(
-  slots: [recoverySlotToWire(recoverySlot), passwordSlotToWire(passwordSlot)],
+  slots: [
+    recoverySlotToWire(recoverySlot),
+    if (passwordSlot != null) passwordSlotToWire(passwordSlot),
+  ],
   wrappedKeyset: wrappedKeyToWire(wrappedKeyset),
 );
 

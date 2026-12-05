@@ -1,6 +1,6 @@
 # liso: command-line client and MCP server
 
-`liso` is the Liso v2 command-line client. It uses the same engine as the apps
+`liso` is the Liso command-line client. It uses the same engine as the apps
 (`dart/liso_sdk`), so it reads and writes the same end-to-end encrypted vault, syncs with Liso
 Cloud or a self-hosted `server/sync`, or runs fully local. `liso mcp` gives AI agents a scoped,
 approval-gated view of the vault over the Model Context Protocol.
@@ -16,18 +16,29 @@ Linux x64/arm64, `.zip` for macOS arm64/x64 and Windows x64), `SHA256SUMS`, and 
 (libsodium and SQLite); keep them together.
 
 The install scripts download a release, check it and install it. They talk only to GitHub and
-send no telemetry. Download the script, read it, then run it:
+send no telemetry. Package managers and direct installers:
 
 ```sh
-# macOS and Linux: installs into ~/.local/share/liso with a symlink in ~/.local/bin
-curl -fsSLO https://raw.githubusercontent.com/Liso-Vault/liso/main/dart/cli/install/install.sh
+# Homebrew (macOS and Linux)
+brew install liso-vault/tap/liso
+
+# npm / npx (macOS, Linux, Windows — wraps the signed native binary)
+npm install -g @liso-vault/cli
+# or run MCP directly: npx -y @liso-vault/cli mcp
+
+# macOS and Linux direct script (installs into ~/.local/share/liso with a symlink in ~/.local/bin)
+curl -fsSLO https://lisovault.com/install.sh
 less install.sh
 bash install.sh                    # newest release; or --version 0.1.0, --dir, --bin-dir
 ```
 
 ```powershell
-# Windows: installs into %LOCALAPPDATA%\Programs\liso and adds bin to your user PATH
-Invoke-WebRequest https://raw.githubusercontent.com/Liso-Vault/liso/main/dart/cli/install/install.ps1 -OutFile install.ps1
+# Windows (Winget, Scoop, or direct PowerShell script)
+winget install LisoVault.Liso
+scoop bucket add liso https://github.com/Liso-Vault/scoop-bucket && scoop install liso
+
+# Or direct script (installs into %LOCALAPPDATA%\Programs\liso and adds bin to your user PATH)
+Invoke-WebRequest https://lisovault.com/install.ps1 -OutFile install.ps1
 notepad install.ps1
 powershell -ExecutionPolicy Bypass -File install.ps1   # or -Version 0.1.0, -InstallDir, -NoPath
 ```
@@ -151,6 +162,11 @@ prints the recovery phrase once.
 | `lock`                                                                                                                                                     | End every session key and every agent token of this device.                                                                                                                       |
 | `sync`                                                                                                                                                     | Push local changes, pull remote ones.                                                                                                                                             |
 | `status`                                                                                                                                                   | Login and lock state (always JSON).                                                                                                                                               |
+| `account move --to <url> [--no-keep-shared-copies] [--skip-vault <id>...] [--phrase-stdin] [--yes]` | Move the account to another server (Liso Cloud: `https://api.lisovault.com`), keeping its id, keys, Liso ID, recovery phrase, password and device ids. Shows what moves, asks, reads the recovery phrase (hidden), then prints progress to stderr. Re-run to resume. |
+| `account move --cancel` | Cancel an unfinished move: deletes the copy on the target; nothing changes on this device. |
+| `account follow [--yes]` | Another device moved the account: shows where and switches this device there (same device id and key; the vault is downloaded again). A server `account_moved` error also points here. |
+| `account move-status` | Unfinished or finished move, a move to follow, and devices that have not switched yet. |
+| `account remove-old-copy [--delete-shared-vaults] [--yes]` | After a move, delete the account on the old server. Shared vaults you own with other members there need `--delete-shared-vaults`. |
 | `config server <url\|local-only>`, `config session [--absolute 12h] [--idle 2h]`, `config show`                                                            | Settings (no secrets in the config file).                                                                                                                                         |
 | `list items [--search --folder --vault --tag --template --url --[no-]favorite --trash]`                                                                    | Items without secret values.                                                                                                                                                      |
 | `list trash`                                                                                                                                               | Trashed items (same filters).                                                                                                                                                     |
@@ -180,6 +196,9 @@ prints the recovery phrase once.
 | `device list\|revoke <id>\|approve <qr-text\|->`                                                                                                           | `approve` is the approving side of QR pairing: it asks for the master password again, shows the new device and a warning, then shows the 6-digit code.                            |
 | `mcp [--profile] [--token-file] [--approve-for] [--http --port --host]`                                                                                    | MCP server, stdio or Streamable HTTP (below).                                                                                                                                     |
 | `mcp profile ...`, `mcp token create\|list\|revoke`, `mcp link-app`, `mcp audit verify\|tail`                                                              | Profiles, agent tokens, desktop-app pairing, audit log.                                                                                                                           |
+| `mcp profile set <name> --remote-approve none\|reads\|writes\|all` | Change which requests your other devices may approve (agent tokens keep working). |
+| `approvals test [--timeout 120]` | Send a harmless test request ("Test approval from liso CLI") to your approver devices and report which device answered. Needs a session. |
+| `mcp connect [--client <name\|auto>] [--yes]` | One-command setup: auto-detects installed AI apps, unlocks inline if needed, creates a read+write `agent` profile (`first-use` approval) with a `0600` token file, prepares desktop-app pairing, and writes client configs. |
 | `mcp setup --client <name> [--write]`, `mcp doctor`                                                                                                        | Configure an MCP client; check the whole chain.                                                                                                                                   |
 | `serve [--port 8087] [--hostname 127.0.0.1]`                                                                                                               | Local REST API on the same engine as `liso mcp` (like `bw serve`, but with an agent token, scope and approvals).                                                                  |
 
@@ -337,9 +356,10 @@ profile flags beyond the default read access.
 | `create_folder` | create | `--write` | Not allowed for folder-restricted profiles. |
 | `rename_folder` | write | `--write` | Not allowed for folder-restricted profiles. |
 | `delete_folder` | destructive | `--write` | Not allowed for folder-restricted profiles. |
-| `list_files` | - | `--files` | Names, sizes, folders. Profiles restricted by tags see no files. |
+| `list_files` | - | `--files` | Names, sizes, folders; optional `item` filter for attached files. Profiles restricted by tags see no files. |
 | `get_file` | read | `--files` | Text or base64 inline up to 1 MiB, or `save_to` a path inside the profile's `--file-dir` (mode 0600; `..` and symlinks out of it are refused). File content is checked by the hard blocks. |
-| `upload_file` | create | `--files --write` | From `text`/`content_base64` (1 MiB) or a `path` inside `--file-dir` (50 MiB). |
+| `upload_file` | create | `--files --write` | From `text`/`content_base64` (1 MiB) or a `path` inside `--file-dir` (50 MiB); pass `item` to attach to an item in the same vault. |
+| `attach_file`, `detach_file` | write | `--files --write` | Attach or detach an encrypted file from an item in the same vault (detaching keeps the file). |
 | `rename_file`, `move_file` | write | `--files --write` | |
 | `delete_file` | destructive | `--files --write --delete` | Delete for good. |
 | `list_members` | - | `--share` | Members of a shared vault. |
@@ -350,6 +370,18 @@ profile flags beyond the default read access.
 | `health_report` | report | - | Weak, reused, old, missing-2FA, insecure-URL and pack audit findings for items in scope (reuse is computed within the scope only). Never values. Premium on Liso Cloud. |
 | `check_breach` | external | - | Have I Been Pwned range lookups for up to 20 items (k-anonymity: 5 hex characters of the SHA-1 leave the machine). Premium on Liso Cloud. |
 | `run_with_secrets` | read (shown as "run a command with") | `--exec` | Runs `command` (argv, no shell) with `env` values from `liso://` references; returns exit code and stdout/stderr (256 KiB each) with every secret value, and its base64, URL, JSON and hex forms, replaced by `[redacted]`. The agent never sees the values. `LISO_*` variables are never passed or set; timeout 1-600 s (default 60). |
+| `http_with_secrets` | external | `--exec --read` | Performs an HTTPS request with `{{liso://...}}` placeholders in headers/body, enforcing item URL host matching, disabling redirects, and redacting secrets from the response. |
+| `inject_secrets` | read | `--exec --files --read` | Renders `{{ liso://... }}` placeholders from a template file (or inline template) into `output_path` (mode 0600) strictly inside `--file-dir`, without returning secret values. |
+| `list_tags` | - | - | Tags used by items in scope with item counts. |
+| `list_item_history` | - | - | Timestamps and field ids of previous secret values saved on an item (never the values). |
+| `restore_item_version` | write | `--write` | Restores a history entry (by index from `list_item_history`) into the item without exposing the secret to the agent; current value is archived in history. |
+| `list_ssh_keys` | - | - | Public keys and SHA-256 fingerprints of SSH key items in scope (never private keys). |
+| `sign_data` | external | `--exec` | Signs UTF-8 text with the account's hybrid Ed25519 + ML-DSA-65 identity keys (`LISO SIGNED MESSAGE`); private keys never leave Liso. |
+| `verify_signature` | - | - | Verifies an armored `LISO SIGNED MESSAGE` block (offline, no vault secrets). |
+| `list_contacts` | - | `--share` | Encrypted contact nicknames and Liso IDs for shared-vault invitations. |
+| `email_alias_status` | - | - | Shows whether SimpleLogin, addy.io or Fastmail alias generation is configured (never returns the API key). |
+| `create_email_alias` | external | `--write` | Generates a fresh masked email alias via the configured provider without exposing the provider API key. |
+| `encrypt_text`, `decrypt_text` | read (decrypt) | `--read` | Cipher Tool `LISO2T` text encryption/decryption (account key or passphrase); `decrypt_text` requires approval and runs the hard key-material block. |
 | `generate_password` | - | - | Password, passphrase or PIN (not stored). |
 | `list_packs`, `check_pack` | - | - | Loaded packs; pack-check of a local folder. |
 
@@ -442,6 +474,7 @@ in its environment).
 liso mcp profile add dev --folder Development --tag agent --write --ttl 8h
 liso mcp profile add ops --vault Ops --write --delete --files --file-dir ~/agent-files --exec
 liso mcp profile add ci --vault CI --tag ci --approval writes   # read only (the default)
+liso mcp profile set dev --remote-approve reads                 # see Remote approvals
 liso mcp profile list | show <name> | remove <name>             # remove also revokes its tokens
 LISO_AGENT_TOKEN=la1.... liso mcp                               # the token picks the profile
 ```
@@ -458,6 +491,7 @@ of them) and sets what the agent may do:
 | `--share` | member tools and moving items into shared vaults |
 | `--exec` | `run_with_secrets` |
 | `--approval MODE` | `each`, `first-use` (default for new profiles), `writes` or `none` |
+| `--remote-approve SCOPE` | which requests your other devices may approve: `none`, `reads`, `writes` (default for new profiles) or `all` ([Remote approvals](#remote-approvals)) |
 | `--ttl` | the server drops its keys after this long |
 
 `liso mcp token create` without `--profile` uses the built-in `default` profile: every vault,
@@ -468,7 +502,7 @@ from another vault or folder reveal nothing), `create_item` puts new items insid
 
 The new flags are stored only when they differ from the defaults, so profiles and agent tokens
 made by older versions stay valid. A profile saved before approval modes existed behaves as
-`each`.
+`each`, and one saved before remote approvals existed behaves as `--remote-approve none`.
 
 ### Approval modes
 
@@ -487,31 +521,102 @@ vault, folder, field), any detail (such as the command for `run_with_secrets`) a
 
 ### Approvals
 
-Approvers are tried in order; the first one available decides, and a denial is final:
+Approvals race (`ApprovalRace`): the **local** approver and the **remote** approver ask at the
+same time, the first decision wins, and the other one is cancelled (the IPC socket is closed,
+the dialog process is killed, the remote request is withdrawn with
+`DELETE /v1/approvals/:id`). A denial from either side is final. A dialog that gives up or an
+app that times out without an answer does not end the race while the other side is still asking.
 
-1. **Desktop app over local IPC**: the Liso desktop app (macOS, Windows, Linux) shows the request on its
-   **AI Agents** page with Allow once, Allow for 15 min (reads and changes only) and Deny, after
-   a biometric or password check. It is skipped until the app is linked (`liso mcp link-app`,
-   then Link on that page) and while the app is closed or locked. See
-   [Desktop app approval protocol](#desktop-app-approval-protocol).
-2. **Native OS dialog**: `osascript` on macOS, `zenity` or `kdialog` on Linux (needs `DISPLAY` or
-   `WAYLAND_DISPLAY`), a native message box on Windows (`MessageBoxTimeoutW` from user32 through
-   FFI; no PowerShell; Yes = allow once, No = deny). The request text is passed as data (argv or
-   a native string), never spliced into script code, and item titles are flattened to one
-   quoted line. The dialog defaults to Deny and gives up after 60 seconds. Set
-   `LISO_APPROVAL_NATIVE=0` on headless machines.
-3. **MCP elicitation**, only for profiles made with `--elicitation` and only when the client
-   advertised the `elicitation` capability. It is off by default: the MCP client draws that
-   form, so a compromised or headless client with an auto-accept handler would approve its own
-   requests. `liso mcp` prints a warning when a profile allows it. (An old global
-   `mcp.approvals.elicitation` key in `config.json` is ignored.)
+- **Local**: the first available of
+  1. **Desktop app over local IPC**: the Liso desktop app (macOS, Windows, Linux) shows the
+     request with Approve, Approve for 15 min (reads and changes only) and Deny, after a
+     biometric or password check. It is skipped until the app is linked (`liso mcp link-app`,
+     then Link on its AI Agents page) and while the app is closed. See
+     [Desktop app approval protocol](#desktop-app-approval-protocol).
+  2. **Native OS dialog**, used only when the desktop app is unreachable (so the two never prompt
+     at once). macOS: a native alert (`NSAlert` drawn by `osascript -l JavaScript`, no helper
+     app) with the Liso icon, a headline ("Claude Code wants to read the "password" field of
+     "GitHub""), the details, a menu for how long (Just this once, For 15 minutes for reads and
+     changes, Trust this agent for 1/8/24 hours when the request offers trust), the buttons
+     Approve / Deny / Deny and pause for 1 hour, and a countdown; Return does nothing and Escape
+     denies. Linux: `zenity` or `kdialog` (needs `DISPLAY` or `WAYLAND_DISPLAY`). Windows: a
+     native message box (`MessageBoxTimeoutW` from user32 through FFI; no PowerShell; Yes =
+     approve, No = deny). The request text is passed as data (one JSON argument, argv or a
+     native string), never spliced into script code, item titles are flattened to one quoted
+     line, and the macOS answer is checked against the choices it offered. The dialog defaults
+     to Deny and gives up after 60 seconds.
+     A Windows message box cannot be closed early; when the other side wins first, its answer is
+     ignored. Set `LISO_APPROVAL_NATIVE=0` on headless machines.
+- **Remote**: your phone, tablet or other computers running Liso, when the profile allows it
+  ([Remote approvals](#remote-approvals)).
+- **MCP elicitation**, only when neither local nor remote is available, only for profiles made
+  with `--elicitation`, and only when the client advertised the `elicitation` capability. It is
+  off by default: the MCP client draws that form, so a compromised or headless client with an
+  auto-accept handler would approve its own requests. `liso mcp` prints a warning when a profile
+  allows it. (An old global `mcp.approvals.elicitation` key in `config.json` is ignored.)
 
 `desktop_app` and `native_dialog` under `mcp.approvals` in `config.json` turn those approvers off.
-When none is available, the request is denied. `liso mcp --approve-for 5m` lets an approved
-read or update of the same item and field repeat without asking until the grant expires; it is
-refused unless the profile was made with `--approve-for-max <duration>` (at most 8h), and it can
-only be shorter than that. Without it, the desktop app's "Allow for 15 min" is honored for up to
-15 minutes. Grants never cover creates, deletes, sharing or online checks.
+When nothing is available or nobody answers, the request is denied. `liso mcp --approve-for 5m`
+lets an approved read or update of the same item and field repeat without asking until the
+grant expires; it is refused unless the profile was made with `--approve-for-max <duration>` (at
+most 8h), and it can only be shorter than that. An approval from the Windows or Linux dialog or MCP
+elicitation (which have no grant choice) gets the full `--approve-for` grant. The desktop app, the
+macOS alert and remote devices let you choose: "Approve" stays once, and "Approve for 15 min" is honored up to
+`--approve-for` (15 minutes without it). Grants never cover creates, deletes, sharing or online
+checks.
+
+### Remote approvals
+
+An agent request can reach your other devices: a Liso app on your phone, tablet or another
+computer shows the same approval sheet, and you approve with Face ID, a PIN or your password.
+The sync server only relays; it cannot read the request or forge an answer (crypto-spec §15.11).
+
+- **Turn it on per device**: "Approve agent requests on this device" in a Liso app (Settings >
+  Security > Agent approvals). That writes the device into the encrypted settings-record pref
+  `agents.approver_devices`, which the server cannot read or change. No device approves until
+  you turn it on.
+- **Per profile**: `--remote-approve` on `liso mcp profile add` (default `writes` for new
+  profiles) or `liso mcp profile set <name> --remote-approve ...`. Profiles saved without it
+  stay `none` (local approvers only). Changing it keeps the profile's agent tokens; restart a
+  running `liso mcp` to apply it.
+
+  | Scope | Remote devices may approve |
+  | --- | --- |
+  | `none` | nothing (local approvers only) |
+  | `reads` | secret reads |
+  | `writes` | reads and changes to existing items; creates, deletes, sharing, `run_with_secrets` and online checks stay local |
+  | `all` | every request |
+- **When it is used**: the server reports `agent_approvals` in `GET /v1/meta`, the approver set is
+  not empty (re-read after a sync at most every 60 s), and the profile's scope covers the action.
+  Old servers lack the flag, so the CLI stays local-only.
+- **The request** is canonical JSON with the client, tool, profile, item (title, vault, folder),
+  field, the agent's reason, Liso's detail text, this machine's hostname, whether a grant is
+  allowed and the longest grant (`--approve-for`, else 15 minutes). It is sealed with
+  XChaCha20-Poly1305 under `HKDF(AMK, "liso/v2/agent-approval")`, bound to the account, the
+  request id, this device and the expiry (120 s), and posted to `POST /v1/approvals`. The CLI then
+  long-polls `GET /v1/approvals/:id/wait`.
+- **The answer** is a statement signed with the approver device's Ed25519 and ML-DSA-65 keys
+  (purpose `agent_approval`) over the request id, SHA-256 of the exact request, the decision,
+  `grant_seconds`, `pause_seconds` and an optional `trust_seconds` (see "Trusting an agent";
+  the request carries `max_trust_seconds`). The CLI accepts it only when the ids and the request hash
+  match, it was decided before the expiry (30 s skew), the approver is in the signed device list
+  (identity signatures check out), is not revoked, is not a CLI, is in
+  `agents.approver_devices`, and both signatures verify. An answer that fails a check is
+  ignored: it is logged in the audit log (`remote_answer_rejected`), and the local approver keeps
+  asking (deny by default when nobody else answers). If posting the request fails (rate limit,
+  server error), the remote side counts as asked with no answer: the request is denied unless a
+  local approver answers, and MCP elicitation is not used instead.
+- **Deny and pause**: a device can answer "Deny and pause this agent for 1 hour". The profile's
+  requests are then denied without asking until the pause ends ("paused by the user on
+  <device>"). The pause is kept in `agents.json`, so a restarted `liso mcp` keeps it.
+- **Audit**: the approver is recorded as `remote:<device_id>`.
+- **Check it**: `liso mcp doctor` shows server support, your approver devices and the profile's
+  scope; `liso approvals test` sends a harmless request ("Test approval from liso CLI") and
+  reports which device answered.
+
+Limits: a server can drop or delay requests (they expire and are denied, and the local approvers
+still race) and could hide a device's revocation; removing the device from the approver set (in
+Settings, or by revoking it from another device) stops it without trusting the server.
 
 ### Desktop app approval protocol
 
@@ -551,7 +656,10 @@ lines are the same on every platform.
   makes the approver unavailable (next approver). The app drops connections whose first line
   is not a valid hello.
 - **Request** (one per connection, one UTF-8 JSON line ending in `\n`):
-  `{"v":1,"type":"liso.approval.request","request_id","nonce","action":"read|write|create|delete|share|exec|external","tool","profile","client":{"name","version"},"item":{"id","title","vault_id","vault","folder"},"field","reason","detail","requested_at","timeout_ms","mac"}`.
+  `{"v":1,"type":"liso.approval.request","request_id","nonce","action":"read|write|create|delete|share|exec|external","tool","profile","client":{"name","version"},"item":{"id","title","vault_id","vault","folder"},"field","reason","detail","requested_at","timeout_ms","max_trust_seconds"?,"mac"}`.
+  `max_trust_seconds` (1 to 86400) is present only for `read`, `write` and `create` when the
+  CLI can store a trust (unlocked with an agent token); it is not MACed, because the CLI checks
+  any trust it gets back against its own limit.
   `request_id` and `nonce` are base64url of 16 random bytes.
   `mac = base64url(HMAC-SHA256(key, "liso.approval.request.v1\n" + request_id + "\n" + nonce + "\n" + action + "\n" + (item.id or "") + "\n" + (field or "")))`.
   The app drops requests with a bad MAC. Titles, reasons, details and client names are
@@ -560,16 +668,41 @@ lines are the same on every platform.
   with `request_id` and `nonce` echoed, `grant_seconds` an integer from 0 to 28800 (honored
   for `read` and `write` only, and capped at 15 minutes unless `--approve-for` allows more), and
   `mac = base64url(HMAC-SHA256(key, "liso.approval.response.v1\n" + request_id + "\n" + nonce + "\n" + decision + "\n" + grant_seconds))`
-  (`grant_seconds` in decimal).
+  (`grant_seconds` in decimal). A "Trust this agent" answer adds `"trust_seconds"` (1 to the
+  request's `max_trust_seconds`, `decision` `approve`, `grant_seconds` 0) and MACs
+  `"liso.approval.response.v2\n" + request_id + "\n" + nonce + "\n" + decision + "\n" + grant_seconds + "\n" + trust_seconds`
+  instead. The CLI rejects a trust above the limit, on a deny, with a grant, or for any other
+  action.
 - **Outcomes.** No key, no socket, wrong owner or mode, or connection refused: the next approver
   decides. A wrong `request_id`/`nonce`, a missing or wrong MAC, a malformed answer or no answer
   within the timeout (120 s) is a denial.
 - **Sandbox.** The sandboxed macOS app cannot open the CLI folder by itself: the AI Agents page
-  asks the user to choose it (access lasts until the app quits), or takes the pasted key from
-  `liso mcp link-app --print`.
+  asks the user to choose it once and keeps a security-scoped bookmark, so access survives
+  restarts; it can also take the pasted key from `liso mcp link-app --print`. When the app is not
+  running, the CLI starts it in the background (`open -g -j`) and waits up to 8 s for the socket
+  before falling back to the next approver.
 - **Limit.** The key file is protected only by file permissions: a process running as the same
   user that can read `approval-link.key` can still forge answers. The MAC stops processes that
   can reach the socket path but not that file, and other users entirely.
+
+### Trusting an agent
+
+On the approval sheet (desktop app or another device) the user can pick **Trust agent** for
+1 hour, 8 hours or 24 hours instead of approving one request. For that time, reads, edits and
+creates by the same profile are approved without asking; deletes, sharing, `run_with_secrets`,
+online checks and hard blocks still ask or stay blocked. Trust is per profile, not per item.
+
+- **Where it lives:** `agents.json` (`meta.trusts.<profile>` = `until`, `by`, `mac`), so it survives
+  restarts. The MAC is HMAC-SHA256 under `HKDF(AMK, "liso/v2/agent-trust")` over the account id,
+  profile, the profile's policy hash and `until` (SPEC §15.12): editing the file, copying it to
+  another account, or changing the profile's permissions voids the trust.
+- **Limits:** at most 24 h; an `until` more than 24 h ahead is ignored. Burst checks still ask
+  when a trusted agent reads more than 25 different items or creates more than 10 within
+  5 minutes.
+- **Revoke:** `liso mcp trust list`, `liso mcp trust revoke <profile> | --all`, the Revoke button
+  on the app's AI Agents page, or `liso lock` (which revokes agent tokens). The CLI re-reads the
+  file on every request, so revoking takes effect at once.
+- **Audit:** trusted approvals are logged with approver `trust`.
 
 ### Hard blocks
 
@@ -671,14 +804,16 @@ members on a local-only vault) or 502 (network).
 | Method and path | Tool |
 | --- | --- |
 | `GET /status`, `POST /sync`, `GET /generate`, `GET /health` | `status`, `sync`, `generate_password`, `health_report` |
-| `GET /list/items\|trash\|folders\|vaults\|templates\|files\|members\|devices` | the `list_*` tools (query parameters are arguments) |
-| `GET /object/item\|secret\|totp\|exposed\|template\|file/<id>` | `get_item`, `get_secret`, `get_totp`, `check_breach`, `get_template`, `get_file` |
-| `POST /object/item`, `PUT /object/item/<id>`, `DELETE /object/item/<id>[?permanent=true]` | `create_item`, `update_item`, `trash_item` (`delete_item_permanently`) |
-| `POST /restore/item/<id>`, `POST /move/item/<id>` | `restore_item`, `move_item` |
+| `GET /list/items\|trash\|folders\|vaults\|templates\|files\|members\|devices\|tags\|ssh-keys\|contacts\|packs` | the `list_*` tools (query parameters are arguments) |
+| `GET /object/item\|secret\|totp\|exposed\|template\|file/<id>`, `GET /object/item/<id>/history` | `get_item`, `get_secret`, `get_totp`, `check_breach`, `get_template`, `get_file`, `list_item_history` |
+| `POST /object/item`, `PUT /object/item/<id>`, `DELETE /object/item/<id>[/permanent\|?permanent=true]` | `create_item`, `update_item`, `trash_item`, `delete_item_permanently` |
+| `POST /restore/item/<id>`, `POST /restore/item/<id>/history`, `POST /move/item/<id>` | `restore_item`, `restore_item_version`, `move_item` |
 | `POST /object/folder`, `PUT\|DELETE /object/folder/<id>` | folder tools |
-| `POST /object/file`, `PUT\|DELETE /object/file/<id>`, `POST /move/file/<id>` | file tools |
+| `POST /object/file`, `POST /attach\|detach/file`, `PUT\|DELETE /object/file/<id>`, `POST /move/file/<id>` | file tools |
 | `POST /object/member`, `PUT\|DELETE /object/member/<account-id>` | member tools |
-| `POST /run` | `run_with_secrets` |
+| `POST /run`, `POST /http`, `POST /inject` | `run_with_secrets`, `http_with_secrets`, `inject_secrets` |
+| `POST /sign`, `POST /verify`, `POST /pack/check` | `sign_data`, `verify_signature`, `check_pack` |
+| `GET /alias/status`, `POST /alias`, `POST /cipher/encrypt\|decrypt` | `email_alias_status`, `create_email_alias`, `encrypt_text`, `decrypt_text` |
 | `GET /tools`, `POST /tools/<name>` | every tool by name (JSON body = arguments) |
 
 ## Security model

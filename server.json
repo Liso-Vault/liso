@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Liso-Vault/liso",
   "title": "Liso Vault MCP Server",
-  "description": "Open-source zero-knowledge password & file vault with 36-tool human-approved MCP for AI agents.",
+  "description": "Open-source zero-knowledge password & file vault with 51-tool human-approved MCP for AI agents.",
   "version": "2.0.0",
   "websiteUrl": "https://lisovault.com/cli-mcp",
   "repository": {

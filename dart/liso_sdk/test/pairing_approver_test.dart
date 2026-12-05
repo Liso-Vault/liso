@@ -24,6 +24,21 @@ class _Relay {
   static Future<_Relay> start() async {
     final r = _Relay._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
     r._server.listen((req) async {
+      if (req.method == 'POST' && req.uri.path == '/v1/pairing/offer') {
+        req.response
+          ..statusCode = 201
+          ..headers.contentType = ContentType.json
+          ..write(
+            jsonEncode({
+              'pairing_id': 'cd' * 32,
+              'expires_at': DateTime.now()
+                  .add(const Duration(minutes: 2))
+                  .millisecondsSinceEpoch,
+            }),
+          );
+        await req.response.close();
+        return;
+      }
       final ws = await WebSocketTransformer.upgrade(req);
       r._ws = ws;
       ws.listen((raw) {
@@ -191,4 +206,77 @@ void main() {
     await s.cancel();
     await done;
   });
+
+  test('offer pairing aborts if peer_info join_mac does not match join_key', () async {
+    relay.onMessage = (m, r) {
+      if (m['type'] == 'hello_approver') {
+        r.send({'type': 'hello_ok', 'role': 'approver', 'expires_at': 0});
+        // Hostile relay substitutes an attacker eph_pub with a forged join_mac.
+        r.send({
+          'type': 'peer_info',
+          'pairing_id': 'cd' * 32,
+          'kem': 'xwing',
+          'eph_pub': ephPubB64,
+          'platform': 'ios',
+          'device_name': 'attacker',
+          'country': null,
+          'city': null,
+          'join_mac': b64(cr.randomBytes(32)),
+        });
+      }
+    };
+    final s = await PairingOfferSession.start(
+      liso: liso,
+      api: api,
+      session: session,
+    );
+    await expectLater(s.done, throwsA(isA<LisoSecurityException>()));
+    expect(relay.count('grant'), 0);
+    await eventually(() => relay.count('cancel') == 1);
+  });
+
+  test(
+    'offer pairing aborts on unprompted server code_verdict before approve()',
+    () async {
+      late PairingOfferSession s;
+      relay.onMessage = (m, r) {
+        if (m['type'] == 'hello_approver') {
+          r.send({'type': 'hello_ok', 'role': 'approver', 'expires_at': 0});
+          final joinKey = cr.fromBase64Url(s.qr.joinKey);
+          final validMac = b64(
+            pairingJoinMac(
+              joinKey,
+              PairingCodeTranscript(
+                pairingId: s.qr.pairingId,
+                kem: KemAlgorithm.xwing,
+                ephPubHash: b64(cr.sha256(cr.fromBase64Url(ephPubB64))),
+                platform: DevicePlatform.ios,
+              ),
+            ),
+          );
+          r.send({
+            'type': 'peer_info',
+            'pairing_id': s.qr.pairingId,
+            'kem': 'xwing',
+            'eph_pub': ephPubB64,
+            'platform': 'ios',
+            'device_name': 'iPhone',
+            'country': 'PH',
+            'city': 'Manila',
+            'join_mac': validMac,
+          });
+          // Server tries to force grant release without user calling approve().
+          r.send({'type': 'code_verdict', 'ok': true, 'attempts_left': 3});
+        }
+      };
+      s = await PairingOfferSession.start(
+        liso: liso,
+        api: api,
+        session: session,
+      );
+      await expectLater(s.done, throwsA(isA<LisoSecurityException>()));
+      expect(relay.count('grant'), 0);
+      await eventually(() => relay.count('cancel') == 1);
+    },
+  );
 }

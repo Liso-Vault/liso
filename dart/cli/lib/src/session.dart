@@ -8,6 +8,7 @@ import 'package:liso_sdk/io.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 
 import 'config.dart' show restrictPermissions;
+import 'mcp/approval.dart' show AgentTrusts, ApprovalPauses, MemoryAgentTrusts, MemoryApprovalPauses, ApprovalRace;
 
 /// Prefix of session keys printed by `liso unlock` (`ls1.` + base64url of 32 random bytes).
 const String sessionPrefix = 'ls1.';
@@ -393,17 +394,43 @@ class AgentRegistry {
   }
 
   void save(List<AgentSlot> slots) {
-    if (slots.isEmpty) {
+    final meta = loadMeta();
+    if (slots.isEmpty && meta.isEmpty) {
       clear();
       return;
     }
-    writePrivateFile(
-      path,
-      const JsonEncoder.withIndent('  ').convert({
-        'v': 1,
-        'agents': [for (final s in slots) s.toJson()],
-      }),
-    );
+    _write(slots, meta);
+  }
+
+  void _write(List<AgentSlot> slots, Map<String, Object?> meta) => writePrivateFile(
+    path,
+    const JsonEncoder.withIndent('  ').convert({
+      'v': 1,
+      'agents': [for (final s in slots) s.toJson()],
+      if (meta.isNotEmpty) 'meta': meta,
+    }),
+  );
+
+  /// Extra state kept next to the slots (no secrets), such as approval pauses.
+  Map<String, Object?> loadMeta() {
+    final f = File(path);
+    if (!f.existsSync()) return {};
+    try {
+      final j = jsonDecode(f.readAsStringSync());
+      final m = j is Map<String, Object?> ? j['meta'] : null;
+      return m is Map<String, Object?> ? Map.of(m) : {};
+    } on Object {
+      return {};
+    }
+  }
+
+  void saveMeta(Map<String, Object?> meta) {
+    final slots = load();
+    if (slots.isEmpty && meta.isEmpty) {
+      clear();
+      return;
+    }
+    _write(slots, meta);
   }
 
   /// Removes expired slots; returns what is left.
@@ -431,5 +458,200 @@ class AgentRegistry {
   void clear() {
     final f = File(path);
     if (f.existsSync()) f.deleteSync();
+  }
+}
+
+/// "Deny and pause this agent" pauses (plan A9), in memory and in `agents.json` meta
+/// (`{"pauses": {"<profile>": {"until": <ms>, "by": "<device>"}}}`), so a restarted
+/// `liso mcp` keeps denying until they end.
+class AgentFilePauses implements ApprovalPauses {
+  AgentFilePauses(this.registry);
+
+  final AgentRegistry registry;
+  final MemoryApprovalPauses _mem = MemoryApprovalPauses();
+
+  @override
+  ({DateTime until, String by})? pauseOf(String profile, DateTime now) {
+    final m = _mem.pauseOf(profile, now);
+    if (m != null) return m;
+    final p = (registry.loadMeta()['pauses'] as Map?)?[profile];
+    if (p is! Map) return null;
+    final until = p['until'];
+    final by = p['by'];
+    if (until is! int) return null;
+    final at = DateTime.fromMillisecondsSinceEpoch(until);
+    if (!now.isBefore(at)) return null;
+    final r = (until: at, by: by is String ? by : 'another device');
+    _mem.pause(profile, r.until, r.by);
+    return r;
+  }
+
+  @override
+  void pause(String profile, DateTime until, String by) {
+    _mem.pause(profile, until, by);
+    try {
+      final meta = registry.loadMeta();
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final pauses = <String, Object?>{
+        for (final e in ((meta['pauses'] as Map?) ?? const {}).entries)
+          if (e.key is String && e.value is Map && ((e.value as Map)['until'] as num? ?? 0) > now)
+            e.key as String: e.value,
+      };
+      pauses[profile] = {'until': until.millisecondsSinceEpoch, 'by': by};
+      meta['pauses'] = pauses;
+      registry.saveMeta(meta);
+    } on Object {
+      // the in-memory pause still applies
+    }
+  }
+}
+
+/// "Trust this agent" (SPEC §15.12) persisted in `agents.json` under `trusts`, so it survives
+/// `liso mcp` restarts. Each record carries an HMAC under a key derived from the AMK, bound to
+/// the account, the profile, its policy hash and the end time: a process that can write the CLI
+/// folder but cannot open the vault cannot grant itself trust. Records that fail any check are
+/// ignored. Revoking just deletes the record.
+class AgentFileTrusts implements AgentTrusts {
+  AgentFileTrusts(
+    this.registry, {
+    required this.profile,
+    required this.policyHash,
+    required Uint8List trustKey,
+    required Uint8List accountId,
+  }) : _key = Uint8List.fromList(trustKey),
+       _account = Uint8List.fromList(accountId);
+
+  final AgentRegistry registry;
+
+  /// The only profile this runtime serves; other profiles' records are never honored here.
+  final String profile;
+  final String policyHash;
+  final Uint8List _key;
+  final Uint8List _account;
+  final MemoryAgentTrusts _mem = MemoryAgentTrusts();
+
+  /// Clock skew allowed beyond the 24-hour cap when reading a record.
+  static const Duration skew = Duration(minutes: 1);
+
+  @override
+  ({DateTime until, String by})? trustOf(String p, DateTime now) {
+    if (p != profile) return null;
+    // Read the file on every request (no cache), so `liso mcp trust revoke` or Revoke in the app
+    // takes effect at once in a running server. Memory only covers a failed save.
+    if (_saveFailed) return _mem.trustOf(p, now);
+    final Object? rec;
+    try {
+      rec = (registry.loadMeta()['trusts'] as Map?)?[p];
+    } on Object {
+      return null;
+    }
+    if (rec is! Map) return null;
+    final until = rec['until'];
+    final by = rec['by'];
+    final mac = rec['mac'];
+    if (until is! int || mac is! String) return null;
+    final at = DateTime.fromMillisecondsSinceEpoch(until);
+    if (!now.isBefore(at) || at.isAfter(now.add(ApprovalRace.trustLimit + skew))) return null;
+    Uint8List macBytes;
+    try {
+      macBytes = cr.fromBase64Url(mac);
+    } on Object {
+      return null;
+    }
+    final ok = cr.verifyAgentTrustMac(
+      _key,
+      macBytes,
+      accountId: _account,
+      profile: p,
+      policyHash: policyHash,
+      untilMs: until,
+    );
+    if (!ok) return null;
+    return (until: at, by: by is String ? by : 'another device');
+  }
+
+  bool _saveFailed = false;
+
+  @override
+  void trust(String p, DateTime until, String by) {
+    if (p != profile) return;
+    _mem.trust(p, until, by);
+    try {
+      final ms = until.millisecondsSinceEpoch;
+      final mac = cr.agentTrustMac(
+        _key,
+        accountId: _account,
+        profile: p,
+        policyHash: policyHash,
+        untilMs: ms,
+      );
+      final meta = registry.loadMeta();
+      final trusts = _live(meta);
+      trusts[p] = {'until': ms, 'by': by, 'mac': cr.toBase64Url(mac)};
+      meta['trusts'] = trusts;
+      registry.saveMeta(meta);
+      _saveFailed = false;
+    } on Object {
+      // the in-memory trust still applies for this process
+      _saveFailed = true;
+    }
+  }
+
+  @override
+  void revoke(String p) {
+    _mem.revoke(p);
+    _saveFailed = false;
+    revokeAgentTrust(registry, p);
+  }
+
+  static Map<String, Object?> _live(Map<String, Object?> meta) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return {
+      for (final e in ((meta['trusts'] as Map?) ?? const {}).entries)
+        if (e.key is String && e.value is Map && ((e.value as Map)['until'] as num? ?? 0) > now)
+          e.key as String: e.value,
+    };
+  }
+}
+
+/// Active trust records in `agents.json` (unverified: for listing only; the MCP server checks
+/// the MAC before honoring one).
+Map<String, ({DateTime until, String by})> listAgentTrusts(AgentRegistry registry) {
+  final now = DateTime.now();
+  final out = <String, ({DateTime until, String by})>{};
+  final Map<Object?, Object?>? trusts;
+  try {
+    trusts = registry.loadMeta()['trusts'] as Map<Object?, Object?>?;
+  } on Object {
+    return out;
+  }
+  for (final e in (trusts ?? const {}).entries) {
+    final v = e.value;
+    if (e.key is! String || v is! Map || v['until'] is! int) continue;
+    final until = DateTime.fromMillisecondsSinceEpoch(v['until'] as int);
+    if (!now.isBefore(until)) continue;
+    out[e.key as String] = (until: until, by: v['by'] is String ? v['by'] as String : 'another device');
+  }
+  return out;
+}
+
+/// Removes the trust of [profile] (all profiles when null). Needs no key: it only takes trust
+/// away. Returns how many records were removed.
+int revokeAgentTrust(AgentRegistry registry, [String? profile]) {
+  try {
+    final meta = registry.loadMeta();
+    final trusts = Map<String, Object?>.from((meta['trusts'] as Map?) ?? const {});
+    final before = trusts.length;
+    if (profile == null) {
+      trusts.clear();
+    } else {
+      trusts.remove(profile);
+    }
+    if (trusts.length == before) return 0;
+    meta['trusts'] = trusts;
+    registry.saveMeta(meta);
+    return before - trusts.length;
+  } on Object {
+    return 0;
   }
 }

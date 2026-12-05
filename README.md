@@ -14,11 +14,12 @@
   <a href="https://github.com/Liso-Vault/liso/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Liso-Vault/liso/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/Liso-Vault/liso/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/Liso-Vault/liso/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/Liso-Vault/liso/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Liso-Vault/liso?filter=v2*&include_prereleases&sort=semver&label=release&color=00A465"></a>
-  <a href="https://app.lisovault.com"><img alt="Open the web app" src="https://img.shields.io/badge/web%20app-app.lisovault.com-02F297"></a>
+  <a href="https://lisovault.com/download"><img alt="Get Liso" src="https://img.shields.io/badge/get%20liso-iPhone%20%C2%B7%20Android%20%C2%B7%20Mac%20%C2%B7%20Web-02F297"></a>
   <a href="https://github.com/Liso-Vault/liso/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Liso-Vault/liso?style=flat&color=00A465"></a>
 </p>
 
 <p align="center">
+  <a href="https://lisovault.com/download"><b>Get Liso</b></a> ·
   <a href="https://lisovault.com"><b>Website</b></a> ·
   <a href="https://app.lisovault.com"><b>Web app</b></a> ·
   <a href="https://lisovault.com/pricing"><b>Pricing</b></a> ·
@@ -30,9 +31,10 @@
 </p>
 
 > [!NOTE]
-> **Liso 2 is in pre-release.** This repository holds the complete rewrite: apps, browser
-> extension, sync server, crypto spec, SDKs and CLI. Store builds are on their way; anything
-> marked _coming soon_ below is not available yet. Looking for Liso v1? See the
+> **Liso is out on iPhone, iPad, Android, Mac and the web: [get it here](https://lisovault.com/download).**
+> This repository holds the complete rewrite: apps, browser extension, sync server, crypto spec,
+> SDKs and CLI. Anything marked _coming soon_ below (Windows, Linux, the browser extension and CLI
+> binaries) is not available yet. Looking for Liso v1? See the
 > [`v1` branch](https://github.com/Liso-Vault/liso/tree/v1).
 
 ## Why Liso
@@ -53,7 +55,7 @@
   any app, so there is nothing to opt out of. No email address or username needed.
 
 <p align="center">
-  <img src="media/screenshot.png" width="100%" alt="Liso 2 on desktop — zero-knowledge vault, 2FA, encrypted files, and post-quantum security">
+  <img src="media/screenshot.png" width="100%" alt="Liso on desktop — zero-knowledge vault, 2FA, encrypted files, and post-quantum security">
 </p>
 
 ## Features
@@ -167,7 +169,7 @@
   Dashlane, NordPass, Proton Pass and generic CSV, with automatic detection and a preview before
   anything is written.
 - Move from Liso v1 on the same device or from a v1 file. Every v1 user gets a new recovery
-  phrase in Liso 2.
+  phrase in the new Liso.
 </details>
 
 <details open>
@@ -181,27 +183,26 @@ Mexico), Swedish, Thai, Turkish, Ukrainian and Vietnamese. The app follows your 
 
 ## Download
 
+Get Liso for your device at **[lisovault.com/download](https://lisovault.com/download)**.
+
 <!--
   To flip a row when it goes live: replace "Coming soon" with the store badge or link.
-  Store pages: App Store https://apps.apple.com/app/id1621225567 (iOS and macOS),
-  Google Play https://play.google.com/store/apps/details?id=com.liso.app
 -->
 
 | Platform           | Status                    | Get it                                                                 |
 | ------------------ | ------------------------- | ---------------------------------------------------------------------- |
-| Web                | Available (pre-release)   | [app.lisovault.com](https://app.lisovault.com)                         |
-| iOS and iPadOS     | Coming soon               | App Store                                                              |
-| Android            | Coming soon               | Google Play                                                            |
-| macOS              | Coming soon               | Mac App Store                                                          |
+| iOS and iPadOS     | Available                 | [App Store](https://apps.apple.com/app/id1621225567)                   |
+| Android            | Available                 | [Google Play](https://play.google.com/store/apps/details?id=com.liso.app) |
+| macOS              | Available                 | [Mac App Store](https://apps.apple.com/app/id1621225567)               |
+| Web                | Available                 | [app.lisovault.com](https://app.lisovault.com)                         |
 | Windows            | Coming soon               | [Build from source](#flutter-app)                                      |
 | Linux              | Coming soon               | [Build from source](#flutter-app)                                      |
 | Chrome             | Coming soon               | Chrome Web Store · [build from source](#browser-extension)             |
 | Firefox            | Coming soon               | Firefox Add-ons · [build from source](#browser-extension)              |
 | `liso` CLI and MCP | Coming soon (binaries)    | [GitHub Releases](https://github.com/Liso-Vault/liso/releases) · [build from source](#cli) |
 
-The web app supports current Chrome, Edge and Firefox, and Safari 18.2+. Native autofill on iOS
-and Android is planned for a later release; use the browser extension or copy and paste until
-then.
+The web app supports current Chrome, Edge and Firefox, and Safari 18.2+. Native autofill and
+website passkeys on iOS, Android and macOS arrived in Liso 2.1 (Settings → AutoFill).
 
 ## Security
 
@@ -254,7 +255,7 @@ and timestamps, file sizes, device names, platforms and last-seen times, and who
 vault. **What it never sees:** item titles or contents, passwords, notes, 2FA secrets, file names
 or contents, your master password, your recovery phrase, or any key that decrypts them.
 
-**Audit status.** Liso 2 has been reviewed internally (crypto, device pairing, autofill, MCP,
+**Audit status.** Liso has been reviewed internally (crypto, device pairing, autofill, MCP,
 server authorization and client hardening). It has **not yet had an independent external
 audit**; a focused review of the crypto spec and the sync server is planned before general
 availability, and its report will be published here.
@@ -349,6 +350,8 @@ flutter run --dart-define-from-file=dart_defines/liso.debug.json
 flutter analyze && flutter test
 ```
 
+On Android add `--flavor foss` (open source build, UnifiedPush) or `--flavor play` (Google Play,
+FCM): `flutter run --flavor foss --dart-define-from-file=dart_defines/liso.debug.json`.
 Release builds use `dart_defines/liso.release.json` (from `liso.release.example.json`). Web:
 `bash tool/build_web.sh debug && python3 tool/serve_web.py`. Self-built apps never show billing.
 Details: [client/README.md](client/README.md).
@@ -425,5 +428,5 @@ Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [NOTICE
 ## Liso v1
 
 Looking for Liso v1? Its code is on the [`v1` branch](https://github.com/Liso-Vault/liso/tree/v1)
-(final state tagged [`v1-final`](https://github.com/Liso-Vault/liso/tree/v1-final)). Liso 2
+(final state tagged [`v1-final`](https://github.com/Liso-Vault/liso/tree/v1-final)). Liso
 can import your v1 vault; see [Importers and migration](#features).

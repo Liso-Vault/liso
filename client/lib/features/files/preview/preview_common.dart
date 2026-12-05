@@ -261,7 +261,7 @@ class PreviewSearchField extends StatelessWidget {
         prefixIcon: const Icon(Symbols.search_rounded, size: 18),
         hintText: hint,
         contentPadding: const EdgeInsets.symmetric(vertical: 8),
-      ),
+      ).pill(context),
       onChanged: onChanged,
     ),
   );

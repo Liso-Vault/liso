@@ -24,6 +24,7 @@ import {
   AccountDeleteResponse,
   AccountInfo,
   AccountLookupResponse,
+  AccountMovedResponse,
   AuthChallengeResponse,
   ChangesResponse,
   CLIENT_VERSION_HEADER,
@@ -125,6 +126,14 @@ interface RequestOpts<T> {
 }
 
 const enc = (s: string) => encodeURIComponent(s);
+
+function isErrorEnvelope(
+  v: unknown,
+): v is { error: { code: string; message?: unknown; details?: unknown } } {
+  if (!v || typeof v !== "object" || "results" in v) return false;
+  const e = (v as { error?: unknown }).error;
+  return !!e && typeof e === "object" && typeof (e as { code?: unknown }).code === "string";
+}
 
 /**
  * Typed client for every `/v1` endpoint (`@liso/contracts` ENDPOINTS). Bearer endpoints get a
@@ -316,6 +325,11 @@ export class ApiClient {
     } catch {
       throw new LisoApiError("bad_response", res.status, "response is not JSON");
     }
+    // An allowed non-2xx status can still carry an error envelope (409 `account_moved`).
+    if (!res.ok && isErrorEnvelope(json)) {
+      const e = json.error;
+      throw new LisoApiError(e.code as never, res.status, String(e.message ?? ""), e.details);
+    }
     if (!opts.schema || !this.validate) return json as T;
     try {
       return opts.schema.parse(json);
@@ -378,6 +392,11 @@ export class ApiClient {
       body: req,
       schema: AccountDeleteResponse,
     });
+  }
+
+  /** `GET /v1/account/moved`: the signed notice when this account moved to another server. */
+  accountMovedGet(): Promise<AccountMovedResponse> {
+    return this.request("GET", "/v1/account/moved", { auth: true, schema: AccountMovedResponse });
   }
 
   invites(): Promise<InviteListResponse> {

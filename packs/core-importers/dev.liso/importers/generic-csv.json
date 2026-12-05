@@ -1,6 +1,6 @@
 {
   "id": "liso.import.generic-csv",
-  "version": 1,
+  "version": 2,
   "title": "Generic CSV",
   "source": "Any CSV",
   "format": "csv",
@@ -15,7 +15,7 @@
     {
       "template": "liso.login",
       "title": {
-        "from": ["title", "name", "url", "website"]
+        "from": ["title", "name", "account", "url", "website", "web site"]
       },
       "folder": {
         "from": ["folder", "group", "grouping", "vault", "category"]
@@ -35,20 +35,20 @@
       },
       "fields": {
         "username": {
-          "from": ["username", "user", "login", "email"]
+          "from": ["username", "user", "user name", "login", "login name", "email"]
         },
         "password": {
           "from": ["password", "pass"]
         },
         "website": {
-          "from": ["url", "website", "uri", "login_uri"],
+          "from": ["url", "website", "web site", "uri", "login_uri"],
           "transforms": ["httpsIfMissing"]
         },
         "totp": {
           "from": ["totp", "otp", "otpauth", "2fa"]
         },
         "note": {
-          "from": ["notes", "note", "comments", "extra"]
+          "from": ["notes", "note", "comments", "comment", "extra"]
         }
       }
     }

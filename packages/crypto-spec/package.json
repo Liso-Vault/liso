@@ -1,7 +1,7 @@
 {
   "name": "@liso/crypto-spec",
   "version": "0.1.0",
-  "description": "Liso v2 cryptography specification and shared test vectors.",
+  "description": "Liso cryptography specification and shared test vectors.",
   "license": "Apache-2.0",
   "private": false,
   "type": "module",

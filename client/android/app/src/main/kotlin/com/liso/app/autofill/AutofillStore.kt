@@ -34,6 +34,8 @@ data class StoredPasskey(
 )
 
 data class PendingSave(
+    /** Stable id; Dart acknowledges it once the save is accepted or dismissed. */
+    val id: String = java.util.UUID.randomUUID().toString(),
     val title: String,
     val username: String,
     val password: String,
@@ -240,6 +242,22 @@ object AutofillStore {
             obj.put("signCount", (item["signCount"] as? Number)?.toInt() ?: 0)
             arr.put(obj)
         }
+        // A passkey created here but not yet imported into the vault (still pending) must stay
+        // usable for sign-in; the vault list Dart sends does not contain it yet.
+        val synced = rawList.mapNotNull { it["credentialId"] as? String }.toSet()
+        for (p in loadPendingPasskeySaves(context)) {
+            if (p.credentialId.isBlank() || p.credentialId in synced) continue
+            val obj = JSONObject()
+            obj.put("id", p.id)
+            obj.put("title", p.title)
+            obj.put("rpId", p.rpId.lowercase())
+            obj.put("userName", p.userName)
+            obj.put("userHandle", p.userHandle)
+            obj.put("credentialId", p.credentialId)
+            obj.put("privateKey", p.privateKey)
+            obj.put("signCount", p.signCount)
+            arr.put(obj)
+        }
         val enc = encrypt(arr.toString())
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
@@ -313,11 +331,21 @@ object AutofillStore {
     }
 
     fun addPendingSave(context: Context, save: PendingSave) {
-        val current = loadPendingSaves(context).toMutableList()
-        current.add(save)
+        synchronized(this) {
+            writePendingSaves(context, loadPendingSaves(context) + save)
+        }
+    }
+
+    private fun writePendingSaves(context: Context, saves: List<PendingSave>) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (saves.isEmpty()) {
+            prefs.edit().remove(KEY_PENDING).apply()
+            return
+        }
         val arr = JSONArray()
-        for (s in current) {
+        for (s in saves) {
             val obj = JSONObject()
+            obj.put("id", s.id)
             obj.put("title", s.title)
             obj.put("username", s.username)
             obj.put("password", s.password)
@@ -326,18 +354,23 @@ object AutofillStore {
             obj.put("createdAtMs", s.createdAtMs)
             arr.put(obj)
         }
-        val enc = encrypt(arr.toString())
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_PENDING, enc)
-            .apply()
+        prefs.edit().putString(KEY_PENDING, encrypt(arr.toString())).apply()
     }
 
     fun addPendingPasskeySave(context: Context, save: PendingPasskeySave) {
-        val current = loadPendingPasskeySaves(context).toMutableList()
-        current.add(save)
+        synchronized(this) {
+            writePendingPasskeySaves(context, loadPendingPasskeySaves(context) + save)
+        }
+    }
+
+    private fun writePendingPasskeySaves(context: Context, saves: List<PendingPasskeySave>) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (saves.isEmpty()) {
+            prefs.edit().remove(KEY_PENDING_PASSKEYS).apply()
+            return
+        }
         val arr = JSONArray()
-        for (s in current) {
+        for (s in saves) {
             val obj = JSONObject()
             obj.put("id", s.id)
             obj.put("title", s.title)
@@ -354,20 +387,28 @@ object AutofillStore {
             obj.put("createdAtMs", s.createdAtMs)
             arr.put(obj)
         }
-        val enc = encrypt(arr.toString())
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_PENDING_PASSKEYS, enc)
-            .apply()
+        prefs.edit().putString(KEY_PENDING_PASSKEYS, encrypt(arr.toString())).apply()
     }
 
-    fun consumePendingPasskeySaves(context: Context): List<Map<String, Any?>> {
-        val items = loadPendingPasskeySaves(context)
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .remove(KEY_PENDING_PASSKEYS)
-            .apply()
-        return items.map { s ->
+    /**
+     * Returns pending password and passkey saves without removing them. Dart removes each one
+     * with [ackPendingSaves] only after it is in the vault (or the user dismissed it), so a
+     * failed vault write or a killed process never loses a passkey the site already registered.
+     */
+    fun peekPendingSaves(context: Context): List<Map<String, Any?>> {
+        val passwordMaps = loadPendingSaves(context).map { s ->
+            mapOf(
+                "kind" to "password",
+                "id" to s.id,
+                "title" to s.title,
+                "username" to s.username,
+                "password" to s.password,
+                "domain" to s.domain,
+                "packageName" to s.packageName,
+                "createdAtMs" to s.createdAtMs,
+            )
+        }
+        val passkeyMaps = loadPendingPasskeySaves(context).map { s ->
             mapOf(
                 "kind" to "passkey",
                 "id" to s.id,
@@ -387,27 +428,21 @@ object AutofillStore {
                 "createdAtMs" to s.createdAtMs,
             )
         }
+        return passwordMaps + passkeyMaps
     }
 
-    fun consumePendingSaves(context: Context): List<Map<String, Any?>> {
-        val items = loadPendingSaves(context)
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .remove(KEY_PENDING)
-            .apply()
-        val passwordMaps = items.map { s ->
-            mapOf(
-                "kind" to "password",
-                "title" to s.title,
-                "username" to s.username,
-                "password" to s.password,
-                "domain" to s.domain,
-                "packageName" to s.packageName,
-                "createdAtMs" to s.createdAtMs,
-            )
+    /** Removes the pending saves with these ids (both kinds). */
+    fun ackPendingSaves(context: Context, ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        val drop = ids.toSet()
+        synchronized(this) {
+            val pw = loadPendingSaves(context)
+            val keptPw = pw.filterNot { it.id in drop }
+            if (keptPw.size != pw.size) writePendingSaves(context, keptPw)
+            val pk = loadPendingPasskeySaves(context)
+            val keptPk = pk.filterNot { it.id in drop }
+            if (keptPk.size != pk.size) writePendingPasskeySaves(context, keptPk)
         }
-        val passkeyMaps = consumePendingPasskeySaves(context)
-        return passwordMaps + passkeyMaps
     }
 
     private fun loadPendingPasskeySaves(context: Context): List<PendingPasskeySave> {
@@ -447,13 +482,19 @@ object AutofillStore {
             val arr = JSONArray(json)
             (0 until arr.length()).map { i ->
                 val obj = arr.getJSONObject(i)
+                val createdAtMs = obj.optLong("createdAtMs", 0L)
                 PendingSave(
+                    // Saves queued by older builds carry no id; derive a stable one.
+                    id = obj.optString("id").ifBlank {
+                        "legacy:$createdAtMs:" +
+                            "${(obj.optString("username") + "\u0000" + obj.optString("password")).hashCode()}"
+                    },
                     title = obj.optString("title"),
                     username = obj.optString("username"),
                     password = obj.optString("password"),
                     domain = obj.optString("domain").takeIf { it.isNotBlank() },
                     packageName = obj.optString("packageName").takeIf { it.isNotBlank() },
-                    createdAtMs = obj.optLong("createdAtMs", 0L),
+                    createdAtMs = createdAtMs,
                 )
             }
         } catch (_: Exception) {

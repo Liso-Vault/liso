@@ -25,7 +25,7 @@ export function buildContractsJsonSchema(): JsonSchema {
   return {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: "https://liso.dev/schemas/contracts/v1.json",
-    title: "Liso v2 sync contracts (wire protocol v1)",
+    title: "Liso sync contracts (wire protocol v1)",
     "x-protocol": PROTOCOL_VERSION,
     "x-limits": LIMITS,
     "x-ws-close": WS_CLOSE,
@@ -62,7 +62,7 @@ export function buildRecordsJsonSchema(): JsonSchema {
   return {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: "https://liso.dev/schemas/records/v1.json",
-    title: "Liso v2 decrypted record payloads",
+    title: "Liso decrypted record payloads",
     $ref: "#/$defs/RecordPayload",
     "x-schema-versions": RECORD_SCHEMA_VERSIONS,
     "x-singleton-record-ids": SINGLETON_RECORD_IDS,

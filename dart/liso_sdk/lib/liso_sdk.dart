@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-/// The shared Liso v2 engine for the Flutter app and the `liso` CLI: account flows (create,
+/// The shared Liso engine for the Flutter app and the `liso` CLI: account flows (create,
 /// recovery login, unlock, biometrics, password change, recovery rotation, deletion, QR
 /// pairing), the local-first vault engine with sync, and feature services.
 ///
@@ -22,7 +22,9 @@ export 'src/core/wire_formats.dart'
         PairingGrantPayload,
         personalVaultKeyEntry,
         openPersonalVaultKeyEntry;
+export 'src/features/account_move.dart';
 export 'src/features/aliases.dart';
+export 'src/features/approvals.dart';
 export 'src/features/cipher_tool.dart';
 export 'src/features/contacts.dart';
 export 'src/features/devices.dart';
@@ -33,6 +35,7 @@ export 'src/features/files.dart';
 export 'src/features/folders.dart';
 export 'src/features/generator.dart';
 export 'src/features/health.dart';
+export 'src/features/import_files.dart';
 export 'src/features/importers.dart';
 export 'src/features/items.dart';
 export 'src/features/legacy_migration.dart';

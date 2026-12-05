@@ -14,7 +14,7 @@ import '../plan.dart';
 
 /// Items visible to the CLI, optionally limited to one vault.
 List<VaultItem> _candidates(Liso l, {String? vault, bool trashed = false}) =>
-    l.items.list(vaultId: vault == null ? null : resolveVault(l, vault), trashed: trashed);
+    cliItems(l, vaultId: vault == null ? null : resolveVault(l, vault), trashed: trashed);
 
 // ---------------------------------------------------------------- list
 

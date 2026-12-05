@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- APNs production for Release builds (agent-approval wake-ups, packages/liso_push). -->
+	<key>com.apple.developer.aps-environment</key>
+	<string>production</string>
+	<!-- System Settings lists Liso as an AutoFill provider only when the containing app has this too. -->
+	<key>com.apple.developer.authentication-services.autofill-credential-provider</key>
+	<true/>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>webcredentials:lisovault.com</string>
@@ -22,6 +28,9 @@
 	<key>com.apple.security.device.camera</key>
 	<true/>
 	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<!-- Keeps access to the picked Liso CLI folder across restarts (desktop agent approvals). -->
+	<key>com.apple.security.files.bookmarks.app-scope</key>
 	<true/>
 	<key>com.apple.security.print</key>
 	<true/>

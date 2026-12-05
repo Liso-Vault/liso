@@ -5,6 +5,7 @@
  * browser-provided `sender`, never from fields in the message.
  */
 import type { FillKind, FillRefusal } from "./fill-policy.ts";
+import type { GiftPlan } from "./gift-code.ts";
 import type { FillValues, ItemKind, ItemSummary } from "./items.ts";
 import type { SiteMatch } from "./matching.ts";
 import type { HostRisk } from "./phishing.ts";
@@ -55,7 +56,11 @@ export type UiRequest =
   | { type: "passkey.unlockBegin" }
   | { type: "passkey.unlock"; credentialId: string; prfOutput: string }
   | { type: "UNLOCK_WITH_DESKTOP" }
-  | { type: "desktop.available" };
+  | { type: "desktop.available" }
+  | { type: "move.follow" }
+  | { type: "gift.availability" }
+  | { type: "gift.preview"; code: string }
+  | { type: "gift.redeem"; code: string };
 
 /** Requests content scripts send (scoped to their own frame by the background). */
 export type ContentRequest =
@@ -153,6 +158,24 @@ export interface StatusData {
   totpCodes: boolean;
   /** The account uses post-quantum keys (X-Wing sharing, ML-DSA-65 identity and device). */
   postQuantum: boolean;
+  /** False for passwordless fast-start accounts until a master password is added. */
+  hasPassword?: boolean;
+  /** The account moved to another server and this browser has not switched yet. */
+  moved?: { toServer: string; cloud: boolean; fromDevice?: string } | null;
+}
+
+/** `GET /cloud/v1/gifts/preview`: what a code gives, or not valid (never why). */
+export type GiftPreviewData =
+  | { valid: true; plan: GiftPlan; months: number | null }
+  | { valid: false };
+
+/** A redeemed gift: the plan and its end (null = Lifetime, yours for life). */
+export interface GiftRedeemData {
+  plan: GiftPlan;
+  months: number | null;
+  endsAt: number | null;
+  /** The account also has a renewing store or Dodo subscription it may want to cancel. */
+  alsoSubscribed: string | null;
 }
 
 export interface ContentMatches {
@@ -249,6 +272,10 @@ const UI_TYPES = new Set<string>([
   "passkey.unlock",
   "UNLOCK_WITH_DESKTOP",
   "desktop.available",
+  "move.follow",
+  "gift.availability",
+  "gift.preview",
+  "gift.redeem",
 ]);
 
 const CS_TYPES = new Set<string>([
@@ -323,6 +350,9 @@ export function parseRequest(raw: unknown): Request | null {
     }
     case "copy.text":
       return isStr(m.text, 1024) ? (m as Request) : null;
+    case "gift.preview":
+    case "gift.redeem":
+      return isStr(m.code, 2048) ? (m as Request) : null;
     case "fill.tab":
       return ids() && optBool(m.confirmInsecure) ? (m as Request) : null;
     case "settings.set":

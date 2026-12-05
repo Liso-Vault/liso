@@ -59,7 +59,7 @@ class _Billing implements BillingService {
   @override
   Future<BillingStatus> status() async => current;
   @override
-  Future<BillingStatus> purchase(BillingPlan plan) async {
+  Future<BillingStatus> purchase(BillingPlan plan, {String? reason}) async {
     bought.add(plan);
     return current = BillingStatus(
       active: true,
@@ -336,6 +336,12 @@ void main() {
       expect(find.byKey(const Key('family.invite.inv-1')), findsOneWidget);
       expect(find.text('3 spots left'), findsOneWidget);
       expect(find.byKey(const Key('family.vault')), findsOneWidget);
+      // The danger zone sits at the end of the lazy list, below the fold on a phone.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('family.end')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.byKey(const Key('family.end')), findsOneWidget);
       expect(find.byKey(const Key('family.leave')), findsNothing);
       expect(find.byKey(const Key('family.join')), findsNothing);

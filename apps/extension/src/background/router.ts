@@ -138,6 +138,14 @@ async function dispatch(e: BackgroundEngine, req: Request, sender: Sender): Prom
       return e.unlockWithDesktop();
     case "desktop.available":
       return e.desktopBridgeAvailable();
+    case "move.follow":
+      return e.followMove();
+    case "gift.availability":
+      return e.giftAvailability();
+    case "gift.preview":
+      return e.giftPreview(req.code);
+    case "gift.redeem":
+      return e.giftRedeem(req.code);
     // ---- content scripts (scoped to the sender frame)
     case "cs.matches":
       return e.contentMatches(sender);

@@ -20,17 +20,25 @@ import 'features/files/preview/preview_media_source.dart';
 import 'features/tray/desktop_bridge.dart';
 import 'l10n/l10n.dart';
 import 'state/providers.dart';
+import 'ui/friendly_error_view.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // A widget that fails to build shows a calm message, not a red or grey box.
+  ErrorWidget.builder = (details) => FriendlyErrorView(details: details);
   desktopStartup(args); // desktop: single instance, --quick-panel / --hidden
-  unawaited(
-    Strength.load(),
-  ); // deferred zxcvbn dictionaries (downloaded on the web)
+  // Deferred zxcvbn dictionaries (downloaded on the web). On native, warm up immediately; on
+  // web, defer until after the first frame so the deferred chunk doesn't compete with startup.
+  if (kIsWeb) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(Strength.load().catchError((Object _) {}));
+    });
+  } else {
+    unawaited(Strength.load().catchError((Object _) {}));
+  }
   // Delete media-preview temp files left by builds before the loopback server (one release).
   unawaited(purgePreviewMedia());
-  await initLocalization();
-  final prefs = await AppPrefs.load();
+  final (_, prefs) = await (initLocalization(), AppPrefs.load()).wait;
   final packs = await loadBundledPacks(disabled: prefs.disabledPacks);
   runApp(
     LisoLocalization(
@@ -50,7 +58,7 @@ Future<void> main(List<String> args) async {
                 platform: currentPlatform(),
                 deviceName: deviceName(),
                 packs: packs,
-                clientVersion: '2.1.0',
+                clientVersion: appBuildName,
                 passkeyAuthenticator: createPlatformPasskeyAuthenticator(
                   nativeRpId: AppConfig.fromEnvironment().passkeyRpId,
                 ),
@@ -75,9 +83,15 @@ DevicePlatform currentPlatform() {
 
 String deviceName() {
   if (kIsWeb) return 'Web';
+  // Sandboxed mobile apps only see "localhost" as the host name.
+  if (Platform.isIOS) return 'iPhone';
+  if (Platform.isAndroid) return 'Android';
   try {
-    final h = Platform.localHostname;
-    return h.isEmpty ? Platform.operatingSystem : h;
+    var h = Platform.localHostname.trim();
+    if (h.toLowerCase().endsWith('.local')) h = h.substring(0, h.length - 6);
+    return h.isEmpty || h.toLowerCase() == 'localhost'
+        ? Platform.operatingSystem
+        : h;
   } on Object {
     return Platform.operatingSystem;
   }

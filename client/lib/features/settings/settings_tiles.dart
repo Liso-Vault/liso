@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../ui/spinning.dart';
 import '../../ui/widgets.dart';
+import '../shell/adaptive_shell.dart' show isPhoneLayout;
 
 /// Circular outlined back button used in the Settings header.
 class SettingsCircleBackButton extends StatelessWidget {
@@ -57,12 +60,16 @@ class SettingsIconBadge extends StatelessWidget {
     this.color,
     this.filled = false,
     this.size = 40,
+    this.spinning = false,
   });
 
   final IconData icon;
   final Color? color;
   final bool filled;
   final double size;
+
+  /// Turns the icon (a sync in progress).
+  final bool spinning;
 
   @override
   Widget build(BuildContext context) {
@@ -78,12 +85,15 @@ class SettingsIconBadge extends StatelessWidget {
         color: tint.withValues(alpha: bgAlpha),
         borderRadius: BorderRadius.circular(size * 0.3),
       ),
-      child: Icon(
-        icon,
-        size: size * 0.52,
-        color: tint,
-        fill: filled ? 1 : 0,
-        weight: 500,
+      child: Spinning(
+        spinning: spinning,
+        child: Icon(
+          icon,
+          size: size * 0.52,
+          color: tint,
+          fill: filled ? 1 : 0,
+          weight: 500,
+        ),
       ),
     );
   }
@@ -127,11 +137,7 @@ class SettingsSectionHeader extends StatelessWidget {
 
 /// Subtle hairline divider indented to align with row titles (never crossing the icon badge).
 class SettingsRowDivider extends StatelessWidget {
-  const SettingsRowDivider({
-    super.key,
-    this.indent = 74,
-    this.endIndent = 20,
-  });
+  const SettingsRowDivider({super.key, this.indent = 74, this.endIndent = 20});
 
   final double indent;
   final double endIndent;
@@ -232,8 +238,14 @@ class SettingsRow extends StatelessWidget {
     this.selected = false,
     this.pane = false,
     this.showChevron = true,
+    this.leading,
     this.onTap,
+    this.onLongPress,
+    this.spinning = false,
   });
+
+  /// Turns the badge icon (a sync in progress).
+  final bool spinning;
 
   final Key? tileKey;
   final IconData icon;
@@ -246,7 +258,11 @@ class SettingsRow extends StatelessWidget {
   final bool selected;
   final bool pane;
   final bool showChevron;
+
+  /// Replaces the icon badge (an avatar, a color swatch, a favicon).
+  final Widget? leading;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -256,7 +272,9 @@ class SettingsRow extends StatelessWidget {
     final effectiveBadge = badgeColor ?? scheme.primary;
 
     Widget? resolvedTrailing = trailing;
-    if (resolvedTrailing == null && !pane && (showChevron || trailingValue != null)) {
+    if (resolvedTrailing == null &&
+        !pane &&
+        (showChevron || trailingValue != null)) {
       resolvedTrailing = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -293,12 +311,15 @@ class SettingsRow extends StatelessWidget {
       ),
       horizontalTitleGap: 14,
       minVerticalPadding: pane ? 6 : 8,
-      leading: SettingsIconBadge(
-        icon: icon,
-        color: effectiveBadge,
-        filled: selected,
-        size: pane ? 36 : 40,
-      ),
+      leading:
+          leading ??
+          SettingsIconBadge(
+            icon: icon,
+            color: effectiveBadge,
+            filled: selected,
+            size: pane ? 36 : 40,
+            spinning: spinning,
+          ),
       title: Text(
         title,
         maxLines: 1,
@@ -327,6 +348,7 @@ class SettingsRow extends StatelessWidget {
             ),
       trailing: resolvedTrailing,
       onTap: onTap,
+      onLongPress: onLongPress,
     );
 
     if (!pane) return tile;
@@ -395,7 +417,12 @@ class SettingsSwitchRow extends StatelessWidget {
               ),
             ),
       value: value,
-      onChanged: onChanged,
+      onChanged: onChanged == null
+          ? null
+          : (v) {
+              HapticFeedback.selectionClick();
+              onChanged!(v);
+            },
     );
   }
 }
@@ -441,6 +468,176 @@ class SettingsIdentityRow extends StatelessWidget {
         ),
       ),
       trailing: CopyButton(value: lisoId, sensitive: false),
+    );
+  }
+}
+
+/// App bar for a settings screen: on phones the circular back button and the large bold title
+/// of the Settings list; on tablets and desktops a standard bar (the screen sits in a pane).
+class SettingsAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const SettingsAppBar({
+    super.key,
+    required this.title,
+    this.actions,
+    this.bottom,
+    this.onBack,
+  });
+
+  final String title;
+  final List<Widget>? actions;
+  final PreferredSizeWidget? bottom;
+
+  /// Overrides the default `Navigator.maybePop`.
+  final VoidCallback? onBack;
+
+  @override
+  Size get preferredSize =>
+      Size.fromHeight(64 + (bottom?.preferredSize.height ?? 0));
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = isPhoneLayout(context);
+    final canPop =
+        onBack != null ||
+        (ModalRoute.of(context)?.impliesAppBarDismissal ?? false);
+    final style = Theme.of(context).textTheme.headlineSmall?.copyWith(
+      fontSize: phone ? 24 : 20,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.4,
+    );
+    return AppBar(
+      toolbarHeight: 64,
+      automaticallyImplyLeading: false,
+      leadingWidth: canPop ? 68 : null,
+      titleSpacing: canPop ? 4 : 20,
+      leading: canPop
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 16),
+                child: SettingsCircleBackButton(
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+                ),
+              ),
+            )
+          : null,
+      title: Text(title, style: style),
+      actions: [...?actions, const SizedBox(width: 8)],
+      bottom: bottom,
+    );
+  }
+}
+
+/// Muted explanatory text under a section, aligned with section headers.
+class SettingsNote extends StatelessWidget {
+  const SettingsNote(this.text, {super.key, this.color, this.top = 6});
+
+  final String text;
+  final Color? color;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, top, 20, 6),
+      child: Text(
+        text,
+        style: theme.textTheme.bodySmall?.copyWith(
+          fontSize: 13.5,
+          height: 1.4,
+          color: color ?? theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+/// Free-form content (a form field, a segmented control, buttons) with the settings gutter.
+class SettingsBlock extends StatelessWidget {
+  const SettingsBlock({
+    super.key,
+    required this.child,
+    this.top = 8,
+    this.bottom = 8,
+  });
+
+  final Widget child;
+  final double top;
+  final double bottom;
+
+  @override
+  Widget build(BuildContext context) =>
+      Padding(padding: EdgeInsets.fromLTRB(20, top, 20, bottom), child: child);
+}
+
+/// Soft tinted panel for a status or warning inside a settings screen (replaces bare Cards).
+class SettingsCallout extends StatelessWidget {
+  const SettingsCallout({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.message,
+    this.color,
+    this.action,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? message;
+  final Color? color;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final tint = color ?? scheme.primary;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: tint.withValues(alpha: dark ? 0.12 : 0.07),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: tint.withValues(alpha: dark ? 0.3 : 0.22)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SettingsIconBadge(icon: icon, color: tint, size: 36),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.15,
+                    ),
+                  ),
+                  if (message != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      message!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 13.5,
+                        height: 1.35,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  if (action != null) ...[const SizedBox(height: 10), action!],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

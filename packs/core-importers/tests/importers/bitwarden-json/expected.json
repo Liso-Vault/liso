@@ -4,21 +4,36 @@
     "title": "Example Mail",
     "folder": "Work",
     "favorite": true,
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-06-01T12:30:00.000Z",
     "fields": {
       "username": "alice@example.com",
       "password": "battery-staple-2",
-      "website": "https://mail.example.com"
+      "website": "https://mail.example.com\nhttps://example.com",
+      "totp": "otpauth://totp/Mail:alice?secret=JBSWY3DPEHPK3PXP&issuer=Mail",
+      "note": "Main inbox\nsecond line"
     },
     "customFields": [
       {
         "name": "Recovery email",
         "value": "backup@example.org"
+      },
+      {
+        "name": "Backup PIN",
+        "value": "2468",
+        "sensitive": true
+      },
+      {
+        "name": "Has 2FA",
+        "value": "true"
       }
     ]
   },
   {
     "template": "liso.card",
     "title": "Visa",
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-06-01T12:30:00.000Z",
     "fields": {
       "cardholder": "Alice Example",
       "number": "4111111111111111",
@@ -29,8 +44,23 @@
     }
   },
   {
+    "template": "liso.card",
+    "title": "Diners",
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-06-01T12:30:00.000Z",
+    "fields": {
+      "cardholder": "Alice Example",
+      "number": "30569309025904",
+      "expiry": "12/2030",
+      "cvc": "999",
+      "brand": "diners club"
+    }
+  },
+  {
     "template": "liso.identity",
     "title": "Me",
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-06-01T12:30:00.000Z",
     "fields": {
       "first_name": "Alice",
       "last_name": "Example",
@@ -38,15 +68,39 @@
       "phone": "+1 555 0100",
       "company": "Example Co",
       "username": "alice",
+      "passport_number": "X1234567",
       "address": "1 Main St, Springfield, IL, 62701, US"
     }
   },
   {
     "template": "liso.secure-note",
-    "title": "Wifi notes",
-    "folder": "Work",
+    "title": "Recovery codes",
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-06-01T12:30:00.000Z",
     "fields": {
-      "note": "Guest network: Example-Guest"
+      "note": "aaaa-bbbb\ncccc-dddd"
+    }
+  },
+  {
+    "template": "liso.ssh-key",
+    "title": "Deploy key",
+    "folder": "Work/Servers",
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-06-01T12:30:00.000Z",
+    "fields": {
+      "private_key": "-----BEGIN OPENSSH PRIVATE KEY-----\nexample-not-a-real-key\n-----END OPENSSH PRIVATE KEY-----",
+      "public_key": "ssh-ed25519 AAAAexample deploy@example.com",
+      "fingerprint": "SHA256:examplefingerprint"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Café ☕ (no folder)",
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-06-01T12:30:00.000Z",
+    "fields": {
+      "username": "café",
+      "password": "pässwörd"
     }
   }
 ]

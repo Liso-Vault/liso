@@ -194,6 +194,44 @@ void main() {
     },
   );
 
+  test(
+    'the interval is per device, survives a restart and rejects odd values',
+    () async {
+      expect(liso.quickUnlockFreshness, PinPolicy.freshness);
+      await liso.enablePin(_pin);
+      await liso.setQuickUnlockFreshness(const Duration(days: 30));
+      await restart();
+      expect(liso.quickUnlockFreshness, const Duration(days: 30));
+      clock.advance(const Duration(days: 20));
+      expect(liso.quickUnlockNeedsPassword, isFalse);
+      expect(await liso.unlockWithPin(_pin), isTrue);
+      await liso.setQuickUnlockFreshness(const Duration(days: 7));
+      await liso.lock();
+      // 20 days since the password: past the new 7-day interval.
+      expect(liso.quickUnlockNeedsPassword, isTrue);
+      expect(await liso.unlockWithPin(_pin), isFalse);
+      await liso.unlockWithPassword(_password);
+      expect(
+        () => liso.setQuickUnlockFreshness(const Duration(days: 365)),
+        throwsArgumentError,
+      );
+      expect(liso.quickUnlockFreshness, const Duration(days: 7));
+    },
+  );
+
+  test('a tampered interval falls back to the default', () async {
+    await liso.enablePin(_pin);
+    final key = keyStore.plainKeys
+        .firstWhere((k) => k.startsWith('liso.quick.pw_at.'))
+        .replaceFirst('pw_at', 'fresh_days');
+    await keyStore.write(
+      key,
+      (ByteData(4)..setUint32(0, 9999)).buffer.asUint8List(),
+    );
+    await restart();
+    expect(liso.quickUnlockFreshness, PinPolicy.freshness);
+  });
+
   test('biometric-only slots are not subject to the 14-day rule', () async {
     await liso.enableBiometric();
     await liso.lock();
@@ -307,6 +345,7 @@ void main() {
     () async {
       await liso.enablePin(_pin);
       await liso.enableBiometric(allowDeviceCredential: true);
+      await liso.setQuickUnlockFreshness(const Duration(days: 30));
       await liso.lock();
       await expectLater(
         liso.unlockWithPin('000001'),

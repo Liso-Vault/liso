@@ -1,6 +1,6 @@
 # Liso (Flutter app)
 
-Liso 2: an end-to-end encrypted, local-first password manager and file vault for iOS, Android
+Liso: an end-to-end encrypted, local-first password manager and file vault for iOS, Android
 and macOS. Windows, Linux and web builds are also generated (see [Web](#web)).
 
 ## Setup
@@ -28,6 +28,30 @@ Release:
 flutter run --release --dart-define-from-file=dart_defines/liso.release.json
 ```
 
+Android has two store flavors. `play` is the default: a run or build without `--flavor` builds
+`play` (`android/app/build.gradle.kts`). Pass `--flavor foss` for the open source build.
+
+- `foss` (F-Droid / open source build): no proprietary Google code. Agent-approval
+  pushes through UnifiedPush, QR codes through ZXing, passkeys through the system Credential
+  Manager (Android 14+), Liso Cloud plans through the web checkout. `android/app/build.gradle.kts`
+  drops `mobile_scanner`, `passkeys_android` and `purchases_flutter` from this flavor and
+  `android/app/src/foss` supplies Google-free replacements; check a build with
+  `tool/check_foss_apk.sh build/app/outputs/flutter-apk/app-foss-release.apk`.
+- `play` (default, Google Play): pushes through FCM. Copy `android/firebase.properties.example` to
+  `android/firebase.properties` (gitignored); without it the build uses MOCK values and push
+  reports unsupported.
+
+```sh
+flutter run --flavor foss --dart-define-from-file=dart_defines/liso.debug.json
+flutter run --flavor play --dart-define-from-file=dart_defines/liso.debug.json
+flutter build appbundle --release --flavor play --dart-define-from-file=dart_defines/liso.release.json
+flutter build apk --release --flavor foss --dart-define-from-file=dart_defines/liso.release.json
+```
+
+iOS, macOS, Windows, Linux and web take no `--flavor`. Web Push needs `LISO_VAPID_PUBLIC_KEY`
+(base64url VAPID public key) in the defines file; when empty, the web app reports push as
+unsupported.
+
 ## Test
 
 ```sh
@@ -50,8 +74,14 @@ bash tool/build_web.sh debug    # or no argument for dart_defines/liso.release.j
 python3 tool/serve_web.py       # http://localhost:8686
 ```
 
-`tool/build_web.sh` runs `flutter build web --release --wasm --no-web-resources-cdn
---enable-wasm-deferred-loading --no-source-maps` with one defines file. The debug defines point
+`tool/build_web.sh` runs `flutter build web --release --wasm --strip-wasm --no-web-resources-cdn
+--enable-wasm-deferred-loading --no-source-maps --tree-shake-icons` with one defines file. It
+stubs out the unused RevenueCat web SDK (`purchases_js_hybrid_mappings.js`, ~1 MiB) and injects
+the real startup file sizes into `flutter_bootstrap.js` so `web/boot.js` can show a branded
+loading screen with logo, real byte-by-byte progress, app version (`version.json`), and
+offline/retry handling until Flutter draws its first frame. `web/flutter_bootstrap.js` enables
+WasmGC/Skwasm across `blink`, `gecko`, and `webkit` (`wasmAllowList`), falling back to `dart2js`
+and CanvasKit automatically on older browsers. The debug defines point
 at a local sync server: start it from `../server/sync` with `npx wrangler dev`, and allow the
 web origin there with `CORS_ORIGINS=http://localhost:8686,http://127.0.0.1:8686` (in `.dev.vars`,
 see `.dev.vars.example`). If `LISO_API_URL` is empty, pick a self-hosted server in the app.

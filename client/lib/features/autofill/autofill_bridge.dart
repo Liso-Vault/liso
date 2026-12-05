@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 
 import 'autofill_models.dart';
@@ -51,6 +52,19 @@ class AutofillBridge {
     }
   }
 
+  /// Android 14+: the system "Passwords, passkeys and autofill" provider picker.
+  Future<bool> openPasskeyProviderSettings() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      return await _channel.invokeMethod<bool>('openPasskeyProviderSettings') ??
+          false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   Future<void> syncCredentials(
     List<AutofillCredential> credentials, {
     List<AutofillPasskey> passkeys = const [],
@@ -75,11 +89,14 @@ class AutofillBridge {
     }
   }
 
-  Future<List<AutofillPendingSave>> consumePendingSaves() async {
+  /// Pending native saves (passwords from `onSaveRequest`, passkeys created by the provider).
+  /// They stay queued natively until [ackPendingSaves] removes them, so nothing is lost if the
+  /// vault write fails or the app is killed first.
+  Future<List<AutofillPendingSave>> peekPendingSaves() async {
     if (!isSupportedPlatform) return const [];
     try {
       final raw = await _channel.invokeMethod<List<Object?>>(
-        'consumePendingSaves',
+        'peekPendingSaves',
       );
       if (raw == null || raw.isEmpty) return const [];
       return [
@@ -90,6 +107,16 @@ class AutofillBridge {
       return const [];
     } on PlatformException {
       return const [];
+    }
+  }
+
+  /// Removes the pending saves with these ids from the native queue.
+  Future<void> ackPendingSaves(List<String> ids) async {
+    if (!isSupportedPlatform || ids.isEmpty) return;
+    try {
+      await _channel.invokeMethod<void>('ackPendingSaves', {'ids': ids});
+    } on MissingPluginException {
+      // Tests or unsupported targets.
     }
   }
 }

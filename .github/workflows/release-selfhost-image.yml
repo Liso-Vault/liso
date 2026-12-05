@@ -1,0 +1,106 @@
+# Builds and publishes the multi-arch self-hoster Docker image (`ghcr.io/liso-vault/liso-sync`)
+# for `linux/amd64` and `linux/arm64` on `sync-v<version>` or `v<version>` tags, plus build
+# provenance attestation. Manual runs (`workflow_dispatch`) build without pushing unless
+# `push: true` is selected.
+name: Release Self-Host Server Image
+
+on:
+  push:
+    tags:
+      - "sync-v*"
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to publish (e.g. 2.0.0)"
+        required: false
+        default: "dev"
+      push:
+        description: "Push image to GHCR"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-selfhost-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  docker:
+    name: Build & publish ghcr.io/liso-vault/liso-sync
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - uses: docker/setup-qemu-action@29109295f81e9208d7d86ff0a6c12d2833863392 # v3.6.0
+      - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+
+      - name: Compute image metadata
+        id: meta
+        env:
+          REPO: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_PUSH: ${{ inputs.push }}
+        run: |
+          IMAGE="ghcr.io/$(echo "$REPO" | tr '[:upper:]' '[:lower:]' | sed 's|/[^/]*$|/liso-sync|')"
+          PUSH="false"
+          if [[ "$REF_TYPE" == "tag" ]]; then
+            PUSH="true"
+            VER="${REF_NAME#sync-v}"
+            VER="${VER#v}"
+            MINOR="${VER%.*}"
+            TAGS="${IMAGE}:${VER},${IMAGE}:${MINOR},${IMAGE}:latest"
+          else
+            VER="${INPUT_TAG:-dev}"
+            TAGS="${IMAGE}:${VER}"
+            if [[ "$INPUT_PUSH" == "true" ]]; then
+              PUSH="true"
+            fi
+          fi
+          echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
+          echo "push=${PUSH}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        if: steps.meta.outputs.push == 'true'
+        uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push multi-arch image
+        id: build
+        uses: docker/build-push-action@14487ce63c7a62a4a324b0bfb37086795e31c6c1 # v6.16.0
+        with:
+          context: .
+          file: selfhost/docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ steps.meta.outputs.push == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.licenses=AGPL-3.0-only
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Attest image build provenance
+        if: steps.meta.outputs.push == 'true' && github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.meta.outputs.image }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true

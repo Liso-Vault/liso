@@ -33,7 +33,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- Native Android AutoFill service (Liso v2.1). -->
+        <!-- Native Android AutoFill service (added in 2.1). -->
         <service
             android:name=".autofill.LisoAutofillService"
             android:exported="true"

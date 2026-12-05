@@ -25,6 +25,8 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.GetCredentialUnknownException
 import androidx.credentials.exceptions.NoCredentialException
+import androidx.credentials.exceptions.domerrors.InvalidStateError
+import androidx.credentials.exceptions.publickeycredential.CreatePublicKeyCredentialDomException
 import androidx.credentials.provider.CallingAppInfo
 import androidx.credentials.provider.PendingIntentHandler
 import org.json.JSONArray
@@ -69,7 +71,14 @@ class CredentialProviderActivity : Activity() {
         )
 
         private val IPV4_REGEX = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
+
+        private const val NO_SCREEN_LOCK =
+            "Set a screen lock (PIN, pattern, password or fingerprint) to use Liso passwords and passkeys"
     }
+
+    /** rp id whose Digital Asset Links listed the calling native app (see [verifyCallerThen]). */
+    @Volatile
+    private var verifiedAppRpId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,17 +87,77 @@ class CredentialProviderActivity : Activity() {
         val action = intent.getStringExtra(EXTRA_ACTION)
         when (action) {
             ACTION_GET_PASSWORD -> authenticateThen("Unlock Liso AutoFill") { completeGetPassword() }
-            ACTION_GET_PASSKEY -> authenticateThen("Sign in with Liso Passkey") { uv ->
-                completeGetPasskey(uv)
+            ACTION_GET_PASSKEY -> verifyCallerThen(isCreate = false) {
+                authenticateThen("Sign in with Liso Passkey") { uv -> completeGetPasskey(uv) }
             }
             ACTION_CREATE_PASSWORD -> authenticateThen("Save login to Liso", isCreate = true) {
                 completeCreatePassword()
             }
-            ACTION_CREATE_PASSKEY -> authenticateThen("Create Liso Passkey", isCreate = true) { uv ->
-                completeCreatePasskey(uv)
+            ACTION_CREATE_PASSKEY -> verifyCallerThen(isCreate = true) {
+                authenticateThen("Create Liso Passkey", isCreate = true) { uv ->
+                    completeCreatePasskey(uv)
+                }
             }
             else -> finishCanceled()
         }
+    }
+
+    /**
+     * For a native app (no browser origin), confirms off the main thread that the rp id's
+     * Digital Asset Links list the app before any passkey is created or used. Browsers go
+     * straight through; their origin is checked against the rp id later.
+     */
+    private fun verifyCallerThen(isCreate: Boolean, next: () -> Unit) {
+        val callingAppInfo: CallingAppInfo?
+        val rpId: String?
+        if (isCreate) {
+            val req = PendingIntentHandler.retrieveProviderCreateCredentialRequest(intent)
+            callingAppInfo = req?.callingAppInfo
+            val json = (req?.callingRequest as? CreatePublicKeyCredentialRequest)?.requestJson
+            rpId = json?.let {
+                try { JSONObject(it).optJSONObject("rp")?.optString("id") } catch (_: Exception) { null }
+            }
+        } else {
+            val req = PendingIntentHandler.retrieveProviderGetCredentialRequest(intent)
+            callingAppInfo = req?.callingAppInfo
+            val json = req?.credentialOptions?.filterIsInstance<GetPublicKeyCredentialOption>()
+                ?.firstOrNull()?.requestJson
+            rpId = json?.let {
+                try { JSONObject(it).optString("rpId") } catch (_: Exception) { null }
+            }
+        }
+        if (callingAppInfo == null) {
+            next() // the complete* step reports the missing request
+            return
+        }
+        if (callingAppInfo.isOriginPopulated()) {
+            next()
+            return
+        }
+        val normRpId = rpId?.trim()?.lowercase()?.trimEnd('.').orEmpty()
+        val pkg = callingAppInfo.packageName
+        val fingerprints = AssetLinksVerifier.certFingerprints(callingAppInfo.signingInfo)
+        Thread {
+            val ok = normRpId.isNotEmpty() &&
+                !isIpLiteral(normRpId) &&
+                !AutofillStore.isPublicSuffix(normRpId) &&
+                AssetLinksVerifier.isAppAssociated(normRpId, pkg, fingerprints)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (ok) {
+                    verifiedAppRpId = normRpId
+                    next()
+                } else {
+                    val msg = "This app is not linked to ${normRpId.ifEmpty { "this site" }} " +
+                        "(Digital Asset Links), so Liso will not use its passkeys here"
+                    if (isCreate) {
+                        finishCreateError(CreateCredentialUnknownException(msg))
+                    } else {
+                        finishGetError(GetCredentialUnknownException(msg))
+                    }
+                }
+            }
+        }.start()
     }
 
     private fun authenticateThen(
@@ -101,8 +170,13 @@ class CredentialProviderActivity : Activity() {
                 BiometricManager.Authenticators.DEVICE_CREDENTIAL
         val bm = getSystemService(BiometricManager::class.java)
         if (bm == null || bm.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
-            // Device has no lock screen configured; proceed with UV = false.
-            onSuccess(false)
+            // No screen lock: anyone holding the phone could fill passwords or use passkeys, so
+            // refuse instead of skipping verification.
+            if (isCreate) {
+                finishCreateError(CreateCredentialUnknownException(NO_SCREEN_LOCK))
+            } else {
+                finishGetError(GetCredentialUnknownException(NO_SCREEN_LOCK))
+            }
             return
         }
         val prompt = BiometricPrompt.Builder(this)
@@ -157,6 +231,10 @@ class CredentialProviderActivity : Activity() {
         val reqJsonStr = option?.requestJson
         if (providerReq == null || option == null || reqJsonStr.isNullOrBlank()) {
             finishGetError(GetCredentialUnknownException("Missing WebAuthn request JSON"))
+            return
+        }
+        if (providerReq.callingAppInfo.packageName == packageName) {
+            finishGetError(NoCredentialException("Cannot unlock Liso with a passkey stored inside Liso"))
             return
         }
 
@@ -277,6 +355,10 @@ class CredentialProviderActivity : Activity() {
             finishCreateError(CreateCredentialUnknownException("Missing WebAuthn request JSON"))
             return
         }
+        if (providerReq.callingAppInfo.packageName == packageName) {
+            finishCreateError(CreateCredentialUnknownException("Cannot store Liso unlock passkey inside Liso"))
+            return
+        }
 
         try {
             val reqJson = JSONObject(reqJsonStr)
@@ -305,6 +387,28 @@ class CredentialProviderActivity : Activity() {
             val verifiedOrigin = resolveAndVerifyOrigin(providerReq.callingAppInfo, rpId)
             if (verifiedOrigin == null) {
                 finishCreateError(CreateCredentialUnknownException("Origin verification failed"))
+                return
+            }
+
+            // WebAuthn excludeCredentials: the site already has one of these passkeys for this
+            // account; creating another would leave a duplicate. InvalidStateError tells it so.
+            val excluded = reqJson.optJSONArray("excludeCredentials")?.let { arr ->
+                (0 until arr.length()).mapNotNull { i ->
+                    arr.optJSONObject(i)?.optString("id")?.let { normalizeB64Url(it) }?.takeIf { it.isNotEmpty() }
+                }.toSet()
+            }.orEmpty()
+            if (excluded.isNotEmpty() &&
+                AutofillStore.loadPasskeys(this).any { pk ->
+                    pk.rpId.trim().lowercase().trimEnd('.') == rpId &&
+                        normalizeB64Url(pk.credentialId) in excluded
+                }
+            ) {
+                finishCreateError(
+                    CreatePublicKeyCredentialDomException(
+                        InvalidStateError(),
+                        "Liso already has a passkey for this account",
+                    ),
+                )
                 return
             }
 
@@ -398,7 +502,8 @@ class CredentialProviderActivity : Activity() {
                         put("authenticatorData", encodeBase64Url(authData))
                         put("publicKey", encodeBase64Url(pubSpki))
                         put("publicKeyAlgorithm", -7)
-                        put("transports", JSONArray().put("internal").put("hybrid"))
+                        // Liso is not a hybrid (cross-device) authenticator.
+                        put("transports", JSONArray().put("internal"))
                     },
                 )
             }
@@ -439,6 +544,8 @@ class CredentialProviderActivity : Activity() {
             if (host != normRpId && !host.endsWith(".$normRpId")) return null
             return browserOrigin
         }
+        // Native app: only after verifyCallerThen found it in this rp id's Digital Asset Links.
+        if (verifiedAppRpId != normRpId) return null
         val signingInfo = callingAppInfo.signingInfo
         val certBytes = if (signingInfo.hasMultipleSigners()) {
             signingInfo.apkContentsSigners?.firstOrNull()?.toByteArray()
@@ -447,6 +554,9 @@ class CredentialProviderActivity : Activity() {
         } ?: return null
         return "android:apk-key-hash:${encodeBase64Url(sha256(certBytes))}"
     }
+
+    private fun normalizeB64Url(raw: String): String =
+        raw.trim().replace('+', '-').replace('/', '_').trimEnd('=')
 
     private fun isIpLiteral(host: String): Boolean {
         if (host.contains(':')) return true // IPv6 literal

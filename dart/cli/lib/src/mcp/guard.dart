@@ -31,6 +31,9 @@ class ProfileScope {
   final McpProfile profile;
 
   bool vaultAllowed(Liso l, String vaultId) {
+    // Travel Mode hides non-safe vaults on every device it syncs to; agents must not see them
+    // either, whatever the profile says.
+    if (l.travelMode.isEnabled && !l.travelMode.isVaultSafe(vaultId)) return false;
     if (profile.vaults.isEmpty) return true;
     final name = (l.sharing.vaultName(vaultId) ?? '').toLowerCase();
     return profile.vaults.any((v) => v == vaultId || v.toLowerCase() == name);

@@ -18,6 +18,7 @@ import {
   type VaultSummary,
 } from "@liso/contracts";
 import type { Hono } from "hono";
+import { sweepVaultObjects } from "../lib/account-deletion.ts";
 import { fail } from "../lib/errors.ts";
 import {
   type AppEnv,
@@ -90,6 +91,9 @@ export function registerVaultRoutes(app: Hono<AppEnv>): void {
       c.env.DB.prepare("DELETE FROM vault_members_index WHERE vault_id = ?").bind(vaultId),
       deleteEmergencyKeysForVault(c, vaultId),
     ]);
+    // Uploads that finished while the vault was being deleted are no longer referenced by any
+    // manifest; sweep the vault's prefix so they do not stay in R2 forever (best effort).
+    await sweepVaultObjects(c.env, vaultId).catch(() => 0);
     return c.json({ ok: true } satisfies OkResponse);
   });
 

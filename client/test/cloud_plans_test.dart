@@ -230,25 +230,84 @@ void main() {
       );
       expect(find.byKey(const Key('otp.locked')), findsOneWidget);
       expect(find.text('Upgrade to see codes'), findsOneWidget);
+      // A blurred placeholder, never the real code.
+      expect(find.byKey(const Key('otp.blurred')), findsOneWidget);
       final code = TotpTile.group(Otp.totp(v));
       expect(find.text(code), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('Free: Password Health shows locked categories, no counts', (
+    testWidgets('Free: Password Health shows on-device counts, no items', (
       tester,
     ) async {
+      const report = HealthReport(
+        itemsChecked: 3,
+        issues: [
+          HealthIssue(
+            kind: HealthIssueKind.reused,
+            vaultId: 'v',
+            itemId: 'a',
+            title: 'A',
+          ),
+          HealthIssue(
+            kind: HealthIssueKind.reused,
+            vaultId: 'v',
+            itemId: 'b',
+            title: 'B',
+          ),
+          HealthIssue(
+            kind: HealthIssueKind.weak,
+            vaultId: 'v',
+            itemId: 'a',
+            title: 'A',
+          ),
+        ],
+        reuseGroups: [],
+      );
       await _pump(
         tester,
         const HealthScreen(),
-        overrides: [premiumProvider.overrideWithValue(false)],
+        overrides: [
+          premiumProvider.overrideWithValue(false),
+          healthReportProvider.overrideWithValue(report),
+        ],
       );
       expect(find.byKey(const Key('health.locked')), findsOneWidget);
-      expect(find.text('Password Health is part of Premium'), findsOneWidget);
-      expect(find.byKey(const Key('health.upgrade')), findsOneWidget);
+      expect(find.text('2 items need attention'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('health.locked.reused')),
+          matching: find.text('2'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('health.locked.weak')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+      // Item titles stay Premium.
+      expect(find.text('A'), findsNothing);
       expect(find.byKey(const Key('health.score')), findsNothing);
     });
+
+    testWidgets(
+      'Free: Password Health with nothing found shows locked categories',
+      (tester) async {
+        await _pump(
+          tester,
+          const HealthScreen(),
+          overrides: [premiumProvider.overrideWithValue(false)],
+        );
+        expect(find.byKey(const Key('health.locked')), findsOneWidget);
+        expect(find.text('Password Health is part of Premium'), findsOneWidget);
+        expect(find.byKey(const Key('health.upgrade')), findsOneWidget);
+        expect(find.byKey(const Key('health.score')), findsNothing);
+      },
+    );
   });
 
   group('Cloud page', () {

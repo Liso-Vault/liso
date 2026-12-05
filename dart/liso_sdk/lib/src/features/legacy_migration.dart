@@ -18,7 +18,7 @@ const String legacyWalletTitle = 'Liso v1 wallet (legacy)';
 
 const String legacyWalletNotice =
     'This is your Liso 1.x recovery phrase. It is also an Ethereum wallet and was stored with '
-    'weak protection in Liso 1.x. Liso 2 does not use it. If this wallet ever held funds, move '
+    'weak protection in Liso 1.x. Liso does not use it. If this wallet ever held funds, move '
     'them to a new wallet.';
 
 /// Converts a Quill Delta (v1 richText) to Markdown. Unknown attributes are dropped; the

@@ -6,13 +6,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/l10n.dart';
+import '../../ui/display_text.dart';
 import '../../ui/snack.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import '../../ui/humane_time.dart';
 import '../devices/devices_screen.dart' show devicesProvider;
+import '../settings/settings_tiles.dart';
 import 'billing.dart';
 import 'cloud_plan.dart';
+import 'gifts.dart';
 import 'paywall_widgets.dart';
+import '../../ui/insets.dart';
 
 export 'family_screen.dart' show FamilyScreen;
 export 'paywall_screen.dart' show PaywallScreen;
@@ -57,7 +62,7 @@ class _CloudAccountScreenState extends ConsumerState<CloudAccountScreen> {
     final billing = ref.watch(billingProvider);
     if (billing == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: SettingsAppBar(title: t('liso_cloud')),
         body: EmptyState(
           icon: Symbols.cloud_off_rounded,
           title: t('cloud_unavailable'),
@@ -71,9 +76,8 @@ class _CloudAccountScreenState extends ConsumerState<CloudAccountScreen> {
     final info = cloud.value;
     final active = s?.active == true || info?.paid == true;
     final store = billingStoreOf(billing);
-    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(t('liso_cloud'))),
+      appBar: SettingsAppBar(title: t('liso_cloud')),
       body: PageBody(
         child: RefreshIndicator(
           onRefresh: () async {
@@ -85,113 +89,145 @@ class _CloudAccountScreenState extends ConsumerState<CloudAccountScreen> {
                 .catchError((Object _) => BillingStatus.none);
           },
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            padding: EdgeInsets.only(
+              top: 4,
+              bottom: bottomInset(context, extra: 40),
+            ),
             children: [
-              if (billing.isMock) ...[
-                InfoPill(
-                  icon: Symbols.science_rounded,
-                  label: t('billing_mock_notice'),
+              if (billing.isMock)
+                SettingsBlock(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: InfoPill(
+                      icon: Symbols.science_rounded,
+                      label: t('billing_mock_notice'),
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 12),
-              ],
               if (status.isLoading && !status.hasValue)
-                const Skeleton(height: 168, radius: 28)
+                const SettingsBlock(child: Skeleton(height: 168, radius: 28))
               else if (status.hasError && !active)
                 _ErrorCard(
                   message: describeError(status.error!),
                   onRetry: () => ref.invalidate(billingStatusProvider),
                 )
               else
-                _PlanCard(
-                  status: s,
-                  info: info,
-                  // The server's measured total when it reports one, else the synced list.
-                  storageUsed:
-                      info?.storageUsedBytes ??
-                      ref.watch(cloudStorageUsedProvider),
-                  vaultsOwned: info?.ownedVaults,
-                ),
-              const SizedBox(height: 16),
-              if (!active)
-                FilledButton.icon(
-                  key: const Key('cloud.upgrade'),
-                  icon: const Icon(Symbols.workspace_premium_rounded),
-                  label: Text(
-                    t(
-                      info?.isFree == true ? 'upgrade_to_premium' : 'see_plans',
-                    ),
+                SettingsBlock(
+                  child: _PlanCard(
+                    status: s,
+                    info: info,
+                    // The server's measured total when it reports one, else the synced list.
+                    storageUsed:
+                        info?.storageUsedBytes ??
+                        ref.watch(cloudStorageUsedProvider),
+                    vaultsOwned: info?.ownedVaults,
                   ),
-                  onPressed: () => context.go(paywallLocation(context)),
                 ),
-              if (!active && info != null && !info.inTrial) ...[
-                const SizedBox(height: 16),
-                const PlanComparisonTable(),
-              ],
-              if (info?.family != null || info?.plan == 'families') ...[
-                Card(
-                  child: ListTile(
-                    key: const Key('cloud.family'),
-                    leading: const Icon(Symbols.family_restroom_rounded),
-                    title: Text(t('family_title')),
-                    subtitle: Text(
-                      info?.family?.isOrganizer ?? true
+              // Gift codes: web, Windows and Linux only, when the server allows them.
+              if (giftEntryVisible(ref))
+                SettingsSection(
+                  topPadding: 12,
+                  children: [
+                    SettingsRow(
+                      tileKey: const Key('cloud.have_code'),
+                      icon: Symbols.redeem_rounded,
+                      badgeColor: SettingsAccent.violet(context),
+                      title: t('gift_have_code'),
+                      onTap: () => context.push(giftRedeemPath),
+                    ),
+                  ],
+                ),
+              if (!active)
+                SettingsBlock(
+                  top: 12,
+                  child: FilledButton.icon(
+                    key: const Key('cloud.upgrade'),
+                    icon: const Icon(Symbols.workspace_premium_rounded),
+                    label: Text(
+                      t(
+                        info?.isFree == true
+                            ? 'upgrade_to_premium'
+                            : 'see_plans',
+                      ),
+                    ),
+                    onPressed: () => context.go(paywallLocation(context)),
+                  ),
+                ),
+              if (!active && info != null && !info.inTrial)
+                const SettingsBlock(top: 12, child: PlanComparisonTable()),
+              if (info?.family != null || info?.plan == 'families')
+                SettingsSection(
+                  topPadding: 12,
+                  children: [
+                    SettingsRow(
+                      tileKey: const Key('cloud.family'),
+                      icon: Symbols.family_restroom_rounded,
+                      badgeColor: SettingsAccent.violet(context),
+                      title: t('family_title'),
+                      subtitle: info?.family?.isOrganizer ?? true
                           ? t('family_manage')
                           : t(
                               'family_member_title',
                               args: {
                                 'id': displayLisoId(
-                                  info?.family?.organizerLisoId ?? '',
+                                  (info?.family?.organizerLisoId)
+                                      .orPlaceholder(),
                                 ),
                               },
                             ),
+                      onTap: () => context.go(familyLocation(context)),
                     ),
-                    trailing: const Icon(Symbols.chevron_forward_rounded),
-                    onTap: () => context.go(familyLocation(context)),
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-              ],
-              // A Liso Families member has nothing to manage: the organizer pays.
-              if (active &&
-                  s?.period != PlanPeriod.lifetime &&
-                  !(info?.viaFamily ?? false))
-                FilledButton.tonalIcon(
-                  key: const Key('cloud.manage'),
-                  icon: const Icon(Symbols.settings_rounded),
-                  label: Text(t('manage_subscription')),
-                  onPressed: () => manageSubscription(context, billing, s),
-                ),
-              const SizedBox(height: 8),
-              OutlinedButton(
-                key: const Key('cloud.restore'),
-                onPressed: _restoring ? null : () => _restore(billing),
-                child: _restoring
-                    ? const SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(t('restore_purchases')),
-              ),
-              if (devices != null && devices.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                SectionTitle(t('devices')),
-                Card(
-                  child: ListTile(
-                    key: const Key('cloud.devices'),
-                    leading: const Icon(Symbols.devices_rounded),
-                    title: Text(tp('cloud_devices_signed_in', devices.length)),
-                    trailing: const Icon(Symbols.chevron_forward_rounded),
-                    onTap: () => context.go('/settings/devices'),
-                  ),
-                ),
-              ],
-              SectionTitle(t('manage_subscription')),
-              Text(
-                cancelInstructions(store),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+              SettingsBlock(
+                top: 12,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // A Liso Families member has nothing to manage: the organizer pays.
+                    // Neither has a gift, unless a paid subscription also renews.
+                    if (active &&
+                        s?.period != PlanPeriod.lifetime &&
+                        !(info?.viaFamily ?? false) &&
+                        (!(info?.gift ?? false) ||
+                            (s?.willRenew ?? false))) ...[
+                      FilledButton.tonalIcon(
+                        key: const Key('cloud.manage'),
+                        icon: const Icon(Symbols.settings_rounded),
+                        label: Text(t('manage_subscription')),
+                        onPressed: () =>
+                            manageSubscription(context, billing, s),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    OutlinedButton(
+                      key: const Key('cloud.restore'),
+                      onPressed: _restoring ? null : () => _restore(billing),
+                      child: _restoring
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(t('restore_purchases')),
+                    ),
+                  ],
                 ),
               ),
+              if (devices != null && devices.isNotEmpty)
+                SettingsSection(
+                  title: t('devices'),
+                  children: [
+                    SettingsRow(
+                      tileKey: const Key('cloud.devices'),
+                      icon: Symbols.devices_rounded,
+                      badgeColor: SettingsAccent.blue(context),
+                      title: tp('cloud_devices_signed_in', devices.length),
+                      onTap: () => context.go('/settings/devices'),
+                    ),
+                  ],
+                ),
+              SettingsSectionHeader(t('manage_subscription')),
+              SettingsNote(cancelInstructions(store), top: 0),
             ],
           ),
         ),
@@ -206,12 +242,11 @@ class _ErrorCard extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      leading: const Icon(Symbols.cloud_off_rounded),
-      title: Text(message),
-      trailing: TextButton(onPressed: onRetry, child: Text(t('retry'))),
-    ),
+  Widget build(BuildContext context) => SettingsCallout(
+    icon: Symbols.cloud_off_rounded,
+    color: SettingsAccent.rose(context),
+    title: message,
+    action: TextButton(onPressed: onRetry, child: Text(t('retry'))),
   );
 }
 
@@ -242,11 +277,28 @@ class _PlanCard extends StatelessWidget {
 
     final String title;
     final String subtitle;
-    if (info?.viaFamily == true && !storeActive) {
+    final giftInfo = info;
+    if (giftInfo != null && giftInfo.gift && !(s?.willRenew ?? false)) {
+      // "Liso Premium · Gift · Free until 4 Mar 2027" (§7.4): no renewal, nothing to manage.
+      title = giftInfo.plan == 'families'
+          ? t('plan_families')
+          : giftInfo.plan == 'lifetime'
+          ? t(
+              'cloud_plan_active',
+              args: {'plan': planLabel(PlanPeriod.lifetime)},
+            )
+          : t('cloud_plan_active', args: {'plan': t('plan_premium')});
+      final until = giftInfo.expiresAt;
+      subtitle = until == null || giftInfo.plan == 'lifetime'
+          ? t('gift_plan_status_lifetime')
+          : t('gift_plan_status', args: {'date': dateWithYear(until)});
+    } else if (info?.viaFamily == true && !storeActive) {
       title = t('plan_families');
       subtitle = t(
         'family_member_title',
-        args: {'id': displayLisoId(info?.family?.organizerLisoId ?? '')},
+        args: {
+          'id': displayLisoId((info?.family?.organizerLisoId).orPlaceholder()),
+        },
       );
     } else if (paid &&
         (s?.tier == PlanTier.families || info?.plan == 'families')) {
@@ -364,7 +416,10 @@ class _PlanCard extends StatelessWidget {
                     child: Text(
                       t(
                         'cloud_vaults_used',
-                        args: {'used': '$vaultsOwned', 'total': '$maxVaults'},
+                        args: {
+                          'used': formatCount(vaultsOwned!),
+                          'total': formatCount(maxVaults),
+                        },
                       ),
                       key: const Key('cloud.vaults_used'),
                       style: theme.textTheme.bodyMedium,

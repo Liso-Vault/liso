@@ -1,7 +1,7 @@
 {
   "name": "@liso/crypto-ts",
   "version": "0.1.0",
-  "description": "Liso v2 vault cryptography for TypeScript (libsodium-wrappers-sumo).",
+  "description": "Liso vault cryptography for TypeScript (libsodium-wrappers-sumo).",
   "license": "Apache-2.0",
   "private": false,
   "type": "module",

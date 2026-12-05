@@ -100,6 +100,9 @@ flutter analyze
 flutter test
 ```
 
+On Android add `--flavor foss` (open source build, UnifiedPush) or `--flavor play` (Google Play,
+FCM): `flutter run --flavor foss --dart-define-from-file=dart_defines/liso.debug.json`.
+
 The `dart_defines/*.json` files are gitignored; never commit them. The integration test in
 `test/integration/` starts the local sync server with Wrangler and is skipped when Wrangler or
 `server/sync/.dev.vars` is missing (or with `LISO_SKIP_INTEGRATION=1`). See

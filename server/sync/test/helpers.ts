@@ -9,7 +9,7 @@ import {
   toB64Url,
 } from "@liso/contracts";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
-import { sha256B64 } from "../src/lib/crypto.ts";
+import { lisoIdFor, sha256B64 } from "../src/lib/crypto.ts";
 
 export const BASE = "https://sync.test";
 
@@ -178,7 +178,7 @@ export async function registerBody(opts: { setupCode?: string; inviteCode?: stri
   const recovery = await keypair();
   const pqRecovery = pqKeypair();
   const pqSharingPub = b64(1216, 1 + Math.floor(Math.random() * 200));
-  const id = lisoId();
+  const id = (await lisoIdFor(identity.pub, pqIdentity.pub)) as string;
   const ch = await challenge();
   const enrollment = await deviceEnrollment(accountId, identity, pqIdentity);
   const binding = {

@@ -14,6 +14,7 @@ import '../../ui/widgets.dart';
 import '../cloud/cloud_plan.dart' show premiumProvider;
 import '../vault/field_views.dart';
 import 'qr_scan_screen.dart';
+import '../../ui/insets.dart';
 
 /// Which kinds of code a setup may produce: a login's 2FA field is time-based only.
 enum OtpKinds { any, timeOnly, counterOnly }
@@ -248,6 +249,14 @@ class _OtpEntryScreenState extends State<OtpEntryScreen> {
     }
     try {
       final a = Otp.parseUri(v.trim());
+      // A login's 2FA field takes time-based codes only (and vice versa): reject the wrong
+      // kind instead of switching to a mode the form cannot submit here.
+      if ((widget.kinds == OtpKinds.timeOnly && a.totp == null) ||
+          (widget.kinds == OtpKinds.counterOnly && a.hotp == null)) {
+        showSnack(context, t('invalid_otp_qr'), kind: SnackKind.error);
+        setState(() {});
+        return;
+      }
       setState(() {
         if (a.issuer != null && _issuer.text.isEmpty) _issuer.text = a.issuer!;
         if (a.label != null && _account.text.isEmpty) _account.text = a.label!;
@@ -367,7 +376,12 @@ class _OtpEntryScreenState extends State<OtpEntryScreen> {
         child: PageBody(
           maxWidth: 560,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              4,
+              20,
+              bottomInset(context, extra: 32),
+            ),
             children: [
               Text(
                 t('otp_key_intro'),

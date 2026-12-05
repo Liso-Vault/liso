@@ -8,7 +8,9 @@ import 'package:purchases_flutter/purchases_flutter.dart' as rc;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/config.dart';
+import '../../core/build_flavor.dart';
 import '../../core/prefs.dart';
+import '../../core/secure_platform.dart';
 import '../../state/providers.dart';
 
 /// RevenueCat entitlement that unlocks Liso Cloud (docs: project entitlement `pro`).
@@ -125,7 +127,10 @@ abstract interface class BillingService {
   bool get isMock;
   Future<List<BillingPlan>> plans();
   Future<BillingStatus> status();
-  Future<BillingStatus> purchase(BillingPlan plan);
+
+  /// Buys [plan]. [reason] is the paywall reason (PLAN §10.2 attribution, no analytics):
+  /// store purchases record it as the RevenueCat attribute `paywall_reason`.
+  Future<BillingStatus> purchase(BillingPlan plan, {String? reason});
   Future<BillingStatus> restore();
 }
 
@@ -162,10 +167,20 @@ class RevenueCatBilling implements BillingService {
     _ => null,
   };
 
+  /// Whether a store test (sandbox) purchase counts. The production server ignores sandbox
+  /// purchases, so release builds do too: otherwise a tester's sandbox purchase shows
+  /// "You're on Liso Cloud" here while the server, and every Premium gate, still says trial
+  /// or Free. Debug builds talk to the dev server, which accepts them.
+  @visibleForTesting
+  static bool countsSandbox = !kReleaseMode;
+
   BillingStatus _status(rc.CustomerInfo info) {
-    final e =
-        info.entitlements.active[cloudEntitlementId] ??
-        info.entitlements.active[familiesEntitlementId];
+    rc.EntitlementInfo? pick(String id) {
+      final e = info.entitlements.active[id];
+      return e == null || (e.isSandbox && !countsSandbox) ? null : e;
+    }
+
+    final e = pick(cloudEntitlementId) ?? pick(familiesEntitlementId);
     if (e == null) {
       return BillingStatus(active: false, managementUrl: info.managementURL);
     }
@@ -278,12 +293,21 @@ class RevenueCatBilling implements BillingService {
   }
 
   @override
-  Future<BillingStatus> purchase(BillingPlan plan) async {
+  Future<BillingStatus> purchase(BillingPlan plan, {String? reason}) async {
     await _ready();
     final pkg = plan.native;
     if (pkg is! rc.Package) throw StateError('plan has no store package');
+    if (reason != null) {
+      try {
+        await rc.Purchases.setAttributes({'paywall_reason': reason});
+      } on Object catch (_) {
+        // Attribution only: never block a purchase on it.
+      }
+    }
     try {
-      final r = await rc.Purchases.purchase(rc.PurchaseParams.package(pkg));
+      final r = await BackgroundLockSuppressor.run(
+        () => rc.Purchases.purchase(rc.PurchaseParams.package(pkg)),
+      );
       return _status(r.customerInfo);
     } on PlatformException catch (e) {
       if (rc.PurchasesErrorHelper.getErrorCode(e) ==
@@ -297,7 +321,9 @@ class RevenueCatBilling implements BillingService {
   @override
   Future<BillingStatus> restore() async {
     await _ready();
-    return _status(await rc.Purchases.restorePurchases());
+    return _status(
+      await BackgroundLockSuppressor.run(rc.Purchases.restorePurchases),
+    );
   }
 }
 
@@ -312,8 +338,9 @@ Future<bool> _openInBrowser(Uri url) =>
 /// buyer can re-check or cancel while they pay.
 abstract interface class BrowserCheckout {
   /// Creates a checkout session and opens it in the browser. Throws [BillingCancelled] when
-  /// the browser could not be opened.
-  Future<void> openCheckout(BillingPlan plan);
+  /// the browser could not be opened. [reason] is the paywall reason (PLAN §10.2), sent with
+  /// the checkout so the server can count which prompt led to the purchase.
+  Future<void> openCheckout(BillingPlan plan, {String? reason});
 
   /// A hosted page to manage or cancel a web subscription, or null when there is none.
   Future<Uri?> manageUrl();
@@ -375,8 +402,9 @@ class WebCheckoutBilling implements BillingService, BrowserCheckout {
   @override
   Future<BillingStatus> status() async {
     final e = await api.extensionJson('GET', entitlementsPath);
-    // A Liso Families member has Premium through the organizer but bought nothing.
-    if (e['source'] == 'family') return BillingStatus.none;
+    // A Liso Families member has Premium through the organizer but bought nothing; so does a
+    // gift code (and a checkout poll must not mistake it for the purchase).
+    if (e['source'] == 'family' || e['gift'] == true) return BillingStatus.none;
     final plan = e['plan'];
     final exp = e['expires_at'];
     final expiresAt = exp is int
@@ -398,11 +426,11 @@ class WebCheckoutBilling implements BillingService, BrowserCheckout {
   }
 
   @override
-  Future<void> openCheckout(BillingPlan plan) async {
+  Future<void> openCheckout(BillingPlan plan, {String? reason}) async {
     final r = await api.extensionJson(
       'POST',
       checkoutPath,
-      body: {'plan': plan.id},
+      body: {'plan': plan.id, 'reason': ?reason},
     );
     final url = Uri.tryParse(r['checkout_url'] as String? ?? '');
     if (url == null || url.scheme != 'https') {
@@ -419,8 +447,8 @@ class WebCheckoutBilling implements BillingService, BrowserCheckout {
   }
 
   @override
-  Future<BillingStatus> purchase(BillingPlan plan) async {
-    await openCheckout(plan);
+  Future<BillingStatus> purchase(BillingPlan plan, {String? reason}) async {
+    await openCheckout(plan, reason: reason);
     final end = _now().add(pollTimeout);
     while (_now().isBefore(end)) {
       await Future<void>.delayed(pollInterval);
@@ -435,7 +463,7 @@ class WebCheckoutBilling implements BillingService, BrowserCheckout {
 }
 
 // MOCK: in-memory billing, only in debug builds started with LISO_MOCK_BILLING=true (UI work).
-// Prices are placeholders; purchases only flip local state and never contact a provider.
+// Prices mirror the real catalog (no store trial: the server gives 14 days); purchases only flip local state and never contact a provider.
 class MockBilling implements BillingService {
   BillingStatus _status = BillingStatus.none;
 
@@ -454,16 +482,15 @@ class MockBilling implements BillingService {
     BillingPlan(
       id: 'mock.annual',
       period: PlanPeriod.annual,
-      price: r'$24.99',
-      trialDays: 14,
-      amount: 24.99,
+      price: r'$19.99',
+      amount: 19.99,
       currencyCode: 'USD',
     ),
     BillingPlan(
       id: 'mock.lifetime',
       period: PlanPeriod.lifetime,
-      price: r'$79.99',
-      amount: 79.99,
+      price: r'$99.00',
+      amount: 99,
       currencyCode: 'USD',
     ),
     BillingPlan(
@@ -488,7 +515,7 @@ class MockBilling implements BillingService {
   Future<BillingStatus> status() async => _status;
 
   @override
-  Future<BillingStatus> purchase(BillingPlan plan) async =>
+  Future<BillingStatus> purchase(BillingPlan plan, {String? reason}) async =>
       _status = BillingStatus(
         active: true,
         period: plan.period,
@@ -505,8 +532,11 @@ class MockBilling implements BillingService {
   Future<BillingStatus> restore() async => _status;
 }
 
+/// Store billing (RevenueCat): iOS, macOS and Google Play Android. The Android `foss` build has
+/// no Play Billing and buys on the web checkout like Windows and Linux.
 bool get _storeBillingPlatform =>
     !kIsWeb &&
+    !isFossAndroid &&
     (defaultTargetPlatform == TargetPlatform.iOS ||
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.macOS);
@@ -516,7 +546,7 @@ final billingProvider = Provider<BillingService?>((ref) {
   final config = ref.watch(appConfigProvider);
   final liso = ref.watch(lisoOrNullProvider);
   ref.watch(lisoStateProvider);
-  if (!cloudBillingVisible(config, ref.watch(prefsProvider).serverMode, liso) ||
+  if (!cloudBillingVisible(config, ref.watch(serverModeProvider), liso) ||
       !liso!.isUnlocked) {
     return null;
   }

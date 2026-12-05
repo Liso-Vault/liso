@@ -1,10 +1,10 @@
 {
   "id": "liso.import.bitwarden-json",
-  "version": 1,
+  "version": 2,
   "title": "Bitwarden (JSON)",
   "source": "Bitwarden",
   "format": "json",
-  "description": "Bitwarden's unencrypted JSON export: logins, notes, cards, identities and SSH keys.",
+  "description": "Bitwarden's unencrypted JSON export (personal or organization): logins, notes, cards, identities and SSH keys. Passkeys and attachments are not included in the export.",
   "json": {
     "root": "$.items[*]"
   },
@@ -28,8 +28,7 @@
           "from": "login.password"
         },
         "website": {
-          "from": "login.uris[*].uri",
-          "transforms": ["first"]
+          "from": "login.uris[*].uri"
         },
         "totp": {
           "from": "login.totp"
@@ -42,12 +41,25 @@
         "from": "name"
       },
       "folder": {
-        "lookup": {
-          "from": "folderId",
-          "in": "$.folders[*]",
-          "key": "id",
-          "value": "name"
-        }
+        "concat": [
+          {
+            "lookup": {
+              "from": "folderId",
+              "in": "$.folders[*]",
+              "key": "id",
+              "value": "name"
+            }
+          },
+          {
+            "lookup": {
+              "from": "collectionIds[0]",
+              "in": "$.collections[*]",
+              "key": "id",
+              "value": "name"
+            }
+          }
+        ],
+        "sep": "/"
       },
       "favorite": {
         "from": "favorite",
@@ -56,7 +68,21 @@
       "customFields": {
         "from": "fields",
         "name": "name",
-        "value": "value"
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "1"
+          }
+        }
+      },
+      "createdAt": {
+        "from": "creationDate",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "revisionDate",
+        "transforms": ["isoDate"]
       }
     },
     {
@@ -76,12 +102,25 @@
         "from": "name"
       },
       "folder": {
-        "lookup": {
-          "from": "folderId",
-          "in": "$.folders[*]",
-          "key": "id",
-          "value": "name"
-        }
+        "concat": [
+          {
+            "lookup": {
+              "from": "folderId",
+              "in": "$.folders[*]",
+              "key": "id",
+              "value": "name"
+            }
+          },
+          {
+            "lookup": {
+              "from": "collectionIds[0]",
+              "in": "$.collections[*]",
+              "key": "id",
+              "value": "name"
+            }
+          }
+        ],
+        "sep": "/"
       },
       "favorite": {
         "from": "favorite",
@@ -90,7 +129,21 @@
       "customFields": {
         "from": "fields",
         "name": "name",
-        "value": "value"
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "1"
+          }
+        }
+      },
+      "createdAt": {
+        "from": "creationDate",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "revisionDate",
+        "transforms": ["isoDate"]
       }
     },
     {
@@ -135,12 +188,25 @@
         "from": "name"
       },
       "folder": {
-        "lookup": {
-          "from": "folderId",
-          "in": "$.folders[*]",
-          "key": "id",
-          "value": "name"
-        }
+        "concat": [
+          {
+            "lookup": {
+              "from": "folderId",
+              "in": "$.folders[*]",
+              "key": "id",
+              "value": "name"
+            }
+          },
+          {
+            "lookup": {
+              "from": "collectionIds[0]",
+              "in": "$.collections[*]",
+              "key": "id",
+              "value": "name"
+            }
+          }
+        ],
+        "sep": "/"
       },
       "favorite": {
         "from": "favorite",
@@ -149,7 +215,21 @@
       "customFields": {
         "from": "fields",
         "name": "name",
-        "value": "value"
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "1"
+          }
+        }
+      },
+      "createdAt": {
+        "from": "creationDate",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "revisionDate",
+        "transforms": ["isoDate"]
       }
     },
     {
@@ -225,12 +305,25 @@
         "from": "name"
       },
       "folder": {
-        "lookup": {
-          "from": "folderId",
-          "in": "$.folders[*]",
-          "key": "id",
-          "value": "name"
-        }
+        "concat": [
+          {
+            "lookup": {
+              "from": "folderId",
+              "in": "$.folders[*]",
+              "key": "id",
+              "value": "name"
+            }
+          },
+          {
+            "lookup": {
+              "from": "collectionIds[0]",
+              "in": "$.collections[*]",
+              "key": "id",
+              "value": "name"
+            }
+          }
+        ],
+        "sep": "/"
       },
       "favorite": {
         "from": "favorite",
@@ -239,7 +332,21 @@
       "customFields": {
         "from": "fields",
         "name": "name",
-        "value": "value"
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "1"
+          }
+        }
+      },
+      "createdAt": {
+        "from": "creationDate",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "revisionDate",
+        "transforms": ["isoDate"]
       }
     },
     {
@@ -268,12 +375,25 @@
         "from": "name"
       },
       "folder": {
-        "lookup": {
-          "from": "folderId",
-          "in": "$.folders[*]",
-          "key": "id",
-          "value": "name"
-        }
+        "concat": [
+          {
+            "lookup": {
+              "from": "folderId",
+              "in": "$.folders[*]",
+              "key": "id",
+              "value": "name"
+            }
+          },
+          {
+            "lookup": {
+              "from": "collectionIds[0]",
+              "in": "$.collections[*]",
+              "key": "id",
+              "value": "name"
+            }
+          }
+        ],
+        "sep": "/"
       },
       "favorite": {
         "from": "favorite",
@@ -282,7 +402,21 @@
       "customFields": {
         "from": "fields",
         "name": "name",
-        "value": "value"
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "1"
+          }
+        }
+      },
+      "createdAt": {
+        "from": "creationDate",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "revisionDate",
+        "transforms": ["isoDate"]
       }
     }
   ]

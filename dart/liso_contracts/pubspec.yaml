@@ -1,5 +1,5 @@
 name: liso_contracts
-description: Liso v2 sync wire contracts (generated from @liso/contracts) plus canonical signing bytes.
+description: Liso sync wire contracts (generated from @liso/contracts) plus canonical signing bytes.
 version: 0.1.0
 publish_to: none
 repository: https://github.com/Liso-Vault/liso

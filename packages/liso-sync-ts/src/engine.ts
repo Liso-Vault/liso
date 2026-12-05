@@ -75,6 +75,15 @@ import {
   seedDeviceSigner,
   wipeDeviceKeyPair,
 } from "./account/device.js";
+import {
+  MOVED_NOTICE_META,
+  MOVED_PREF_KEY,
+  type MovedNotice,
+  parseMovedNotice,
+  sameServer,
+  serverNoticeFromError,
+  verifyServerMovedNotice,
+} from "./account/moved.js";
 import { ApproverPairing, NewDevicePairing, type PairingGrantPayload } from "./account/pairing.js";
 import { ApiClient, type FetchLike } from "./api/client.js";
 import { AccountSocket, type WebSocketFactory } from "./api/socket.js";
@@ -179,6 +188,12 @@ export interface LisoVaultEvents extends Record<string, unknown> {
   revoked: undefined;
   realtime: { connected: boolean };
   accountUpdated: AccountInfo;
+  /**
+   * The account moved to another server (settings pref or a verified server notice). While a
+   * notice is known the old server is no longer synced with and can never wipe this device;
+   * call `followMove()` to switch.
+   */
+  moved: MovedNotice;
 }
 
 export interface LisoVaultOptions {
@@ -250,6 +265,8 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
   private socket: AccountSocket | null = null;
   private readonly syncMutex = new Mutex();
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
+  /** A move this device knows about and has not followed yet (meta `move.notice`). */
+  private moved: MovedNotice | null = null;
 
   private constructor(opts: LisoVaultOptions) {
     super();
@@ -295,6 +312,8 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
       }
       v.state = raw as unknown as AccountState;
       await v.installApi(v.state);
+      const n = parseMovedNotice(await opts.storage.getMeta(MOVED_NOTICE_META));
+      v.moved = n && !sameServer(n.to_server, v.state.server_url) ? n : null;
     }
     return v;
   }
@@ -1288,7 +1307,7 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
       changed = true;
     }
     for (const id of local.keys()) {
-      if (active.has(id)) continue;
+      if (active.has(id) || this.moved) continue;
       await this.storage.deleteVault(id);
       this.keyrings.get(id)?.wipe();
       this.keyrings.delete(id);
@@ -2228,16 +2247,19 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
    */
   async syncOnce(): Promise<{ pending: number }> {
     if (!this.state) return { pending: 0 };
+    // The account moved: the old server is frozen or gone; nothing more to sync with it.
+    if (this.moved || (await this.checkMovedPref())) return { pending: await this.pendingCount() };
     await this.guard(() => this.refreshVaults());
     await this.pull();
     await this.flush();
+    await this.checkMovedPref();
     return { pending: await this.pendingCount() };
   }
 
   /** Opens the account socket (vault_changed, membership, revocation) with auto-reconnect. */
   startRealtime(): void {
     const st = this.requireState();
-    if (this.socket) return;
+    if (this.socket || this.moved) return;
     const s = new AccountSocket({
       api: this.api,
       accountId: st.account_id,
@@ -2257,7 +2279,7 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
       void this.handleRevoked();
     });
     s.on("accountDeleted", () => {
-      void this.signOut();
+      void this.handleAccountDeleted();
     });
     s.start();
   }
@@ -2314,24 +2336,244 @@ export class LisoVault extends Emitter<LisoVaultEvents> {
     }
   }
 
-  /** Runs an API call; a `device_revoked` answer wipes local data. */
+  /**
+   * Runs an API call; a `device_revoked` answer wipes local data (unless the account moved),
+   * an `account_moved` answer records the verified notice.
+   */
   private async guard<T>(fn: () => Promise<T>): Promise<T> {
     try {
       return await fn();
     } catch (err) {
       if (err instanceof LisoApiError && err.code === "device_revoked") await this.handleRevoked();
+      else await this.acceptMovedError(err);
       throw err;
     }
   }
 
   private revokedHandled = false;
 
-  /** PLAN §6.5: a revoked device wipes its local data. */
+  /** PLAN §6.5: a revoked device wipes its local data, unless its account moved. */
   private async handleRevoked(): Promise<void> {
     if (this.revokedHandled) return;
+    if (await this.movedHolds()) return;
     this.revokedHandled = true;
     await this.signOut();
     this.emit("revoked", undefined);
+  }
+
+  /** The account was deleted on this server: wipe, unless it moved (the old copy was removed). */
+  private async handleAccountDeleted(): Promise<void> {
+    if (await this.movedHolds()) return;
+    await this.signOut();
+  }
+
+  // ------------------------------------------------------------------------------- moved account
+
+  /** The move this device knows about and has not followed yet. */
+  get movedNotice(): Readonly<MovedNotice> | null {
+    return this.moved;
+  }
+
+  /**
+   * The known move: the remembered notice, else the `account.moved` pref of the synced settings
+   * record (unlocked only). Null when there is none or it names the current server.
+   */
+  async knownMovedNotice(): Promise<MovedNotice | null> {
+    if (this.moved) return this.moved;
+    await this.checkMovedPref();
+    return this.moved;
+  }
+
+  private async rememberMoved(n: MovedNotice): Promise<MovedNotice | null> {
+    const st = this.state;
+    if (!st || sameServer(n.to_server, st.server_url)) return null;
+    const cur = this.moved;
+    // A richer notice (vault map, dropped vaults) for the same server is kept.
+    if (cur && sameServer(cur.to_server, n.to_server)) return cur;
+    this.moved = n;
+    await this.storage.setMeta(MOVED_NOTICE_META, n);
+    this.stopRealtime();
+    this.emit("moved", n);
+    return n;
+  }
+
+  /** Reads `account.moved` from the personal vault's settings record. True when one is known. */
+  private async checkMovedPref(): Promise<boolean> {
+    if (this.moved) return true;
+    if (!this.keys || !this.state) return false;
+    const accountId = this.state.account_id;
+    const personal = (await this.storage.listVaults()).find(
+      (v) => v.kind === "personal" && (v.owner_account_id ?? accountId) === accountId,
+    );
+    if (!personal) return false;
+    const rec = this.index.get(personal.vault_id, SINGLETON_RECORD_IDS.settings);
+    const p = rec?.payload;
+    if (p?.type !== "settings") return false;
+    const n = parseMovedNotice((p.prefs as Record<string, unknown>)[MOVED_PREF_KEY]);
+    return n ? (await this.rememberMoved(n)) !== null : false;
+  }
+
+  /**
+   * Reads a server's `account_moved` refusal: the notice is remembered only when both identity
+   * signatures over it verify. Returns the notice, or null.
+   */
+  async acceptMovedError(err: unknown): Promise<MovedNotice | null> {
+    const raw = serverNoticeFromError(err);
+    const st = this.state;
+    if (!raw || !st) return null;
+    if (!verifyServerMovedNotice(raw, st)) return null;
+    return this.rememberMoved({ to_server: raw.to_server, moved_at: raw.moved_at });
+  }
+
+  /** Asks the current server for a signed moved notice (verified before it is trusted). */
+  async fetchServerMovedNotice(): Promise<MovedNotice | null> {
+    const st = this.state;
+    if (!st) return null;
+    try {
+      const { moved } = await this.api.accountMovedGet();
+      if (!moved || !verifyServerMovedNotice(moved, st)) return null;
+      return this.rememberMoved({ to_server: moved.to_server, moved_at: moved.moved_at });
+    } catch (err) {
+      return this.acceptMovedError(err);
+    }
+  }
+
+  /** True when a move is known or the server proves one; used before any wipe. */
+  private async movedHolds(): Promise<boolean> {
+    if (await this.knownMovedNotice()) return true;
+    return (await this.fetchServerMovedNotice().catch(() => null)) !== null;
+  }
+
+  /** This device's signer from its saved keys (seed or `DeviceKeyStore`). */
+  private async thisDeviceSigner(st: AccountState): Promise<DeviceSigner> {
+    if (st.device_key !== undefined) {
+      const store = this.opts.deviceKeyStore;
+      if (!store || store.kind !== st.device_key) {
+        syncFail("device_key_unavailable", `no device key store "${st.device_key}"`);
+      }
+      return store.load(this.storage, st.device_id);
+    }
+    const kp = deviceKeyPairFromSeed(
+      unb64(st.device_seed ?? syncFail("device_key_unavailable", "no device seed")),
+    );
+    try {
+      return seedDeviceSigner(kp);
+    } finally {
+      wipeDeviceKeyPair(kp);
+    }
+  }
+
+  /**
+   * Switches this device to the server its account moved to: enrolls it there with the same
+   * device id and keys (identity keys sign `device_enroll`, device keys `device_possession`),
+   * points the account at the new server, drops the local replica and cursors, pulls everything
+   * again and re-applies edits the old server never acknowledged. Needs the vault unlocked.
+   */
+  async followMove(notice?: MovedNotice): Promise<void> {
+    const n =
+      notice ?? (await this.knownMovedNotice()) ?? syncFail("not_found", "no move to follow");
+    const keys = this.requireKeys();
+    const st = this.requireState();
+    if (sameServer(n.to_server, st.server_url))
+      syncFail("invalid_argument", "already on this server");
+    const map = n.vault_map ?? {};
+    const dropped = new Set(n.dropped ?? []);
+    // Unsent local edits, decrypted in memory only.
+    const late: [string, RecordPayload][] = [];
+    for (const w of await this.storage.listPending()) {
+      if (dropped.has(w.vault_id) || w.ciphertext === null) continue;
+      const p = this.index.get(w.vault_id, w.record_id)?.payload;
+      if (p && p.type !== "settings" && p.type !== "file_manifest") {
+        late.push([map[w.vault_id] ?? w.vault_id, JSON.parse(JSON.stringify(p)) as RecordPayload]);
+      }
+    }
+
+    const target = this.newApi(n.to_server);
+    let info: AccountInfo;
+    let signer: DeviceSigner | null = await this.thisDeviceSigner(st);
+    try {
+      target.setCredential({ accountId: st.account_id, deviceId: st.device_id, signer });
+      signer = null; // owned by the client now
+      try {
+        await target.accessToken();
+      } catch (err) {
+        const status = (err as { status?: number }).status ?? 0;
+        if (status !== 401 && status !== 403 && status !== 404) throw err;
+        const enrollSigner = await this.thisDeviceSigner(st);
+        try {
+          const statement: DeviceStatement = {
+            account_id: st.account_id,
+            device_id: st.device_id,
+            device_pubkey: st.device_public_key,
+            pq_device_pubkey: st.pq_device_public_key,
+            platform: st.platform,
+            created_at: this.now(),
+            ...(this.opts.deviceName ? { name: this.opts.deviceName } : {}),
+          };
+          const enrollMsg = signingBytes("device_enroll", statement);
+          const possession = await enrollSigner.sign(signingBytes("device_possession", statement));
+          const res = await target.enrollDevice({
+            statement,
+            identity_signature: b64(signDetached(enrollMsg, keys.keyset.identitySecretKey)),
+            pq_identity_signature: b64(mldsa65Sign(enrollMsg, keys.keyset.pqIdentitySecretKey)),
+            device_signature: b64(possession.signature),
+            pq_device_signature: b64(possession.pqSignature),
+          });
+          target.setSession(res.session);
+        } finally {
+          enrollSigner.dispose();
+        }
+      }
+      info = await target.account();
+      if (
+        info.account_id !== st.account_id ||
+        info.identity_pubkey !== st.identity_pubkey ||
+        info.pq_identity_pubkey !== st.pq_identity_pubkey ||
+        info.pq_sharing_pubkey !== st.pq_sharing_pubkey
+      ) {
+        throw new LisoCryptoError("auth_failed", "the new server holds different identity keys");
+      }
+      verifyAccountKeyBinding(info);
+
+      // Switch: forget the old replica (records, pending writes, cursors, vault keys).
+      this.stopRealtime();
+      if (this.flushTimer) clearTimeout(this.flushTimer);
+      this.flushTimer = null;
+      await this.syncMutex.run(async () => {
+        for (const v of await this.storage.listVaults()) await this.storage.deleteVault(v.vault_id);
+        for (const k of this.keyrings.values()) k.wipe();
+        this.keyrings.clear();
+        this.index.clear();
+        this.moved = null;
+        await this.storage.deleteMeta(MOVED_NOTICE_META);
+        await this.saveState({
+          ...st,
+          server_url: target.serverUrl,
+          liso_id: info.liso_id,
+          recovery_auth_pubkey: info.recovery_auth_pubkey,
+          pq_recovery_auth_pubkey: info.pq_recovery_auth_pubkey,
+          key_binding_sig: info.key_binding_sig,
+          pq_key_binding_sig: info.pq_key_binding_sig,
+          bundle: info.bundle,
+          bundle_version: info.bundle_version,
+        });
+      });
+    } finally {
+      signer?.dispose();
+      target.dispose();
+    }
+    this.revokedHandled = false;
+    this.emit("vaultsChanged", undefined);
+    this.emit("accountUpdated", info);
+    await this.syncOnce();
+    for (const [vaultId, p] of late) {
+      if (!(await this.storage.getVault(vaultId))) continue;
+      const rid = recordIdOf(p);
+      if (!rid) continue;
+      const cur = this.index.get(vaultId, rid)?.payload;
+      if (cur && JSON.stringify(cur) === JSON.stringify(p)) continue;
+      await this.put(vaultId, p, rid).catch(() => undefined);
+    }
   }
 
   /** Singleton record ids (`vault_meta`, `settings`, `generator_history`). */

@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../state/vault_repository.dart';
 import '../../ui/icons.dart';
+import '../../ui/widgets.dart';
 import 'adaptive_shell.dart';
 
 class _Action {
@@ -102,7 +103,7 @@ class _PaletteState extends ConsumerState<_Palette> {
             decoration: InputDecoration(
               prefixIcon: const Icon(Symbols.search_rounded),
               hintText: t('command_palette_hint'),
-            ),
+            ).pill(context),
             onChanged: (v) => setState(() => _q = v),
             onSubmitted: (_) {
               if (items.isNotEmpty) {

@@ -68,8 +68,10 @@ final class LisoAutoFillPlugin: NSObject, FlutterPlugin {
           result(nil)
         }
       }
-    case "consumePendingSaves":
+    case "peekPendingSaves":
       result([])
+    case "ackPendingSaves":
+      result(nil)
     default:
       result(FlutterMethodNotImplemented)
     }

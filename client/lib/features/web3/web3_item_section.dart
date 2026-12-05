@@ -17,11 +17,7 @@ import '../vault/field_views.dart';
 ///
 /// Strictly zero-custody: never signs transactions and never sends secrets over the network.
 class Web3ItemSection extends StatefulWidget {
-  const Web3ItemSection({
-    super.key,
-    required this.item,
-    required this.locked,
-  });
+  const Web3ItemSection({super.key, required this.item, required this.locked});
 
   final ItemRecord item;
   final bool locked;
@@ -48,6 +44,18 @@ class Web3ItemSection extends StatefulWidget {
 class _Web3ItemSectionState extends State<Web3ItemSection> {
   DerivedPublicAddress? _derivedSolana;
   String? _deriveError;
+
+  @override
+  void didUpdateWidget(covariant Web3ItemSection old) {
+    super.didUpdateWidget(old);
+    // A derived address (and its "matches" badge) belongs to the seed it came from: drop it
+    // when the item changes or is edited.
+    if (old.item.id != widget.item.id ||
+        old.item.updatedAt != widget.item.updatedAt) {
+      _derivedSolana = null;
+      _deriveError = null;
+    }
+  }
 
   String? _seedValue() {
     for (final f in widget.item.fields) {
@@ -148,7 +156,11 @@ class _Web3ItemSectionState extends State<Web3ItemSection> {
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: address));
                 if (c.mounted) {
-                  showSnack(c, t('copied_to_clipboard'), kind: SnackKind.success);
+                  showSnack(
+                    c,
+                    t('copied_to_clipboard'),
+                    kind: SnackKind.success,
+                  );
                 }
               },
               icon: const Icon(Symbols.content_copy_rounded),
@@ -197,8 +209,8 @@ class _Web3ItemSectionState extends State<Web3ItemSection> {
                   widget.locked
                       ? Symbols.lock_rounded
                       : (inspection!.isValid
-                          ? Symbols.verified_rounded
-                          : Symbols.warning_rounded),
+                            ? Symbols.verified_rounded
+                            : Symbols.warning_rounded),
                   color: widget.locked
                       ? scheme.onSurfaceVariant
                       : (inspection!.isValid ? scheme.primary : scheme.error),
@@ -207,8 +219,8 @@ class _Web3ItemSectionState extends State<Web3ItemSection> {
                   widget.locked
                       ? t('web3_seed_locked')
                       : (inspection!.isValid
-                          ? t('web3_seed_valid')
-                          : t('web3_seed_invalid')),
+                            ? t('web3_seed_valid')
+                            : t('web3_seed_invalid')),
                 ),
                 subtitle: widget.locked
                     ? null
@@ -221,9 +233,7 @@ class _Web3ItemSectionState extends State<Web3ItemSection> {
                   addrValidation!.isValid
                       ? Symbols.qr_code_2_rounded
                       : Symbols.error_outline_rounded,
-                  color: addrValidation.isValid
-                      ? scheme.primary
-                      : scheme.error,
+                  color: addrValidation.isValid ? scheme.primary : scheme.error,
                 ),
                 title: Text(
                   addrValidation.isValid

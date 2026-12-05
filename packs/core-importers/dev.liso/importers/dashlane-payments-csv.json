@@ -1,0 +1,82 @@
+{
+  "id": "liso.import.dashlane-payments-csv",
+  "version": 1,
+  "title": "Dashlane (CSV)",
+  "source": "Dashlane",
+  "format": "csv",
+  "container": {
+    "type": "zip",
+    "entry": "payments.csv"
+  },
+  "csv": {
+    "caseInsensitive": true
+  },
+  "description": "payments.csv from Dashlane's CSV export (cards; bank accounts become notes with their details as fields).",
+  "detect": {
+    "columns": [
+      "type",
+      "account_name",
+      "account_holder",
+      "cc_number",
+      "code",
+      "expiration_month",
+      "expiration_year"
+    ]
+  },
+  "rules": [
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "payment_card"
+        }
+      },
+      "template": "liso.card",
+      "title": {
+        "from": ["account_name", "issuing_bank"]
+      },
+      "fields": {
+        "cardholder": {
+          "from": "account_holder"
+        },
+        "number": {
+          "from": "cc_number"
+        },
+        "cvc": {
+          "from": "code"
+        },
+        "expiry": {
+          "concat": [
+            {
+              "from": "expiration_month"
+            },
+            {
+              "from": "expiration_year"
+            }
+          ],
+          "sep": "/",
+          "transforms": ["monthYear"]
+        },
+        "issuer": {
+          "from": "issuing_bank"
+        },
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "template": "liso.secure-note",
+      "title": {
+        "from": ["account_name", "issuing_bank"]
+      },
+      "fields": {
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "customFields"
+    }
+  ]
+}

@@ -284,9 +284,10 @@
     "otpauthSecret",
     "stripPrefix",
     "lines",
-    "monthYear"
+    "monthYear",
+    "afterFirst"
   ],
-  "transformsWithArg": ["join", "split", "stripPrefix"],
+  "transformsWithArg": ["join", "split", "stripPrefix", "afterFirst"],
   "contrast": {
     "minText": 4.5,
     "minLarge": 3.0

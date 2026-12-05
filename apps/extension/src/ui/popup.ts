@@ -6,7 +6,7 @@
  */
 import qrcode from "qrcode-generator";
 import { browser } from "wxt/browser";
-import { ensureNativeMessagingPermission } from "../lib/desktop-bridge.ts";
+import { nativeMessagingGranted, requestNativeMessaging } from "../lib/desktop-bridge.ts";
 import { t } from "../lib/i18n.ts";
 import type { ItemSummary } from "../lib/items.ts";
 import type { SiteMatch } from "../lib/matching.ts";
@@ -75,6 +75,11 @@ class Popup {
       const prev = this.status;
       this.status = await call<StatusData>({ type: "status" });
       if (this.pairTimer) return;
+      if (!!prev?.moved !== !!this.status.moved) {
+        this.detail = null;
+        await this.render();
+        return;
+      }
       if (!this.status.enrolled || !this.status.unlocked) {
         if (prev?.unlocked || prev?.enrolled !== this.status.enrolled) {
           this.detail = null;
@@ -104,6 +109,7 @@ class Popup {
     if (!s) return;
     if (!s.enrolled) return this.renderSetup();
     if (!s.unlocked) return this.renderUnlock();
+    if (s.moved) return this.renderMoved(s.moved);
     if (this.detail) return this.renderDetail(this.detail);
     return this.renderMain();
   }
@@ -349,12 +355,17 @@ class Popup {
     );
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      // Each submit spends one of the limited code attempts: ignore repeats while one runs.
+      if (submit.disabled) return;
+      submit.disabled = true;
       err.textContent = "";
       try {
         await call<PairStatus>({ type: "pair.code", code: code.value.trim() });
         info.textContent = t("pairStepChecking");
       } catch (ex) {
         err.textContent = errorText(ex);
+      } finally {
+        submit.disabled = false;
       }
     });
     this.mount(this.header(), h("h2", { text: t("titlePair") }), img, info, form, expires);
@@ -413,10 +424,14 @@ class Popup {
   }
 
   private async renderUnlock(): Promise<void> {
-    const [passkey, desktopAvailable] = await Promise.all([
+    const [passkey, desktopReady, nativeGranted] = await Promise.all([
       this.passkeyState(),
       call<boolean>({ type: "desktop.available" }).catch(() => false),
+      nativeMessagingGranted(),
     ]);
+    // `nativeMessaging` is optional: until it is granted the background cannot see the desktop
+    // app, so offer the button anyway; the click requests the permission.
+    const desktopAvailable = desktopReady || nativeGranted === false;
     const pw = h("input", {
       class: "input",
       type: "password",
@@ -473,11 +488,19 @@ class Popup {
           on: {
             click: async (e) => {
               const btn = e.currentTarget as HTMLButtonElement;
+              // Request first, synchronously in the gesture: Firefox refuses a permission
+              // request that follows an await.
+              const granted = requestNativeMessaging();
               btn.disabled = true;
               btn.textContent = t("statusUnlocking");
               desktopErr.textContent = "";
               try {
-                await ensureNativeMessagingPermission(true);
+                if (!(await granted)) {
+                  desktopErr.textContent = t("error_desktop_unavailable");
+                  btn.disabled = false;
+                  btn.textContent = t("actionUnlockDesktop");
+                  return;
+                }
                 this.status = await call<StatusData>({ type: "UNLOCK_WITH_DESKTOP" });
                 await this.render();
               } catch (ex) {
@@ -501,23 +524,48 @@ class Popup {
         },
       },
     });
-    form.hidden = passkey === "ready";
-    usePassword.hidden = passkey !== "ready";
+    const hasPassword = this.status?.hasPassword !== false;
+    const noPasswordlessMethod = !hasPassword && passkey !== "ready" && !desktopBtn;
+    form.hidden = !hasPassword || passkey === "ready";
+    usePassword.hidden = !hasPassword || passkey !== "ready";
+    const signOutBtn = noPasswordlessMethod
+      ? h("button", {
+          class: "btn",
+          type: "button",
+          text: t("actionSignOut"),
+          on: {
+            click: async () => {
+              if (!window.confirm(t("confirmSignOut"))) return;
+              this.status = await call<StatusData>({ type: "signout" });
+              await this.render();
+            },
+          },
+        })
+      : null;
     this.mount(
       this.header(),
-      h("p", { text: t("unlockIntro") }),
+      h("p", { text: hasPassword ? t("unlockIntro") : t("unlockIntroPasswordless") }),
+      this.status?.moved ? h("p", { class: "warn", text: t("movedUnlockFirst") }) : null,
       this.status?.lisoId
         ? h("p", { class: "muted", text: t("labelLisoId", [this.status.lisoId]) })
         : null,
       this.pqLine(),
-      passkey === "expired" ? h("p", { class: "warn", text: t("error_passkey_expired") }) : null,
+      passkey === "expired" && hasPassword
+        ? h("p", { class: "warn", text: t("error_passkey_expired") })
+        : null,
+      noPasswordlessMethod
+        ? h("p", { class: "warn", text: t("unlockPasswordlessNoMethod") })
+        : null,
       passkeyBtn ? h("div", { class: "row" }, passkeyBtn, usePassword) : null,
       desktopBtn ? h("div", { class: "row" }, desktopBtn) : null,
       desktopBtn ? desktopErr : null,
+      signOutBtn ? h("div", { class: "row" }, signOutBtn) : null,
       form,
     );
     if (passkey === "ready") passkeyBtn?.focus();
-    else pw.focus();
+    else if (hasPassword) pw.focus();
+    else if (desktopBtn) desktopBtn.focus();
+    else signOutBtn?.focus();
   }
 
   /** "Post-quantum protection: on (X-Wing + ML-DSA-65)" once an account exists. */
@@ -525,6 +573,66 @@ class Popup {
     return this.status?.enrolled && this.status.postQuantum
       ? h("p", { class: "muted pq-status", text: t("statusPostQuantum", [PQ_ALGORITHMS]) })
       : null;
+  }
+
+  // ------------------------------------------------------------------ moved account
+
+  /** The account moved to another server: switch this browser (or set it up again). */
+  private renderMoved(moved: NonNullable<StatusData["moved"]>): void {
+    const err = h("div", { class: "error", attrs: { role: "alert" } });
+    let host = moved.toServer;
+    try {
+      host = new URL(moved.toServer).host;
+    } catch {}
+    const setupAgain = h("button", {
+      class: "btn",
+      text: t("actionSetupAgain"),
+      on: {
+        click: async () => {
+          this.status = await call<StatusData>({ type: "signout" });
+          this.detail = null;
+          await this.render();
+        },
+      },
+    });
+    setupAgain.hidden = true;
+    const sw = h("button", {
+      class: "btn primary",
+      text: t("actionSwitchBrowser"),
+      on: {
+        click: async (e) => {
+          const btn = e.currentTarget as HTMLButtonElement;
+          err.textContent = "";
+          // A self-hosted target needs its host permission, asked for inside this click.
+          if (!(await this.ensureServerPermission(moved.toServer))) {
+            err.textContent = t("error_permission_denied");
+            return;
+          }
+          btn.disabled = true;
+          btn.textContent = t("movedSwitching");
+          try {
+            this.status = await call<StatusData>({ type: "move.follow" });
+            await this.render();
+          } catch (ex) {
+            err.textContent = errorText(ex);
+            setupAgain.hidden = false;
+            btn.disabled = false;
+            btn.textContent = t("actionSwitchBrowser");
+          }
+        },
+      },
+    });
+    this.mount(
+      this.header(),
+      h("h2", { text: moved.cloud ? t("movedTitle") : t("movedTitleServer", [host]) }),
+      h("p", { text: t("movedBody") }),
+      moved.fromDevice
+        ? h("p", { class: "muted", text: t("movedByDevice", [moved.fromDevice]) })
+        : null,
+      h("div", { class: "row" }, sw, setupAgain),
+      err,
+    );
+    sw.focus();
   }
 
   // ------------------------------------------------------------------ main

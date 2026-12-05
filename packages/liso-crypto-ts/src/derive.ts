@@ -10,6 +10,7 @@ export const INFO_RECORD = "liso/v2/record";
 export const INFO_FILE_WRAP = "liso/v2/file-wrap";
 export const INFO_CIPHER_TOOL = "liso/v2/cipher-tool";
 export const INFO_PASSKEY_KEK = "liso/v2/passkey-kek";
+export const INFO_AGENT_APPROVAL = "liso/v2/agent-approval";
 
 /** Recovery KEK = HKDF-SHA256(seed, info "liso/v2/recovery-kek"). */
 export function deriveRecoveryKek(seed: Uint8Array): Uint8Array {
@@ -55,6 +56,12 @@ export function deriveFileWrapKey(vaultKey: Uint8Array): Uint8Array {
 export function deriveCipherToolKey(amk: Uint8Array): Uint8Array {
   requireLength(amk, 32, "amk");
   return hkdfSha256(amk, INFO_CIPHER_TOOL, 32);
+}
+
+/** Agent approval key = HKDF-SHA256(AMK, "liso/v2/agent-approval") (SPEC §2, §15.11). */
+export function deriveAgentApprovalKey(amk: Uint8Array): Uint8Array {
+  requireLength(amk, 32, "amk");
+  return hkdfSha256(amk, INFO_AGENT_APPROVAL, 32);
 }
 
 /** Passkey KEK = HKDF-SHA256(prf_output, "liso/v2/passkey-kek") (SPEC §4.6). */

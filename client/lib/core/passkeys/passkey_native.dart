@@ -9,7 +9,9 @@ import 'package:passkeys_platform_interface/types/credential.dart';
 import 'package:passkeys_platform_interface/types/pubkeycred_param.dart';
 import 'package:passkeys_platform_interface/types/types.dart';
 
+import '../secure_platform.dart';
 import 'passkey_darwin.dart';
+import 'passkey_errors.dart';
 
 /// Passkey unlock on iOS/macOS ([DarwinPasskeyAuthenticator]: ASAuthorization, PRF from iOS 18 /
 /// macOS 15), Android (Credential Manager with the PRF JSON extension) and Windows (webauthn.dll
@@ -67,13 +69,39 @@ class NativePasskeyAuthenticator implements PasskeyAuthenticator {
     return r is Map ? _bytes(r['first']) : null;
   }
 
-  Never _fail(PlatformException e) =>
-      throw LisoPasskeyException('passkey error: ${e.code}');
+  /// Plugin codes that mean no provider on the device can save a passkey.
+  static const _noProviderCodes = {
+    'android-no-create-option',
+    'android-passkey-unsupported',
+    'android-missing-google-sign-in',
+    'android-sync-account-not-available',
+  };
 
-  static bool _cancelled(PlatformException e) =>
-      e.code == 'cancelled' ||
-      e.code == 'android-no-credential' ||
-      e.code == 'no-credentials-available';
+  Never _fail(PlatformException e, {bool creating = false}) {
+    final code = e.code;
+    if (code == 'domain-not-associated') {
+      throw PasskeyPlatformException(PasskeyFailure.domainNotAssociated, code);
+    }
+    if (creating && _noProviderCodes.contains(code)) {
+      throw PasskeyPlatformException(PasskeyFailure.noProvider, code);
+    }
+    if (creating) {
+      throw PasskeyPlatformException(PasskeyFailure.createFailed, code);
+    }
+    throw LisoPasskeyException('passkey error: $code');
+  }
+
+  static bool _cancelled(PlatformException e) {
+    if (e.code == 'cancelled' ||
+        e.code == 'android-no-credential' ||
+        e.code == 'no-credentials-available') {
+      return true;
+    }
+    final detail = '${e.code} ${e.message ?? ''}';
+    return detail.contains('TYPE_NOT_ALLOWED_ERROR') ||
+        detail.contains('TYPE_ABORT_ERROR') ||
+        detail.contains('USER_CANCELED');
+  }
 
   @override
   Future<PasskeyCreation?> create({
@@ -87,36 +115,42 @@ class NativePasskeyAuthenticator implements PasskeyAuthenticator {
   }) async {
     final RegisterResponseType r;
     try {
-      r = await _p.register(
-        RegisterRequestType(
-          challenge: _b64(challenge),
-          relyingParty: RelyingPartyType(name: 'Liso', id: rpId),
-          user: UserType(
-            displayName: userDisplayName,
-            name: userName,
-            id: _b64(userHandle),
+      r = await BackgroundLockSuppressor.run(
+        () => _p.register(
+          RegisterRequestType(
+            challenge: _b64(challenge),
+            relyingParty: RelyingPartyType(name: 'Liso', id: rpId),
+            user: UserType(
+              displayName: userDisplayName,
+              name: userName,
+              id: _b64(userHandle),
+            ),
+            excludeCredentials: [
+              for (final id in excludeCredentialIds)
+                CredentialType(
+                  type: 'public-key',
+                  id: _b64(id),
+                  transports: [],
+                ),
+            ],
+            authSelectionType: AuthenticatorSelectionType(
+              requireResidentKey: true,
+              residentKey: 'required',
+              userVerification: 'required',
+            ),
+            pubKeyCredParams: [
+              PubKeyCredParamType(type: 'public-key', alg: -7),
+              PubKeyCredParamType(type: 'public-key', alg: -257),
+            ],
+            timeout: 120000,
+            attestation: 'none',
+            prf: _b64(prfSalt),
           ),
-          excludeCredentials: [
-            for (final id in excludeCredentialIds)
-              CredentialType(type: 'public-key', id: _b64(id), transports: []),
-          ],
-          authSelectionType: AuthenticatorSelectionType(
-            requireResidentKey: false,
-            residentKey: 'preferred',
-            userVerification: 'required',
-          ),
-          pubKeyCredParams: [
-            PubKeyCredParamType(type: 'public-key', alg: -7),
-            PubKeyCredParamType(type: 'public-key', alg: -257),
-          ],
-          timeout: 120000,
-          attestation: 'none',
-          prf: _b64(prfSalt),
         ),
       );
     } on PlatformException catch (e) {
       if (_cancelled(e)) return null;
-      _fail(e);
+      _fail(e, creating: true);
     }
     final id = _bytes(r.rawId) ?? _bytes(r.id);
     if (id == null) throw const LisoPasskeyException('no credential id');
@@ -144,23 +178,25 @@ class NativePasskeyAuthenticator implements PasskeyAuthenticator {
     ];
     final AuthenticateResponseType r;
     try {
-      r = await _p.authenticate(
-        AuthenticateRequestType(
-          relyingPartyId: rpId,
-          challenge: _b64(challenge),
-          mediation: MediationType.Optional,
-          preferImmediatelyAvailableCredentials: true,
-          userVerification: 'required',
-          timeout: 120000,
-          allowCredentials: [
-            for (final a in same)
-              CredentialType(
-                type: 'public-key',
-                id: _b64(a.credentialId),
-                transports: [],
-              ),
-          ],
-          prf: _b64(salt),
+      r = await BackgroundLockSuppressor.run(
+        () => _p.authenticate(
+          AuthenticateRequestType(
+            relyingPartyId: rpId,
+            challenge: _b64(challenge),
+            mediation: MediationType.Optional,
+            preferImmediatelyAvailableCredentials: false,
+            userVerification: 'required',
+            timeout: 120000,
+            allowCredentials: [
+              for (final a in same)
+                CredentialType(
+                  type: 'public-key',
+                  id: _b64(a.credentialId),
+                  transports: [],
+                ),
+            ],
+            prf: _b64(salt),
+          ),
         ),
       );
     } on PlatformException catch (e) {

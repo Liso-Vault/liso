@@ -9,15 +9,22 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../ui/dialogs.dart';
+import '../../ui/display_text.dart';
 import '../../ui/snack.dart';
+import '../../ui/spinning.dart';
 import '../../ui/widgets.dart';
 import '../cloud/billing.dart';
 import '../cloud/cloud_plan.dart';
+import '../cloud/upsell.dart' show planShortLabel;
 import '../emergency/emergency_screen.dart';
+import '../move/follow.dart';
+import '../move/move_state.dart';
 import '../../ui/adaptive_sheet.dart';
 import '../shell/adaptive_shell.dart';
+import 'rotate_phrase.dart';
 import 'settings_screen.dart';
 import 'settings_tiles.dart';
+import '../../ui/insets.dart';
 
 /// Account on wide screens: the account list next to the selected account page (Liso Cloud,
 /// Family, Emergency access), so with the sidebar the layout has three columns. Narrower
@@ -69,8 +76,49 @@ class AccountScreen extends ConsumerWidget {
   }
 }
 
+/// The account ID's first 8 characters, for display (the copy button copies all of it).
+String shortAccountId(String id) =>
+    id.length > 8 ? '${id.substring(0, 8)}…' : id;
+
 Future<void> _signOut(BuildContext context, WidgetRef ref) async {
   final liso = ref.read(lisoProvider).requireValue;
+  final hasSavedData =
+      liso.items.list().isNotEmpty ||
+      liso.engine.vaults.any((v) => liso.files.list(v.vaultId).isNotEmpty);
+  final unbacked = ref.read(phraseUnconfirmedProvider) && hasSavedData;
+  if (unbacked) {
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t('sign_out_unbacked_title')),
+        content: Text(t('sign_out_unbacked_desc')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: Text(t('cancel')),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(c).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(c, 'sign_out'),
+            child: Text(t('sign_out_anyway')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, 'backup'),
+            child: Text(t('backup_phrase_first')),
+          ),
+        ],
+      ),
+    );
+    if (choice == 'backup' && context.mounted) {
+      await backupRecoveryPhraseFlow(context, ref);
+      return;
+    }
+    if (choice != 'sign_out') return;
+    await liso.devices.signOutThisDevice();
+    return;
+  }
   final ok = await confirmDialog(
     context,
     title: t('sign_out'),
@@ -107,7 +155,12 @@ Future<void> _delete(BuildContext context, WidgetRef ref) async {
     enableSuggestions: false,
   );
   if (typed?.trim().toUpperCase() != 'DELETE' || !context.mounted) return;
-  if (!await reauthenticate(context, ref, reason: t('delete_account'))) {
+  if (!await reauthenticate(
+    context,
+    ref,
+    reason: t('delete_account'),
+    level: ReauthLevel.strong,
+  )) {
     return;
   }
   try {
@@ -156,13 +209,16 @@ Future<void> _guard(BuildContext context, Future<void> Function() f) async {
   }
 }
 
-Future<void> _syncNow(BuildContext context, WidgetRef ref) =>
-    _guard(context, () async {
-      await ref.read(lisoProvider).requireValue.syncNow();
-      if (context.mounted) {
-        showSnack(context, t('synced'), kind: SnackKind.success);
-      }
-    });
+Future<void> _syncNow(BuildContext context, WidgetRef ref) => ref
+    .read(manualSyncProvider.notifier)
+    .run(
+      () => _guard(context, () async {
+        await ref.read(lisoProvider).requireValue.syncNow();
+        if (context.mounted) {
+          showSnack(context, t('synced'), kind: SnackKind.success);
+        }
+      }),
+    );
 
 /// Account details, sync, sign-out, data export and in-app account deletion (Apple 5.1.1(v)).
 /// [selected] is the open account page (`cloud`, `family`, `emergency`) when shown as the list
@@ -176,12 +232,17 @@ class AccountList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final liso = ref.watch(lisoOrNullProvider);
     if (liso == null || !liso.isUnlocked) return const SizedBox.shrink();
+    // A finished move changes the server in place: rebuild so the Server and Liso Cloud rows
+    // follow it (this list stays alive in the shell).
+    ref.watch(moveStateProvider);
+    ref.watch(moveRunProvider);
     final acc = liso.account!;
+    final syncing = ref.watch(manualSyncProvider);
     final phone = isPhoneLayout(context);
     final pane = isWide(context);
     final showCloud = cloudBillingVisible(
       ref.watch(appConfigProvider),
-      ref.watch(prefsProvider).serverMode,
+      ref.watch(serverModeProvider),
       liso,
     );
     final scheme = Theme.of(context).colorScheme;
@@ -189,7 +250,10 @@ class AccountList extends ConsumerWidget {
     final open = selected == 'paywall' ? 'cloud' : selected;
 
     return SingleChildScrollView(
-      padding: EdgeInsets.only(top: pane ? 4 : 8, bottom: 40),
+      padding: EdgeInsets.only(
+        top: pane ? 4 : 8,
+        bottom: bottomInset(context, extra: 40),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -207,7 +271,8 @@ class AccountList extends ConsumerWidget {
           if (!liso.isLocalOnly && !pane) const EmergencyRequestBanner(),
           if (showCloud || !liso.isLocalOnly)
             SettingsSection(
-              title: pane ? t('liso_cloud') : null,
+              // Self-hosted accounts only get Emergency Access here: no Liso Cloud heading.
+              title: pane && showCloud ? t('liso_cloud') : null,
               pane: pane,
               topPadding: pane ? 14 : 8,
               children: [
@@ -218,6 +283,11 @@ class AccountList extends ConsumerWidget {
                     badgeColor: SettingsAccent.amber(context),
                     title: t('liso_cloud'),
                     subtitle: t('settings_cloud_desc'),
+                    trailingValue: planShortLabel(
+                      ref.watch(cloudPlanProvider).value,
+                      DateTime.now(),
+                      billing: ref.watch(billingStatusProvider).value,
+                    ),
                     selected: open == 'cloud',
                     pane: pane,
                     onTap: () => context.go('/account/cloud'),
@@ -242,6 +312,7 @@ class AccountList extends ConsumerWidget {
                   ),
               ],
             ),
+          const MovedBanner(),
           SettingsSection(
             title: t('devices'),
             pane: pane,
@@ -251,25 +322,47 @@ class AccountList extends ConsumerWidget {
                 icon: Symbols.cloud_done_rounded,
                 badgeColor: SettingsAccent.blue(context),
                 title: t('server'),
-                subtitle: acc.serverUrl ?? t('local_only'),
+                subtitle: acc.serverUrl.orPlaceholder(t('local_only')),
                 showChevron: false,
                 pane: pane,
+              ),
+              MoveAccountRows(
+                rowBuilder:
+                    ({
+                      required key,
+                      required icon,
+                      required title,
+                      required subtitle,
+                      required onTap,
+                    }) => SettingsRow(
+                      tileKey: key,
+                      icon: icon,
+                      badgeColor: SettingsAccent.amber(context),
+                      title: title,
+                      subtitle: subtitle,
+                      selected: selected == 'move',
+                      pane: pane,
+                      onTap: onTap,
+                    ),
               ),
               SettingsRow(
                 icon: Symbols.devices_rounded,
                 title: t('this_device'),
-                subtitle: acc.deviceName ?? acc.platform.wire,
+                subtitle: acc.deviceName.orPlaceholder(acc.platform.wire),
                 showChevron: false,
                 pane: pane,
               ),
               if (!liso.isLocalOnly)
                 SettingsRow(
+                  tileKey: const Key('account.sync_now'),
                   icon: Symbols.sync_rounded,
                   badgeColor: SettingsAccent.emerald(context),
                   title: t('sync_now'),
+                  subtitle: syncing ? t('syncing') : null,
+                  spinning: syncing,
                   showChevron: false,
                   pane: pane,
-                  onTap: () => _syncNow(context, ref),
+                  onTap: syncing ? null : () => _syncNow(context, ref),
                 ),
               if (acc.info.isAdmin)
                 SettingsRow(
@@ -279,7 +372,10 @@ class AccountList extends ConsumerWidget {
                   subtitle: t('registration_invite_desc'),
                   showChevron: false,
                   pane: pane,
-                  onTap: () => _guard(context, () => _invite(context, ref)),
+                  onTap: () => runOnce(
+                    'account.invite',
+                    () => _guard(context, () => _invite(context, ref)),
+                  ),
                 ),
             ],
           ),
@@ -288,6 +384,21 @@ class AccountList extends ConsumerWidget {
             pane: pane,
             topPadding: pane ? 14 : 24,
             children: [
+              // Not a secret: support and direct plan grants need it (gift plan §8).
+              SettingsRow(
+                tileKey: const Key('account.account_id'),
+                icon: Symbols.badge_rounded,
+                badgeColor: SettingsAccent.slate(context),
+                title: t('account_id_title'),
+                subtitle: shortAccountId(liso.accountId),
+                trailing: CopyButton(
+                  key: const Key('account.account_id.copy'),
+                  value: liso.accountId,
+                  sensitive: false,
+                ),
+                showChevron: false,
+                pane: pane,
+              ),
               SettingsRow(
                 icon: Symbols.file_upload_rounded,
                 title: t('export_my_data'),
@@ -385,13 +496,17 @@ class _AccountOverview extends ConsumerWidget {
                       ListTile(
                         leading: const Icon(Symbols.cloud_done_rounded),
                         title: Text(t('server')),
-                        subtitle: Text(acc.serverUrl ?? t('local_only')),
+                        subtitle: Text(
+                          acc.serverUrl.orPlaceholder(t('local_only')),
+                        ),
                       ),
                       const Divider(height: 1),
                       ListTile(
                         leading: const Icon(Symbols.devices_rounded),
                         title: Text(t('this_device')),
-                        subtitle: Text(acc.deviceName ?? acc.platform.wire),
+                        subtitle: Text(
+                          acc.deviceName.orPlaceholder(acc.platform.wire),
+                        ),
                       ),
                     ],
                   ),
@@ -399,10 +514,21 @@ class _AccountOverview extends ConsumerWidget {
                 if (!liso.isLocalOnly) ...[
                   const SizedBox(height: 16),
                   Center(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _syncNow(context, ref),
-                      icon: const Icon(Symbols.sync_rounded),
-                      label: Text(t('sync_now')),
+                    child: Consumer(
+                      builder: (context, ref, _) {
+                        final syncing = ref.watch(manualSyncProvider);
+                        return OutlinedButton.icon(
+                          key: const Key('account.sync_now_button'),
+                          onPressed: syncing
+                              ? null
+                              : () => _syncNow(context, ref),
+                          icon: Spinning(
+                            spinning: syncing,
+                            child: const Icon(Symbols.sync_rounded),
+                          ),
+                          label: Text(syncing ? t('syncing') : t('sync_now')),
+                        );
+                      },
                     ),
                   ),
                 ],

@@ -3,7 +3,7 @@
     "message": "Adaugă passkey"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "Aprobă"
   },
   "actionBack": {
     "message": "Înapoi"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "Setări"
   },
+  "actionSetupAgain": {
+    "message": "Configurează din nou"
+  },
   "actionSignIn": {
     "message": "Autentifică-te"
   },
   "actionSignOut": {
     "message": "Deconectează-te din acest browser"
   },
+  "actionSwitchBrowser": {
+    "message": "Comută acest browser"
+  },
   "actionUnlock": {
     "message": "Deblochează"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "Deblochează cu Liso Desktop"
   },
   "actionUnlockPasskey": {
     "message": "Deblochează cu passkey"
@@ -147,10 +153,10 @@
     "message": "Introdu o adresă de server validă (https sau http pe localhost)."
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "Liso Desktop nu este disponibil. Asigură-te că aplicația desktop este instalată și rulează."
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "Nu s-a putut debloca cu Liso Desktop. Folosește în schimb parola principală."
   },
   "error_device_revoked": {
     "message": "Acest browser a fost eliminat din contul tău."
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "Liso este blocat."
+  },
+  "error_move_failed": {
+    "message": "Nu s-a putut comuta acest browser. Încearcă din nou sau configurează-l din nou pe noul server."
   },
   "error_network": {
     "message": "Serverul nu poate fi contactat. Verifică conexiunea."
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "Negăsit."
+  },
+  "error_not_moved": {
+    "message": "Acest cont nu a fost mutat."
   },
   "error_pairing_failed": {
     "message": "Asocierea nu s-a finalizat. Începe din nou."
@@ -300,7 +312,7 @@
     "message": "Cod din 6 cifre"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "Folosește Liso ca furnizor de passkeys"
   },
   "labelRecoveryPhrase": {
     "message": "Frază de recuperare"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1 min",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "Un alt dispozitiv al tău a mutat acest cont. Comută acest browser pentru a continua sincronizarea. Elementele, parola principală și fraza de recuperare rămân aceleași."
+  },
+  "movedByDevice": {
+    "message": "Mutat de pe: $1"
+  },
+  "movedSwitching": {
+    "message": "Se comută…"
+  },
+  "movedTitle": {
+    "message": "Seiful tău a fost mutat în Liso Cloud"
+  },
+  "movedTitleServer": {
+    "message": "Seiful tău a fost mutat pe $1"
+  },
+  "movedUnlockFirst": {
+    "message": "Seiful tău a fost mutat pe alt server. Deblochează pentru a comuta acest browser."
   },
   "neverSaveEmpty": {
     "message": "Niciun site."
@@ -394,10 +424,10 @@
     "message": "Passkey pe acest dispozitiv"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "Salvezi un nou passkey Liso pentru $1?"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "Te conectezi cu passkey-ul Liso pentru $1?"
   },
   "passkeyRoaming": {
     "message": "Cheie de securitate sau telefon"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "Introdu parola principală pentru a debloca."
   },
+  "unlockIntroPasswordless": {
+    "message": "Deblochează Liso cu passkey-ul tău sau cu Liso Desktop."
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "Acest seif nu are încă o parolă principală. Deblochează-l cu Liso Desktop, setează o parolă principală în Liso sau deconectează-te și restaurează cu fraza de recuperare."
+  },
   "warnHomograph": {
     "message": "Atenție: „$1” folosește caractere asemănătoare. Liso nu va completa automat aici.",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "Atenție: „$1” seamănă cu $2, dar este un alt site. Poate fi phishing.",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "Suport"
+  },
+  "supportHint": {
+    "message": "Ai nevoie de ajutor? Scrie la hello@lisovault.com sau vizitează site-ul de ajutor. Nu partaja niciodată parola principală sau fraza de recuperare."
+  },
+  "actionEmailSupport": {
+    "message": "Trimite e-mail suportului"
+  },
+  "actionHelpWebsite": {
+    "message": "Site de ajutor"
+  },
+  "gift_section_plan": {
+    "message": "Plan"
+  },
+  "gift_have_code": {
+    "message": "Ai un cod?"
+  },
+  "gift_field_label": {
+    "message": "Cod cadou"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX sau un link cadou",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "Se verifică codul…"
+  },
+  "gift_duration_month": {
+    "message": "1 lună"
+  },
+  "gift_duration_months": {
+    "message": "$1 luni",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 an"
+  },
+  "gift_duration_years": {
+    "message": "$1 ani",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Familie",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Pe viață",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 de Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 de Liso Families (tu și încă 5 persoane)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Revendică",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Revendică $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "Cadou revendicat. Bucură-te!"
+  },
+  "gift_result_until": {
+    "message": "$1 până la $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Al tău pentru totdeauna."
+  },
+  "gift_also_subscribed": {
+    "message": "Ai și un abonament plătit. Poate vrei să-l anulezi ca să nu fii taxat cât timp durează cadoul."
+  },
+  "gift_locked_hint": {
+    "message": "Deblochează Liso pentru a revendica acest cod."
+  },
+  "gift_error_invalid": {
+    "message": "Codul nu este valid. Verifică-l și încearcă din nou."
+  },
+  "gift_error_already_redeemed": {
+    "message": "Acest cont a revendicat deja un cod cadou."
+  },
+  "gift_error_not_needed": {
+    "message": "Planul tău actual include deja acest cadou, așa că nu e nimic de adăugat."
+  },
+  "gift_error_unavailable": {
+    "message": "Codurile cadou nu sunt disponibile momentan."
+  },
+  "gift_error_rate_limited": {
+    "message": "Prea multe încercări. Așteaptă puțin și încearcă din nou."
   }
 }

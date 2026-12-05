@@ -17,5 +17,21 @@
     "fields": {
       "note": "NoteType:Server\nHostname:10.0.0.2"
     }
+  },
+  {
+    "template": "liso.login",
+    "title": "Example Mail",
+    "folder": "Email\\Personal",
+    "fields": {
+      "username": "alice@example.com",
+      "password": "lp,\"pass\"",
+      "website": "https://mail.example.com",
+      "totp": "JBSWY3DPEHPK3PXP"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Empty URL entry",
+    "fields": {}
   }
 ]

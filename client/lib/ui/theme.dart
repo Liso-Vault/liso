@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPageTransitionsBuilder;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:liso_packs/liso_packs.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -130,16 +131,29 @@ ThemeData buildTheme(ThemeTokens? tokens, {required Brightness brightness}) {
     textTheme: text,
     scaffoldBackgroundColor: scheme.surface,
     canvasColor: scheme.surface,
-    splashFactory: InkSparkle.splashFactory,
+    // InkSparkle draws with a fragment shader; on the web that shader compiles on the first tap
+    // and runs every frame of every ripple, which phones feel. The plain ripple is cheap.
+    splashFactory: kIsWeb ? InkRipple.splashFactory : InkSparkle.splashFactory,
+    // Native transitions on phones (also in a mobile browser); none on web and desktop,
+    // where pages are clicked open and a slide or zoom looks out of place.
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-        TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
-        TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
-        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: kIsWeb
+            ? _NoPageTransitionsBuilder()
+            : FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: kIsWeb
+            ? _NoPageTransitionsBuilder()
+            : CupertinoPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: _NoPageTransitionsBuilder(),
+        TargetPlatform.linux: _NoPageTransitionsBuilder(),
+        TargetPlatform.windows: _NoPageTransitionsBuilder(),
+        TargetPlatform.macOS: _NoPageTransitionsBuilder(),
       },
+    ),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: scheme.primary,
+      selectionColor: scheme.primary.withValues(alpha: 0.28),
+      selectionHandleColor: scheme.primary,
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
@@ -357,6 +371,7 @@ ThemeData buildTheme(ThemeTokens? tokens, {required Brightness brightness}) {
     dialogTheme: DialogThemeData(
       backgroundColor: scheme.surfaceContainer,
       surfaceTintColor: Colors.transparent,
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 520),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       titleTextStyle: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
     ),
@@ -427,4 +442,24 @@ ThemeTokens? pickTheme(
   final wantDark = brightness == Brightness.dark;
   if (t.dark != wantDark && t.pair != null) t = byId(t.pair) ?? t;
   return t;
+}
+
+/// Pages switch instantly on web and desktop.
+class _NoPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _NoPageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => Duration.zero;
+
+  @override
+  Duration get reverseTransitionDuration => Duration.zero;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
 }

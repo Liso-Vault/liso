@@ -6,8 +6,20 @@
     "fields": {
       "username": "alice",
       "password": "nord-pass-1",
-      "website": "https://crm.example.com"
-    }
+      "website": "https://crm.example.com\nhttps://crm2.example.com\nhttps://m.crm.example.com",
+      "note": "Shared with team\nRotate quarterly"
+    },
+    "customFields": [
+      {
+        "name": "Recovery code",
+        "value": "rc-1234",
+        "sensitive": true
+      },
+      {
+        "name": "Account ID",
+        "value": "ACC-99"
+      }
+    ]
   },
   {
     "template": "liso.card",
@@ -18,6 +30,24 @@
       "cvc": "999",
       "pin": "1234",
       "expiry": "09/2028"
+    }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Gate",
+    "folder": "Work",
+    "fields": {
+      "note": "Code 4242"
+    }
+  },
+  {
+    "template": "liso.identity",
+    "title": "Me",
+    "fields": {
+      "first_name": "Alice Example",
+      "email": "alice@example.com",
+      "phone": "+1 555 0100",
+      "address": "1 Example Way, Apt 4, Springfield, IL, 12345, US"
     }
   }
 ]

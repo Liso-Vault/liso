@@ -8,6 +8,8 @@ import 'package:args/command_runner.dart';
 
 import 'command.dart';
 import 'commands/account.dart';
+import 'commands/account_move.dart';
+import 'commands/approvals.dart';
 import 'commands/device.dart';
 import 'commands/items.dart';
 import 'commands/files.dart';
@@ -26,7 +28,7 @@ import 'version.dart';
 
 class _Runner extends LisoRunnerBase {
   _Runner(this.io, this.overrides)
-    : super('liso', 'Liso v2 command-line client and MCP server.\n\n'
+    : super('liso', 'Liso command-line client and MCP server.\n\n'
           'Sessions: `liso unlock` prints a key; export it as LISO_SESSION.') {
     argParser
       ..addFlag('json', negatable: false, help: 'Machine-readable JSON output.')
@@ -48,6 +50,7 @@ class _Runner extends LisoRunnerBase {
       SyncCommand(),
       StatusCommand(),
       ConfigCommand(),
+      AccountCommand(),
       ListCommand(),
       GetCommand(),
       CreateCommand(),
@@ -66,6 +69,7 @@ class _Runner extends LisoRunnerBase {
       RunCommand(),
       DeviceCommand(),
       McpCommand(),
+      ApprovalsCommand(),
       NativeHostCommand(),
       ServeCommand(),
       SshAgentCommand(),

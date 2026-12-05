@@ -1,3 +1,5 @@
 "Group","Title","Username","Password","URL","Notes","TOTP","Icon","Last Modified","Created"
 "Root/Internet","Example Git","alice","kp-pass-1","https://git.example.com","","otpauth://totp/git:alice?secret=JBSWY3DPEHPK3PXP","1","2024-03-01T10:00:00Z","2023-01-15T08:30:00Z"
 "Root","Router","admin","kp-pass-2","http://192.168.1.1","Living room","","0","2024-03-01T10:00:00Z","2023-01-15T08:30:00Z"
+"Passwords/Banking/Cards","Example Bank","alice","kp ""pass"" 3","https://bank.example.com","Line 1
+Line 2","","0","2024-03-01T10:00:00Z","2023-01-15T08:30:00Z"

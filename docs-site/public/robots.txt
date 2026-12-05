@@ -1,4 +1,4 @@
-# Liso v2 Documentation (docs.lisovault.com) — Search engines and AI assistants are welcome.
+# Liso Documentation (docs.lisovault.com) — Search engines and AI assistants are welcome.
 
 User-agent: *
 Allow: /

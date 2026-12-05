@@ -1,46 +1,406 @@
 [
   {
     "template": "liso.login",
-    "title": "Example Shop",
-    "tags": ["shopping", "personal"],
+    "title": "Example Mail",
+    "folder": "Personal",
+    "tags": [
+      "Email",
+      "Personal/Core"
+    ],
+    "favorite": true,
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "username": "alice@example.com",
+      "password": "Corr3ct-H0rse!",
+      "website": "https://mail.example.com/login\nhttps://webmail.example.com",
+      "totp": "otpauth://totp/Example%20Mail:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example%20Mail",
+      "note": "Main inbox.\nRecovery codes are in the safe — ünïcode ok."
+    },
+    "customFields": [
+      {
+        "name": "Security question",
+        "value": "First school"
+      },
+      {
+        "name": "Security answer",
+        "value": "Hillside Elementary",
+        "sensitive": true
+      },
+      {
+        "name": "Recovery site",
+        "value": "https://recover.example.com"
+      }
+    ]
+  },
+  {
+    "template": "liso.login",
+    "title": "Old Forum",
+    "folder": "Personal",
     "createdAt": "2023-11-14T22:13:20.000Z",
     "updatedAt": "2024-03-09T16:00:00.000Z",
     "fields": {
       "username": "alice",
-      "password": "tr0ub4dor-3",
-      "website": "https://shop.example.com",
-      "totp": "otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&issuer=Example",
-      "note": "Main account"
+      "password": "forum-pass",
+      "website": "https://forum.example.org"
     }
   },
   {
     "template": "liso.card",
-    "title": "Mastercard",
+    "title": "Example Visa",
+    "folder": "Personal",
+    "tags": [
+      "Finance"
+    ],
     "createdAt": "2023-11-14T22:13:20.000Z",
-    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
     "fields": {
       "cardholder": "Alice Example",
-      "number": "5555555555554444",
-      "expiry": "12/2030",
-      "cvc": "321"
-    }
+      "number": "4111111111111111",
+      "expiry": "12/2029",
+      "cvc": "123",
+      "brand": "visa",
+      "pin": "4321",
+      "issuer": "Example Bank",
+      "phone": "+1 800 555 0100",
+      "note": "Travel card"
+    },
+    "customFields": [
+      {
+        "name": "valid from",
+        "value": "202312"
+      },
+      {
+        "name": "credit limit",
+        "value": "5000"
+      }
+    ]
   },
   {
     "template": "liso.secure-note",
-    "title": "Gym locker",
+    "title": "Wi-Fi at Grandma's",
+    "folder": "Personal",
+    "favorite": true,
     "createdAt": "2023-11-14T22:13:20.000Z",
-    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
     "fields": {
-      "note": "Locker 42"
+      "note": "Network: Grandma-Net\nPassword: example-wifi-123\n\n\"Quoted\" text, commas, and emoji 🎉"
+    }
+  },
+  {
+    "template": "liso.identity",
+    "title": "Alice Example",
+    "folder": "Personal",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "first_name": "Alice",
+      "middle_name": "B",
+      "last_name": "Example",
+      "birth_date": "1990-01-01T00:00:00.000Z",
+      "company": "Example Corp",
+      "job_title": "Staff Engineer",
+      "email": "alice@example.com",
+      "phone": "+1 555 0100",
+      "address": "1 Example Way, Springfield, IL, 12345, us",
+      "username": "alice_ex"
+    },
+    "customFields": [
+      {
+        "name": "sex",
+        "value": "female"
+      },
+      {
+        "name": "occupation",
+        "value": "Engineer"
+      },
+      {
+        "name": "department",
+        "value": "R&D"
+      },
+      {
+        "name": "mobile",
+        "value": "+1 555 0101"
+      }
+    ]
+  },
+  {
+    "template": "liso.login",
+    "title": "Router admin password",
+    "folder": "Personal",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "password": "r0uter-Adm1n",
+      "website": "http://192.168.1.1",
+      "note": "Living room router"
     }
   },
   {
     "template": "liso.secure-note",
+    "title": "Lease scan",
+    "folder": "Personal",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "note": "Signed copy"
+    }
+  },
+  {
+    "template": "liso.ssh-key",
+    "title": "Deploy key",
+    "folder": "Personal",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "private_key": "-----BEGIN OPENSSH PRIVATE KEY-----\nexample-not-a-real-key\n-----END OPENSSH PRIVATE KEY-----\n",
+      "public_key": "ssh-ed25519 AAAAexample deploy@example.com",
+      "fingerprint": "SHA256:examplefingerprint",
+      "key_type": "ed25519",
+      "note": "CI deploy"
+    }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Example Credit Union",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {},
+    "customFields": [
+      {
+        "name": "bank name",
+        "value": "Example Credit Union"
+      },
+      {
+        "name": "name on account",
+        "value": "Alice Example"
+      },
+      {
+        "name": "type",
+        "value": "checking"
+      },
+      {
+        "name": "routing number",
+        "value": "011000015"
+      },
+      {
+        "name": "account number",
+        "value": "000123456789"
+      },
+      {
+        "name": "SWIFT",
+        "value": "EXAMUS33"
+      },
+      {
+        "name": "PIN",
+        "value": "9876",
+        "sensitive": true
+      }
+    ]
+  },
+  {
+    "template": "liso.software-license",
+    "title": "Example Editor Pro",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "product": "Example Editor Pro",
+      "version": "5.2",
+      "license_key": "EXMP-1234-ABCD-5678",
+      "licensed_to": "Alice Example",
+      "registered_email": "alice@example.com",
+      "publisher": "Example Software",
+      "download_page": "https://software.example.com/download",
+      "purchase_date": "2023-01-01T00:00:00.000Z",
+      "order_number": "ORD-0001"
+    }
+  },
+  {
+    "template": "liso.database",
+    "title": "Prod Postgres",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "type": "postgresql",
+      "host": "db.example.com",
+      "port": "5432",
+      "database": "app",
+      "username": "app_user",
+      "password": "db-pass-1"
+    },
+    "customFields": [
+      {
+        "name": "alias",
+        "value": "primary"
+      },
+      {
+        "name": "connection options",
+        "value": "sslmode=require"
+      }
+    ]
+  },
+  {
+    "template": "liso.wifi",
+    "title": "Home Wi-Fi",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "ssid": "Example-Home",
+      "password": "wifi-pass-1",
+      "security": "wpa2p",
+      "router_admin_url": "192.168.1.1",
+      "router_password": "admin-pass-1"
+    },
+    "customFields": [
+      {
+        "name": "base station name",
+        "value": "Home Router"
+      }
+    ]
+  },
+  {
+    "template": "liso.server",
+    "title": "Web server",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "hostname": "web1.example.com",
+      "username": "root",
+      "password": "srv-pass-1",
+      "admin_url": "https://panel.example.com",
+      "admin_username": "admin",
+      "admin_password": "panel-pass-1",
+      "provider": "Example Hosting"
+    },
+    "customFields": [
+      {
+        "name": "website",
+        "value": "https://hosting.example.com"
+      }
+    ]
+  },
+  {
+    "template": "liso.api-credential",
+    "title": "Example API",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "service": "Example API",
+      "key_id": "svc-bot",
+      "secret": "example-api-credential-value",
+      "type": "bearer",
+      "base_url": "https://api.example.com",
+      "expiration_date": "2030-01-01T00:00:00.000Z"
+    }
+  },
+  {
+    "template": "liso.document",
     "title": "Passport",
+    "folder": "Work",
     "createdAt": "2023-11-14T22:13:20.000Z",
-    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
     "fields": {
-      "note": "Renew in 2031"
+      "document_type": "passport",
+      "number": "X1234567",
+      "full_name": "Alice B Example",
+      "issued_by": "Example Passport Office",
+      "issued_on": "2020-01-01T00:00:00.000Z",
+      "expiration_date": "2030-01-01T00:00:00.000Z"
+    },
+    "customFields": [
+      {
+        "name": "type",
+        "value": "P"
+      },
+      {
+        "name": "issuing country",
+        "value": "Exampleland"
+      }
+    ]
+  },
+  {
+    "template": "liso.document",
+    "title": "Driver License",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "document_type": "drivers_license",
+      "number": "D-555-0101",
+      "full_name": "Alice Example"
+    },
+    "customFields": [
+      {
+        "name": "license class",
+        "value": "B"
+      },
+      {
+        "name": "state",
+        "value": "IL"
+      },
+      {
+        "name": "expiry date",
+        "value": "203001"
+      }
+    ]
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Example Gym",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "note": "Front desk"
+    },
+    "customFields": [
+      {
+        "name": "group",
+        "value": "Example Gym"
+      },
+      {
+        "name": "member name",
+        "value": "Alice"
+      },
+      {
+        "name": "member ID",
+        "value": "GYM-42"
+      },
+      {
+        "name": "PIN",
+        "value": "0000",
+        "sensitive": true
+      }
+    ]
+  },
+  {
+    "template": "liso.crypto-wallet",
+    "title": "Example Wallet",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "seed": "abandon ability able about above absent absorb abstract absurd abuse access accident",
+      "passphrase": "wallet-pass",
+      "address": "0x0000000000000000000000000000000000000001"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Streaming",
+    "folder": "Shared",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "username": "family@example.com",
+      "password": "stream-pass",
+      "website": "https://tv.example.com"
     }
   }
 ]

@@ -3,6 +3,7 @@ import {
   DeviceId,
   PairingCreateRequest,
   type PairingCreateResponse,
+  type PairingOfferResponse,
   WS_CLOSE,
   WsClientMessage,
 } from "@liso/contracts";
@@ -10,7 +11,16 @@ import type { Hono } from "hono";
 import { AUTH_TIMEOUT_MS } from "../durable/account.ts";
 import { requireSecret, verifyAccessToken } from "../lib/crypto.ts";
 import { ApiError, fail, toApiError } from "../lib/errors.ts";
-import { type AppEnv, accountStub, type Ctx, clientIp, parseJson, rateLimit } from "../lib/http.ts";
+import { encodeNetworkHeader, NETWORK_HEADER, observeNetwork } from "../lib/network.ts";
+import {
+  type AppEnv,
+  accountStub,
+  type Ctx,
+  clientIp,
+  parseJson,
+  rateLimit,
+  requireAuth,
+} from "../lib/http.ts";
 
 /**
  * S4b: an account socket for an `account_id` that does not exist. Held by the Worker (S14: no
@@ -94,6 +104,15 @@ export function registerSocketRoutes(app: Hono<AppEnv>): void {
     return c.json(res satisfies PairingCreateResponse, 201);
   });
 
+  /** Signed-in approver opens an offer pairing session (SPEC §15.7, reverse QR). */
+  app.post("/v1/pairing/offer", async (c) => {
+    const caller = await requireAuth(c);
+    await rateLimit(c, "pairing", clientIp(c) ?? caller.accountId);
+    const id = c.env.PAIRING.newUniqueId();
+    const res = await c.env.PAIRING.get(id).openOffer(id.toString(), caller.accountId);
+    return c.json(res satisfies PairingOfferResponse, 201);
+  });
+
   app.get("/v1/pairing/:pairing_id/ws", async (c) => {
     const raw = c.req.param("pairing_id");
     if (!/^[0-9a-f]{64}$/.test(raw)) fail("not_found", "unknown pairing session");
@@ -125,6 +144,11 @@ export function registerSocketRoutes(app: Hono<AppEnv>): void {
       .first<{ ok: number }>();
     // S4b: an unknown account upgrades and fails auth like a bad token on a real one.
     if (!exists) return unknownAccountSocket(c, accountId, deviceId);
-    return accountStub(c.env, accountId).fetch(c.req.raw);
+    // Overwrite (never trust) a client-sent network header; the DO records it on socket auth.
+    const forwarded = new Request(c.req.raw);
+    const net = observeNetwork(c.req.raw);
+    if (net) forwarded.headers.set(NETWORK_HEADER, encodeNetworkHeader(net));
+    else forwarded.headers.delete(NETWORK_HEADER);
+    return accountStub(c.env, accountId).fetch(forwarded);
   });
 }

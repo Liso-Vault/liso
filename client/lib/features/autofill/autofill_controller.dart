@@ -19,9 +19,13 @@ final autofillControllerProvider =
     );
 
 /// Keeps the native OS AutoFill credential store in sync with the unlocked vault and
-/// drains any credentials saved from Android's `onSaveRequest`.
+/// imports credentials and passkeys the native providers saved. Native saves stay queued
+/// until they are in the vault (or dismissed), then are acknowledged by id.
 class AutofillController extends Notifier<AutofillStatus> {
   final List<AutofillPendingSave> _pendingSaves = <AutofillPendingSave>[];
+
+  /// Password saves being accepted or dismissed right now; a refresh must not show them again.
+  final Set<String> _handling = <String>{};
 
   @override
   AutofillStatus build() {
@@ -31,7 +35,11 @@ class AutofillController extends Notifier<AutofillStatus> {
       _pendingSaves.clear();
     }
     unawaited(_refreshAndSync(lisoState));
-    return AutofillStatus(pendingSaves: List.unmodifiable(_pendingSaves));
+    // Keep the last known platform status across rebuilds; resetting to the defaults would
+    // flash "AutoFill not available" after every vault change until the refresh returns.
+    final pending = List<AutofillPendingSave>.unmodifiable(_pendingSaves);
+    return stateOrNull?.copyWith(pendingSaves: pending) ??
+        AutofillStatus(pendingSaves: pending);
   }
 
   String _targetVaultId(Liso liso) {
@@ -58,22 +66,33 @@ class AutofillController extends Notifier<AutofillStatus> {
     }
 
     final packs = ref.read(packsProvider);
-    // 1. Consume pending native saves FIRST so newly registered OS passkeys are persisted into
-    //    the vault before syncCredentials replaces the native cache.
-    final pending = await bridge.consumePendingSaves();
+    // 1. Import pending native passkeys FIRST. Each is acknowledged only once it is in the
+    //    vault; one that fails stays queued (and usable natively) and is retried next time.
+    final pending = await bridge.peekPendingSaves();
     var savedAnyPasskey = false;
+    final ackIds = <String>[];
+    final pendingPasswords = <AutofillPendingSave>[];
     final targetVault = _targetVaultId(liso);
     for (final p in pending) {
-      if (p.isPasskey &&
-          (p.rpId?.isNotEmpty ?? false) &&
+      if (!p.isPasskey) {
+        if (!_handling.contains(p.id)) pendingPasswords.add(p);
+        continue;
+      }
+      if ((p.rpId?.isNotEmpty ?? false) &&
           (p.credentialId?.isNotEmpty ?? false) &&
           (p.privateKey?.isNotEmpty ?? false)) {
         final alreadyExists = liso.items.list().any(
           (vi) => vi.item.fields.any(
-            (f) => f is ItemFieldPasskey && f.value?.credentialId == p.credentialId,
+            (f) =>
+                f is ItemFieldPasskey &&
+                f.value?.credentialId == p.credentialId,
           ),
         );
-        if (!alreadyExists) {
+        if (alreadyExists) {
+          if (p.id.isNotEmpty) ackIds.add(p.id);
+          continue;
+        }
+        try {
           final rpId = p.rpId!.toLowerCase();
           final pkValue = PasskeyValue(
             credentialId: p.credentialId!,
@@ -102,11 +121,18 @@ class AutofillController extends Notifier<AutofillStatus> {
             urls: [ItemUrl(url: 'https://$rpId', match: UrlMatch.domain)],
           );
           savedAnyPasskey = true;
+          if (p.id.isNotEmpty) ackIds.add(p.id);
+        } on Object {
+          // Left in the native queue; retried on the next refresh.
         }
-      } else {
-        _pendingSaves.add(p);
+      } else if (p.id.isNotEmpty) {
+        ackIds.add(p.id); // malformed entry: nothing to import
       }
     }
+    await bridge.ackPendingSaves(ackIds);
+    _pendingSaves
+      ..clear()
+      ..addAll(pendingPasswords);
 
     // 2. Respect Travel Mode: only sync credentials & passkeys from travel-safe vaults when ON.
     final allowedVaults = liso.travelMode.isEnabled
@@ -152,7 +178,10 @@ class AutofillController extends Notifier<AutofillStatus> {
     if (index < 0 || index >= _pendingSaves.length) return;
     final liso = ref.read(lisoOrNullProvider);
     if (liso == null || !liso.isUnlocked) return;
-    final pending = _pendingSaves[index];
+    // Take the entry out first so a second tap cannot save it again or remove a different
+    // entry that slid into this index; it goes back if the save fails.
+    final pending = _pendingSaves.removeAt(index);
+    state = state.copyWith(pendingSaves: List.unmodifiable(_pendingSaves));
     final urls = <ItemUrl>[
       if (pending.domain != null && pending.domain!.isNotEmpty)
         ItemUrl(url: 'https://${pending.domain}', match: UrlMatch.domain),
@@ -162,28 +191,45 @@ class AutofillController extends Notifier<AutofillStatus> {
           match: UrlMatch.exact,
         ),
     ];
-    await liso.items.create(
-      vaultId: _targetVaultId(liso),
-      templateId: 'liso.login',
-      title: pending.title.isEmpty
-          ? (pending.domain ?? pending.username)
-          : pending.title,
-      values: {
-        'username': pending.username,
-        'password': pending.password,
-        if (pending.domain != null && pending.domain!.isNotEmpty)
-          'website': 'https://${pending.domain}',
-      },
-      urls: urls,
-    );
-    _pendingSaves.removeAt(index);
-    state = state.copyWith(pendingSaves: List.unmodifiable(_pendingSaves));
+    _handling.add(pending.id);
+    try {
+      await liso.items.create(
+        vaultId: _targetVaultId(liso),
+        templateId: 'liso.login',
+        title: pending.title.isEmpty
+            ? (pending.domain ?? pending.username)
+            : pending.title,
+        values: {
+          'username': pending.username,
+          'password': pending.password,
+          if (pending.domain != null && pending.domain!.isNotEmpty)
+            'website': 'https://${pending.domain}',
+        },
+        urls: urls,
+      );
+    } on Object {
+      _handling.remove(pending.id);
+      _pendingSaves.insert(index.clamp(0, _pendingSaves.length), pending);
+      state = state.copyWith(pendingSaves: List.unmodifiable(_pendingSaves));
+      rethrow;
+    }
+    try {
+      await ref.read(autofillBridgeProvider).ackPendingSaves([pending.id]);
+    } finally {
+      _handling.remove(pending.id);
+    }
     ref.read(vaultRevisionProvider.notifier).bump();
   }
 
-  void dismissPendingSave(int index) {
+  Future<void> dismissPendingSave(int index) async {
     if (index < 0 || index >= _pendingSaves.length) return;
-    _pendingSaves.removeAt(index);
+    final pending = _pendingSaves.removeAt(index);
     state = state.copyWith(pendingSaves: List.unmodifiable(_pendingSaves));
+    _handling.add(pending.id);
+    try {
+      await ref.read(autofillBridgeProvider).ackPendingSaves([pending.id]);
+    } finally {
+      _handling.remove(pending.id);
+    }
   }
 }

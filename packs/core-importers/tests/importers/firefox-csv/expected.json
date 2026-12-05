@@ -9,5 +9,15 @@
       "password": "fox-pass-1",
       "website": "https://www.example.com"
     }
+  },
+  {
+    "template": "liso.login",
+    "title": "auth.example.net",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "fields": {
+      "password": "fox \"pass\" 2",
+      "website": "https://auth.example.net"
+    }
   }
 ]

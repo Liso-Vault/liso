@@ -1,10 +1,10 @@
 ---
 
 name: liso-overview
-description: What Liso v2 is and where everything lives in the Liso monorepo. Read first before working on any part of Liso.
+description: What Liso is and where everything lives in the Liso monorepo. Read first before working on any part of Liso.
 ---
 
-# Liso v2 overview
+# Liso overview
 
 Liso is a zero-knowledge, local-first password manager and encrypted file vault with realtime
 sync. The server only ever stores ciphertext.

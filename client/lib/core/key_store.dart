@@ -4,9 +4,11 @@ import 'dart:io' show Platform;
 
 import 'package:biometric_storage/biometric_storage.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 
+import 'secure_platform.dart';
 import 'web/web_key_vault_stub.dart'
     if (dart.library.js_interop) 'web/web_key_vault.dart';
 
@@ -145,10 +147,12 @@ class PlatformKeyStore implements SecureKeyStore {
     if (!_biometricPlatform) {
       throw UnsupportedError('no biometric storage on this platform');
     }
-    await (await _file(
-      key,
-      allowDeviceCredential,
-    )).write(base64Encode(value), promptInfo: _prompt(null));
+    await BackgroundLockSuppressor.run(() async {
+      await (await _file(
+        key,
+        allowDeviceCredential,
+      )).write(base64Encode(value), promptInfo: _prompt(null));
+    });
   }
 
   @override
@@ -159,13 +163,24 @@ class PlatformKeyStore implements SecureKeyStore {
   }) async {
     if (!_biometricPlatform) return null;
     try {
-      final v = await (await _file(
-        key,
-        allowDeviceCredential,
-      )).read(promptInfo: _prompt(reason));
+      final v = await BackgroundLockSuppressor.run(
+        () async => (await _file(
+          key,
+          allowDeviceCredential,
+        )).read(promptInfo: _prompt(reason)),
+      );
       return v == null ? null : base64Decode(v);
     } on AuthException {
       return null; // cancelled, locked out or the biometric set changed
+    } on PlatformException catch (e) {
+      // iOS Keychain returns errSecInteractionNotAllowed (-25308) when a biometric read runs
+      // while the app is not yet active (e.g. during resume/transition); treat as cancelled so
+      // the user can retry Face ID instead of seeing a raw SecurityError toast.
+      if (e.code == 'SecurityError' ||
+          (e.message?.contains('-25308') ?? false)) {
+        return null;
+      }
+      rethrow;
     }
   }
 

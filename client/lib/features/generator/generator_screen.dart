@@ -5,6 +5,7 @@ import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../settings/settings_tiles.dart';
 import '../shell/adaptive_shell.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
@@ -13,6 +14,7 @@ import '../../ui/adaptive_sheet.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../../ui/humane_time.dart';
+import '../../ui/insets.dart';
 
 /// Generator with history (PLAN §9.1).
 class GeneratorScreen extends ConsumerWidget {
@@ -25,45 +27,80 @@ class GeneratorScreen extends ConsumerWidget {
     final history = liso != null && liso.isUnlocked
         ? liso.generator.history()
         : const <GeneratorHistoryEntry>[];
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t('password_generator')),
+      appBar: SettingsAppBar(
+        title: t('password_generator'),
         actions: [if (!isPhoneLayout(context)) const ShellActions()],
       ),
       body: PageBody(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.only(bottom: bottomInset(context, extra: 40)),
           children: [
-            const GeneratorPanel(),
-            Row(
-              children: [
-                Expanded(child: SectionTitle(t('history'))),
-                if (history.isNotEmpty)
-                  TextButton(
-                    onPressed: () => liso!.generator.clearHistory(),
-                    child: Text(t('clear')),
-                  ),
-              ],
+            const SettingsBlock(top: 12, child: GeneratorPanel()),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(child: SettingsSectionHeader(t('history'))),
+                  if (history.isNotEmpty)
+                    TextButton(
+                      onPressed: () => liso!.generator.clearHistory(),
+                      child: Text(t('clear')),
+                    ),
+                ],
+              ),
             ),
             if (history.isEmpty)
-              ListTile(title: Text(t('no_history')))
+              SettingsNote(t('no_history'))
             else
-              for (final h in history)
-                ListTile(
-                  title: Text(
-                    h.value,
-                    style: const TextStyle(fontFamily: 'monospace'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: Text(
-                    [
-                      humaneDateTime(h.createdAt),
-                      h.usedFor ?? '',
-                    ].where((s) => s.isNotEmpty).join(' · '),
-                  ),
-                  trailing: CopyButton(value: h.value),
-                ),
+              SettingsSection(
+                topPadding: 0,
+                children: [
+                  for (final h in history)
+                    // A SettingsRow with a monospace title (SettingsRow fixes its title style).
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 6,
+                      ),
+                      horizontalTitleGap: 14,
+                      minVerticalPadding: 8,
+                      leading: SettingsIconBadge(
+                        icon: Symbols.password_rounded,
+                        color: SettingsAccent.slate(context),
+                      ),
+                      title: Text(
+                        h.value,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontFamily: 'monospace',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          [
+                            humaneDateTime(h.createdAt),
+                            h.usedFor ?? '',
+                          ].where((s) => s.isNotEmpty).join(' · '),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 13.5,
+                            color: scheme.onSurfaceVariant,
+                            height: 1.3,
+                          ),
+                        ),
+                      ),
+                      trailing: CopyButton(value: h.value),
+                    ),
+                ],
+              ),
           ],
         ),
       ),
@@ -138,30 +175,39 @@ class _GeneratorPanelState extends ConsumerState<GeneratorPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SelectableText(
-                  s?.value ?? '',
-                  key: const Key('generator.value'),
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontFamily: 'monospace',
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHighest.withValues(
+              alpha: 0.5,
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SelectableText(
+                s?.value ?? '',
+                key: const Key('generator.value'),
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontFamily: 'monospace',
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (s != null)
+                Text(
+                  t(
+                    'entropy_bits',
+                    args: {'bits': s.entropyBits.toStringAsFixed(0)},
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 8),
-                if (s != null)
-                  Text(
-                    t(
-                      'entropy_bits',
-                      args: {'bits': s.entropyBits.toStringAsFixed(0)},
-                    ),
-                    style: theme.textTheme.bodySmall,
-                  ),
-              ],
-            ),
+            ],
           ),
         ),
         const SizedBox(height: 12),
@@ -192,11 +238,13 @@ class _GeneratorPanelState extends ConsumerState<GeneratorPanel> {
             onChanged: (v) => _set(_o.copyWith(words: v.round())),
           ),
           SwitchListTile(
+            contentPadding: EdgeInsets.zero,
             title: Text(t('capitalize')),
             value: _o.capitalize,
             onChanged: (v) => _set(_o.copyWith(capitalize: v)),
           ),
           SwitchListTile(
+            contentPadding: EdgeInsets.zero,
             title: Text(t('include_number')),
             value: _o.includeNumber,
             onChanged: (v) => _set(_o.copyWith(includeNumber: v)),
@@ -211,16 +259,19 @@ class _GeneratorPanelState extends ConsumerState<GeneratorPanel> {
           ),
           if (_o.mode == GeneratorMode.password) ...[
             SwitchListTile(
+              contentPadding: EdgeInsets.zero,
               title: Text(t('uppercase')),
               value: _o.upper,
               onChanged: (v) => _set(_o.copyWith(upper: v)),
             ),
             SwitchListTile(
+              contentPadding: EdgeInsets.zero,
               title: Text(t('numbers')),
               value: _o.digits,
               onChanged: (v) => _set(_o.copyWith(digits: v)),
             ),
             SwitchListTile(
+              contentPadding: EdgeInsets.zero,
               title: Text(t('symbols')),
               value: _o.symbols,
               onChanged: (v) => _set(_o.copyWith(symbols: v)),

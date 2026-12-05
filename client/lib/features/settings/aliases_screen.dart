@@ -8,6 +8,8 @@ import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
+import 'settings_tiles.dart';
+import '../../ui/insets.dart';
 
 /// Encrypted configuration for masked-email alias providers (SimpleLogin, addy.io, Fastmail).
 class AliasesScreen extends ConsumerStatefulWidget {
@@ -58,8 +60,12 @@ class _AliasesScreenState extends ConsumerState<AliasesScreen> {
           EmailAliasConfig(
             provider: _provider,
             apiKey: key,
-            baseUrl: _baseUrlCtl.text.trim().isEmpty ? null : _baseUrlCtl.text.trim(),
-            domain: _domainCtl.text.trim().isEmpty ? null : _domainCtl.text.trim(),
+            baseUrl: _baseUrlCtl.text.trim().isEmpty
+                ? null
+                : _baseUrlCtl.text.trim(),
+            domain: _domainCtl.text.trim().isEmpty
+                ? null
+                : _domainCtl.text.trim(),
           ),
         );
       }
@@ -83,8 +89,12 @@ class _AliasesScreenState extends ConsumerState<AliasesScreen> {
         overrideConfig: EmailAliasConfig(
           provider: _provider,
           apiKey: key,
-          baseUrl: _baseUrlCtl.text.trim().isEmpty ? null : _baseUrlCtl.text.trim(),
-          domain: _domainCtl.text.trim().isEmpty ? null : _domainCtl.text.trim(),
+          baseUrl: _baseUrlCtl.text.trim().isEmpty
+              ? null
+              : _baseUrlCtl.text.trim(),
+          domain: _domainCtl.text.trim().isEmpty
+              ? null
+              : _domainCtl.text.trim(),
         ),
       );
       if (!mounted) return;
@@ -103,86 +113,91 @@ class _AliasesScreenState extends ConsumerState<AliasesScreen> {
     final liso = ref.watch(lisoOrNullProvider);
     if (liso == null || !liso.isUnlocked) return const Scaffold();
     return Scaffold(
-      appBar: AppBar(title: Text(t('email_aliases'))),
+      appBar: SettingsAppBar(title: t('email_aliases')),
       body: PageBody(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.only(bottom: bottomInset(context, extra: 40)),
           children: [
-            Text(
-              t('email_aliases_desc'),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<EmailAliasProvider>(
-              key: const Key('aliases.provider'),
-              initialValue: _provider,
-              decoration: InputDecoration(labelText: t('alias_provider')),
-              items: [
-                for (final p in EmailAliasProvider.values)
-                  DropdownMenuItem(value: p, child: Text(p.label)),
-              ],
-              onChanged: (v) {
-                if (v != null) setState(() => _provider = v);
-              },
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('aliases.api_key'),
-              controller: _apiKeyCtl,
-              obscureText: _obscure,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: t('api_key'),
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscure ? Symbols.visibility_rounded : Symbols.visibility_off_rounded,
+            SettingsNote(t('email_aliases_desc'), top: 12),
+            SettingsBlock(
+              top: 12,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DropdownButtonFormField<EmailAliasProvider>(
+                    key: const Key('aliases.provider'),
+                    initialValue: _provider,
+                    decoration: InputDecoration(labelText: t('alias_provider')),
+                    items: [
+                      for (final p in EmailAliasProvider.values)
+                        DropdownMenuItem(value: p, child: Text(p.label)),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => _provider = v);
+                    },
                   ),
-                  onPressed: () => setState(() => _obscure = !_obscure),
-                ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('aliases.api_key'),
+                    controller: _apiKeyCtl,
+                    obscureText: _obscure,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: t('api_key'),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscure
+                              ? Symbols.visibility_rounded
+                              : Symbols.visibility_off_rounded,
+                        ),
+                        onPressed: () => setState(() => _obscure = !_obscure),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('aliases.base_url'),
+                    controller: _baseUrlCtl,
+                    decoration: InputDecoration(
+                      labelText: t('alias_custom_url'),
+                      hintText: _provider.defaultBaseUrl,
+                    ),
+                  ),
+                  if (_provider == EmailAliasProvider.addyIo) ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      key: const Key('aliases.domain'),
+                      controller: _domainCtl,
+                      decoration: InputDecoration(
+                        labelText: t('url_match_domain'),
+                        hintText: 'anonaddy.me',
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('aliases.base_url'),
-              controller: _baseUrlCtl,
-              decoration: InputDecoration(
-                labelText: t('alias_custom_url'),
-                hintText: _provider.defaultBaseUrl,
+            SettingsBlock(
+              top: 12,
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  FilledButton(
+                    key: const Key('aliases.save'),
+                    onPressed: _saving ? null : _save,
+                    child: Text(t('save')),
+                  ),
+                  OutlinedButton.icon(
+                    key: const Key('aliases.generate'),
+                    onPressed: (_testing || _apiKeyCtl.text.trim().isEmpty)
+                        ? null
+                        : _generateNow,
+                    icon: const Icon(Symbols.alternate_email_rounded),
+                    label: Text(t('generate_masked_email')),
+                  ),
+                ],
               ),
-            ),
-            if (_provider == EmailAliasProvider.addyIo) ...[
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('aliases.domain'),
-                controller: _domainCtl,
-                decoration: InputDecoration(
-                  labelText: t('url_match_domain'),
-                  hintText: 'anonaddy.me',
-                ),
-              ),
-            ],
-            const SizedBox(height: 20),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                FilledButton(
-                  key: const Key('aliases.save'),
-                  onPressed: _saving ? null : _save,
-                  child: Text(t('save')),
-                ),
-                OutlinedButton.icon(
-                  key: const Key('aliases.generate'),
-                  onPressed:
-                      (_testing || _apiKeyCtl.text.trim().isEmpty)
-                          ? null
-                          : _generateNow,
-                  icon: const Icon(Symbols.alternate_email_rounded),
-                  label: Text(t('generate_masked_email')),
-                ),
-              ],
             ),
           ],
         ),

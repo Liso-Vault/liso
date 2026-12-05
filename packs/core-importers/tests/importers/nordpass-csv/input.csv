@@ -1,4 +1,7 @@
 name,url,additional_urls,username,password,note,cardholdername,cardnumber,cvc,pin,expirydate,zipcode,folder,full_name,phone_number,email,address1,address2,city,country,state,type,custom_fields
 Work,,,,,,,,,,,,,,,,,,,,,folder,
-Example CRM,https://crm.example.com,,alice,nord-pass-1,,,,,,,,Work,,,,,,,,,password,
-Debit,,,,,,Alice Example,4000056655665556,999,1234,09/28,,,,,,,,,,,credit_card,
+Example CRM,https://crm.example.com,"[""https://crm2.example.com"",""https://m.crm.example.com""]",alice,nord-pass-1,"Shared with team
+Rotate quarterly",,,,,,,Work,,,,,,,,,password,"[{""label"":""Recovery code"",""type"":""hidden"",""value"":""rc-1234""},{""label"":""Account ID"",""type"":""text"",""value"":""ACC-99""}]"
+Debit,,,,,,Alice Example,4000056655665556,999,1234,09/28,12345,,,,,,,,,,credit_card,
+Gate,,,,,Code 4242,,,,,,,Work,,,,,,,,,note,
+Me,,,,,,,,,,,12345,,Alice Example,+1 555 0100,alice@example.com,1 Example Way,Apt 4,Springfield,US,IL,identity,

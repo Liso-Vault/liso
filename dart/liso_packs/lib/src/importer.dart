@@ -29,8 +29,8 @@ class ImportedItem {
   /// Template field key to value (empty values left out).
   final Map<String, String> fields;
 
-  /// Values with no template field: `(name, value)`.
-  final List<(String, String)> customFields;
+  /// Values with no template field.
+  final List<ImportedCustomField> customFields;
 
   Map<String, Object?> toJson() => {
     'template': templateId,
@@ -42,9 +42,22 @@ class ImportedItem {
     if (updatedAt != null) 'updatedAt': updatedAt,
     'fields': fields,
     if (customFields.isNotEmpty)
-      'customFields': [
-        for (final (n, v) in customFields) {'name': n, 'value': v},
-      ],
+      'customFields': [for (final c in customFields) c.toJson()],
+  };
+}
+
+/// A value with no template field. [sensitive] values (hidden or concealed fields in the
+/// source) are stored masked.
+class ImportedCustomField {
+  const ImportedCustomField(this.name, this.value, {this.sensitive = false});
+  final String name;
+  final String value;
+  final bool sensitive;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'value': value,
+    if (sensitive) 'sensitive': true,
   };
 }
 
@@ -82,7 +95,8 @@ class ImporterEngine {
 
   // ------------------------------------------------------------------- CSV
 
-  /// Parses RFC 4180 CSV (quoted fields, doubled quotes, CRLF or LF, optional BOM).
+  /// Parses RFC 4180 CSV (quoted fields, doubled quotes, CRLF or LF, optional BOM). Line breaks
+  /// inside quoted fields come back as `\n`.
   static List<List<String>> parseCsv(String text, {String delimiter = ','}) {
     var s = text;
     if (s.startsWith('﻿')) s = s.substring(1);
@@ -115,6 +129,12 @@ class ImporterEngine {
           }
           inQuotes = false;
           i++;
+          continue;
+        }
+        // Line breaks inside quoted cells become \n whatever the file uses.
+        if (c == '\r') {
+          field.write('\n');
+          i += (i + 1 < s.length && s[i + 1] == '\n') ? 2 : 1;
           continue;
         }
         field.write(c);
@@ -193,6 +213,47 @@ class ImporterEngine {
       current = next;
     }
     return current;
+  }
+
+  /// Like [select], but also returns each value's enclosing objects (nearest first), which
+  /// importer paths reach with a leading `^` (`^.name` is the parent object's `name`).
+  static List<(Object?, List<Map<Object?, Object?>>)> selectWithParents(
+    Object? node,
+    String path,
+  ) {
+    var current = <(Object?, List<Map<Object?, Object?>>)>[(node, const [])];
+    for (final seg in _segments(path)) {
+      final next = <(Object?, List<Map<Object?, Object?>>)>[];
+      for (final (n, parents) in current) {
+        final up = n is Map ? [n, ...parents] : parents;
+        if (seg is String && n is Map) {
+          if (n.containsKey(seg)) next.add((n[seg], up));
+        } else if (seg is int && n is List) {
+          if (seg < n.length) next.add((n[seg], up));
+        } else if (seg is _Wildcard) {
+          if (n is List) next.addAll([for (final e in n) (e, up)]);
+          if (n is Map) next.addAll([for (final e in n.values) (e, up)]);
+        } else if (seg is _Filter && n is List) {
+          next.addAll([
+            for (final e in n)
+              if (e is Map && _scalar(e[seg.key]) == seg.value) (e, up),
+          ]);
+        }
+      }
+      current = next;
+    }
+    return current;
+  }
+
+  /// A scalar as text, or an object's scalar values joined (1Password's
+  /// `{"email_address": ...}` and address objects in custom fields).
+  static String? _flat(Object? v) {
+    if (v is! Map) return _scalar(v);
+    final parts = [
+      for (final x in v.values)
+        if (_scalar(x) case final s? when s.trim().isNotEmpty) s.trim(),
+    ];
+    return parts.isEmpty ? null : parts.join(', ');
   }
 
   static String? _scalar(Object? v) {
@@ -327,6 +388,13 @@ class ImporterEngine {
         'stripPrefix' => [
           for (final s in v) s.startsWith(arg) ? s.substring(arg.length) : s,
         ],
+        // Text after the first [arg] (empty when it has none): drops a path's first segment,
+        // such as a KeePass database's root group name.
+        'afterFirst' => [
+          for (final s in v)
+            if (arg.isNotEmpty && s.contains(arg))
+              s.substring(s.indexOf(arg) + arg.length),
+        ],
         'monthYear' => [for (final s in v) ?_monthYear(s)],
         _ => throw ImportFormatException('unknown transform $name'),
       };
@@ -377,10 +445,17 @@ class ImporterEngine {
       final rootPath =
           (importer['json']! as Map<String, Object?>)['root']! as String;
       var n = 0;
-      for (final r in select(root, rootPath)) {
+      for (final (r, parents) in selectWithParents(root, rootPath)) {
         n++;
         if (r is Map) {
-          records.add(_Record.json(r.cast<String, Object?>(), root, index: n));
+          records.add(
+            _Record.json(
+              r.cast<String, Object?>(),
+              root,
+              parents: parents,
+              index: n,
+            ),
+          );
         }
       }
     }
@@ -410,21 +485,36 @@ class ImporterEngine {
         final v = one(e.value);
         if (v != null) fields[e.key] = v;
       }
-      final custom = <(String, String)>[];
+      final custom = <ImportedCustomField>[];
       final cf = rule['customFields'] as Map<String, Object?>?;
       if (cf != null) {
         for (final entry in [
           for (final v in rec.select(cf['from']! as String))
             if (v is List) ...v else v,
         ]) {
+          if (entry is! Map) continue;
+          final sub = _Record.json(
+            entry.cast<String, Object?>(),
+            rec.root,
+            parents: const [],
+            index: 0,
+          );
+          if (cf['when'] != null && !_matches(cf['when'], sub)) continue;
           final name = _scalar(
             select(entry, cf['name']! as String).firstOrNull,
           );
-          final value = _scalar(
+          final value = _flat(
             select(entry, cf['value']! as String).firstOrNull,
           );
           if (name != null && value != null && value.isNotEmpty) {
-            custom.add((name, value));
+            custom.add(
+              ImportedCustomField(
+                name,
+                value,
+                sensitive:
+                    cf['sensitive'] != null && _matches(cf['sensitive'], sub),
+              ),
+            );
           }
         }
       }
@@ -441,8 +531,7 @@ class ImporterEngine {
         title: one(rule['title']) ?? 'Untitled',
         folder: one(rule['folder']),
         tags: tags,
-        favorite:
-            favorite != null && _truthy.contains(favorite.trim().toLowerCase()),
+        favorite: favorite != null && _isTruthy(favorite),
         createdAt: one(rule['createdAt']),
         updatedAt: one(rule['updatedAt']),
         fields: fields,
@@ -453,12 +542,20 @@ class ImporterEngine {
           final key = rec.caseInsensitive ? col.toLowerCase() : col;
           if (used.contains(key)) continue;
           final v = rec.csvValues![key] ?? '';
-          if (v.trim().isNotEmpty) item.customFields.add((col, v));
+          if (v.trim().isNotEmpty) {
+            item.customFields.add(ImportedCustomField(col, v));
+          }
         }
       }
       items.add(item);
     }
     return ImportResult(items, skipped, warnings);
+  }
+
+  /// `1`, `true`, `yes`... or any positive number (1Password's `favIndex`).
+  static bool _isTruthy(String v) {
+    final t = v.trim().toLowerCase();
+    return _truthy.contains(t) || (num.tryParse(t) ?? 0) > 0;
   }
 
   bool _matches(Object? cond, _Record rec) {
@@ -611,27 +708,57 @@ class _Record {
     required int row,
   }) : json = null,
        root = null,
+       parents = const [],
        label = 'row $row';
-  _Record.json(this.json, this.root, {required int index})
-    : csvValues = null,
-      columns = const [],
-      caseInsensitive = false,
-      label = 'record $index';
+  _Record.json(
+    this.json,
+    this.root, {
+    required this.parents,
+    required int index,
+  }) : csvValues = null,
+       columns = const [],
+       caseInsensitive = false,
+       label = 'record $index';
 
   final Map<String, String>? csvValues;
   final List<String> columns;
   final bool caseInsensitive;
   final Map<String, Object?>? json;
   final Object? root;
+
+  /// Enclosing JSON objects, nearest first (`^` in a path).
+  final List<Map<Object?, Object?>> parents;
   final String label;
 
   bool get isCsv => csvValues != null;
 
+  static final RegExp _cellPath = RegExp(r'^([^.\[]+)([.\[].*)$');
+
   List<Object?> select(String path) {
-    if (isCsv) return const [];
-    return path.startsWith(r'$')
-        ? ImporterEngine.select(root, path)
-        : ImporterEngine.select(json, path);
+    if (isCsv) {
+      // A cell that holds JSON (NordPass `additional_urls`, `custom_fields`) is addressed as
+      // `column[*]` or `column.key`.
+      final m = _cellPath.firstMatch(path);
+      if (m == null) return const [];
+      final key = caseInsensitive ? m.group(1)!.toLowerCase() : m.group(1)!;
+      final cell = csvValues![key]?.trim() ?? '';
+      if (!(cell.startsWith('[') || cell.startsWith('{'))) return const [];
+      try {
+        return ImporterEngine.select(jsonDecode(cell), m.group(2)!);
+      } on FormatException {
+        return const [];
+      }
+    }
+    if (path.startsWith(r'$')) return ImporterEngine.select(root, path);
+    if (path.startsWith('^')) {
+      var up = 0;
+      while (up < path.length && path[up] == '^') {
+        up++;
+      }
+      if (up > parents.length) return const [];
+      return ImporterEngine.select(parents[up - 1], path.substring(up));
+    }
+    return ImporterEngine.select(json, path);
   }
 
   List<Object?> selectRoot(String path) =>
@@ -640,7 +767,8 @@ class _Record {
   List<String> values(String path) {
     if (isCsv) {
       final v = csvValues![caseInsensitive ? path.toLowerCase() : path];
-      return v == null ? const [] : [v];
+      if (v != null) return [v];
+      return [for (final x in select(path)) ?ImporterEngine._scalar(x)];
     }
     return [for (final v in select(path)) ?ImporterEngine._scalar(v)];
   }

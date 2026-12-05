@@ -1,17 +1,21 @@
 ---
 title: "Security & Cryptography"
-description: "Technical overview of Liso v2.2 post-quantum cryptography: XChaCha20-Poly1305-IETF, Argon2id, X-Wing (ML-KEM-768), Ed25519 + ML-DSA-65, 24-word BIP-39 recovery, and metadata bounds."
+description: "Technical overview of Liso post-quantum cryptography (format v2.2): XChaCha20-Poly1305-IETF, Argon2id, X-Wing (ML-KEM-768), Ed25519 + ML-DSA-65, 24-word BIP-39 recovery, and metadata bounds."
 ---
 
 # Security & Cryptography
+
+<img class="page-art" src="/img/security.webp" alt="" width="168" height="168" />
 
 Liso encrypts everything on your device before it is synced. The server stores ciphertext and
 the public keys it needs to route data; it never sees your master password, recovery phrase,
 vault keys or item contents.
 
-Liso follows one versioned specification, `liso-crypto-v2` (currently v2.2), in
-`packages/crypto-spec/SPEC.md`. Two independent implementations follow it: Dart
-(`dart/liso_crypto`) and TypeScript (`packages/liso-crypto-ts`). Both must pass the same
+<ZeroKnowledgeDiagram />
+
+Liso follows one versioned specification, `liso-crypto-v2` (currently v2.2), published as
+[`packages/crypto-spec/SPEC.md`](https://github.com/Liso-Vault/liso/blob/main/packages/crypto-spec/SPEC.md). Two independent implementations follow it: Dart
+([`dart/liso_crypto`](https://github.com/Liso-Vault/liso/tree/main/dart/liso_crypto)) and TypeScript ([`packages/liso-crypto-ts`](https://github.com/Liso-Vault/liso/tree/main/packages/liso-crypto-ts)). Both must pass the same
 cross-language test vectors and the NIST ML-DSA-65 known-answer tests before a release.
 
 ## Post-quantum by default
@@ -54,6 +58,8 @@ Cloudflare Workers runtime's native WebCrypto support and falls back to `@noble/
 only where the runtime does not support it.
 
 ## Keys and unlock slots
+
+<KeyHierarchyDiagram />
 
 1. **Account Master Key (AMK):** 32 random bytes generated on your device.
 2. **Unlock slots:** the AMK is wrapped separately for each way you can unlock, and each wrap is
@@ -101,7 +107,7 @@ but cannot read it or substitute its own key.
 The Liso Cloud endpoints negotiate post-quantum TLS (the hybrid `X25519MLKEM768` key exchange)
 with clients that support it. This is a second layer: vault content is already end-to-end
 encrypted before it is sent. Self-hosters can check their own server with the steps in
-`selfhost/tls-pqc.md`.
+[`selfhost/tls-pqc.md`](https://github.com/Liso-Vault/liso/blob/main/selfhost/tls-pqc.md).
 
 ## What the server can see
 
@@ -114,7 +120,12 @@ account, the server stores or sees:
   numbers and timestamps, deletion markers, file sizes, and which device last changed a record.
 - Shared-vault membership: who belongs to which vault, their roles, and who invited whom.
 - For each device: its ID, public keys, platform, the **device name** (stored in plain text),
-  when it was added, when it was **last seen**, and whether it was revoked.
+  when it was added, when it was **last seen**, whether it was revoked, and for its first and
+  latest connection a **shortened IP address** (`203.0.113.x`, or the first 48 bits of IPv6) with
+  the approximate city, region, country and network provider. Only those two entries are kept,
+  never a history, and only your devices are shown them.
+- Device model, OS version, app version, browser, language, time zone and the names you give
+  devices are **end-to-end encrypted** in your personal vault; the server can't read them.
 - During QR pairing only: the new device's platform, name and approximate **city and country**
   (from the network), shown to your approving device. This is deleted when pairing ends (at most
   2 minutes).
@@ -122,7 +133,8 @@ account, the server stores or sees:
   (the keys themselves are sealed).
 - Liso Send: the encrypted payload, whether it has a password, view limits and expiry.
 - Daily usage totals per account (bytes and number of changes) and hashes of invite codes.
-- Your IP address, used in memory for rate limiting. Liso's server code does not store it.
+- Your full IP address, used in memory for rate limiting. Liso's server code does not store it
+  (the device list keeps only the shortened form above).
 
 The server could withhold or roll back data. Clients keep the highest revision they have seen
 for each record and warn on regressions.
@@ -135,3 +147,18 @@ Liso clients ship with **zero telemetry**:
 - No crash-reporting SDKs
 - No advertising or attribution frameworks
 - Plaintext secrets, keys and recovery phrases are never logged or sent to any server
+
+## Report a vulnerability
+
+Email [security@lisovault.com](mailto:security@lisovault.com). Please don't open a public GitHub
+issue for security problems. The repository's
+[security policy](https://github.com/Liso-Vault/liso/blob/main/SECURITY.md) explains scope and
+what to expect.
+
+## Related
+
+- [Recovery phrase and Emergency Kit](/guide/recovery)
+- [Security settings](/guide/security-settings): biometrics, PIN, passkey unlock and auto-lock
+- [Shared vaults and Safety Numbers](/guide/sharing)
+- [Devices and pairing](/guide/devices)
+- [MCP server for AI agents](/guide/mcp-server)

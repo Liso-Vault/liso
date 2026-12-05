@@ -3,7 +3,7 @@
     "message": "Добавить passkey"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "Подтвердить"
   },
   "actionBack": {
     "message": "Назад"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "Настройки"
   },
+  "actionSetupAgain": {
+    "message": "Настроить заново"
+  },
   "actionSignIn": {
     "message": "Войти"
   },
   "actionSignOut": {
     "message": "Выйти из этого браузера"
   },
+  "actionSwitchBrowser": {
+    "message": "Переключить этот браузер"
+  },
   "actionUnlock": {
     "message": "Разблокировать"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "Разблокировать через Liso Desktop"
   },
   "actionUnlockPasskey": {
     "message": "Разблокировать с Passkey"
@@ -147,10 +153,10 @@
     "message": "Введите корректный адрес сервера (https или http для localhost)."
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "Liso Desktop недоступен. Убедитесь, что приложение для компьютера установлено и запущено."
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "Не удалось разблокировать через Liso Desktop. Используйте вместо этого главный пароль."
   },
   "error_device_revoked": {
     "message": "Этот браузер был удалён из вашего аккаунта."
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "Liso заблокирован."
+  },
+  "error_move_failed": {
+    "message": "Не удалось переключить этот браузер. Повторите попытку или настройте его заново на новом сервере."
   },
   "error_network": {
     "message": "Не удаётся связаться с сервером. Проверьте подключение."
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "Не найдено."
+  },
+  "error_not_moved": {
+    "message": "Этот аккаунт не был перенесён."
   },
   "error_pairing_failed": {
     "message": "Сопряжение не завершено. Начните заново."
@@ -300,7 +312,7 @@
     "message": "6-значный код"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "Использовать Liso как поставщика passkey"
   },
   "labelRecoveryPhrase": {
     "message": "Фраза восстановления"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1 мин.",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "Другое ваше устройство перенесло этот аккаунт. Переключите этот браузер, чтобы синхронизация продолжилась. Ваши записи, главный пароль и фраза восстановления останутся прежними."
+  },
+  "movedByDevice": {
+    "message": "Перенесено с: $1"
+  },
+  "movedSwitching": {
+    "message": "Переключение…"
+  },
+  "movedTitle": {
+    "message": "Ваш сейф перенесён в Liso Cloud"
+  },
+  "movedTitleServer": {
+    "message": "Ваш сейф перенесён на $1"
+  },
+  "movedUnlockFirst": {
+    "message": "Ваш сейф перенесён на другой сервер. Разблокируйте его, чтобы переключить этот браузер."
   },
   "neverSaveEmpty": {
     "message": "Нет сайтов."
@@ -394,10 +424,10 @@
     "message": "Passkey на этом устройстве"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "Сохранить новый Passkey Liso для $1?"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "Войти с помощью Passkey Liso на $1?"
   },
   "passkeyRoaming": {
     "message": "Ключ безопасности или телефон"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "Введите главный пароль для разблокировки."
   },
+  "unlockIntroPasswordless": {
+    "message": "Разблокируйте Liso с помощью passkey или Liso Desktop."
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "У этого сейфа пока нет главного пароля. Разблокируйте через Liso Desktop, задайте главный пароль в Liso либо выйдите и восстановите доступ с помощью фразы восстановления."
+  },
   "warnHomograph": {
     "message": "Осторожно: в «$1» используются похожие символы. Liso не будет заполнять здесь автоматически.",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "Осторожно: «$1» похож на $2, но это другой сайт. Возможно, это фишинг.",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "Поддержка"
+  },
+  "supportHint": {
+    "message": "Нужна помощь? Напишите на hello@lisovault.com или посетите сайт поддержки. Никогда не сообщайте мастер-пароль или фразу восстановления."
+  },
+  "actionEmailSupport": {
+    "message": "Написать в поддержку"
+  },
+  "actionHelpWebsite": {
+    "message": "Сайт поддержки"
+  },
+  "gift_section_plan": {
+    "message": "Тариф"
+  },
+  "gift_have_code": {
+    "message": "Есть код?"
+  },
+  "gift_field_label": {
+    "message": "Подарочный код"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX или подарочная ссылка",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "Проверка кода…"
+  },
+  "gift_duration_month": {
+    "message": "1 месяц"
+  },
+  "gift_duration_months": {
+    "message": "$1 мес.",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 год"
+  },
+  "gift_duration_years": {
+    "message": "$1 года",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Навсегда",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (вы и ещё 5 человек)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Активировать",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Активировать: $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "Подарок активирован. Приятного пользования!"
+  },
+  "gift_result_until": {
+    "message": "$1 до $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Навсегда ваш."
+  },
+  "gift_also_subscribed": {
+    "message": "У вас также есть платная подписка. Возможно, стоит её отменить, чтобы с вас не списывали деньги, пока действует подарок."
+  },
+  "gift_locked_hint": {
+    "message": "Разблокируйте Liso, чтобы активировать этот код."
+  },
+  "gift_error_invalid": {
+    "message": "Этот код недействителен. Проверьте его и повторите попытку."
+  },
+  "gift_error_already_redeemed": {
+    "message": "На этом аккаунте уже активирован подарочный код."
+  },
+  "gift_error_not_needed": {
+    "message": "Ваш текущий тариф уже включает этот подарок, добавлять нечего."
+  },
+  "gift_error_unavailable": {
+    "message": "Подарочные коды сейчас недоступны."
+  },
+  "gift_error_rate_limited": {
+    "message": "Слишком много попыток. Подождите немного и повторите."
   }
 }

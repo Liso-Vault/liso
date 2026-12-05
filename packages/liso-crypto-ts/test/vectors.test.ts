@@ -774,3 +774,165 @@ describe("pqc.json", () => {
     );
   });
 });
+
+describe("agent-approval.json", () => {
+  const v = load("agent-approval.json");
+  const ctxOf = (c: V): L.AgentApprovalContext => ({
+    accountId: L.uuidToBytes(c.account_id),
+    approvalId: L.uuidToBytes(c.approval_id),
+    requesterDeviceId: L.uuidToBytes(c.requester_device_id),
+    expiresAtMs: c.expires_at,
+  });
+  const sig = (c: V): L.HybridSignature => ({
+    ed25519: h(c.signature),
+    mldsa65: h(c.pq_signature),
+  });
+
+  it("derives the approval key", () => {
+    expect(hex(L.deriveAgentApprovalKey(h(v.amk)))).toBe(v.approval_key);
+  });
+
+  it("seals and opens the request", () => {
+    const r = v.request;
+    const ctx = ctxOf(r.context);
+    expect(hex(L.agentApprovalAad(ctx))).toBe(r.aad);
+    const plaintext = L.encodeAgentApprovalRequest(r.json);
+    expect(L.fromUtf8(plaintext)).toBe(r.plaintext_text);
+    const sealed = L.sealAgentApprovalRequest({
+      ...ctx,
+      approvalKey: h(v.approval_key),
+      plaintext,
+      nonce: h(r.nonce),
+    });
+    expect(hex(sealed.ciphertext)).toBe(r.ciphertext);
+    expect(hex(sealed.requestHash)).toBe(r.request_hash);
+    const opened = L.openAgentApprovalRequest({
+      ...ctx,
+      approvalKey: h(v.approval_key),
+      nonce: h(r.nonce),
+      ciphertext: h(r.ciphertext),
+    });
+    expect(L.fromUtf8(opened.plaintext)).toBe(r.plaintext_text);
+    expect(opened.request).toEqual(r.json);
+    expect(hex(opened.requestHash)).toBe(r.request_hash);
+  });
+
+  it.each(v.open_invalid as V[])("open invalid: $name", (c) => {
+    expectError(
+      () =>
+        L.openAgentApprovalRequest({
+          ...ctxOf(c.context),
+          approvalKey: h(c.approval_key),
+          nonce: h(c.nonce),
+          ciphertext: h(c.ciphertext),
+        }),
+      c.error,
+    );
+  });
+
+  it.each(v.seal_invalid as V[])("seal invalid: $name", (c) => {
+    expectError(
+      () =>
+        L.sealAgentApprovalRequest({
+          ...ctxOf(v.request.context),
+          approvalKey: h(v.approval_key),
+          plaintext: h(c.plaintext),
+          nonce: h(v.request.nonce),
+        }),
+      c.error,
+    );
+  });
+
+  it("approver keys come from the seeds", () => {
+    expect(hex(L.signingKeyPairFromSeed(h(v.approver.ed25519_seed)).publicKey)).toBe(
+      v.approver.public_key,
+    );
+    expect(hex(L.mldsa65KeyPairFromSeed(h(v.approver.pq_seed)).publicKey)).toBe(
+      v.approver.pq_public_key,
+    );
+  });
+
+  it.each(v.answers as V[])("answer: $name", (c) => {
+    const ed = L.signingKeyPairFromSeed(h(v.approver.ed25519_seed));
+    const pq = L.mldsa65KeyPairFromSeed(h(v.approver.pq_seed));
+    expect(L.fromUtf8(L.agentApprovalAnswerSigningBytes(c.statement))).toBe(c.signing_string);
+    const s = L.signAgentApprovalAnswer(c.statement, ed.secretKey, pq.secretKey, {
+      deterministic: true,
+    });
+    expect(hex(s.ed25519)).toBe(c.signature);
+    expect(hex(s.mldsa65)).toBe(c.pq_signature);
+    const pub = h(v.approver.public_key);
+    const pqPub = h(v.approver.pq_public_key);
+    expect(L.verifyAgentApprovalAnswer(c.statement, sig(c), pub, pqPub)).toBe(true);
+    expect(
+      L.verifyAgentApprovalAnswer(
+        c.statement,
+        sig(c),
+        h(v.wrong_signer.public_key),
+        h(v.wrong_signer.pq_public_key),
+      ),
+    ).toBe(false);
+    expect(L.agentApprovalRequestHashMatches(c.statement, h(v.request.request_hash))).toBe(true);
+  });
+
+  it.each(v.verify_invalid as V[])("verify invalid: $name", (c) => {
+    const approve = v.answers[0];
+    expect(
+      L.verifyAgentApprovalAnswer(
+        c.statement,
+        sig(approve),
+        h(v.approver.public_key),
+        h(v.approver.pq_public_key),
+      ),
+    ).toBe(c.valid);
+  });
+
+  it.each(v.statement_invalid as V[])("statement invalid: $name", (c) => {
+    expectError(() => L.agentApprovalAnswerSigningBytes(c.statement), c.error);
+    expect(
+      L.verifyAgentApprovalAnswer(
+        c.statement,
+        sig(v.answers[0]),
+        h(v.approver.public_key),
+        h(v.approver.pq_public_key),
+      ),
+    ).toBe(false);
+  });
+
+  it.each(v.trust_verify_invalid.cases as V[])("trust answer invalid: $name", (c) => {
+    expect(
+      L.verifyAgentApprovalAnswer(
+        c.statement,
+        sig(v.trust_verify_invalid),
+        h(v.approver.public_key),
+        h(v.approver.pq_public_key),
+      ),
+    ).toBe(false);
+  });
+
+  it("stored agent trust: key and MAC (SPEC §15.12)", () => {
+    const t = v.trust;
+    expect(t.label).toBe(L.AGENT_TRUST_LABEL);
+    const key = L.agentTrustKey(h(v.amk));
+    expect(L.toHex(key)).toBe(t.trust_key);
+    const input = {
+      accountId: h(t.account_id),
+      profile: t.profile,
+      policyHash: t.policy_hash,
+      untilMs: t.until_ms,
+    };
+    const mac = L.agentTrustMac(key, input);
+    expect(L.toHex(mac)).toBe(t.mac);
+    for (const c of t.invalid as V[]) {
+      expect(
+        L.verifyAgentTrustMac(key, mac, {
+          ...input,
+          profile: c.profile ?? input.profile,
+          policyHash: c.policy_hash ?? input.policyHash,
+          untilMs: c.until_ms ?? input.untilMs,
+        }),
+        c.name,
+      ).toBe(false);
+    }
+  });
+});

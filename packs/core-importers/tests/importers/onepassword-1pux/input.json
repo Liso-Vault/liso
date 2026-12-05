@@ -3,18 +3,24 @@
     {
       "attrs": {
         "accountName": "Alice",
-        "name": "Alice",
-        "email": "alice@example.com"
+        "name": "Alice Example",
+        "avatar": "",
+        "email": "alice@example.com",
+        "uuid": "ACCOUNTUUID1",
+        "domain": "https://my.1password.com/"
       },
       "vaults": [
         {
           "attrs": {
-            "uuid": "v1",
-            "name": "Personal"
+            "uuid": "vaultpersonal",
+            "desc": "",
+            "avatar": "",
+            "name": "Personal",
+            "type": "P"
           },
           "items": [
             {
-              "uuid": "a1",
+              "uuid": "lgn1",
               "favIndex": 1,
               "createdAt": 1700000000,
               "updatedAt": 1710000000,
@@ -23,19 +29,28 @@
               "details": {
                 "loginFields": [
                   {
-                    "value": "alice",
-                    "name": "username",
-                    "fieldType": "T",
+                    "value": "alice@example.com",
+                    "id": "",
+                    "name": "email",
+                    "fieldType": "E",
                     "designation": "username"
                   },
                   {
-                    "value": "tr0ub4dor-3",
+                    "value": "Corr3ct-H0rse!",
+                    "id": "",
                     "name": "password",
                     "fieldType": "P",
                     "designation": "password"
+                  },
+                  {
+                    "value": "✓",
+                    "id": "",
+                    "name": "remember",
+                    "fieldType": "C",
+                    "designation": ""
                   }
                 ],
-                "notesPlain": "Main account",
+                "notesPlain": "Main inbox.\nRecovery codes are in the safe — ünïcode ok.",
                 "sections": [
                   {
                     "title": "",
@@ -43,31 +58,196 @@
                     "fields": [
                       {
                         "title": "one-time password",
-                        "id": "TOTP_1",
+                        "id": "TOTP_6d2f",
                         "value": {
-                          "totp": "otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&issuer=Example"
+                          "totp": "otpauth://totp/Example%20Mail:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example%20Mail"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
                         }
                       }
-                    ]
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Recovery",
+                    "name": "Section_q1",
+                    "fields": [
+                      {
+                        "title": "Security question",
+                        "id": "q1",
+                        "value": {
+                          "string": "First school"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "Security answer",
+                        "id": "a1",
+                        "value": {
+                          "concealed": "Hillside Elementary"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "Recovery site",
+                        "id": "u1",
+                        "value": {
+                          "url": "https://recover.example.com"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": [
+                  {
+                    "value": "old-pass-1",
+                    "time": 1690000000
                   }
                 ]
               },
               "overview": {
-                "title": "Example Shop",
-                "url": "https://shop.example.com",
-                "tags": ["shopping", "personal"]
+                "subtitle": "alice@example.com",
+                "title": "Example Mail",
+                "url": "https://mail.example.com/login",
+                "ps": 92,
+                "pbe": 86.4,
+                "pgrng": true,
+                "watchtowerExclusions": null,
+                "urls": [
+                  {
+                    "label": "",
+                    "url": "https://mail.example.com/login"
+                  },
+                  {
+                    "label": "webmail",
+                    "url": "https://webmail.example.com"
+                  }
+                ],
+                "tags": [
+                  "Email",
+                  "Personal/Core"
+                ]
               }
             },
             {
-              "uuid": "a2",
+              "uuid": "lgn2",
               "favIndex": 0,
               "createdAt": 1700000000,
-              "updatedAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "archived",
+              "categoryUuid": "001",
+              "details": {
+                "loginFields": [
+                  {
+                    "value": "alice",
+                    "id": "username",
+                    "name": "username",
+                    "fieldType": "T",
+                    "designation": "username"
+                  },
+                  {
+                    "value": "forum-pass",
+                    "id": "password",
+                    "name": "password",
+                    "fieldType": "P",
+                    "designation": "password"
+                  }
+                ],
+                "notesPlain": "",
+                "sections": [],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Old Forum",
+                "url": "forum.example.org",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null,
+                "urls": [
+                  {
+                    "label": "",
+                    "url": "forum.example.org"
+                  }
+                ]
+              }
+            },
+            {
+              "uuid": "lgn3",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "001",
+              "details": {
+                "loginFields": [
+                  {
+                    "value": "bob",
+                    "designation": "username",
+                    "name": "username",
+                    "fieldType": "T",
+                    "id": ""
+                  }
+                ],
+                "notesPlain": "",
+                "sections": [],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Deleted Login",
+                "url": "https://deleted.example.com",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              },
+              "trashed": true
+            },
+            {
+              "uuid": "crd1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
               "state": "active",
               "categoryUuid": "002",
               "details": {
                 "loginFields": [],
-                "notesPlain": "",
+                "notesPlain": "Travel card",
                 "sections": [
                   {
                     "title": "",
@@ -78,71 +258,2080 @@
                         "id": "cardholder",
                         "value": {
                           "string": "Alice Example"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "type",
+                        "id": "type",
+                        "value": {
+                          "creditCardType": "visa"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
                         }
                       },
                       {
                         "title": "number",
                         "id": "ccnum",
                         "value": {
-                          "creditCardNumber": "5555555555554444"
+                          "creditCardNumber": "4111111111111111"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
                         }
                       },
                       {
                         "title": "verification number",
                         "id": "cvv",
                         "value": {
-                          "concealed": "321"
+                          "concealed": "123"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
                         }
                       },
                       {
                         "title": "expiry date",
                         "id": "expiry",
                         "value": {
-                          "monthYear": 203012
+                          "monthYear": 202912
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "valid from",
+                        "id": "validFrom",
+                        "value": {
+                          "monthYear": 202312
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
                         }
                       }
-                    ]
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Contact Information",
+                    "name": "contactInfo",
+                    "fields": [
+                      {
+                        "title": "issuing bank",
+                        "id": "bank",
+                        "value": {
+                          "string": "Example Bank"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "phone (toll free)",
+                        "id": "phoneTollFree",
+                        "value": {
+                          "phone": "+1 800 555 0100"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "phone (local)",
+                        "id": "phoneLocal",
+                        "value": {
+                          "phone": ""
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Additional Details",
+                    "name": "details",
+                    "fields": [
+                      {
+                        "title": "PIN",
+                        "id": "pin",
+                        "value": {
+                          "concealed": "4321"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "credit limit",
+                        "id": "creditLimit",
+                        "value": {
+                          "string": "5000"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
                   }
-                ]
+                ],
+                "passwordHistory": []
               },
               "overview": {
-                "title": "Mastercard",
-                "tags": []
+                "subtitle": "4111 **** 1111",
+                "title": "Example Visa",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null,
+                "tags": [
+                  "Finance"
+                ]
               }
             },
             {
-              "uuid": "a3",
-              "favIndex": 0,
+              "uuid": "nte1",
+              "favIndex": 3,
               "createdAt": 1700000000,
-              "updatedAt": 1700000000,
+              "updatedAt": 1710000000,
               "state": "active",
               "categoryUuid": "003",
               "details": {
                 "loginFields": [],
-                "notesPlain": "Locker 42",
-                "sections": []
+                "notesPlain": "Network: Grandma-Net\nPassword: example-wifi-123\n\n\"Quoted\" text, commas, and emoji 🎉",
+                "sections": [],
+                "passwordHistory": []
               },
               "overview": {
-                "title": "Gym locker"
+                "subtitle": "",
+                "title": "Wi-Fi at Grandma's",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null,
+                "tags": []
               }
             },
             {
-              "uuid": "a4",
+              "uuid": "idn1",
               "favIndex": 0,
               "createdAt": 1700000000,
-              "updatedAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "004",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "Identification",
+                    "name": "name",
+                    "fields": [
+                      {
+                        "title": "first name",
+                        "id": "firstname",
+                        "value": {
+                          "string": "Alice"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "initial",
+                        "id": "initial",
+                        "value": {
+                          "string": "B"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "last name",
+                        "id": "lastname",
+                        "value": {
+                          "string": "Example"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "sex",
+                        "id": "sex",
+                        "value": {
+                          "menu": "female"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "birth date",
+                        "id": "birthdate",
+                        "value": {
+                          "date": 631152000
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "occupation",
+                        "id": "occupation",
+                        "value": {
+                          "string": "Engineer"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "company",
+                        "id": "company",
+                        "value": {
+                          "string": "Example Corp"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "department",
+                        "id": "department",
+                        "value": {
+                          "string": "R&D"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "job title",
+                        "id": "jobtitle",
+                        "value": {
+                          "string": "Staff Engineer"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Address",
+                    "name": "address",
+                    "fields": [
+                      {
+                        "title": "address",
+                        "id": "address",
+                        "value": {
+                          "address": {
+                            "street": "1 Example Way",
+                            "city": "Springfield",
+                            "country": "us",
+                            "zip": "12345",
+                            "state": "IL"
+                          }
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "default phone",
+                        "id": "defphone",
+                        "value": {
+                          "phone": "+1 555 0100"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "mobile",
+                        "id": "cellphone",
+                        "value": {
+                          "phone": "+1 555 0101"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Internet Details",
+                    "name": "internet",
+                    "fields": [
+                      {
+                        "title": "username",
+                        "id": "username",
+                        "value": {
+                          "string": "alice_ex"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "email",
+                        "id": "email",
+                        "value": {
+                          "email": {
+                            "email_address": "alice@example.com",
+                            "provider": null
+                          }
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "Alice Example",
+                "title": "Alice Example",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "pwd1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "005",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "Living room router",
+                "sections": [],
+                "passwordHistory": [],
+                "password": "r0uter-Adm1n"
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Router admin password",
+                "url": "http://192.168.1.1",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "doc1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "006",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "Signed copy",
+                "sections": [],
+                "passwordHistory": [],
+                "documentAttributes": {
+                  "fileName": "lease.pdf",
+                  "documentId": "docid1",
+                  "decryptedSize": 20480
+                }
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Lease scan",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "ssh1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "114",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "CI deploy",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "private key",
+                        "id": "private_key",
+                        "value": {
+                          "sshKey": {
+                            "privateKey": "-----BEGIN OPENSSH PRIVATE KEY-----\nexample-not-a-real-key\n-----END OPENSSH PRIVATE KEY-----\n",
+                            "metadata": {
+                              "privateKey": "-----BEGIN OPENSSH PRIVATE KEY-----\nexample-not-a-real-key\n-----END OPENSSH PRIVATE KEY-----\n",
+                              "publicKey": "ssh-ed25519 AAAAexample deploy@example.com",
+                              "fingerprint": "SHA256:examplefingerprint",
+                              "keyType": "ed25519"
+                            }
+                          }
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "SHA256:examplefingerprint",
+                "title": "Deploy key",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "uuid": "vaultwork",
+            "desc": "Work things",
+            "avatar": "",
+            "name": "Work",
+            "type": "U"
+          },
+          "items": [
+            {
+              "uuid": "bnk1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "101",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "bank name",
+                        "id": "bankName",
+                        "value": {
+                          "string": "Example Credit Union"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "name on account",
+                        "id": "owner",
+                        "value": {
+                          "string": "Alice Example"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "type",
+                        "id": "accountType",
+                        "value": {
+                          "menu": "checking"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "routing number",
+                        "id": "routingNo",
+                        "value": {
+                          "string": "011000015"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "account number",
+                        "id": "accountNo",
+                        "value": {
+                          "string": "000123456789"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "SWIFT",
+                        "id": "swift",
+                        "value": {
+                          "string": "EXAMUS33"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "IBAN",
+                        "id": "iban",
+                        "value": {
+                          "string": ""
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "PIN",
+                        "id": "telephonePin",
+                        "value": {
+                          "concealed": "9876"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Example Credit Union",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "lic1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "100",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "version",
+                        "id": "product_version",
+                        "value": {
+                          "string": "5.2"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "license key",
+                        "id": "reg_code",
+                        "value": {
+                          "string": "EXMP-1234-ABCD-5678"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Customer",
+                    "name": "customer",
+                    "fields": [
+                      {
+                        "title": "licensed to",
+                        "id": "reg_name",
+                        "value": {
+                          "string": "Alice Example"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "registered email",
+                        "id": "reg_email",
+                        "value": {
+                          "email": {
+                            "email_address": "alice@example.com",
+                            "provider": null
+                          }
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "company",
+                        "id": "company",
+                        "value": {
+                          "string": ""
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Publisher",
+                    "name": "publisher",
+                    "fields": [
+                      {
+                        "title": "publisher",
+                        "id": "publisher_name",
+                        "value": {
+                          "string": "Example Software"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "website",
+                        "id": "publisher_website",
+                        "value": {
+                          "url": "https://software.example.com/download"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Order",
+                    "name": "order",
+                    "fields": [
+                      {
+                        "title": "purchase date",
+                        "id": "order_date",
+                        "value": {
+                          "date": 1672531200
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "order number",
+                        "id": "order_number",
+                        "value": {
+                          "string": "ORD-0001"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Example Editor Pro",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "dbs1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "102",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "type",
+                        "id": "database_type",
+                        "value": {
+                          "menu": "postgresql"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "server",
+                        "id": "hostname",
+                        "value": {
+                          "string": "db.example.com"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "port",
+                        "id": "port",
+                        "value": {
+                          "string": "5432"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "database",
+                        "id": "database",
+                        "value": {
+                          "string": "app"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "username",
+                        "id": "username",
+                        "value": {
+                          "string": "app_user"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "password",
+                        "id": "password",
+                        "value": {
+                          "concealed": "db-pass-1"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "SID",
+                        "id": "sid",
+                        "value": {
+                          "string": ""
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "alias",
+                        "id": "alias",
+                        "value": {
+                          "string": "primary"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "connection options",
+                        "id": "options",
+                        "value": {
+                          "string": "sslmode=require"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Prod Postgres",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "wif1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "109",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "base station name",
+                        "id": "name",
+                        "value": {
+                          "string": "Home Router"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "base station password",
+                        "id": "password",
+                        "value": {
+                          "concealed": "admin-pass-1"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "server / IP address",
+                        "id": "server",
+                        "value": {
+                          "string": "192.168.1.1"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "network name",
+                        "id": "network_name",
+                        "value": {
+                          "string": "Example-Home"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "wireless security",
+                        "id": "wireless_security",
+                        "value": {
+                          "menu": "wpa2p"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "wireless network password",
+                        "id": "wireless_password",
+                        "value": {
+                          "concealed": "wifi-pass-1"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Home Wi-Fi",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "srv1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "110",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "URL",
+                        "id": "url",
+                        "value": {
+                          "string": "web1.example.com"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "username",
+                        "id": "username",
+                        "value": {
+                          "string": "root"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "password",
+                        "id": "password",
+                        "value": {
+                          "concealed": "srv-pass-1"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Admin Console",
+                    "name": "admin_console",
+                    "fields": [
+                      {
+                        "title": "admin console URL",
+                        "id": "admin_console_url",
+                        "value": {
+                          "string": "https://panel.example.com"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "admin console username",
+                        "id": "admin_console_username",
+                        "value": {
+                          "string": "admin"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "console password",
+                        "id": "admin_console_password",
+                        "value": {
+                          "concealed": "panel-pass-1"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Hosting Provider",
+                    "name": "hosting_provider_details",
+                    "fields": [
+                      {
+                        "title": "name",
+                        "id": "name",
+                        "value": {
+                          "string": "Example Hosting"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "website",
+                        "id": "website",
+                        "value": {
+                          "string": "https://hosting.example.com"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Web server",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "api1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "112",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "username",
+                        "id": "username",
+                        "value": {
+                          "string": "svc-bot"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "credential",
+                        "id": "credential",
+                        "value": {
+                          "concealed": "example-api-credential-value"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "type",
+                        "id": "type",
+                        "value": {
+                          "menu": "bearer"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "host name",
+                        "id": "hostname",
+                        "value": {
+                          "string": "https://api.example.com"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "expires",
+                        "id": "expires",
+                        "value": {
+                          "date": 1893456000
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Example API",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "psp1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
               "state": "active",
               "categoryUuid": "106",
               "details": {
                 "loginFields": [],
-                "notesPlain": "Renew in 2031",
-                "sections": []
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "type",
+                        "id": "type",
+                        "value": {
+                          "string": "P"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "issuing country",
+                        "id": "issuing_country",
+                        "value": {
+                          "string": "Exampleland"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "number",
+                        "id": "number",
+                        "value": {
+                          "string": "X1234567"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "full name",
+                        "id": "fullname",
+                        "value": {
+                          "string": "Alice B Example"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "issuing authority",
+                        "id": "issuing_authority",
+                        "value": {
+                          "string": "Example Passport Office"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "issued on",
+                        "id": "issue_date",
+                        "value": {
+                          "date": 1577836800
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "expiry date",
+                        "id": "expiry_date",
+                        "value": {
+                          "date": 1893456000
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
               },
               "overview": {
-                "title": "Passport"
+                "subtitle": "",
+                "title": "Passport",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "drv1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "103",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "full name",
+                        "id": "fullname",
+                        "value": {
+                          "string": "Alice Example"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "number",
+                        "id": "number",
+                        "value": {
+                          "string": "D-555-0101"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "license class",
+                        "id": "class",
+                        "value": {
+                          "string": "B"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "state",
+                        "id": "state",
+                        "value": {
+                          "string": "IL"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "expiry date",
+                        "id": "expiry_date",
+                        "value": {
+                          "monthYear": 203001
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Driver License",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "mem1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "105",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "Front desk",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "group",
+                        "id": "org_name",
+                        "value": {
+                          "string": "Example Gym"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "member name",
+                        "id": "member_name",
+                        "value": {
+                          "string": "Alice"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "member ID",
+                        "id": "membership_no",
+                        "value": {
+                          "string": "GYM-42"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "PIN",
+                        "id": "pin",
+                        "value": {
+                          "concealed": "0000"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Example Gym",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "cw1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "115",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "recovery phrase",
+                        "id": "recoveryPhrase",
+                        "value": {
+                          "concealed": "abandon ability able about above absent absorb abstract absurd abuse access accident"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "password",
+                        "id": "password",
+                        "value": {
+                          "concealed": "wallet-pass"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "wallet address",
+                        "id": "walletAddress",
+                        "value": {
+                          "string": "0x0000000000000000000000000000000000000001"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Example Wallet",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "attrs": {
+        "accountName": "Example Family",
+        "name": "Alice Example",
+        "avatar": "",
+        "email": "alice@example.com",
+        "uuid": "ACCOUNTUUID2",
+        "domain": "https://examplefamily.1password.com/"
+      },
+      "vaults": [
+        {
+          "attrs": {
+            "uuid": "vaultshared",
+            "desc": "",
+            "avatar": "",
+            "name": "Shared",
+            "type": "E"
+          },
+          "items": [
+            {
+              "uuid": "lgn4",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "001",
+              "details": {
+                "loginFields": [
+                  {
+                    "value": "family@example.com",
+                    "id": "",
+                    "name": "email",
+                    "fieldType": "E",
+                    "designation": "username"
+                  },
+                  {
+                    "value": "stream-pass",
+                    "id": "",
+                    "name": "password",
+                    "fieldType": "P",
+                    "designation": "password"
+                  }
+                ],
+                "notesPlain": "",
+                "sections": [],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Streaming",
+                "url": "https://tv.example.com",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null,
+                "urls": [
+                  {
+                    "label": "",
+                    "url": "https://tv.example.com"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "uuid": "vaultempty",
+            "desc": "",
+            "avatar": "",
+            "name": "Empty",
+            "type": "U"
+          },
+          "items": []
         }
       ]
     }

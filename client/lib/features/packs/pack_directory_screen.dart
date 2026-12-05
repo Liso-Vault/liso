@@ -15,10 +15,14 @@ import '../../state/providers.dart';
 import '../../state/vault_repository.dart';
 import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
+import '../../ui/humane_time.dart' show formatCount;
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
+import '../settings/settings_tiles.dart';
 import 'blueprint_applier.dart';
 import 'gallery_client.dart';
+import '../../ui/insets.dart';
+import '../../ui/edge_fade.dart';
 
 /// Loaded content packs ("everything you add is a pack"): manage bundled first-party packs,
 /// browse and filter the community pack gallery, preview/install packs by URL with domain-safety
@@ -56,6 +60,10 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
   String? _galleryError;
   List<GalleryPackEntry> _galleryPacks = const [];
   final Set<String> _installedCommunityIds = {};
+  final Set<String> _appliedBlueprintIds = {};
+  final Set<String> _applyingBlueprintIds = {};
+
+  static const _appliedBlueprintsMetaKey = 'packs.applied_blueprints';
 
   @override
   void initState() {
@@ -65,7 +73,32 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
         _installedCommunityIds.add(p.id);
       }
     }
+    _loadAppliedBlueprints();
     _loadGallery();
+  }
+
+  Future<void> _loadAppliedBlueprints() async {
+    final liso = ref.read(lisoOrNullProvider);
+    if (liso == null) return;
+    try {
+      final raw = await liso.config.store.getMeta(_appliedBlueprintsMetaKey);
+      if (raw == null || raw.isEmpty || !mounted) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        setState(() {
+          for (final id in decoded) {
+            if (id is String && id.isNotEmpty) _appliedBlueprintIds.add(id);
+          }
+        });
+      }
+    } on Object {
+      // Ignore malformed meta; user can still apply blueprints normally.
+    }
+  }
+
+  bool _isPackInstalled(String packId) {
+    if (_installedCommunityIds.contains(packId)) return true;
+    return ref.read(packsProvider).packs.any((p) => p.id == packId);
   }
 
   @override
@@ -290,7 +323,27 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
     );
   }
 
-  Future<void> _uninstallCommunityPack(String packId) async {
+  final Set<String> _uninstallingIds = {};
+
+  Future<void> _uninstallCommunityPack(String packId, String title) async {
+    if (_uninstallingIds.contains(packId)) return;
+    final ok = await confirmDialog(
+      context,
+      title: title,
+      message: t('pack_uninstall_desc'),
+      confirmLabel: t('pack_uninstall'),
+      destructive: true,
+    );
+    if (!ok || !mounted || !_uninstallingIds.add(packId)) return;
+    setState(() {});
+    try {
+      await _removeCommunityPack(packId);
+    } finally {
+      if (mounted) setState(() => _uninstallingIds.remove(packId));
+    }
+  }
+
+  Future<void> _removeCommunityPack(String packId) async {
     ref.read(packsProvider).unload(packId);
     try {
       await deleteCommunityPackBundle(packId);
@@ -313,34 +366,51 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
     final liso = ref.read(lisoOrNullProvider);
     if (liso == null || !liso.isUnlocked) return;
     final summary = summarizeBlueprint(bp);
+    if (_appliedBlueprintIds.contains(summary.id) ||
+        _applyingBlueprintIds.contains(summary.id)) {
+      return;
+    }
     final ok = await confirmDialog(
       context,
       title: summary.title,
       message: t(
         'import_preview',
         args: {
-          'items': '${summary.itemCount}',
-          'folders': '${summary.folderCount}',
+          'items': formatCount(summary.itemCount),
+          'folders': formatCount(summary.folderCount),
           'skipped': '0',
         },
       ),
       confirmLabel: t('pack_install'),
     );
     if (!ok || !mounted) return;
-    final vaultId =
-        ref.read(vaultRepositoryProvider)?.defaultVaultId() ??
-        liso.personalVaultId;
-    final res = await applyPackBlueprint(liso, bp, vaultId: vaultId);
-    if (!mounted) return;
-    ref.read(vaultRevisionProvider.notifier).bump();
-    showSnack(
-      context,
-      t(
-        'imported_n',
-        args: {'n': '${res.itemsCreated + res.foldersCreated}'},
-      ),
-      kind: SnackKind.success,
-    );
+    setState(() => _applyingBlueprintIds.add(summary.id));
+    try {
+      final vaultId =
+          ref.read(vaultRepositoryProvider)?.defaultVaultId() ??
+          liso.personalVaultId;
+      final res = await applyPackBlueprint(liso, bp, vaultId: vaultId);
+      if (!mounted) return;
+      _appliedBlueprintIds.add(summary.id);
+      await liso.config.store.putMeta(
+        _appliedBlueprintsMetaKey,
+        jsonEncode(_appliedBlueprintIds.toList()),
+      );
+      if (!mounted) return;
+      ref.read(vaultRevisionProvider.notifier).bump();
+      showSnack(
+        context,
+        t(
+          'imported_n',
+          args: {'n': '${res.itemsCreated + res.foldersCreated}'},
+        ),
+        kind: SnackKind.success,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _applyingBlueprintIds.remove(summary.id));
+      }
+    }
   }
 
   Future<void> _previewGalleryEntry(GalleryPackEntry entry) async {
@@ -357,6 +427,7 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
       }
     }
     final requiresDomainAck = entry.isNonFirstParty && entry.hasDomainRules;
+    final alreadyInstalled = _isPackInstalled(entry.id);
     await _showPreviewSheet(
       title: entry.title,
       packId: entry.id,
@@ -371,6 +442,7 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
       requiresDomainAck: requiresDomainAck,
       // Entries without a downloadable bundleUrl can only be previewed, not installed.
       canInstall: false,
+      isInstalled: alreadyInstalled,
     );
   }
 
@@ -387,6 +459,7 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
     required PackCheckResult? checkResult,
     required bool requiresDomainAck,
     required bool canInstall,
+    bool isInstalled = false,
   }) {
     var domainAck = !requiresDomainAck;
     return showAdaptiveSheet<bool>(
@@ -420,9 +493,8 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
                 const SizedBox(height: 8),
                 Text(
                   metaParts.join(' · '),
-                  style: Theme.of(c).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+                  style: Theme.of(c).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
                 if (sha256 != null && sha256.isNotEmpty) ...[
                   const SizedBox(height: 8),
@@ -455,9 +527,8 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
                       Expanded(
                         child: Text(
                           t('pack_signed_ed25519'),
-                          style: Theme.of(c).textTheme.bodySmall?.copyWith(
-                            color: scheme.primary,
-                          ),
+                          style: Theme.of(c).textTheme.bodySmall
+                              ?.copyWith(color: scheme.primary),
                         ),
                       ),
                     ],
@@ -497,9 +568,8 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
                           const SizedBox(height: 8),
                           Text(
                             t('pack_domain_warning_body'),
-                            style: Theme.of(c).textTheme.bodySmall?.copyWith(
-                              color: scheme.onErrorContainer,
-                            ),
+                            style: Theme.of(c).textTheme.bodySmall
+                                ?.copyWith(color: scheme.onErrorContainer),
                           ),
                           const SizedBox(height: 4),
                           CheckboxListTile(
@@ -509,9 +579,8 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
                             controlAffinity: ListTileControlAffinity.leading,
                             title: Text(
                               t('pack_domain_warning_ack'),
-                              style: Theme.of(c).textTheme.bodySmall?.copyWith(
-                                color: scheme.onErrorContainer,
-                              ),
+                              style: Theme.of(c).textTheme.bodySmall
+                                  ?.copyWith(color: scheme.onErrorContainer),
                             ),
                             onChanged: (v) =>
                                 setModalState(() => domainAck = v ?? false),
@@ -553,7 +622,14 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
                       onPressed: () => Navigator.of(c).pop(false),
                       child: Text(t('close')),
                     ),
-                    if (canInstall) ...[
+                    if (isInstalled) ...[
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        key: const Key('pack_confirm_install_btn'),
+                        onPressed: null,
+                        child: Text(t('pack_installed')),
+                      ),
+                    ] else if (canInstall) ...[
                       const SizedBox(width: 8),
                       FilledButton(
                         key: const Key('pack_confirm_install_btn'),
@@ -663,8 +739,8 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t('pack_directory')),
+      appBar: SettingsAppBar(
+        title: t('pack_directory'),
         actions: [
           IconButton(
             key: const Key('pack_export_setup_btn'),
@@ -711,18 +787,21 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
                     _matchesQuery('dev.liso.$n $n'))
                   n,
             ];
+            final blueprints = ref.watch(packsProvider).blueprints;
+            final visibleBlueprints = [
+              for (final bp in blueprints)
+                if (_matchesQuery(
+                  '${summarizeBlueprint(bp).title} '
+                  '${summarizeBlueprint(bp).description} '
+                  '${summarizeBlueprint(bp).id}',
+                ))
+                  bp,
+            ];
             return ListView(
-              padding: const EdgeInsets.only(bottom: 88),
+              padding: EdgeInsets.only(bottom: bottomInset(context, extra: 88)),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  child: Text(t('pack_directory_desc')),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
+                SettingsNote(t('pack_directory_desc'), top: 12),
+                SettingsBlock(
                   child: TextField(
                     key: const Key('pack_search_field'),
                     controller: _searchCtrl,
@@ -740,58 +819,31 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
                                 setState(() => _query = '');
                               },
                             ),
-                    ),
+                    ).pill(context),
                     onChanged: (v) => setState(() => _query = v.trim()),
                   ),
                 ),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      FilterChip(
-                        key: const Key('trust_filter_all'),
-                        label: Text(t('all')),
-                        selected: _trustFilter == null,
-                        onSelected: (_) => setState(() => _trustFilter = null),
-                      ),
-                      const SizedBox(width: 8),
-                      for (final tier in GalleryTrustTier.values) ...[
-                        FilterChip(
-                          key: Key('trust_filter_${tier.name}'),
-                          label: Text(t(tier.l10nKey)),
-                          selected: _trustFilter == tier,
-                          onSelected: (selected) => setState(
-                            () => _trustFilter = selected ? tier : null,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                    ],
-                  ),
-                ),
-                if (categories.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  SingleChildScrollView(
+                EdgeFade(
+                  child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Row(
                       children: [
                         FilterChip(
-                          key: const Key('category_filter_all'),
+                          key: const Key('trust_filter_all'),
                           label: Text(t('all')),
-                          selected: _categoryFilter == null,
+                          selected: _trustFilter == null,
                           onSelected: (_) =>
-                              setState(() => _categoryFilter = null),
+                              setState(() => _trustFilter = null),
                         ),
                         const SizedBox(width: 8),
-                        for (final cat in categories) ...[
+                        for (final tier in GalleryTrustTier.values) ...[
                           FilterChip(
-                            key: Key('category_filter_$cat'),
-                            label: Text(cat),
-                            selected: _categoryFilter == cat,
+                            key: Key('trust_filter_${tier.name}'),
+                            label: Text(t(tier.l10nKey)),
+                            selected: _trustFilter == tier,
                             onSelected: (selected) => setState(
-                              () => _categoryFilter = selected ? cat : null,
+                              () => _trustFilter = selected ? tier : null,
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -799,139 +851,258 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
                       ],
                     ),
                   ),
-                ],
-                SectionTitle(t('pack_bundled_section')),
-                for (final p in filteredLoaded)
-                  ListTile(
-                    leading: const Icon(Symbols.extension_rounded),
-                    title: Row(
-                      children: [
-                        Expanded(child: Text(p.title)),
-                        const SizedBox(width: 8),
-                        _TrustBadge(tier: _tierForPackTrust(p.trust)),
-                      ],
-                    ),
-                    subtitle: Text('${p.summary}\n${p.id} · ${p.version}'),
-                    isThreeLine: true,
-                    trailing: corePackIds.contains(p.id)
-                        ? Tooltip(
-                            message: t('core_pack'),
-                            child: const Icon(Symbols.lock_rounded),
-                          )
-                        : _installedCommunityIds.contains(p.id)
-                        ? TextButton(
-                            onPressed: () => _uninstallCommunityPack(p.id),
-                            child: Text(t('pack_uninstall')),
-                          )
-                        : Switch(
-                            value: !_disabled.contains(p.id),
-                            onChanged: (v) => _toggle(p.id, v),
+                ),
+                if (categories.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  EdgeFade(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        children: [
+                          FilterChip(
+                            key: const Key('category_filter_all'),
+                            label: Text(t('all')),
+                            selected: _categoryFilter == null,
+                            onSelected: (_) =>
+                                setState(() => _categoryFilter = null),
                           ),
-                  ),
-                for (final n in disabledBundled)
-                  ListTile(
-                    leading: const Icon(Symbols.extension_off_rounded),
-                    title: Text(n),
-                    subtitle: Text(t('pack_disabled')),
-                    trailing: Switch(
-                      value: !_disabled.contains('dev.liso.$n'),
-                      onChanged: (v) => _toggle('dev.liso.$n', v),
+                          const SizedBox(width: 8),
+                          for (final cat in categories) ...[
+                            FilterChip(
+                              key: Key('category_filter_$cat'),
+                              label: Text(cat),
+                              selected: _categoryFilter == cat,
+                              onSelected: (selected) => setState(
+                                () => _categoryFilter = selected ? cat : null,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
-                if (ref.watch(packsProvider).blueprints.isNotEmpty &&
+                ],
+                SettingsSectionHeader(t('pack_bundled_section')),
+                SettingsSection(
+                  topPadding: 0,
+                  children: [
+                    for (final p in filteredLoaded)
+                      _PackTile(
+                        icon: Symbols.extension_rounded,
+                        title: p.title,
+                        badge: _TrustBadge(tier: _tierForPackTrust(p.trust)),
+                        subtitle: '${p.summary}\n${p.id} · ${p.version}',
+                        trailing: corePackIds.contains(p.id)
+                            ? Tooltip(
+                                message: t('core_pack'),
+                                child: Icon(
+                                  Symbols.lock_rounded,
+                                  size: 20,
+                                  color: SettingsAccent.slate(context),
+                                ),
+                              )
+                            : _installedCommunityIds.contains(p.id)
+                            ? TextButton(
+                                onPressed: _uninstallingIds.contains(p.id)
+                                    ? null
+                                    : () => _uninstallCommunityPack(
+                                        p.id,
+                                        p.title,
+                                      ),
+                                child: Text(t('pack_uninstall')),
+                              )
+                            : Switch.adaptive(
+                                value: !_disabled.contains(p.id),
+                                onChanged: (v) => _toggle(p.id, v),
+                              ),
+                      ),
+                    for (final n in disabledBundled)
+                      _PackTile(
+                        icon: Symbols.extension_off_rounded,
+                        badgeColor: SettingsAccent.slate(context),
+                        title: n,
+                        subtitle: t('pack_disabled'),
+                        trailing: Switch.adaptive(
+                          value: !_disabled.contains('dev.liso.$n'),
+                          onChanged: (v) => _toggle('dev.liso.$n', v),
+                        ),
+                      ),
+                  ],
+                ),
+                if (blueprints.isNotEmpty &&
                     (ref.watch(lisoOrNullProvider)?.isUnlocked ?? false)) ...[
-                  SectionTitle(t('templates')),
-                  for (final bp in ref.watch(packsProvider).blueprints)
-                    Builder(
-                      builder: (context) {
-                        final s = summarizeBlueprint(bp);
-                        if (!_matchesQuery('${s.title} ${s.description} ${s.id}')) {
-                          return const SizedBox.shrink();
-                        }
-                        return ListTile(
-                          key: Key('blueprint_${s.id}'),
-                          leading: const Icon(Symbols.account_tree_rounded),
-                          title: Text(s.title),
-                          subtitle: Text(
-                            '${s.description}\n${s.folderCount} ${t('folders')} · ${tp('items_count', s.itemCount)}',
-                          ),
-                          isThreeLine: true,
-                          trailing: FilledButton.tonal(
-                            key: Key('apply_blueprint_${s.id}'),
-                            onPressed: () => _applyBlueprint(bp),
-                            child: Text(t('pack_install')),
-                          ),
-                        );
-                      },
-                    ),
+                  SettingsSectionHeader(t('templates')),
+                  SettingsSection(
+                    topPadding: 0,
+                    children: [
+                      for (final bp in visibleBlueprints)
+                        Builder(
+                          builder: (context) {
+                            final s = summarizeBlueprint(bp);
+                            final isApplied = _appliedBlueprintIds.contains(
+                              s.id,
+                            );
+                            final isApplying = _applyingBlueprintIds.contains(
+                              s.id,
+                            );
+                            return _PackTile(
+                              tileKey: Key('blueprint_${s.id}'),
+                              icon: Symbols.account_tree_rounded,
+                              badgeColor: SettingsAccent.violet(context),
+                              title: s.title,
+                              subtitle:
+                                  '${s.description}\n${s.folderCount} ${t('folders')} · ${tp('items_count', s.itemCount)}',
+                              trailing: FilledButton.tonal(
+                                key: Key('apply_blueprint_${s.id}'),
+                                onPressed: (isApplied || isApplying)
+                                    ? null
+                                    : () => _applyBlueprint(bp),
+                                child: Text(
+                                  isApplied
+                                      ? t('pack_installed')
+                                      : t('pack_install'),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                    ],
+                  ),
                 ],
-                SectionTitle(t('pack_gallery_section')),
+                SettingsSectionHeader(t('pack_gallery_section')),
                 if (_loadingGallery)
                   const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                     child: LinearProgressIndicator(),
                   ),
                 if (_galleryError != null && !_loadingGallery)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    child: Card(
-                      child: ListTile(
-                        leading: const Icon(Symbols.cloud_off_rounded),
-                        title: Text(_galleryError!),
-                        trailing: TextButton(
-                          onPressed: _loadGallery,
-                          child: Text(t('retry')),
-                        ),
-                      ),
+                  SettingsCallout(
+                    icon: Symbols.cloud_off_rounded,
+                    title: _galleryError!,
+                    color: SettingsAccent.slate(context),
+                    action: TextButton(
+                      onPressed: _loadGallery,
+                      child: Text(t('retry')),
                     ),
                   ),
                 if (!_loadingGallery &&
                     _galleryError == null &&
                     filteredGallery.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    child: Text(t('pack_gallery_empty')),
-                  ),
-                for (final entry in filteredGallery)
-                  ListTile(
-                    key: Key('gallery_pack_${entry.id}'),
-                    leading: Icon(
-                      entry.hasDomainRules && entry.isNonFirstParty
-                          ? Symbols.shield_rounded
-                          : Symbols.extension_rounded,
-                    ),
-                    title: Row(
-                      children: [
-                        Expanded(child: Text(entry.title)),
-                        const SizedBox(width: 8),
-                        _TrustBadge(tier: entry.trustTier),
-                      ],
-                    ),
-                    subtitle: Text(
-                      '${entry.summary}\n'
-                      '${[entry.id, entry.version, if (entry.author != null) entry.author!].join(' · ')}',
-                    ),
-                    isThreeLine: true,
-                    trailing: _installedCommunityIds.contains(entry.id)
-                        ? Chip(label: Text(t('pack_installed')))
-                        : OutlinedButton(
-                            key: Key('preview_pack_${entry.id}'),
-                            onPressed: () => _previewGalleryEntry(entry),
-                            child: Text(t('preview')),
-                          ),
-                    onTap: () => _previewGalleryEntry(entry),
-                  ),
+                  SettingsNote(t('pack_gallery_empty')),
+                SettingsSection(
+                  topPadding: 0,
+                  children: [
+                    for (final entry in filteredGallery)
+                      _PackTile(
+                        tileKey: Key('gallery_pack_${entry.id}'),
+                        icon: entry.hasDomainRules && entry.isNonFirstParty
+                            ? Symbols.shield_rounded
+                            : Symbols.extension_rounded,
+                        badgeColor:
+                            entry.hasDomainRules && entry.isNonFirstParty
+                            ? SettingsAccent.amber(context)
+                            : null,
+                        title: entry.title,
+                        badge: _TrustBadge(tier: entry.trustTier),
+                        subtitle:
+                            '${entry.summary}\n'
+                            '${[entry.id, entry.version, if (entry.author != null) entry.author!].join(' · ')}',
+                        trailing:
+                            (_installedCommunityIds.contains(entry.id) ||
+                                ref
+                                    .watch(packsProvider)
+                                    .packs
+                                    .any((p) => p.id == entry.id))
+                            ? Chip(label: Text(t('pack_installed')))
+                            : OutlinedButton(
+                                key: Key('preview_pack_${entry.id}'),
+                                onPressed: () => _previewGalleryEntry(entry),
+                                child: Text(t('preview')),
+                              ),
+                        onTap: () => _previewGalleryEntry(entry),
+                      ),
+                  ],
+                ),
               ],
             );
           },
         ),
       ),
+    );
+  }
+}
+
+/// A pack row in the settings style: [SettingsRow]'s badge, spacing and type, plus an optional
+/// trust badge beside the title and a three-line subtitle (summary, then id/version).
+class _PackTile extends StatelessWidget {
+  const _PackTile({
+    this.tileKey,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.badge,
+    this.badgeColor,
+    this.trailing,
+    this.onTap,
+  });
+
+  final Key? tileKey;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget? badge;
+  final Color? badgeColor;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final titleText = Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.titleMedium?.copyWith(
+        fontSize: 15.5,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.15,
+        color: scheme.onSurface,
+      ),
+    );
+    return ListTile(
+      key: tileKey,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      horizontalTitleGap: 14,
+      minVerticalPadding: 8,
+      leading: SettingsIconBadge(icon: icon, color: badgeColor),
+      title: badge == null
+          ? titleText
+          : Row(
+              children: [
+                Flexible(child: titleText),
+                const SizedBox(width: 8),
+                badge!,
+              ],
+            ),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Text(
+          subtitle,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontSize: 13.5,
+            color: scheme.onSurfaceVariant,
+            height: 1.3,
+          ),
+        ),
+      ),
+      isThreeLine: subtitle.contains('\n'),
+      trailing: trailing,
+      onTap: onTap,
     );
   }
 }
@@ -976,6 +1147,7 @@ class _UrlPromptBodyState extends State<_UrlPromptBody> {
         TextField(
           key: widget.inputKey,
           controller: _ctrl,
+          autofocus: true,
           keyboardType: TextInputType.url,
           autocorrect: false,
           enableSuggestions: false,
@@ -1046,10 +1218,8 @@ class _TrustBadge extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             t(tier.l10nKey),
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: fg,
-              fontWeight: FontWeight.w600,
-            ),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: fg, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -1085,10 +1255,7 @@ Map<String, Object?> buildUserSetupPackBundle({
       'license': 'CC0-1.0',
       'keywords': ['liso', 'liso-pack', 'setup'],
       'extensions': {
-        'dev.liso': {
-          'pack': 'dev.liso/pack.json',
-          'minAppVersion': '2.0.0',
-        },
+        'dev.liso': {'pack': 'dev.liso/pack.json', 'minAppVersion': '2.0.0'},
       },
     }),
     fileEntry('dev.liso/pack.json', {

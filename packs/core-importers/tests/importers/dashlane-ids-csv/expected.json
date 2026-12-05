@@ -1,0 +1,47 @@
+[
+  {
+    "template": "liso.document",
+    "title": "Alice Example",
+    "fields": {
+      "document_type": "passport",
+      "number": "X1234567",
+      "full_name": "Alice Example",
+      "issued_by": "Exampleland",
+      "issued_on": "2020-01-01",
+      "expiration_date": "2030-01-01"
+    }
+  },
+  {
+    "template": "liso.document",
+    "title": "Alice Example",
+    "fields": {
+      "document_type": "drivers_license",
+      "number": "D-555-0101",
+      "full_name": "Alice Example",
+      "issued_by": "IL",
+      "issued_on": "2021-05-01",
+      "expiration_date": "2031-05-01"
+    }
+  },
+  {
+    "template": "liso.document",
+    "title": "Alice Example",
+    "fields": {
+      "document_type": "id_card",
+      "number": "ID-777",
+      "full_name": "Alice Example",
+      "issued_by": "Springfield",
+      "issued_on": "2019-03-01",
+      "expiration_date": "2029-03-01"
+    }
+  },
+  {
+    "template": "liso.document",
+    "title": "Alice Example",
+    "fields": {
+      "document_type": "other",
+      "number": "000-00-0000",
+      "full_name": "Alice Example"
+    }
+  }
+]

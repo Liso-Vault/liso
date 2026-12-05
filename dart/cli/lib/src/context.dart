@@ -31,6 +31,8 @@ class CliOverrides {
     this.serveUntil,
     this.onListening,
     this.entitlements,
+    this.approvals,
+    this.hostname,
   });
 
   /// Argon2id cost for new password slots (tests use [LisoKdfConfig.testing]).
@@ -59,6 +61,31 @@ class CliOverrides {
 
   /// Replaces `GET /cloud/v1/entitlements` (tests); null answers read as "unknown plan".
   final Future<Map<String, Object?>?> Function()? entitlements;
+
+  /// Replaces `liso.approvals` (remote approvals against a fake relay in tests).
+  final AgentApprovalService Function(Liso liso)? approvals;
+
+  /// Replaces `Platform.localHostname` in remote approval requests.
+  final String? hostname;
+}
+
+/// The approvals API for [liso] (the test override, else `liso.approvals`), or null while it
+/// cannot relay requests (locked, local-only or offline).
+AgentApprovalService? approvalServiceFor(CliOverrides o, Liso liso) {
+  final f = o.approvals;
+  if (f != null) return f(liso);
+  if (!liso.isUnlocked || liso.isLocalOnly || liso.session == null) return null;
+  return liso.approvals;
+}
+
+/// This machine's name for approval requests.
+String approvalHostname(CliOverrides o) {
+  if (o.hostname != null) return o.hostname!;
+  try {
+    return Platform.localHostname;
+  } on Object {
+    return 'unknown';
+  }
 }
 
 PackRegistry? _cachedPacks;

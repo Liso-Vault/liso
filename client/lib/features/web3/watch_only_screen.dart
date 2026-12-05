@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,7 +16,8 @@ import '../../state/vault_repository.dart';
 import '../../ui/adaptive_sheet.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
-import '../vault/field_views.dart';
+import '../settings/settings_tiles.dart';
+import '../../ui/insets.dart';
 
 /// Opt-in Watch-Only Web3 Portfolio & Address-Poisoning Verifier (`/settings/web3`).
 ///
@@ -66,13 +69,20 @@ class _Web3WatchOnlyScreenState extends ConsumerState<Web3WatchOnlyScreen> {
       _config = cfg;
       _loadedConfig = true;
     });
+    // Already opted in: show balances on open instead of waiting for a Refresh tap.
+    if (cfg.enabled) unawaited(_refreshBalances());
   }
 
   Future<void> _toggleEnabled(bool value) async {
     final liso = ref.read(lisoOrNullProvider);
     if (liso == null) return;
     final next = _config.copyWith(enabled: value);
-    await liso.web3.saveConfig(next);
+    try {
+      await liso.web3.saveConfig(next);
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _config = next;
@@ -92,7 +102,12 @@ class _Web3WatchOnlyScreenState extends ConsumerState<Web3WatchOnlyScreen> {
       if (v.isNotEmpty) map[c.id] = v;
     }
     final next = _config.copyWith(rpcUrls: map);
-    await liso.web3.saveConfig(next);
+    try {
+      await liso.web3.saveConfig(next);
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+      return;
+    }
     if (!mounted) return;
     setState(() => _config = next);
     showSnack(context, t('save_successful'), kind: SnackKind.success);
@@ -169,7 +184,11 @@ class _Web3WatchOnlyScreenState extends ConsumerState<Web3WatchOnlyScreen> {
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: w.address));
                 if (c.mounted) {
-                  showSnack(c, t('copied_to_clipboard'), kind: SnackKind.success);
+                  showSnack(
+                    c,
+                    t('copied_to_clipboard'),
+                    kind: SnackKind.success,
+                  );
                 }
               },
               icon: const Icon(Symbols.content_copy_rounded),
@@ -196,8 +215,8 @@ class _Web3WatchOnlyScreenState extends ConsumerState<Web3WatchOnlyScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t('web3_watch_only')),
+      appBar: SettingsAppBar(
+        title: t('web3_watch_only'),
         actions: [
           if (_config.enabled)
             IconButton(
@@ -215,85 +234,66 @@ class _Web3WatchOnlyScreenState extends ConsumerState<Web3WatchOnlyScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: EdgeInsets.only(bottom: bottomInset(context, extra: 40)),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    Icon(Symbols.shield_lock_rounded, color: scheme.primary),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        t('web3_watch_only_banner'),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          SettingsCallout(
+            icon: Symbols.shield_lock_rounded,
+            title: t('web3_watch_only_banner'),
           ),
-          FieldGroup(
+          SettingsSection(
+            topPadding: 4,
             children: [
-              SwitchListTile(
-                key: const Key('web3.enable_switch'),
+              SettingsSwitchRow(
+                tileKey: const Key('web3.enable_switch'),
+                icon: Symbols.account_balance_wallet_rounded,
+                title: t('web3_watch_only_toggle'),
+                subtitle: t('web3_watch_only_toggle_desc'),
                 value: _config.enabled,
                 onChanged: _loadedConfig ? _toggleEnabled : null,
-                title: Text(t('web3_watch_only_toggle')),
-                subtitle: Text(t('web3_watch_only_toggle_desc')),
               ),
             ],
           ),
-          SectionTitle(t('web3_address_verifier')),
-          FieldGroup(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      key: const Key('web3.verify_input'),
-                      controller: _verifyCtrl,
-                      decoration: InputDecoration(
-                        labelText: t('web3_verify_address_hint'),
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          tooltip: t('paste'),
-                          icon: const Icon(Symbols.content_paste_rounded),
-                          onPressed: () async {
-                            final data = await Clipboard.getData('text/plain');
-                            if (data?.text != null) {
-                              _verifyCtrl.text = data!.text!.trim();
-                              _checkCandidate(saved);
-                            }
-                          },
-                        ),
-                      ),
-                      onChanged: (_) => _checkCandidate(saved),
+          SettingsSectionHeader(t('web3_address_verifier')),
+          SettingsBlock(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  key: const Key('web3.verify_input'),
+                  controller: _verifyCtrl,
+                  decoration: InputDecoration(
+                    labelText: t('web3_verify_address_hint'),
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      tooltip: t('paste'),
+                      icon: const Icon(Symbols.content_paste_rounded),
+                      onPressed: () async {
+                        final data = await Clipboard.getData('text/plain');
+                        if (data?.text != null) {
+                          _verifyCtrl.text = data!.text!.trim();
+                          _checkCandidate(saved);
+                        }
+                      },
                     ),
-                    const SizedBox(height: 10),
-                    FilledButton.tonalIcon(
-                      key: const Key('web3.verify_button'),
-                      onPressed: () => _checkCandidate(saved),
-                      icon: const Icon(Symbols.verified_user_rounded),
-                      label: Text(t('web3_check_address')),
-                    ),
-                    if (_verifyResult != null) ...[
-                      const SizedBox(height: 10),
-                      _VerifyResultBanner(result: _verifyResult!),
-                    ],
-                  ],
+                  ),
+                  onChanged: (_) => _checkCandidate(saved),
                 ),
-              ),
-            ],
+                const SizedBox(height: 10),
+                FilledButton.tonalIcon(
+                  key: const Key('web3.verify_button'),
+                  onPressed: () => _checkCandidate(saved),
+                  icon: const Icon(Symbols.verified_user_rounded),
+                  label: Text(t('web3_check_address')),
+                ),
+                if (_verifyResult != null) ...[
+                  const SizedBox(height: 10),
+                  _VerifyResultBanner(result: _verifyResult!),
+                ],
+              ],
+            ),
           ),
-          SectionTitle(t('web3_watched_addresses')),
-          if (saved.isEmpty)
+          if (saved.isEmpty) ...[
+            SettingsSectionHeader(t('web3_watched_addresses')),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
               child: EmptyState(
@@ -301,9 +301,10 @@ class _Web3WatchOnlyScreenState extends ConsumerState<Web3WatchOnlyScreen> {
                 title: t('web3_no_addresses'),
                 message: t('web3_no_addresses_desc'),
               ),
-            )
-          else
-            FieldGroup(
+            ),
+          ] else
+            SettingsSection(
+              title: t('web3_watched_addresses'),
               children: [
                 for (final w in saved)
                   _WatchedAddressTile(
@@ -311,7 +312,8 @@ class _Web3WatchOnlyScreenState extends ConsumerState<Web3WatchOnlyScreen> {
                     shortAddress: _shortAddr(w.address),
                     balance: _balances['${w.itemId}:${w.address}'],
                     watchEnabled: _config.enabled,
-                    onTap: () => context.push('/vault/item/${w.vaultId}/${w.itemId}'),
+                    onTap: () =>
+                        context.push('/vault/item/${w.vaultId}/${w.itemId}'),
                     onQr: () => _showQr(context, w),
                     onExplorer: () {
                       final url = Web3Tools.explorerUrl(w.chain, w.address);
@@ -322,42 +324,64 @@ class _Web3WatchOnlyScreenState extends ConsumerState<Web3WatchOnlyScreen> {
                   ),
               ],
             ),
-          SectionTitle(t('web3_rpc_endpoints')),
-          FieldGroup(
+          SettingsSectionHeader(t('web3_rpc_endpoints')),
+          ExpansionTile(
+            key: const Key('web3.rpc_expansion'),
+            shape: const Border(),
+            collapsedShape: const Border(),
+            tilePadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 6,
+            ),
+            leading: SettingsIconBadge(
+              icon: Symbols.dns_rounded,
+              color: SettingsAccent.slate(context),
+            ),
+            title: Text(
+              t('web3_custom_rpcs'),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.15,
+                color: scheme.onSurface,
+              ),
+            ),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                t('web3_custom_rpcs_desc'),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontSize: 13.5,
+                  height: 1.3,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
             children: [
-              ExpansionTile(
-                key: const Key('web3.rpc_expansion'),
-                shape: const Border(),
-                collapsedShape: const Border(),
-                title: Text(t('web3_custom_rpcs')),
-                subtitle: Text(t('web3_custom_rpcs_desc')),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final c in Web3Chain.values) ...[
-                          TextField(
-                            key: Key('web3.rpc.${c.id}'),
-                            controller: _rpcCtrls[c],
-                            decoration: InputDecoration(
-                              labelText: '${c.label} RPC',
-                              hintText: c.defaultRpcUrl,
-                              isDense: true,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                        ],
-                        FilledButton(
-                          key: const Key('web3.save_rpcs'),
-                          onPressed: _saveRpcs,
-                          child: Text(t('save')),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final c in Web3Chain.values) ...[
+                      TextField(
+                        key: Key('web3.rpc.${c.id}'),
+                        controller: _rpcCtrls[c],
+                        decoration: InputDecoration(
+                          labelText: '${c.label} RPC',
+                          hintText: c.defaultRpcUrl,
+                          isDense: true,
                         ),
-                      ],
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    FilledButton(
+                      key: const Key('web3.save_rpcs'),
+                      onPressed: _saveRpcs,
+                      child: Text(t('save')),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -443,11 +467,21 @@ class _WatchedAddressTile extends StatelessWidget {
           ? '${balance!.balanceFormatted} ${balance!.symbol}'
           : t('web3_rpc_error');
     }
-    return ListTile(
+    return SettingsRow(
       onTap: onTap,
-      leading: CircleAvatar(
-        radius: 18,
-        backgroundColor: scheme.primary.withValues(alpha: 0.14),
+      icon: Symbols.account_balance_wallet_rounded,
+      leading: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: scheme.primary.withValues(
+            alpha: Theme.of(context).brightness == Brightness.dark
+                ? 0.18
+                : 0.11,
+          ),
+          borderRadius: BorderRadius.circular(12),
+        ),
         child: Text(
           watched.chain.symbol,
           style: TextStyle(
@@ -457,13 +491,11 @@ class _WatchedAddressTile extends StatelessWidget {
           ),
         ),
       ),
-      title: Text(watched.label),
-      subtitle: Text(
-        '${watched.chain.label} · $shortAddress'
-        '${balanceText != null ? ' · $balanceText' : ''}',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      title: watched.label,
+      subtitle:
+          '${watched.chain.label} · $shortAddress'
+          '${balanceText != null ? ' · $balanceText' : ''}',
+      showChevron: false,
       trailing: Wrap(
         spacing: 2,
         children: [

@@ -14,6 +14,7 @@ import { registrationMode } from "../lib/config.ts";
 import {
   checkChallenge,
   issueChallenge,
+  lisoIdFor,
   requireHybridStatement,
   requireSecret,
   requireStatement,
@@ -23,7 +24,27 @@ import {
   verifyStatement,
 } from "../lib/crypto.ts";
 import { fail } from "../lib/errors.ts";
-import { type AppEnv, accountStub, type Ctx, clientIp, parseJson, rateLimit } from "../lib/http.ts";
+import {
+  type AppEnv,
+  accountStub,
+  type Ctx,
+  clientIp,
+  emitServerEvent,
+  parseJson,
+  rateLimit,
+} from "../lib/http.ts";
+import { failMoved, findMovedNotice } from "../lib/moved.ts";
+import { observeNetwork } from "../lib/network.ts";
+
+/** True when both signatures of a hybrid statement verify (never throws). */
+async function hybridOk(opts: Parameters<typeof requireHybridStatement>[0]): Promise<boolean> {
+  try {
+    await requireHybridStatement(opts);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export async function adminAccountId(c: Ctx): Promise<string | null> {
   const row = await c.env.DB.prepare(
@@ -90,13 +111,38 @@ export function registerAuthRoutes(app: Hono<AppEnv>): void {
     const exists = await c.env.DB.prepare("SELECT 1 AS ok FROM accounts WHERE account_id = ?")
       .bind(req.account_id)
       .first<{ ok: number }>();
-    if (!exists) fail("unauthorized", "authentication failed");
+    if (!exists) {
+      // A moved and deleted account answers only its own devices (S4b stays uniform otherwise).
+      const moved = await findMovedNotice(
+        c.env,
+        { accountId: req.account_id },
+        c.var.deps.clock.now(),
+      );
+      const dev = moved?.devices.find((d) => d.device_id === req.device_id);
+      if (moved && dev) {
+        const ok = await hybridOk({
+          edPub: dev.device_pubkey,
+          edSig: req.signature,
+          pqPub: dev.pq_device_pubkey,
+          pqSig: req.pq_signature,
+          purpose: "auth",
+          statement: {
+            challenge: req.challenge,
+            account_id: req.account_id,
+            device_id: req.device_id,
+          },
+        });
+        if (ok) failMoved(moved.notice);
+      }
+      fail("unauthorized", "authentication failed");
+    }
     const session = await accountStub(c.env, req.account_id).createSession(
       req.device_id,
       req.challenge,
       checked,
       req.signature,
       req.pq_signature,
+      observeNetwork(c.req.raw),
     );
     return c.json(session);
   });
@@ -117,7 +163,30 @@ export function registerAuthRoutes(app: Hono<AppEnv>): void {
       .bind(req.recovery_auth_pubkey, req.pq_recovery_auth_pubkey)
       .first<{ account_id: string }>();
     // S4b: uniform unauthorized error until signature verification passes.
-    if (!row) fail("unauthorized", "authentication failed");
+    if (!row) {
+      const moved = await findMovedNotice(
+        c.env,
+        {
+          recoveryAuthPubkey: req.recovery_auth_pubkey,
+          pqRecoveryAuthPubkey: req.pq_recovery_auth_pubkey,
+        },
+        c.var.deps.clock.now(),
+      );
+      if (
+        moved &&
+        (await hybridOk({
+          edPub: req.recovery_auth_pubkey,
+          edSig: req.signature,
+          pqPub: req.pq_recovery_auth_pubkey,
+          pqSig: req.pq_signature,
+          purpose: "recovery_auth",
+          statement: { challenge: req.challenge, recovery_auth_pubkey: req.recovery_auth_pubkey },
+        }))
+      ) {
+        failMoved(moved.notice);
+      }
+      fail("unauthorized", "authentication failed");
+    }
     const account = await accountStub(c.env, row.account_id).recoveryLogin(
       req.recovery_auth_pubkey,
       req.pq_recovery_auth_pubkey,
@@ -154,7 +223,11 @@ export function registerAuthRoutes(app: Hono<AppEnv>): void {
       );
       fail("invalid_signature", "identity signature does not verify");
     }
-    const res = await accountStub(c.env, req.statement.account_id).enrollDevice(req);
+    const res = await accountStub(c.env, req.statement.account_id).enrollDevice(
+      req,
+      observeNetwork(c.req.raw),
+    );
+    emitServerEvent(c, "device.added", req.statement.account_id);
     return c.json(res, 201);
   });
 
@@ -170,6 +243,10 @@ export function registerAuthRoutes(app: Hono<AppEnv>): void {
     const secret = requireSecret(c.env.TOKEN_SECRET);
     const checked = await checkChallenge(secret, req.challenge, now);
     await verifyRegistrationKeyBinding(req);
+    // crypto-spec §9.2: the Liso ID is bound to both identity keys. Checking it here stops
+    // anyone from claiming another person's Liso ID (for example before they move here).
+    if ((await lisoIdFor(req.identity_pubkey, req.pq_identity_pubkey)) !== req.liso_id)
+      fail("validation_failed", "liso_id does not match the identity keys");
     await requireHybridStatement({
       edPub: req.recovery_auth_pubkey,
       edSig: req.recovery_signature,
@@ -310,7 +387,13 @@ export function registerAuthRoutes(app: Hono<AppEnv>): void {
       created_at: now,
     };
     try {
-      const res = await accountStub(c.env, req.account_id).register(acc, req.device, checked);
+      const res = await accountStub(c.env, req.account_id).register(
+        acc,
+        req.device,
+        checked,
+        observeNetwork(c.req.raw),
+      );
+      emitServerEvent(c, "account.created", req.account_id);
       return c.json(res, 201);
     } catch (err) {
       await rollback();

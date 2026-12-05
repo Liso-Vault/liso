@@ -13,6 +13,7 @@ import '../../ui/snack.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../agents/agents_controller.dart';
+import '../cloud/cloud_plan.dart';
 import '../vault/folder_actions.dart';
 import '../vault/vault_state.dart';
 import 'adaptive_shell.dart';
@@ -36,13 +37,28 @@ class Sidebar extends ConsumerWidget {
   final VoidCallback onCommandPalette;
   final String shortcut;
 
-  void _branch(int i) =>
-      shell.goBranch(i, initialLocation: i == shell.currentIndex);
+  void _branch(int i) {
+    if (TabReselect.isReselect(i, shell.currentIndex, location)) {
+      TabReselect.scrollToTop(i);
+      return;
+    }
+    shell.goBranch(i, initialLocation: i == shell.currentIndex);
+  }
 
   /// Opens the vault list with a filter (all items, favorites or a folder).
   void _vault(WidgetRef ref, {bool favorites = false, FolderNode? folder}) {
     final n = ref.read(vaultFilterProvider.notifier);
     final f = ref.read(vaultFilterProvider);
+    // The place already showing (same filter, list at its root): back to the top instead.
+    if (f.favorites == favorites &&
+        f.folderId == folder?.id &&
+        TabReselect.isReselect(
+          ShellBranch.vault,
+          shell.currentIndex,
+          location,
+        )) {
+      TabReselect.scrollToTop(ShellBranch.vault);
+    }
     n.set(
       f.copyWith(
         favorites: favorites,
@@ -192,6 +208,9 @@ class Sidebar extends ConsumerWidget {
       );
     }
 
+    // Liso Cloud Free and trial: a quiet, always-there way to the plans (PLAN §10.2).
+    final planInfo = ref.watch(cloudPlanProvider).value;
+    final upgrade = planInfo != null && (planInfo.isFree || planInfo.inTrial);
     final folders = ref.watch(folderTreeProvider);
     final multiVault = ref.watch(vaultsProvider).length > 1;
     final repo = ref.watch(vaultRepositoryProvider);
@@ -271,7 +290,9 @@ class Sidebar extends ConsumerWidget {
                           final liso = ref.read(lisoProvider).requireValue;
                           final vaultId =
                               filter.vaultId ??
-                              ref.read(vaultRepositoryProvider)?.defaultVaultId() ??
+                              ref
+                                  .read(vaultRepositoryProvider)
+                                  ?.defaultVaultId() ??
                               liso.personalVaultId;
                           final id = await newFolderDialog(
                             context,
@@ -353,6 +374,19 @@ class Sidebar extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                 child: Column(
                   children: [
+                    if (upgrade) ...[
+                      SidebarUpgradeCard(
+                        key: const Key('nav.upgrade'),
+                        info: planInfo,
+                        onTap: () => context.go(
+                          paywallLocation(
+                            context,
+                            reason: PaywallReason.upgradeButton,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     _NavRow(
                       key: const Key('nav.account'),
                       icon: Symbols.account_circle_rounded,
@@ -403,6 +437,119 @@ class _Header extends StatelessWidget {
             ),
             ?action,
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The Premium upsell at the foot of the extended sidebar: a tinted card with the crown, the
+/// call to action, and on a trial the days left with a bar that drains as the trial runs out.
+class SidebarUpgradeCard extends StatelessWidget {
+  const SidebarUpgradeCard({
+    super.key,
+    required this.info,
+    required this.onTap,
+  });
+
+  final CloudPlanInfo info;
+  final VoidCallback onTap;
+
+  /// Trial length the bar measures against (the server's default trial).
+  static const _trialDays = 14;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final daysLeft = info.trialDaysLeft(DateTime.now());
+    final total = daysLeft == null || daysLeft <= _trialDays
+        ? _trialDays
+        : daysLeft;
+    final urgent = daysLeft != null && daysLeft <= 3;
+    final accent = urgent ? scheme.error : scheme.primary;
+    return Material(
+      color: Color.alphaBlend(
+        accent.withValues(alpha: 0.10),
+        scheme.surfaceContainerLow,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: accent.withValues(alpha: 0.28)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Symbols.workspace_premium_rounded,
+                      size: 22,
+                      fill: 1,
+                      color: accent,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t('upgrade_to_premium'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (daysLeft != null)
+                          Text(
+                            tp('plan_trial_days', daysLeft),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: urgent
+                                  ? scheme.error
+                                  : scheme.onSurfaceVariant,
+                              fontWeight: urgent ? FontWeight.w700 : null,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Symbols.chevron_right_rounded,
+                    size: 20,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+              if (daysLeft != null) ...[
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: daysLeft / total,
+                    minHeight: 4,
+                    color: accent,
+                    backgroundColor: accent.withValues(alpha: 0.14),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

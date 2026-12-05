@@ -384,10 +384,11 @@ final List<Map<String, Object?>> toolDefinitions = [
   _tool(
     'list_files',
     'List files',
-    'Encrypted files in scope (names, sizes, folders). Needs --files.',
+    'Encrypted files in scope (names, sizes, folders). Optionally filter by attached item. Needs --files.',
     _obj({
       'vault': _vault,
       'folder': _folder,
+      'item': _item,
       'query': {'type': 'string'},
       'limit': {'type': 'integer', 'minimum': 1, 'maximum': 200, 'default': 50},
       'offset': {'type': 'integer', 'minimum': 0},
@@ -420,8 +421,8 @@ final List<Map<String, Object?>> toolDefinitions = [
   _tool(
     'upload_file',
     'Upload a file',
-    'Encrypts and uploads a file from the profile\'s file directory (path), base64 (up to 1 MiB) or text. Needs '
-        '--files and --write; may ask the user.',
+    'Encrypts and uploads a file from the profile\'s file directory (path), base64 (up to 1 MiB) or text. '
+        'Pass item to also attach the file to an item in the same vault. Needs --files and --write; may ask the user.',
     _obj({
       'path': {'type': 'string'},
       'content_base64': {'type': 'string'},
@@ -430,9 +431,46 @@ final List<Map<String, Object?>> toolDefinitions = [
       'mime': {'type': 'string'},
       'vault': _vault,
       'folder': _folder,
+      'item': _item,
       'reason': _reason,
     }),
     _ann(),
+  ),
+  _tool(
+    'attach_file',
+    'Attach a file to an item',
+    'Attaches an existing encrypted file to an item in the same vault. Needs --files and --write.',
+    _obj(
+      {
+        'file': {
+          'type': 'string',
+          'description': 'File id from list_files (an exact name also works).',
+        },
+        'item': _item,
+        'vault': _vault,
+        'reason': _reason,
+      },
+      required: ['file', 'item'],
+    ),
+    _ann(idempotent: true),
+  ),
+  _tool(
+    'detach_file',
+    'Detach a file from an item',
+    'Detaches a file from an item without deleting the file itself. Needs --files and --write.',
+    _obj(
+      {
+        'file': {
+          'type': 'string',
+          'description': 'File id from list_files (an exact name also works).',
+        },
+        'item': _item,
+        'vault': _vault,
+        'reason': _reason,
+      },
+      required: ['file', 'item'],
+    ),
+    _ann(idempotent: true),
   ),
   _tool(
     'rename_file',
@@ -677,5 +715,202 @@ final List<Map<String, Object?>> toolDefinitions = [
       required: ['path'],
     ),
     _ann(readOnly: true, idempotent: true),
+  ),
+  _tool(
+    'list_tags',
+    'List tags',
+    'Tags used by items in scope with item counts. $_untrusted',
+    _obj({
+      'vault': _vault,
+      'folder': _folder,
+    }),
+    _ann(readOnly: true, idempotent: true),
+  ),
+  _tool(
+    'list_item_history',
+    'List item password history',
+    'Timestamps and field ids of previous secret values saved for an item (never the secret values themselves). '
+        'Use restore_item_version to roll back without reading old secrets.',
+    _obj({'item': _item}, required: ['item']),
+    _ann(readOnly: true, idempotent: true),
+  ),
+  _tool(
+    'restore_item_version',
+    'Restore an item history entry',
+    'Restores a previous secret value from an item\'s password history (index from list_item_history, 0 = most recent) '
+        'without exposing the secret value to you. The current value is preserved in history. Needs --write; may ask the user. $_denied',
+    _obj(
+      {
+        'item': _item,
+        'index': {
+          'type': 'integer',
+          'minimum': 0,
+          'description': 'Zero-based history index from list_item_history (0 is the most recent entry).',
+        },
+        'reason': _reason,
+      },
+      required: ['item', 'index'],
+    ),
+    _ann(destructive: true),
+  ),
+  _tool(
+    'inject_secrets',
+    'Inject secrets into a template file',
+    'Resolves {{ liso://<vault>/<item>/<field> }} or {{ liso://<item>/<field> }} placeholders in a template '
+        '(from template_path inside the profile\'s file directory, or inline template text) and writes the result to '
+        'output_path inside the profile\'s file directory with mode 0600. You never see the secret values. '
+        'Needs --exec, --files and --read; may ask the user. $_denied',
+    _obj(
+      {
+        'template_path': {
+          'type': 'string',
+          'description': 'Template file path inside the profile\'s file directory.',
+        },
+        'template': {
+          'type': 'string',
+          'description': 'Inline template text containing {{ liso://... }} placeholders (up to 256 KiB).',
+        },
+        'output_path': {
+          'type': 'string',
+          'description': 'Output file path inside the profile\'s file directory (written with mode 0600).',
+        },
+        'overwrite': {'type': 'boolean', 'default': false},
+        'reason': _reason,
+      },
+      required: ['output_path'],
+    ),
+    _ann(destructive: true),
+  ),
+  _tool(
+    'list_ssh_keys',
+    'List SSH public keys',
+    'SSH key items in scope: public keys, SHA-256 fingerprints, key types and comments. Never private keys. $_untrusted',
+    _obj({
+      'vault': _vault,
+      'folder': _folder,
+      'query': {'type': 'string'},
+    }),
+    _ann(readOnly: true, idempotent: true),
+  ),
+  _tool(
+    'sign_data',
+    'Sign a message with Liso identity',
+    'Signs a UTF-8 message using this account\'s hybrid Ed25519 + ML-DSA-65 identity keys and returns a '
+        'quantum-safe LISO SIGNED MESSAGE armored block. Private keys never leave Liso. Needs --exec; asks the user '
+        'unless in trusted mode. $_denied',
+    _obj(
+      {
+        'message': {
+          'type': 'string',
+          'description': 'UTF-8 message text to sign (up to 256 KiB).',
+        },
+        'reason': _reason,
+      },
+      required: ['message'],
+    ),
+    _ann(),
+  ),
+  _tool(
+    'verify_signature',
+    'Verify a Liso signed message',
+    'Verifies an armored LISO SIGNED MESSAGE block (Ed25519 + ML-DSA-65) and optionally checks expected signer '
+        'public keys. Does not access vault secrets.',
+    _obj(
+      {
+        'armored': {
+          'type': 'string',
+          'description': 'Full -----BEGIN LISO SIGNED MESSAGE----- armored block.',
+        },
+        'expected_public_key': {
+          'type': 'string',
+          'description': 'Optional expected base64url Ed25519 public key.',
+        },
+        'expected_pq_public_key': {
+          'type': 'string',
+          'description': 'Optional expected base64url ML-DSA-65 public key.',
+        },
+      },
+      required: ['armored'],
+    ),
+    _ann(readOnly: true, idempotent: true),
+  ),
+  _tool(
+    'list_contacts',
+    'List saved contacts',
+    'Encrypted contact nicknames and Liso IDs for inviting teammates to shared vaults. Needs --share. $_untrusted',
+    _obj({
+      'query': {'type': 'string'},
+    }),
+    _ann(readOnly: true, idempotent: true),
+  ),
+  _tool(
+    'email_alias_status',
+    'Email alias provider status',
+    'Shows whether a masked-email alias provider (SimpleLogin, addy.io, Fastmail) is configured, and its provider '
+        'name and domain. Never returns the API key.',
+    _obj({}),
+    _ann(readOnly: true, idempotent: true),
+  ),
+  _tool(
+    'create_email_alias',
+    'Create a masked email alias',
+    'Generates a fresh masked email alias through the configured provider (SimpleLogin, addy.io, or Fastmail) '
+        'without exposing the provider API key. Needs --write; asks the user unless in trusted mode. $_denied',
+    _obj(
+      {
+        'for_site': {
+          'type': 'string',
+          'description': 'Optional hostname or site name the alias is for.',
+        },
+        'note': {
+          'type': 'string',
+          'description': 'Optional description stored with the alias provider.',
+        },
+        'reason': _reason,
+      },
+    ),
+    _ann(openWorld: true),
+  ),
+  _tool(
+    'encrypt_text',
+    'Encrypt text with Cipher Tool',
+    'Encrypts UTF-8 text into a LISO2T armored ciphertext using this account\'s key (default) or an optional '
+        'passphrase. Needs --read when using the account key.',
+    _obj(
+      {
+        'text': {
+          'type': 'string',
+          'description': 'UTF-8 plaintext to encrypt (up to 256 KiB).',
+        },
+        'passphrase': {
+          'type': 'string',
+          'description': 'Optional passphrase; omit to encrypt for this Liso account only.',
+        },
+        'reason': _reason,
+      },
+      required: ['text'],
+    ),
+    _ann(),
+  ),
+  _tool(
+    'decrypt_text',
+    'Decrypt LISO2T ciphertext',
+    'Decrypts a LISO2T armored ciphertext using this account\'s key (default) or an optional passphrase. '
+        'Output is checked by the hard key-material block. Needs --read; may ask the user. $_denied $_untrusted',
+    _obj(
+      {
+        'ciphertext': {
+          'type': 'string',
+          'description': 'LISO2T armored ciphertext to decrypt.',
+        },
+        'passphrase': {
+          'type': 'string',
+          'description': 'Optional passphrase if the ciphertext was passphrase-encrypted.',
+        },
+        'reason': _reason,
+      },
+      required: ['ciphertext'],
+    ),
+    _ann(readOnly: true),
   ),
 ];

@@ -43,8 +43,8 @@ class StoredAccount {
   final DevicePlatform platform;
   String personalVaultId;
 
-  /// Null in local-only mode.
-  final String? serverUrl;
+  /// Null in local-only mode. Changes only when the account moves to another server.
+  String? serverUrl;
   final String? deviceName;
 
   /// AMK wrapped under the device-local biometric KEK (slot `biometric`), or null.

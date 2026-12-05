@@ -11,7 +11,7 @@
 
 export const PASSKEY_REQ_CHANNEL = "liso-passkey-req";
 export const PASSKEY_RES_CHANNEL = "liso-passkey-res";
-const REQUEST_TIMEOUT_MS = 60_000;
+export const REQUEST_TIMEOUT_MS = 60_000;
 const COSE_ALG_ES256 = -7;
 
 interface BridgeResponse {

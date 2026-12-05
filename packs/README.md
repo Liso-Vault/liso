@@ -12,7 +12,7 @@ These first-party packs ship inside the Liso app and the `liso` CLI, and each on
 | ---------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------- |
 | [core-vault](core-vault)                 | `dev.liso.core-vault`         | 39 templates (every Liso v1 category plus modern 2.0 types) and the default folders and views      |
 | [core-domains](core-domains)             | `dev.liso.core-domains`       | Which sites share a sign-in, where to change passwords, and which sites offer 2FA                  |
-| [core-importers](core-importers)         | `dev.liso.core-importers`     | 14 importers: Bitwarden, 1Password, LastPass, KeePass, Chrome/Edge/Brave, Firefox, Apple Passwords, Dashlane, NordPass, Proton Pass, generic CSV |
+| [core-importers](core-importers)         | `dev.liso.core-importers`     | 18 importers: Bitwarden, 1Password, LastPass, KeePass, Chrome/Edge/Brave, Firefox, Apple Passwords, Dashlane, NordPass, Proton Pass, generic CSV |
 | [core-audits](core-audits)               | `dev.liso.core-audits`        | The checks behind Password Health                                                                  |
 | [core-wordlists](core-wordlists)         | `dev.liso.core-wordlists`     | Generator policies: strong passwords, EFF passphrases and PINs                                     |
 | [developer-kit](developer-kit)           | `dev.liso.developer-kit`      | Cloud keys, tokens, clusters and CI secrets, with `liso run` bindings and rotation audits          |

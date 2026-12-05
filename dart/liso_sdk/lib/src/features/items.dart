@@ -408,9 +408,30 @@ class ItemService {
     String toVaultId,
   ) async {
     final i = _require(fromVaultId, itemId);
+    // Files live per vault: copy each attachment into the target vault, or the moved item
+    // would point at file ids that do not exist there. The originals stay where they are
+    // (another item may attach the same file).
+    final attachments = <String>[];
+    if (fromVaultId != toVaultId) {
+      for (final fileId in i.attachments) {
+        final m = liso.files.manifest(fromVaultId, fileId);
+        if (m == null) continue; // already dangling in the source vault
+        final bytes = await liso.files.download(fromVaultId, fileId);
+        final copy = await liso.files.upload(
+          toVaultId,
+          bytes,
+          name: m.nameValue,
+          mime: m.mime,
+        );
+        attachments.add(copy.fileId);
+      }
+    } else {
+      attachments.addAll(i.attachments);
+    }
     final moved = patchItem(i, {
       'id': newUuidV7(clock: liso.clock),
       'folder_id': null,
+      'attachments': attachments,
       'updated_at': liso.clock.nowMs(),
     });
     await liso.engine.put(toVaultId, moved);
@@ -419,6 +440,9 @@ class ItemService {
   }
 
   /// Permanently deletes items trashed longer than [olderThan]. Returns how many.
+  ///
+  /// Skips vaults this account can only view: deleting there throws, which used to abort the
+  /// whole purge partway through.
   Future<int> purgeTrash({
     Duration olderThan = trashRetention,
     String? vaultId,
@@ -426,6 +450,9 @@ class ItemService {
     final cutoff = liso.clock.nowMs() - olderThan.inMilliseconds;
     var n = 0;
     for (final v in list(vaultId: vaultId, trashed: true)) {
+      if (liso.engine.vaultOrNull(v.vaultId)?.role == VaultRole.viewer.wire) {
+        continue;
+      }
       if ((v.item.trashedAt ?? cutoff + 1) <= cutoff) {
         await deletePermanently(v.vaultId, v.item.id);
         n++;

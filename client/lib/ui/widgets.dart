@@ -11,17 +11,48 @@ import '../l10n/l10n.dart';
 import '../state/providers.dart';
 import 'snack.dart';
 import 'floating_tab_bar.dart';
+import 'humane_time.dart' show formatCount, formatDecimal;
 import 'theme.dart';
+
+/// Search and filter fields use a pill shape, like the sidebar's SearchPill on large screens.
+extension PillInputDecoration on InputDecoration {
+  InputDecoration pill(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    OutlineInputBorder b([BorderSide side = BorderSide.none]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(999),
+          borderSide: side,
+        );
+    return copyWith(
+      border: b(),
+      enabledBorder: b(),
+      disabledBorder: b(),
+      focusedBorder: b(BorderSide(color: scheme.primary, width: 1.6)),
+    );
+  }
+}
 
 class LisoLogo extends StatelessWidget {
   const LisoLogo({super.key, this.size = 72});
   final double size;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(size * 0.22),
-    child: Image.asset('assets/brand/1024.png', width: size, height: size),
-  );
+  Widget build(BuildContext context) {
+    // Decode at the drawn size, not the asset's 1024 px: a full-size decode costs memory and a
+    // slow first frame, most of all on phones and the web.
+    final px = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.22),
+      child: Image.asset(
+        'assets/brand/1024.png',
+        width: size,
+        height: size,
+        cacheWidth: px,
+        cacheHeight: px,
+        filterQuality: FilterQuality.medium,
+      ),
+    );
+  }
 }
 
 class EmptyState extends StatelessWidget {
@@ -571,6 +602,64 @@ bool keyboardHasNoReturnKey(TextInputType? type) =>
     type == TextInputType.number || type == TextInputType.phone;
 
 /// A filled button that runs an async action, shows progress and reports errors.
+final Set<Object> _inFlight = {};
+
+/// Runs [action] unless an action with the same [key] is still running; a repeat tap while
+/// it runs is ignored. For handlers on stateless widgets that have no busy flag to hold.
+Future<void> runOnce(Object key, Future<void> Function() action) async {
+  if (!_inFlight.add(key)) return;
+  try {
+    await action();
+  } finally {
+    _inFlight.remove(key);
+  }
+}
+
+/// An [IconButton] that disables itself and shows progress while [onPressed] runs, so a
+/// double tap cannot start the same work twice. Errors are shown with [showError].
+class BusyIconButton extends StatefulWidget {
+  const BusyIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.tooltip,
+  });
+
+  final Widget icon;
+  final Future<void> Function()? onPressed;
+  final String? tooltip;
+
+  @override
+  State<BusyIconButton> createState() => _BusyIconButtonState();
+}
+
+class _BusyIconButtonState extends State<BusyIconButton> {
+  bool _busy = false;
+
+  Future<void> _run() async {
+    setState(() => _busy = true);
+    try {
+      await widget.onPressed!();
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: widget.tooltip,
+    onPressed: widget.onPressed == null || _busy ? null : _run,
+    icon: _busy
+        ? const SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : widget.icon,
+  );
+}
+
 class BusyButton extends StatefulWidget {
   const BusyButton({
     super.key,
@@ -648,6 +737,10 @@ class _BusyButtonState extends State<BusyButton> {
 }
 
 /// Rebuilds every second (live TOTP codes and countdowns).
+///
+/// Every [Ticker] listens to one shared clock that fires on the wall-clock second, so a screen
+/// of 2FA codes rebuilds in a single frame per second instead of one timer (and one frame) per
+/// row, and codes roll over together right when the period ends.
 class Ticker extends StatefulWidget {
   const Ticker({super.key, required this.builder});
   final WidgetBuilder builder;
@@ -657,29 +750,66 @@ class Ticker extends StatefulWidget {
 }
 
 class _TickerState extends State<Ticker> {
-  Timer? _t;
-
   @override
   void initState() {
     super.initState();
-    _t = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+    _SecondClock.instance.addListener(_tick);
   }
 
   @override
   void dispose() {
-    _t?.cancel();
+    _SecondClock.instance.removeListener(_tick);
     super.dispose();
+  }
+
+  void _tick() {
+    if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) => widget.builder(context);
 }
 
-String formatBytes(int bytes) {
-  if (bytes < 1024) return '$bytes B';
-  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-  if (bytes < 1024 * 1024 * 1024) {
-    return '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
+/// One timer for every [Ticker], running only while one is mounted and aligned to the next
+/// whole second.
+class _SecondClock extends ChangeNotifier {
+  _SecondClock._();
+  static final _SecondClock instance = _SecondClock._();
+
+  Timer? _timer;
+  int _listeners = 0;
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    if (_listeners++ == 0) _schedule();
   }
-  return '${(bytes / 1024 / 1024 / 1024).toStringAsFixed(2)} GB';
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (--_listeners == 0) {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  void _schedule() {
+    final ms = DateTime.now().millisecondsSinceEpoch % 1000;
+    _timer = Timer(Duration(milliseconds: 1000 - ms), () {
+      if (_listeners == 0) return;
+      _schedule();
+      notifyListeners();
+    });
+  }
+}
+
+/// A file size with the app language's decimal separator ("1.5 MB", "1,5 MB").
+String formatBytes(int bytes) {
+  if (bytes < 1024) return '${formatCount(bytes)} B';
+  if (bytes < 1024 * 1024) return '${formatDecimal(bytes / 1024)} KB';
+  if (bytes < 1024 * 1024 * 1024) {
+    return '${formatDecimal(bytes / 1024 / 1024)} MB';
+  }
+  return '${formatDecimal(bytes / 1024 / 1024 / 1024, digits: 2)} GB';
 }

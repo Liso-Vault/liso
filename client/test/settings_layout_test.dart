@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liso/app/router.dart';
 import 'package:liso/features/settings/account_screen.dart';
 import 'package:liso/features/settings/settings_screen.dart';
+import 'package:liso/features/settings/settings_tiles.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -66,7 +67,8 @@ void main() {
     await tapKey(tester, 'settings.vaults');
     await settle(tester, rounds: 4);
     expect(find.byType(SettingsList), findsNothing);
-    expect(find.byType(BackButton), findsOneWidget);
+    // Settings sub-screens use the circular back button of SettingsAppBar.
+    expect(find.byType(SettingsCircleBackButton), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

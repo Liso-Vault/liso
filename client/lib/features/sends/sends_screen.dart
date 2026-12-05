@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +12,9 @@ import '../../ui/dialogs.dart';
 import '../../ui/humane_time.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
+import '../settings/settings_tiles.dart';
+import '../move/follow.dart' show MoveToCloudButton;
+import '../../ui/insets.dart';
 
 /// Zero-knowledge ephemeral encrypted links (Liso Send).
 /// The decryption key lives strictly in the URL fragment (`#k=...`) and never leaves the client.
@@ -37,6 +42,7 @@ Future<CreatedSend?> showCreateSendDialog(
   var maxViews = 1;
   var ttlHours = 24;
 
+  FocusManager.instance.primaryFocus?.unfocus();
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (c) => StatefulBuilder(
@@ -65,7 +71,9 @@ Future<CreatedSend?> showCreateSendDialog(
                 key: const Key('send.password'),
                 controller: passCtl,
                 obscureText: true,
-                decoration: InputDecoration(labelText: t('send_optional_password')),
+                decoration: InputDecoration(
+                  labelText: t('send_optional_password'),
+                ),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(
@@ -188,6 +196,7 @@ class _SendsScreenState extends ConsumerState<SendsScreen> {
   Future<void> _openSend() async {
     final urlCtl = TextEditingController();
     final passCtl = TextEditingController();
+    FocusManager.instance.primaryFocus?.unfocus();
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -209,7 +218,9 @@ class _SendsScreenState extends ConsumerState<SendsScreen> {
                 key: const Key('send.open_password'),
                 controller: passCtl,
                 obscureText: true,
-                decoration: InputDecoration(labelText: t('send_optional_password')),
+                decoration: InputDecoration(
+                  labelText: t('send_optional_password'),
+                ),
               ),
             ],
           ),
@@ -233,10 +244,28 @@ class _SendsScreenState extends ConsumerState<SendsScreen> {
     if (ok != true || url.isEmpty || !mounted) return;
 
     try {
-      final payload = await SendService.fetchShareUrl(
-        url,
-        password: pass.isEmpty ? null : pass,
+      // Opening a Send uses up one of its views, so block the screen while it loads: a user
+      // who taps again on a slow link could burn a single-view Send.
+      final nav = Navigator.of(context, rootNavigator: true);
+      unawaited(
+        showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => const PopScope(
+            canPop: false,
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        ),
       );
+      final SendPayload payload;
+      try {
+        payload = await SendService.fetchShareUrl(
+          url,
+          password: pass.isEmpty ? null : pass,
+        );
+      } finally {
+        nav.pop();
+      }
       if (!mounted) return;
       await showDialog<void>(
         context: context,
@@ -305,8 +334,8 @@ class _SendsScreenState extends ConsumerState<SendsScreen> {
     final liso = ref.watch(lisoOrNullProvider);
     final canCreate = liso != null && liso.isUnlocked && !liso.isLocalOnly;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t('liso_send')),
+      appBar: SettingsAppBar(
+        title: t('liso_send'),
         actions: [
           if (canCreate)
             IconButton(
@@ -335,28 +364,21 @@ class _SendsScreenState extends ConsumerState<SendsScreen> {
                 icon: Symbols.cloud_off_rounded,
                 title: t('liso_send'),
                 message: t('send_requires_sync'),
+                action: const MoveToCloudButton(),
               )
             : _loading && _sends.isEmpty
             ? const Center(child: CircularProgressIndicator())
             : ListView(
-                padding: const EdgeInsets.only(bottom: 96),
+                padding: EdgeInsets.only(
+                  bottom: bottomInset(context, extra: 96),
+                ),
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: Text(
-                      t('liso_send_desc'),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
+                  SettingsNote(t('liso_send_desc'), top: 12),
                   if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        _error!,
-                        style: TextStyle(color: Theme.of(context).colorScheme.error),
-                      ),
+                    SettingsCallout(
+                      icon: Symbols.error_rounded,
+                      title: _error!,
+                      color: Theme.of(context).colorScheme.error,
                     ),
                   if (_sends.isEmpty)
                     EmptyState(
@@ -365,21 +387,36 @@ class _SendsScreenState extends ConsumerState<SendsScreen> {
                       message: t('liso_send_desc'),
                     )
                   else
-                    for (final s in _sends)
-                      ListTile(
-                        leading: Icon(
-                          s.hasPassword ? Symbols.lock_rounded : Symbols.link_rounded,
-                        ),
-                        title: Text(s.id),
-                        subtitle: Text(
-                          '${s.views}/${s.maxViews ?? "∞"} · ${humaneDate(DateTime.fromMillisecondsSinceEpoch(s.expiresAt))}',
-                        ),
-                        trailing: IconButton(
-                          tooltip: t('delete'),
-                          icon: const Icon(Symbols.delete_rounded),
-                          onPressed: () => _delete(s),
-                        ),
-                      ),
+                    SettingsSection(
+                      title: t('liso_send'),
+                      topPadding: 12,
+                      children: [
+                        for (final s in _sends)
+                          SettingsRow(
+                            icon: s.hasPassword
+                                ? Symbols.lock_rounded
+                                : Symbols.link_rounded,
+                            badgeColor: s.hasPassword
+                                ? SettingsAccent.emerald(context)
+                                : null,
+                            title: s.id,
+                            subtitle:
+                                '${s.views}/${s.maxViews ?? "∞"} · ${humaneDate(DateTime.fromMillisecondsSinceEpoch(s.expiresAt))}',
+                            showChevron: false,
+                            trailing: IconButton(
+                              tooltip: t('delete'),
+                              icon: Icon(
+                                Symbols.delete_rounded,
+                                size: 20,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                              onPressed: () => _delete(s),
+                            ),
+                          ),
+                      ],
+                    ),
                 ],
               ),
       ),

@@ -79,9 +79,13 @@ class TraySettingsSection extends ConsumerWidget {
             key: const Key('tray.shortcut_value'),
             style: Theme.of(context).textTheme.titleSmall,
           ),
-          onTap: () async {
+          // One recorder at a time: a double click would open two and race suspend/resume.
+          onTap: () => runOnce('tray.shortcut', () async {
             await ctl.suspendShortcut();
-            if (!context.mounted) return;
+            if (!context.mounted) {
+              await ctl.resumeShortcut();
+              return;
+            }
             final next = await recordShortcut(
               context,
               current: s.shortcut,
@@ -101,7 +105,7 @@ class TraySettingsSection extends ConsumerWidget {
                 kind: SnackKind.error,
               );
             }
-          },
+          }),
         ),
         SwitchListTile(
           key: const Key('tray.password_auth'),

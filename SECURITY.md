@@ -46,8 +46,8 @@ you ask to stay anonymous. There is no paid bug bounty at this time.
 
 | Version                                                           | Status                                  |
 | ----------------------------------------------------------------- | --------------------------------------- |
-| Liso 2 (`main`, pre-release and 2.x releases)                     | Supported                               |
-| Liso 1.x ([`v1` branch](https://github.com/Liso-Vault/liso/tree/v1)) | Critical issues only, until users have moved to Liso 2 |
+| Liso (`main`, pre-release and 2.x releases)                     | Supported                               |
+| Liso 1.x ([`v1` branch](https://github.com/Liso-Vault/liso/tree/v1)) | Critical issues only, until users have moved to the new Liso |
 
 ## Scope
 

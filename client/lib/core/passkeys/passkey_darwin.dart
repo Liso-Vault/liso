@@ -2,6 +2,8 @@
 import 'package:flutter/services.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 
+import '../secure_platform.dart';
+
 /// iOS 18+ / macOS 15+: platform passkeys with PRF through the in-repo plugin
 /// `packages/liso_passkeys_darwin` (ASAuthorization). The plugin answers `isAvailable` false on
 /// older systems, where ASAuthorization has no PRF API.
@@ -31,7 +33,9 @@ class DarwinPasskeyAuthenticator implements PasskeyAuthenticator {
     Map<String, Object?> args,
   ) async {
     try {
-      return await _ch.invokeMapMethod<Object?, Object?>(method, args);
+      return await BackgroundLockSuppressor.run(
+        () => _ch.invokeMapMethod<Object?, Object?>(method, args),
+      );
     } on PlatformException catch (e) {
       if (e.code == 'cancelled') return null;
       final extra = [

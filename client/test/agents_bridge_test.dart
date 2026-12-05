@@ -327,6 +327,151 @@ void main() {
     expect(parseApprovalKey('short'), isNull);
   });
 
+  group('trust this agent', () {
+    String requestLine(String action, Object? maxTrust) {
+      final mac = cr.toBase64Url(
+        cr.hmacSha256(
+          key,
+          approvalRequestMacInput('req-t', 'nonce-t', action, 'item-1', null),
+        ),
+      );
+      return jsonEncode({
+        'v': 1,
+        'type': 'liso.approval.request',
+        'request_id': 'req-t',
+        'nonce': 'nonce-t',
+        'action': action,
+        'tool': 'get_item',
+        'profile': 'agent',
+        'item': {'id': 'item-1', 'title': 'Prod DB'},
+        'timeout_ms': 5000,
+        'max_trust_seconds': ?maxTrust,
+        'mac': mac,
+      });
+    }
+
+    test('max_trust_seconds is read only for read, write and create', () {
+      for (final a in ['read', 'write', 'create']) {
+        expect(
+          ApprovalRequestInfo.parse(
+            requestLine(a, 28800),
+            key,
+          )!.maxTrustSeconds,
+          28800,
+          reason: a,
+        );
+      }
+      for (final a in ['delete', 'share', 'exec', 'external']) {
+        expect(
+          ApprovalRequestInfo.parse(
+            requestLine(a, 28800),
+            key,
+          )!.maxTrustSeconds,
+          0,
+          reason: a,
+        );
+      }
+      for (final bad in [0, -5, 86401, '3600', 3600.5, null]) {
+        expect(
+          ApprovalRequestInfo.parse(
+            requestLine('read', bad),
+            key,
+          )!.maxTrustSeconds,
+          0,
+          reason: '$bad',
+        );
+      }
+    });
+
+    test('a trust answer uses the v2 MAC, is capped, and drops the grant', () {
+      final r = ApprovalRequestInfo.parse(requestLine('read', 28800), key)!;
+      final line = approvalResponseLine(
+        r,
+        key,
+        approve: true,
+        grantSeconds: 900,
+        trustSeconds: 86400,
+      );
+      final j = jsonDecode(line) as Map<String, Object?>;
+      expect(j['trust_seconds'], 28800);
+      expect(j['grant_seconds'], 0);
+      expect(
+        j['mac'],
+        cr.toBase64Url(
+          cr.hmacSha256(
+            key,
+            approvalResponseMacInput(
+              'req-t',
+              'nonce-t',
+              'approve',
+              0,
+              trustSeconds: 28800,
+            ),
+          ),
+        ),
+      );
+      expect(
+        utf8.decode(
+          approvalResponseMacInput('a', 'b', 'approve', 0, trustSeconds: 1),
+        ),
+        startsWith('liso.approval.response.v2\n'),
+      );
+    });
+
+    test('no trust on deny or when the request offers none', () {
+      final r = ApprovalRequestInfo.parse(requestLine('read', 3600), key)!;
+      final deny = jsonDecode(
+        approvalResponseLine(r, key, approve: false, trustSeconds: 3600),
+      ) as Map<String, Object?>;
+      expect(deny.containsKey('trust_seconds'), isFalse);
+      final none = ApprovalRequestInfo.parse(requestLine('delete', 3600), key)!;
+      final j = jsonDecode(
+        approvalResponseLine(none, key, approve: true, trustSeconds: 3600),
+      ) as Map<String, Object?>;
+      expect(j.containsKey('trust_seconds'), isFalse);
+      expect(
+        j['mac'],
+        cr.toBase64Url(
+          cr.hmacSha256(
+            key,
+            approvalResponseMacInput('req-t', 'nonce-t', 'approve', 0),
+          ),
+        ),
+      );
+    });
+
+    test('snapshot lists active trusts; revoke removes one in place', () {
+      final dir = tmp.path;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final f = File('$dir/agents.json')
+        ..writeAsStringSync(
+          jsonEncode({
+            'agents': <Object?>[],
+            'meta': {
+              'trusts': {
+                'agent': {'until': now + 3600000, 'by': 'Pixel', 'mac': 'x'},
+                'ci': {'until': now + 60000, 'by': 'Mac', 'mac': 'y'},
+                'old': {'until': now - 1000, 'by': 'Mac', 'mac': 'z'},
+                'bad': {'until': 'soon'},
+              },
+              'pauses': {'keep': 1},
+            },
+          }),
+        );
+      final snap = readCliSnapshot(dir);
+      expect(snap.trusts.map((t) => t.profile), ['ci', 'agent']);
+      expect(snap.trusts.last.by, 'Pixel');
+      expect(revokeCliAgentTrust(dir, 'agent'), isTrue);
+      expect(revokeCliAgentTrust(dir, 'agent'), isFalse);
+      expect(revokeCliAgentTrust(dir, 'nobody'), isFalse);
+      final j = jsonDecode(f.readAsStringSync()) as Map<String, Object?>;
+      final meta = j['meta']! as Map<String, Object?>;
+      expect((meta['trusts']! as Map).containsKey('agent'), isFalse);
+      expect(meta['pauses'], {'keep': 1});
+      expect(readCliSnapshot(dir).trusts.map((t) => t.profile), ['ci']);
+    });
+  });
+
   group('Windows loopback endpoint', () {
     test(
       'private endpoint file; hello proves the key; same request and response',
@@ -486,6 +631,36 @@ void main() {
       File('${d.path}/approval-link.key')
           .writeAsStringSync(cr.toBase64Url(key));
       expect(readApprovalKeyFile(d.path, const {}), key);
+    });
+
+    test(
+      'writeApprovalKeyFile writes 0600 key readable by readApprovalKeyFile',
+      () {
+        final dir = '${tmp.path}/auto-link';
+        writeApprovalKeyFile(dir, key, const {});
+        expect(readApprovalKeyFile(dir, const {}), key);
+        if (!Platform.isWindows) {
+          final mode = File('$dir/approval-link.key').statSync().mode & 0x1ff;
+          expect(mode, 0x180);
+        }
+      },
+    );
+
+    test('detectDesktopAiClients detects installed and connected AI apps', () {
+      final home = Directory('${tmp.path}/fake-home')..createSync();
+      File('${home.path}/.claude.json')
+          .writeAsStringSync('{"mcpServers":{"liso":{"command":"liso"}}}');
+      Directory('${home.path}/.cursor').createSync();
+      Directory('${home.path}/.codex').createSync();
+      File('${home.path}/.codex/config.toml')
+          .writeAsStringSync('[mcp_servers.liso]\ncommand = "liso"\n');
+
+      final clients = detectDesktopAiClients({'HOME': home.path}, false, true);
+      final byId = {for (final c in clients) c.id: c};
+      expect(byId.keys, containsAll(['claude-code', 'cursor', 'codex']));
+      expect(byId['claude-code']!.connected, isTrue);
+      expect(byId['cursor']!.connected, isFalse);
+      expect(byId['codex']!.connected, isTrue);
     });
   });
 }

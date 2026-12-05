@@ -1,0 +1,146 @@
+{
+  "id": "liso.import.dashlane-ids-csv",
+  "version": 1,
+  "title": "Dashlane (CSV)",
+  "source": "Dashlane",
+  "format": "csv",
+  "container": {
+    "type": "zip",
+    "entry": "ids.csv"
+  },
+  "csv": {
+    "caseInsensitive": true
+  },
+  "description": "ids.csv from Dashlane's CSV export (passports, licences, ID cards and other ID numbers).",
+  "detect": {
+    "columns": ["type", "number", "name", "issue_date", "expiration_date", "place_of_issue"]
+  },
+  "rules": [
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "passport"
+        }
+      },
+      "template": "liso.document",
+      "title": {
+        "from": ["name", "number"]
+      },
+      "fields": {
+        "document_type": {
+          "const": "passport"
+        },
+        "number": {
+          "from": "number"
+        },
+        "full_name": {
+          "from": "name"
+        },
+        "issued_by": {
+          "from": ["place_of_issue", "state"]
+        },
+        "issued_on": {
+          "from": "issue_date"
+        },
+        "expiration_date": {
+          "from": "expiration_date"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "license"
+        }
+      },
+      "template": "liso.document",
+      "title": {
+        "from": ["name", "number"]
+      },
+      "fields": {
+        "document_type": {
+          "const": "drivers_license"
+        },
+        "number": {
+          "from": "number"
+        },
+        "full_name": {
+          "from": "name"
+        },
+        "issued_by": {
+          "from": ["place_of_issue", "state"]
+        },
+        "issued_on": {
+          "from": "issue_date"
+        },
+        "expiration_date": {
+          "from": "expiration_date"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "card"
+        }
+      },
+      "template": "liso.document",
+      "title": {
+        "from": ["name", "number"]
+      },
+      "fields": {
+        "document_type": {
+          "const": "id_card"
+        },
+        "number": {
+          "from": "number"
+        },
+        "full_name": {
+          "from": "name"
+        },
+        "issued_by": {
+          "from": ["place_of_issue", "state"]
+        },
+        "issued_on": {
+          "from": "issue_date"
+        },
+        "expiration_date": {
+          "from": "expiration_date"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "template": "liso.document",
+      "title": {
+        "from": ["name", "number"]
+      },
+      "fields": {
+        "document_type": {
+          "const": "other"
+        },
+        "number": {
+          "from": "number"
+        },
+        "full_name": {
+          "from": "name"
+        },
+        "issued_by": {
+          "from": ["place_of_issue", "state"]
+        },
+        "issued_on": {
+          "from": "issue_date"
+        },
+        "expiration_date": {
+          "from": "expiration_date"
+        }
+      },
+      "unmapped": "drop"
+    }
+  ]
+}

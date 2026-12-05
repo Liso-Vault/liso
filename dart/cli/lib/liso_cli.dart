@@ -3,16 +3,17 @@
 library;
 
 export 'src/cli.dart' show runLiso;
-export 'src/commands/mcp_setup.dart' show McpServerEntry, clientConfigPath, clientSnippet, codexSection, mergeClientConfig, mcpClients, shellQuote;
+export 'src/commands/mcp_setup.dart' show McpServerEntry, clientConfigPath, clientSnippet, codexSection, detectInstalledClients, mergeClientConfig, mcpClients, shellQuote;
 export 'src/commands/native_host.dart';
 export 'src/commands/ssh_agent.dart';
 export 'src/commands/tools.dart' show isSensitiveFlagName, recipeMayBindFlags, recipeTrust;
 export 'src/config.dart';
-export 'src/context.dart' show CliOverrides;
+export 'src/context.dart' show CliOverrides, approvalServiceFor;
 export 'src/io.dart';
 export 'src/local_http.dart' show LocalHttpGuard, isLoopbackHost;
 export 'src/mcp/http_transport.dart';
 export 'src/mcp/approval.dart';
+export 'src/mcp/approval_remote.dart';
 export 'src/mcp/audit.dart';
 export 'src/mcp/guard.dart';
 export 'src/mcp/policy.dart';

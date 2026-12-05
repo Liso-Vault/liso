@@ -16,11 +16,50 @@ final Map<String, Object Function(Object? json)> contractDecoders = {
   'AccountInfo': (json) => AccountInfo.fromJson(json as Map<String, Object?>),
   'AccountLookupResponse': (json) =>
       AccountLookupResponse.fromJson(json as Map<String, Object?>),
+  'AccountMovedNotice': (json) =>
+      AccountMovedNotice.fromJson(json as Map<String, Object?>),
+  'AccountMovedRequest': (json) =>
+      AccountMovedRequest.fromJson(json as Map<String, Object?>),
+  'AccountMovedResponse': (json) =>
+      AccountMovedResponse.fromJson(json as Map<String, Object?>),
+  'AccountMovedStatement': (json) =>
+      AccountMovedStatement.fromJson(json as Map<String, Object?>),
   'AccountSlot': (json) => AccountSlot.fromJson(json as Map<String, Object?>),
   'AccountUpdateField': (json) => AccountUpdateField.fromJson(json as String),
   'AccountUpdatedEvent': (json) =>
       AccountUpdatedEvent.fromJson(json as Map<String, Object?>),
   'AddressValue': (json) => AddressValue.fromJson(json as Map<String, Object?>),
+  'AgentApprovalAction': (json) => AgentApprovalAction.fromJson(json as String),
+  'AgentApprovalClient': (json) =>
+      AgentApprovalClient.fromJson(json as Map<String, Object?>),
+  'AgentApprovalDecision': (json) =>
+      AgentApprovalDecision.fromJson(json as String),
+  'AgentApprovalItem': (json) =>
+      AgentApprovalItem.fromJson(json as Map<String, Object?>),
+  'AgentApprovalOutcome': (json) =>
+      AgentApprovalOutcome.fromJson(json as String),
+  'AgentApprovalRequester': (json) =>
+      AgentApprovalRequester.fromJson(json as Map<String, Object?>),
+  'ApprovalAnswerRequest': (json) =>
+      ApprovalAnswerRequest.fromJson(json as Map<String, Object?>),
+  'ApprovalAnswerStatement': (json) =>
+      ApprovalAnswerStatement.fromJson(json as Map<String, Object?>),
+  'ApprovalClosedEvent': (json) =>
+      ApprovalClosedEvent.fromJson(json as Map<String, Object?>),
+  'ApprovalCreateRequest': (json) =>
+      ApprovalCreateRequest.fromJson(json as Map<String, Object?>),
+  'ApprovalInfo': (json) => ApprovalInfo.fromJson(json as Map<String, Object?>),
+  'ApprovalListResponse': (json) =>
+      ApprovalListResponse.fromJson(json as Map<String, Object?>),
+  'ApprovalRequestPlaintext': (json) =>
+      ApprovalRequestPlaintext.fromJson(json as Map<String, Object?>),
+  'ApprovalRequestedEvent': (json) =>
+      ApprovalRequestedEvent.fromJson(json as Map<String, Object?>),
+  'ApprovalResponse': (json) =>
+      ApprovalResponse.fromJson(json as Map<String, Object?>),
+  'ApprovalState': (json) => ApprovalState.fromJson(json as String),
+  'ApprovalWaitResponse': (json) =>
+      ApprovalWaitResponse.fromJson(json as Map<String, Object?>),
   'AuthChallengeRequest': (json) =>
       AuthChallengeRequest.fromJson(json as Map<String, Object?>),
   'AuthChallengeResponse': (json) =>
@@ -42,6 +81,8 @@ final Map<String, Object Function(Object? json)> contractDecoders = {
   'DeviceInfo': (json) => DeviceInfo.fromJson(json as Map<String, Object?>),
   'DeviceListResponse': (json) =>
       DeviceListResponse.fromJson(json as Map<String, Object?>),
+  'DeviceNetwork': (json) =>
+      DeviceNetwork.fromJson(json as Map<String, Object?>),
   'DevicePlatform': (json) => DevicePlatform.fromJson(json as String),
   'DeviceResponse': (json) =>
       DeviceResponse.fromJson(json as Map<String, Object?>),
@@ -216,10 +257,16 @@ final Map<String, Object Function(Object? json)> contractDecoders = {
   'PairingGrant': (json) => PairingGrant.fromJson(json as Map<String, Object?>),
   'PairingHelloApprover': (json) =>
       PairingHelloApprover.fromJson(json as Map<String, Object?>),
+  'PairingHelloJoin': (json) =>
+      PairingHelloJoin.fromJson(json as Map<String, Object?>),
   'PairingHelloNew': (json) =>
       PairingHelloNew.fromJson(json as Map<String, Object?>),
   'PairingHelloOk': (json) =>
       PairingHelloOk.fromJson(json as Map<String, Object?>),
+  'PairingOfferQr': (json) =>
+      PairingOfferQr.fromJson(json as Map<String, Object?>),
+  'PairingOfferResponse': (json) =>
+      PairingOfferResponse.fromJson(json as Map<String, Object?>),
   'PairingPeerInfo': (json) =>
       PairingPeerInfo.fromJson(json as Map<String, Object?>),
   'PairingPing': (json) => PairingPing.fromJson(json as Map<String, Object?>),
@@ -231,6 +278,10 @@ final Map<String, Object Function(Object? json)> contractDecoders = {
   'PasskeyValue': (json) => PasskeyValue.fromJson(json as Map<String, Object?>),
   'PasswordHistoryEntry': (json) =>
       PasswordHistoryEntry.fromJson(json as Map<String, Object?>),
+  'PushEnvironment': (json) => PushEnvironment.fromJson(json as String),
+  'PushProvider': (json) => PushProvider.fromJson(json as String),
+  'PushRegistrationRequest': (json) =>
+      PushRegistrationRequest.fromJson(json as Map<String, Object?>),
   'RecordConflict': (json) =>
       RecordConflict.fromJson(json as Map<String, Object?>),
   'RecordPayload': (json) =>
@@ -311,6 +362,7 @@ final Map<String, Object Function(Object? json)> contractDecoders = {
   'VaultRotateRequest': (json) =>
       VaultRotateRequest.fromJson(json as Map<String, Object?>),
   'VaultSummary': (json) => VaultSummary.fromJson(json as Map<String, Object?>),
+  'WebPushKeys': (json) => WebPushKeys.fromJson(json as Map<String, Object?>),
   'WrappedKey': (json) => WrappedKey.fromJson(json as Map<String, Object?>),
   'WsAuth': (json) => WsAuth.fromJson(json as Map<String, Object?>),
   'WsAuthOk': (json) => WsAuthOk.fromJson(json as Map<String, Object?>),

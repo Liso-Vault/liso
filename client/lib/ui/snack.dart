@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:liso_sdk/liso_sdk.dart';
@@ -22,6 +25,13 @@ void showSnack(
 }) {
   final m = ScaffoldMessenger.maybeOf(context);
   if (m == null) return;
+  // A felt cue on phones (no-op on desktop and web): a firm tap for errors, a light one for
+  // successes, none for plain info.
+  if (kind == SnackKind.error) {
+    unawaited(HapticFeedback.heavyImpact());
+  } else if (kind == SnackKind.success) {
+    unawaited(HapticFeedback.lightImpact());
+  }
   final theme = Theme.of(context);
   final scheme = theme.colorScheme;
   final dark = theme.brightness == Brightness.dark;

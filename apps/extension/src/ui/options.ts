@@ -16,6 +16,7 @@ import {
 } from "../lib/settings.ts";
 import { applyTheme, call, errorText } from "./api.ts";
 import { clear, h } from "./dom.ts";
+import { planSection } from "./gift-panel.ts";
 import { enrollPasskey } from "./passkey-flow.ts";
 import { type CredentialsLike, passkeySupported } from "./webauthn.ts";
 
@@ -143,6 +144,9 @@ export async function startOptions(app: HTMLElement): Promise<void> {
   const passkeys =
     status.enrolled && (await passkeySupported()) ? await passkeySection(status) : null;
 
+  // ---- plan: "Have a Code?" (Liso Cloud, gift-enabled builds, when the server offers it)
+  const plan = await planSection({ status, call });
+
   // ---- autofill
   const neverList = h("p", {
     class: "muted",
@@ -217,6 +221,31 @@ export async function startOptions(app: HTMLElement): Promise<void> {
       )
     : null;
 
+  const support = h(
+    "section",
+    {},
+    h("h2", { text: t("sectionSupport") }),
+    h("p", { class: "muted", text: t("supportHint") }),
+    h(
+      "div",
+      { class: "row" },
+      h("a", {
+        class: "btn",
+        text: t("actionEmailSupport"),
+        attrs: { href: "mailto:hello@lisovault.com?subject=Liso%20Extension%20Support" },
+      }),
+      h("a", {
+        class: "btn",
+        text: t("actionHelpWebsite"),
+        attrs: {
+          href: "https://lisovault.com/support",
+          target: "_blank",
+          rel: "noopener noreferrer",
+        },
+      }),
+    ),
+  );
+
   clear(app);
   app.append(
     h(
@@ -226,10 +255,12 @@ export async function startOptions(app: HTMLElement): Promise<void> {
       h("h1", { text: t("extName") }),
     ),
     server,
+    ...(plan ? [plan] : []),
     security,
     ...(passkeys ? [passkeys] : []),
     autofill,
     appearance,
+    support,
     ...(account ? [account] : []),
     saved,
   );
@@ -345,19 +376,34 @@ async function passkeySection(status: StatusData): Promise<HTMLElement | null> {
     if (!status.unlocked) {
       section.append(h("p", { class: "muted", text: t("passkeyLockedHint") }));
     } else {
-      section.append(
-        h("button", {
-          class: "btn",
-          text: t("actionAddPasskey"),
-          on: {
-            click: (e) => {
+      const addBtn = h("button", {
+        class: "btn",
+        text: t("actionAddPasskey"),
+        on: {
+          click: async (e) => {
+            if (status.hasPassword !== false) {
               const { form, pw } = addForm();
               (e.currentTarget as HTMLElement).replaceWith(form);
               pw.focus();
-            },
+              return;
+            }
+            const btn = e.currentTarget as HTMLButtonElement;
+            err.textContent = "";
+            btn.disabled = true;
+            btn.textContent = t("statusWorking");
+            try {
+              data = await enrollPasskey(creds, call, "");
+              render();
+              note.textContent = t("passkeyAddedStatus");
+            } catch (ex) {
+              err.textContent = errorText(ex);
+              btn.disabled = false;
+              btn.textContent = t("actionAddPasskey");
+            }
           },
-        }),
-      );
+        },
+      });
+      section.append(addBtn);
     }
     section.append(err, note);
   };

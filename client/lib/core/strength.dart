@@ -16,10 +16,17 @@ abstract final class Strength {
   static Future<void>? _loading;
 
   /// Loads the dictionaries (idempotent). Native builds load them at once.
+  /// A failed load is not cached, so the next call retries (on web a deferred chunk can fail
+  /// once, e.g. right after a deploy; caching it would cap every score at 1 until reload).
   static Future<void> load() => _loading ??= () async {
-    await Future.wait([zx.loadLibrary(), en.loadLibrary()]);
-    final z = zx.Zxcvbnm(dictionaries: en.dictionaries);
-    _zxcvbn = (p) => z(p).score;
+    try {
+      await Future.wait([zx.loadLibrary(), en.loadLibrary()]);
+      final z = zx.Zxcvbnm(dictionaries: en.dictionaries);
+      _zxcvbn = (p) => z(p).score;
+    } on Object {
+      _loading = null;
+      rethrow;
+    }
   }();
 
   static bool get isLoaded => _zxcvbn != null;

@@ -359,7 +359,7 @@ bool _bytesEqual(Uint8List a, Uint8List b) {
 /// The caller owns the returned [SshAgentKey] instances and must [SshAgentKey.dispose] them.
 List<SshAgentKey> loadSshAgentKeys(Liso l, {String? vault}) {
   final vaultId = vault == null ? null : resolveVault(l, vault);
-  final items = l.items.list(vaultId: vaultId, trashed: false);
+  final items = cliItems(l, vaultId: vaultId);
   final keys = <SshAgentKey>[];
   final seen = <String>{};
 

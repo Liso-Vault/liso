@@ -11,7 +11,7 @@ import '../../ui/snack.dart';
 import 'legacy_detect.dart';
 
 /// Banner at the top of the vault list when Liso 1.x files are still present on this device:
-/// - Before import: invites the user to import their v1 vault into Liso 2.
+/// - Before import: invites the user to import their v1 vault into the new Liso.
 /// - After import: invites the user to remove the old v1 files once they've verified everything.
 class LegacyMigrationBanner extends ConsumerWidget {
   const LegacyMigrationBanner({super.key});

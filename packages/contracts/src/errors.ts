@@ -32,6 +32,7 @@ export const ErrorCode = def(
     "pairing_expired",
     "pairing_closed",
     "server_misconfigured",
+    "account_moved",
     "internal",
   ]),
 );
@@ -58,6 +59,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   invalid_setup_code: 403,
   invalid_invite_code: 403,
   owner_transfer_required: 409,
+  account_moved: 409,
   quota_exceeded: 402,
   rate_limited: 429,
   client_outdated: 426,

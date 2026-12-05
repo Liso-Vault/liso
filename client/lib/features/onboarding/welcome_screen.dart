@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
+import '../../ui/spring_sheet.dart';
 import '../../ui/vault_orb.dart';
 import '../migration/legacy_detect.dart';
 import 'onboarding_layout.dart';
@@ -216,35 +217,29 @@ class _Narrow extends ConsumerWidget {
   final bool legacy20Cleared;
 
   void _existing(BuildContext context, WidgetRef ref) =>
-      showModalBottomSheet<void>(
+      showSpringBottomSheet<void>(
         context: context,
-        showDragHandle: true,
-        useSafeArea: true,
-        isScrollControlled: true,
-        builder: (sheet) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  legacyFound
-                      ? t('already_upgraded_other_device')
-                      : t('welcome_existing_title'),
-                  style: Theme.of(
-                    sheet,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 16),
-                ..._existingOptions(
-                  context,
-                  ref,
-                  legacyFound: legacyFound,
-                  before: () => Navigator.of(sheet).pop(),
-                ),
-              ],
-            ),
+        builder: (sheet) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                legacyFound
+                    ? t('already_upgraded_other_device')
+                    : t('welcome_existing_title'),
+                style: Theme.of(sheet).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 16),
+              ..._existingOptions(
+                context,
+                ref,
+                legacyFound: legacyFound,
+                before: () => Navigator.of(sheet).pop(),
+              ),
+            ],
           ),
         ),
       );

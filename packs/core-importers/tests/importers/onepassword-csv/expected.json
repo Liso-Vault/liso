@@ -2,13 +2,27 @@
   {
     "template": "liso.login",
     "title": "Example Forum",
-    "tags": ["social", "forums"],
+    "tags": [
+      "social",
+      "forums"
+    ],
     "favorite": true,
     "fields": {
       "username": "alice",
       "password": "pa55-word-forum",
       "website": "https://forum.example.com",
       "note": "Signed up in 2019"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Example Bank",
+    "fields": {
+      "username": "alice@example.com",
+      "password": "b@nk,\"pass\"",
+      "website": "https://bank.example.com",
+      "totp": "otpauth://totp/Bank:alice?secret=JBSWY3DPEHPK3PXP&issuer=Bank",
+      "note": "Line 1\nLine 2"
     }
   }
 ]

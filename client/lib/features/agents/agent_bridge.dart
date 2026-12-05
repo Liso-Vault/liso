@@ -130,6 +130,37 @@ Uint8List? readApprovalKeyFile(String configDir, [Map<String, String>? env]) {
   }
 }
 
+/// Writes `approval-link.key` with owner-only permissions (0600 on POSIX) so the CLI and
+/// desktop app share the same HMAC pairing key without requiring a separate `liso mcp link-app`.
+void writeApprovalKeyFile(
+  String configDir,
+  Uint8List key, [
+  Map<String, String>? env,
+]) {
+  final dirPath = approvalDirFor(configDir, env ?? Platform.environment);
+  final dir = Directory(dirPath);
+  if (!dir.existsSync()) {
+    dir.createSync(recursive: true);
+    if (!Platform.isWindows) {
+      try {
+        Process.runSync('chmod', ['700', dirPath]);
+      } on Object {
+        // best effort
+      }
+    }
+  }
+  final path = _join(dirPath, 'approval-link.key');
+  final f = File(path)..writeAsStringSync('', flush: true);
+  if (!Platform.isWindows) {
+    try {
+      Process.runSync('chmod', ['600', path]);
+    } on Object {
+      // best effort
+    }
+  }
+  f.writeAsStringSync('${cr.toBase64Url(key)}\n', flush: true);
+}
+
 /// The text the CLI MACs in a request.
 Uint8List approvalRequestMacInput(
   String requestId,
@@ -141,15 +172,21 @@ Uint8List approvalRequestMacInput(
   'liso.approval.request.v1\n$requestId\n$nonce\n$action\n${itemId ?? ''}\n${field ?? ''}',
 );
 
-/// The text the app MACs in its answer.
+/// The text the app MACs in its answer. A "Trust this agent" answer (`trustSeconds` > 0) uses
+/// the v2 text, which also binds the trust (same as `dart/cli`).
 Uint8List approvalResponseMacInput(
   String requestId,
   String nonce,
   String decision,
-  int grantSeconds,
-) => cr.utf8Bytes(
-  'liso.approval.response.v1\n$requestId\n$nonce\n$decision\n$grantSeconds',
-);
+  int grantSeconds, {
+  int trustSeconds = 0,
+}) => trustSeconds > 0
+    ? cr.utf8Bytes(
+        'liso.approval.response.v2\n$requestId\n$nonce\n$decision\n$grantSeconds\n$trustSeconds',
+      )
+    : cr.utf8Bytes(
+        'liso.approval.response.v1\n$requestId\n$nonce\n$decision\n$grantSeconds',
+      );
 
 /// The text the app MACs to prove it holds the pairing key before the CLI sends a request over
 /// the loopback transport (Windows).
@@ -183,6 +220,21 @@ String? approvalHelloLine(String line, Uint8List key) {
   });
 }
 
+final RegExp _unsafeAgentChars = RegExp(
+  r'[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]',
+);
+
+/// Agent-supplied text made safe to show: control, bidi and zero-width characters become
+/// spaces, and the result is cut to [max] characters (with an ellipsis). Null for anything
+/// that is not a non-empty string. Running it twice gives the same result.
+String? sanitizeAgentText(Object? v, [int max = 200]) {
+  if (v is! String || v.isEmpty) return null;
+  final clean = v.replaceAll(_unsafeAgentChars, ' ');
+  if (clean.trim().isEmpty) return null;
+  if (clean.length <= max) return clean;
+  return '${clean.substring(0, max)}…';
+}
+
 /// What an agent asked for (from a MAC-checked request).
 class ApprovalRequestInfo {
   ApprovalRequestInfo({
@@ -202,10 +254,14 @@ class ApprovalRequestInfo {
     this.field,
     this.reason,
     this.detail,
+    this.maxTrustSeconds = 0,
   });
 
   final String requestId;
   final String nonce;
+
+  /// Longest "Trust this agent" the CLI honors for this request (0: not offered).
+  final int maxTrustSeconds;
 
   /// read, write, create, delete, share, exec or external.
   final String action;
@@ -232,17 +288,7 @@ class ApprovalRequestInfo {
   /// Actions the app may grant for a while (the CLI only honors grants for these).
   bool get grantable => action == 'read' || action == 'write';
 
-  static String? _s(Object? v, [int max = 200]) {
-    if (v is! String || v.isEmpty) return null;
-    // no control or bidi characters from agent-supplied text
-    final clean = v.replaceAll(
-      RegExp(
-        r'[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]',
-      ),
-      ' ',
-    );
-    return clean.length > max ? '${clean.substring(0, max)}…' : clean;
-  }
+  static String? _s(Object? v, [int max = 200]) => sanitizeAgentText(v, max);
 
   /// Parses and authenticates one request line; null when it is malformed or its MAC is wrong.
   static ApprovalRequestInfo? parse(
@@ -302,6 +348,14 @@ class ApprovalRequestInfo {
       'external',
     };
     if (!actions.contains(action)) return null;
+    final mt = j['max_trust_seconds'];
+    final maxTrust =
+        mt is int &&
+            mt > 0 &&
+            mt <= 86400 &&
+            const {'read', 'write', 'create'}.contains(action)
+        ? mt
+        : 0;
     final ms = j['timeout_ms'];
     final timeout = Duration(
       milliseconds: (ms is int ? ms : 120000).clamp(1000, 600000),
@@ -323,6 +377,7 @@ class ApprovalRequestInfo {
       detail: _s(j['detail'], 300),
       receivedAt: now ?? DateTime.now(),
       timeout: timeout,
+      maxTrustSeconds: maxTrust,
     );
   }
 }
@@ -333,13 +388,21 @@ String approvalResponseLine(
   Uint8List key, {
   required bool approve,
   int grantSeconds = 0,
+  int trustSeconds = 0,
 }) {
   final decision = approve ? 'approve' : 'deny';
-  final secs = approve && r.grantable ? grantSeconds : 0;
+  final trust = approve ? trustSeconds.clamp(0, r.maxTrustSeconds) : 0;
+  final secs = approve && r.grantable && trust == 0 ? grantSeconds : 0;
   final mac = cr.toBase64Url(
     cr.hmacSha256(
       key,
-      approvalResponseMacInput(r.requestId, r.nonce, decision, secs),
+      approvalResponseMacInput(
+        r.requestId,
+        r.nonce,
+        decision,
+        secs,
+        trustSeconds: trust,
+      ),
     ),
   );
   return jsonEncode({
@@ -349,6 +412,7 @@ String approvalResponseLine(
     'nonce': r.nonce,
     'decision': decision,
     'grant_seconds': secs,
+    if (trust > 0) 'trust_seconds': trust,
     'mac': mac,
   });
 }
@@ -363,12 +427,16 @@ class PendingApproval {
 
   bool get done => _done;
 
-  Future<void> _answer(bool approve, int grantSeconds) async {
+  Future<void> _answer(
+    bool approve,
+    int grantSeconds, {
+    int trustSeconds = 0,
+  }) async {
     if (_done) return;
     _done = true;
     try {
       _socket.write(
-        '${approvalResponseLine(info, _key, approve: approve, grantSeconds: grantSeconds)}\n',
+        '${approvalResponseLine(info, _key, approve: approve, grantSeconds: grantSeconds, trustSeconds: trustSeconds)}\n',
       );
       await _socket.flush();
     } on Object {
@@ -566,7 +634,7 @@ class ApprovalServer {
   final _changes = StreamController<List<PendingApproval>>.broadcast();
   Timer? _sweep;
 
-  /// Longest grant the CLI accepts from the app ("Allow for 15 min").
+  /// Longest grant the CLI accepts from the app ("Approve for 15 min").
   static const int grantSeconds = 15 * 60;
 
   /// Largest request line accepted.
@@ -681,6 +749,14 @@ class ApprovalServer {
     await e._answer(false, 0);
   }
 
+  /// Approves [e] and trusts its agent profile for [seconds] ("Trust this agent"), capped by
+  /// what the CLI offered.
+  Future<void> trust(PendingApproval e, int seconds) async {
+    _pending.remove(e);
+    _emit();
+    await e._answer(true, 0, trustSeconds: seconds);
+  }
+
   /// Stops listening, denies what is still pending and removes the socket or endpoint file.
   Future<void> stop() async {
     _sweep?.cancel();
@@ -757,14 +833,31 @@ class AgentAuditEntry {
 }
 
 /// What the AI Agents screen shows from the CLI folder.
+/// An active "Trust this agent" record from the CLI's `agents.json` (shown, never trusted: the
+/// CLI checks its MAC before honoring it).
+class AgentTrustInfo {
+  AgentTrustInfo({
+    required this.profile,
+    required this.until,
+    required this.by,
+  });
+  final String profile;
+  final DateTime until;
+  final String by;
+}
+
 class AgentCliSnapshot {
   AgentCliSnapshot({
     required this.profiles,
     required this.tokens,
     required this.audit,
+    this.trusts = const [],
   });
   final List<AgentProfileInfo> profiles;
   final List<AgentTokenInfo> tokens;
+
+  /// Active trusts, soonest to end first.
+  final List<AgentTrustInfo> trusts;
 
   /// Newest first.
   final List<AgentAuditEntry> audit;
@@ -853,6 +946,7 @@ AgentCliSnapshot readCliSnapshot(String configDir, {int auditLines = 50}) {
     }
   }
   tokens.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  final trusts = _readTrusts(agents);
   final audit = <AgentAuditEntry>[];
   final log = File(_join(configDir, 'audit.jsonl'));
   if (log.existsSync()) {
@@ -881,5 +975,175 @@ AgentCliSnapshot readCliSnapshot(String configDir, {int auditLines = 50}) {
       }
     }
   }
-  return AgentCliSnapshot(profiles: profiles, tokens: tokens, audit: audit);
+  return AgentCliSnapshot(
+    profiles: profiles,
+    tokens: tokens,
+    audit: audit,
+    trusts: trusts,
+  );
+}
+
+List<AgentTrustInfo> _readTrusts(File agents, {DateTime? now}) {
+  final out = <AgentTrustInfo>[];
+  if (!agents.existsSync()) return out;
+  final t = now ?? DateTime.now();
+  try {
+    final j = jsonDecode(agents.readAsStringSync());
+    final meta = j is Map<String, Object?> ? j['meta'] : null;
+    final trusts = meta is Map<String, Object?> ? meta['trusts'] : null;
+    if (trusts is! Map<String, Object?>) return out;
+    for (final e in trusts.entries) {
+      final v = e.value;
+      if (v is! Map<String, Object?> || v['until'] is! int) continue;
+      final until = DateTime.fromMillisecondsSinceEpoch(v['until']! as int);
+      if (!t.isBefore(until)) continue;
+      out.add(
+        AgentTrustInfo(
+          profile: sanitizeAgentText(e.key, 60) ?? '?',
+          until: until,
+          by: sanitizeAgentText(v['by'], 60) ?? '',
+        ),
+      );
+    }
+  } on FormatException {
+    // unreadable: show nothing
+  }
+  out.sort((a, b) => a.until.compareTo(b.until));
+  return out;
+}
+
+/// Revokes "Trust this agent" for [profile] by deleting its record from the CLI's
+/// `agents.json` (no key needed: deleting only takes trust away). The CLI re-reads the file on
+/// every request, so running agents ask again at once. Returns whether a record was removed.
+bool revokeCliAgentTrust(String configDir, String profile) {
+  final f = File(_join(configDir, 'agents.json'));
+  if (!f.existsSync()) return false;
+  final Object? j;
+  try {
+    j = jsonDecode(f.readAsStringSync());
+  } on FormatException {
+    return false;
+  }
+  if (j is! Map<String, Object?>) return false;
+  final meta = j['meta'];
+  final trusts = meta is Map<String, Object?> ? meta['trusts'] : null;
+  if (trusts is! Map<String, Object?> || !trusts.containsKey(profile)) {
+    return false;
+  }
+  trusts.remove(profile);
+  // In place, so the file keeps its owner-only mode.
+  f.writeAsStringSync(
+    const JsonEncoder.withIndent('  ').convert(j),
+    flush: true,
+  );
+  return true;
+}
+
+/// One AI app detected on this desktop machine for Quick Connect.
+class DetectedAiClient {
+  const DetectedAiClient({
+    required this.id,
+    required this.label,
+    required this.configPath,
+    required this.installed,
+    required this.connected,
+  });
+
+  final String id;
+  final String label;
+  final String configPath;
+  final bool installed;
+  final bool connected;
+}
+
+/// Detects supported AI apps (`claude-code`, `claude-desktop`, `cursor`, `codex`, `vscode`,
+/// `windsurf`) and checks whether `liso` is already configured in each one.
+/// Sandbox-safe: any unreadable directory is skipped rather than throwing.
+List<DetectedAiClient> detectDesktopAiClients([
+  Map<String, String>? env,
+  bool? windows,
+  bool? macOS,
+]) {
+  final e = env ?? Platform.environment;
+  final win = windows ?? Platform.isWindows;
+  final mac = macOS ?? (!win && Platform.isMacOS);
+  final home = win
+      ? e['USERPROFILE'] ?? e['HOME'] ?? ''
+      : e['HOME'] ?? e['USERPROFILE'] ?? '';
+  if (home.isEmpty) return const [];
+  final appData = e['APPDATA'] ?? _join(home, 'AppData', 'Roaming');
+  final xdg = e['XDG_CONFIG_HOME'] ?? _join(home, '.config');
+
+  String cfgFor(String id) => switch (id) {
+    'claude-code' => _join(home, '.claude.json'),
+    'claude-desktop' =>
+      mac
+          ? _join(
+              _join(home, 'Library', 'Application Support', 'Claude'),
+              'claude_desktop_config.json',
+            )
+          : win
+          ? _join(appData, 'Claude', 'claude_desktop_config.json')
+          : _join(xdg, 'Claude', 'claude_desktop_config.json'),
+    'cursor' => _join(home, '.cursor', 'mcp.json'),
+    'codex' => _join(e['CODEX_HOME'] ?? _join(home, '.codex'), 'config.toml'),
+    'vscode' =>
+      mac
+          ? _join(
+              _join(home, 'Library', 'Application Support', 'Code'),
+              'User',
+              'mcp.json',
+            )
+          : win
+          ? _join(appData, 'Code', 'User', 'mcp.json')
+          : _join(xdg, 'Code', 'User', 'mcp.json'),
+    'windsurf' => _join(home, '.codeium', 'windsurf', 'mcp_config.json'),
+    _ => '',
+  };
+
+  const specs = <(String, String)>[
+    ('claude-code', 'Claude Code'),
+    ('claude-desktop', 'Claude Desktop'),
+    ('cursor', 'Cursor'),
+    ('codex', 'Codex'),
+    ('vscode', 'VS Code'),
+    ('windsurf', 'Windsurf'),
+  ];
+
+  final out = <DetectedAiClient>[];
+  for (final (id, label) in specs) {
+    final cfgPath = cfgFor(id);
+    if (cfgPath.isEmpty) continue;
+    var installed = false;
+    var connected = false;
+    try {
+      final f = File(cfgPath);
+      final fileExists = f.existsSync();
+      final parentDir = id == 'claude-code'
+          ? Directory(_join(home, '.claude'))
+          : f.parent;
+      installed = fileExists || parentDir.existsSync();
+      if (fileExists) {
+        final raw = f.readAsStringSync();
+        connected = id == 'codex'
+            ? raw.contains('[mcp_servers.liso]')
+            : raw.contains('"liso"');
+      }
+    } on Object {
+      // Sandbox or permission denied: skip cleanly.
+      continue;
+    }
+    if (installed) {
+      out.add(
+        DetectedAiClient(
+          id: id,
+          label: label,
+          configPath: cfgPath,
+          installed: installed,
+          connected: connected,
+        ),
+      );
+    }
+  }
+  return out;
 }

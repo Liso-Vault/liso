@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liso_contracts/liso_contracts.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -10,8 +10,10 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
+import '../../ui/code_boxes.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
+import '../otp/qr_scan_screen.dart';
 import 'onboarding_layout.dart';
 
 /// Whether the new device should show the 6-digit code field. The new device's session goes
@@ -38,11 +40,15 @@ class PairNewDeviceScreen extends ConsumerStatefulWidget {
 
 class _PairNewDeviceScreenState extends ConsumerState<PairNewDeviceScreen> {
   PairingNewDeviceSession? _session;
+  PairingJoinOfferSession? _joinSession;
   StreamSubscription<PairingStatus>? _sub;
   PairingStatus _status = PairingStatus.connecting;
   Object? _error;
   final _code = TextEditingController();
   final _codeFocus = FocusNode(debugLabel: 'pair-code');
+
+  /// Bumped on each rejected code, to shake the boxes.
+  int _rejections = 0;
 
   /// A proof is out. One at a time: the session keeps a single pending verdict.
   bool _submitting = false;
@@ -56,6 +62,11 @@ class _PairNewDeviceScreenState extends ConsumerState<PairNewDeviceScreen> {
   Future<void> _start() async {
     unawaited(_sub?.cancel());
     _sub = null;
+    final prevJoin = _joinSession;
+    _joinSession = null;
+    if (prevJoin != null && prevJoin.status != PairingStatus.completed) {
+      unawaited(prevJoin.cancel());
+    }
     _code.clear();
     setState(() {
       _error = null;
@@ -75,7 +86,52 @@ class _PairNewDeviceScreenState extends ConsumerState<PairNewDeviceScreen> {
       setState(() => _status = s.status);
       unawaited(
         s.done.catchError((Object e) {
-          if (mounted) setState(() => _error = e);
+          if (mounted && _session == s) setState(() => _error = e);
+        }),
+      );
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _scanOffer() async {
+    final text = await scanQrCode(context);
+    if (text == null || !mounted) return;
+    final PairingOfferQr offerQr;
+    try {
+      offerQr = decodePairingOfferQr(text.trim());
+    } on Object {
+      showSnack(context, t('invalid_pairing_qr'), kind: SnackKind.error);
+      return;
+    }
+    unawaited(_sub?.cancel());
+    _sub = null;
+    final prev = _session;
+    _session = null;
+    if (prev != null && prev.status != PairingStatus.completed) {
+      unawaited(prev.cancel());
+    }
+    setState(() {
+      _error = null;
+      _status = PairingStatus.connecting;
+    });
+    try {
+      final s = await ref
+          .read(lisoProvider)
+          .requireValue
+          .joinPairingOffer(offerQr);
+      if (!mounted) {
+        await s.cancel();
+        return;
+      }
+      _joinSession = s;
+      _sub = s.statusChanges.listen((st) {
+        if (mounted) setState(() => _status = st);
+      });
+      setState(() => _status = s.status);
+      unawaited(
+        s.done.catchError((Object e) {
+          if (mounted && _joinSession == s) setState(() => _error = e);
         }),
       );
     } on Object catch (e) {
@@ -88,6 +144,8 @@ class _PairNewDeviceScreenState extends ConsumerState<PairNewDeviceScreen> {
     unawaited(_sub?.cancel());
     final s = _session;
     if (s != null && s.status != PairingStatus.completed) unawaited(s.cancel());
+    final j = _joinSession;
+    if (j != null && j.status != PairingStatus.completed) unawaited(j.cancel());
     _code.dispose();
     _codeFocus.dispose();
     super.dispose();
@@ -116,7 +174,10 @@ class _PairNewDeviceScreenState extends ConsumerState<PairNewDeviceScreen> {
     }
     if (!ok && mounted) {
       // Ready for the next try: an empty field with the keyboard still up.
-      setState(_code.clear);
+      setState(() {
+        _code.clear();
+        _rejections++;
+      });
       _codeFocus.requestFocus();
       showSnack(
         context,
@@ -128,7 +189,9 @@ class _PairNewDeviceScreenState extends ConsumerState<PairNewDeviceScreen> {
 
   String _statusText() => switch (_status) {
     PairingStatus.connecting => t('pairing_connecting'),
-    PairingStatus.waitingForApprover => t('pairing_scan_hint'),
+    PairingStatus.waitingForApprover ||
+    PairingStatus.waitingForPeer => t('pairing_scan_hint'),
+    PairingStatus.waitingForConfirmation => t('pairing_waiting_approval'),
     // The new device never gets `waitingForCode` (that status is the approver's): once the
     // approver is connected, it shows the code field.
     PairingStatus.approverJoined ||
@@ -142,7 +205,9 @@ class _PairNewDeviceScreenState extends ConsumerState<PairNewDeviceScreen> {
   @override
   Widget build(BuildContext context) {
     final s = _session;
-    final needCode = s != null && _error == null && pairingNeedsCode(_status);
+    final joining = _joinSession != null;
+    final needCode =
+        !joining && s != null && _error == null && pairingNeedsCode(_status);
     return AuthScaffold(
       step: 2,
       steps: 2,
@@ -163,12 +228,29 @@ class _PairNewDeviceScreenState extends ConsumerState<PairNewDeviceScreen> {
             icon: Symbols.link_off_rounded,
             title: t('pairing_closed'),
             message: describeError(_error!),
-            action: FilledButton(
-              onPressed: _start,
-              child: Text(t('try_again')),
+            action: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FilledButton(
+                  onPressed: _start,
+                  child: Text(t('try_again')),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  key: const Key('pair.scan_offer'),
+                  icon: const Icon(Symbols.qr_code_scanner_rounded),
+                  label: Text(t('pairing_scan_from_signed_in')),
+                  onPressed: _scanOffer,
+                ),
+              ],
             ),
           )
-        else if (s == null)
+        else if (joining) ...[
+          const SizedBox(height: 24),
+          const Center(child: CircularProgressIndicator()),
+          const SizedBox(height: 20),
+          Text(_statusText(), textAlign: TextAlign.center),
+        ] else if (s == null)
           const Center(child: CircularProgressIndicator())
         else ...[
           Center(
@@ -183,29 +265,31 @@ class _PairNewDeviceScreenState extends ConsumerState<PairNewDeviceScreen> {
           ),
           const SizedBox(height: 16),
           Text(_statusText(), textAlign: TextAlign.center),
+          if (!needCode) ...[
+            const SizedBox(height: 16),
+            Center(
+              child: OutlinedButton.icon(
+                key: const Key('pair.scan_offer'),
+                icon: const Icon(Symbols.qr_code_scanner_rounded),
+                label: Text(t('pairing_scan_from_signed_in')),
+                onPressed: _scanOffer,
+              ),
+            ),
+          ],
           if (needCode) ...[
             const SizedBox(height: 16),
-            TextField(
-              key: const Key('pair.code'),
+            // Appears under the QR, below the fold on most phones: focusing it scrolls it
+            // into view and opens the number pad.
+            CodeBoxesField(
+              fieldKey: const Key('pair.code'),
               controller: _code,
               focusNode: _codeFocus,
-              // Appears under the QR, below the fold on most phones: focusing it scrolls it
-              // into view and opens the number pad.
+              length: pairingCodeLength,
               autofocus: true,
-              keyboardType: TextInputType.number,
-              // Digits only, so a pasted "123 456" or "Code: 123456" still fits.
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              maxLength: pairingCodeLength,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              autocorrect: false,
-              enableSuggestions: false,
-              textInputAction: TextInputAction.done,
+              label: t('pairing_code'),
+              errorSignal: _rejections,
               onChanged: _onCodeChanged,
               onSubmitted: (_) => _submit(),
-              onTapOutside: dismissKeyboard,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 28, letterSpacing: 8),
-              decoration: InputDecoration(labelText: t('pairing_code')),
             ),
           ],
         ],

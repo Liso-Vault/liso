@@ -1,4 +1,4 @@
-# Liso v2 record payloads
+# Liso record payloads
 
 What a vault record decrypts to, how it is encoded before encryption, and how two versions merge.
 The schemas live in `src/records.ts` (zod), the merge in `src/merge.ts`; the Dart port is in
@@ -117,7 +117,12 @@ The type list is the same as `FIELD_TYPES` in `@liso/pack-formats` (a test check
   used_for?}], updated_at`, newest first, at most 200.
 - `settings`: `generator {mode, length, uppercase, lowercase, digits, symbols, avoid_ambiguous,
   words, separator}, autolock_seconds, clipboard_clear_seconds (0 = never), prefs {key → JSON},
-  updated_at`. `prefs` keys are `<area>.<name>` (`ui.theme`).
+  updated_at`. `prefs` keys are `<area>.<name>` (`ui.theme`). `device.<device_id>` holds what that
+  device reports about itself (`{v: 1, model?, manufacturer?, os?, os_version?, app_version?,
+  app_build?, browser?, browser_version?, form_factor?, locale?, time_zone?, hostname?,
+  added_via?: "created"|"pairing"|"recovery", updated_at?}`, strings at most 128 characters),
+  written only by that device; `device_label.<device_id>` is a name the user gave it (at most 64
+  characters). Both are removed when the device is revoked.
 
 ## 3. Encoding before encryption
 

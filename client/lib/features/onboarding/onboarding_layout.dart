@@ -670,26 +670,28 @@ class OrDivider extends StatelessWidget {
         color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
       ),
     );
-    return Row(
-      children: [
-        line,
-        // Long labels (and longer locales) wrap instead of overflowing; the lines keep
-        // at least a sixth of the width each.
-        Flexible(
-          flex: 4,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+    // The label takes only its natural width (capped at two thirds, so long labels and
+    // longer locales wrap), and the two lines split the rest equally, keeping it centered.
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          line,
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth * 2 / 3),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),
-        ),
-        line,
-      ],
+          line,
+        ],
+      ),
     );
   }
 }

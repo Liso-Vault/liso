@@ -1,10 +1,10 @@
 ---
 
 name: liso-crypto
-description: How Liso v2 encrypts vaults, records, files and shares, and the rules for touching crypto code in liso_crypto or liso-crypto-ts. Use before changing any key derivation, format or crypto dependency.
+description: How Liso encrypts vaults, records, files and shares, and the rules for touching crypto code in liso_crypto or liso-crypto-ts. Use before changing any key derivation, format or crypto dependency.
 ---
 
-# Liso v2 cryptography
+# Liso cryptography
 
 The normative document is `packages/crypto-spec/SPEC.md`, with shared vectors in
 `packages/crypto-spec/vectors/`. This is a map, not a replacement.

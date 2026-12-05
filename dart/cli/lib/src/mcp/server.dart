@@ -54,6 +54,9 @@ class LisoMcpServer {
     required this.audit,
     required List<Approver> approvers,
     required PackRegistry packs,
+    Approver? remoteApprover,
+    ApprovalPauses? pauses,
+    AgentTrusts? trusts,
     Duration? approveFor,
     this.elicitation = false,
     this.log,
@@ -68,9 +71,10 @@ class LisoMcpServer {
     PlanGate? plan,
   }) {
     _stdio = McpSession(send: _clientRequest);
-    final chain = ApprovalChain(
-      [
-        ...approvers,
+    final chain = ApprovalRace(
+      approvers,
+      remote: remoteApprover,
+      fallback: [
         if (elicitation)
           ElicitationApprover(
             clientSupportsElicitation: () => _stdio.send != null && _stdio.caps['elicitation'] is Map,
@@ -78,6 +82,8 @@ class LisoMcpServer {
           ),
       ],
       approveFor: approveFor,
+      pauses: pauses,
+      trusts: trusts,
       now: now,
     );
     tools = AgentTools(

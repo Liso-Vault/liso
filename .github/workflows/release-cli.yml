@@ -1,5 +1,6 @@
 # Builds the `liso` CLI (with `liso mcp`) for each OS when a `cli-v<version>` tag is pushed, signs
-# it, and drafts a GitHub release. A maintainer reviews and publishes the draft. Manual runs
+# it, and drafts a GitHub release. A maintainer checks the draft and approves the "publish"
+# environment; that publishes the release and then every package channel at once. Manual runs
 # (workflow_dispatch) build, sign when they can, and keep the files as workflow artifacts only:
 # they never create a release, a Sigstore signature or an attestation.
 #
@@ -17,6 +18,11 @@
 #                  archive and SHA256SUMS, GitHub build provenance attestations, and Homebrew and
 #                  Scoop templates (workflow artifact `packaging-templates`).
 #   release        Draft GitHub release with every file and the signing status of each platform.
+#   publish-release  Waits for approval (environment "publish", required reviewer), then makes the
+#                  draft public so the download URLs work.
+#   publish-*      Homebrew tap and Scoop bucket (SSH deploy keys), npm (@liso-vault/cli and its
+#                  platform packages) and Winget (generated manifests, `wingetcreate submit`).
+#                  Each skips with a notice when its credential is missing.
 #
 # Signing is optional. Without the secrets below (forks, or before certificates exist) every job
 # still runs, the platform is packaged "UNSIGNED" (a warning in the log and in the release notes)
@@ -44,6 +50,11 @@
 #     AZURE_SIGNING_ACCOUNT   (variable) Artifact Signing account name
 #     AZURE_CERT_PROFILE      (variable) certificate profile name
 #   REQUIRE_SIGNING          (variable) "true" to fail when signing is not fully configured
+#   Package channels (secrets)
+#     HOMEBREW_TAP_DEPLOY_KEY  SSH private key; its public half is a write deploy key on the tap
+#     SCOOP_BUCKET_DEPLOY_KEY  SSH private key; its public half is a write deploy key on the bucket
+#     NPM_TOKEN                npm granular token that can publish the @liso-vault scope
+#     WINGET_TOKEN             classic GitHub token (public_repo) that can fork microsoft/winget-pkgs
 # Sigstore signatures and GitHub attestations need no secrets (OIDC).
 #
 # Verify a download (see dart/cli/README.md, "Verify a download"):
@@ -125,6 +136,15 @@ jobs:
       - name: Resolve dependencies
         working-directory: dart
         run: dart pub get
+      - name: Absolute ./configure path in the sodium build hook (macOS 15)
+        # On macOS 15, Process.start with a working directory resolves "./configure" against the
+        # parent's directory, so the libsodium build fails with "No such file or directory".
+        # macOS 26 and later are fine. Remove once the runners or the sodium package change.
+        if: runner.os == 'macOS'
+        run: |
+          f=$(ls -d "${PUB_CACHE:-$HOME/.pub-cache}"/hosted/pub.dev/sodium-*/lib/src/hooks/sodium_builder/automake_builder.dart)
+          sed -i '' "s|var buildCommand = './configure';|var buildCommand = sourceDir.uri.resolve('configure').toFilePath();|" $f
+          grep -q "resolve('configure')" $f || { echo "::error::could not patch $f"; exit 1; }
       - name: Build
         working-directory: dart/cli
         run: dart build cli -o build/liso
@@ -711,3 +731,218 @@ jobs:
             --verify-tag \
             --title "liso CLI ${VERSION}" \
             --notes-file notes.md
+
+  publish-release:
+    name: Publish the release
+    needs: [build, release]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    # Required reviewer: check the draft (signing status, files) before approving.
+    environment: publish
+    timeout-minutes: 10
+    permissions:
+      contents: write # publish the draft
+    steps:
+      - name: Make the draft public
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: gh release edit "$TAG" --repo "$REPO" --draft=false --latest
+
+  publish-homebrew:
+    name: Update Homebrew tap
+    needs: [build, publish-release]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packaging-templates
+          path: templates
+      - name: Push Formula/liso.rb to Liso-Vault/homebrew-tap
+        env:
+          TAP_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          TAP_REPO: ${{ vars.HOMEBREW_TAP_REPO || 'Liso-Vault/homebrew-tap' }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if [[ -z "$TAP_KEY" ]]; then
+            echo "HOMEBREW_TAP_DEPLOY_KEY not set; skipping Homebrew tap update (formula is in packaging-templates artifact)."
+            exit 0
+          fi
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$TAP_KEY" > ~/.ssh/deploy_key
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > ~/.ssh/known_hosts_github
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts_github -o StrictHostKeyChecking=yes"
+          git clone "git@github.com:${TAP_REPO}.git" tap
+          mkdir -p tap/Formula
+          cp templates/liso.rb tap/Formula/liso.rb
+          cd tap
+          git config user.name "liso-release-bot"
+          git config user.email "release-bot@lisovault.com"
+          git add Formula/liso.rb
+          if git diff --cached --quiet; then
+            echo "Formula/liso.rb unchanged."
+            exit 0
+          fi
+          git commit -m "liso ${VERSION}"
+          git push origin HEAD
+
+  publish-scoop:
+    name: Update Scoop bucket
+    needs: [build, publish-release]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packaging-templates
+          path: templates
+      - name: Push bucket/liso.json to Liso-Vault/scoop-bucket
+        env:
+          BUCKET_KEY: ${{ secrets.SCOOP_BUCKET_DEPLOY_KEY }}
+          BUCKET_REPO: ${{ vars.SCOOP_BUCKET_REPO || 'Liso-Vault/scoop-bucket' }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if [[ -z "$BUCKET_KEY" ]]; then
+            echo "SCOOP_BUCKET_DEPLOY_KEY not set; skipping Scoop bucket update (manifest is in packaging-templates artifact)."
+            exit 0
+          fi
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$BUCKET_KEY" > ~/.ssh/deploy_key
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > ~/.ssh/known_hosts_github
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts_github -o StrictHostKeyChecking=yes"
+          git clone "git@github.com:${BUCKET_REPO}.git" bucket-repo
+          mkdir -p bucket-repo/bucket
+          cp templates/liso.json bucket-repo/bucket/liso.json
+          cd bucket-repo
+          git config user.name "liso-release-bot"
+          git config user.email "release-bot@lisovault.com"
+          git add bucket/liso.json
+          if git diff --cached --quiet; then
+            echo "bucket/liso.json unchanged."
+            exit 0
+          fi
+          git commit -m "liso ${VERSION}"
+          git push origin HEAD
+
+  publish-npm:
+    name: Publish @liso-vault/cli to npm
+    needs: [build, publish-release]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # npm provenance
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: files
+      - name: Assemble and publish multi-platform npm packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if [[ -z "$NODE_AUTH_TOKEN" ]]; then
+            echo "NPM_TOKEN not set; skipping npm publish."
+            exit 0
+          fi
+          node dart/cli/npm/scripts/build-platform-packages.mjs \
+            --version "$VERSION" \
+            --dist files/dist \
+            --out npm-out
+          for pkg in npm-out/cli-*; do
+            npm publish "$pkg" --provenance --access public
+          done
+          npm publish npm-out/cli --provenance --access public
+
+  publish-winget:
+    name: Submit Winget manifest
+    needs: [build, publish-release]
+    if: github.ref_type == 'tag'
+    runs-on: windows-2025
+    environment: release
+    timeout-minutes: 15
+    steps:
+      - name: Submit LisoVault.Liso to microsoft/winget-pkgs
+        shell: pwsh
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          if (-not $env:WINGET_TOKEN) {
+            Write-Host "WINGET_TOKEN not set; skipping Winget submission."
+            exit 0
+          }
+          $v = $env:VERSION
+          $name = "liso-$v-windows-x64"
+          $url = "https://github.com/$($env:REPO)/releases/download/cli-v$v/$name.zip"
+          Invoke-WebRequest -Uri $url -OutFile "$name.zip"
+          $sha = (Get-FileHash "$name.zip" -Algorithm SHA256).Hash
+          $date = Get-Date -Format yyyy-MM-dd
+          # Manifests are written here (not `wingetcreate update`) so the first submission works too.
+          $dir = "manifests/l/LisoVault/Liso/$v"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $common = "PackageIdentifier: LisoVault.Liso`nPackageVersion: $v"
+          @"
+          $common
+          DefaultLocale: en-US
+          ManifestType: version
+          ManifestVersion: 1.9.0
+          "@ | Set-Content -Encoding utf8NoBOM "$dir/LisoVault.Liso.yaml"
+          @"
+          $common
+          InstallerType: zip
+          NestedInstallerType: portable
+          NestedInstallerFiles:
+          - RelativeFilePath: $name\bin\liso.exe
+          ArchiveBinariesDependOnPath: true
+          Commands:
+          - liso
+          ReleaseDate: $date
+          Installers:
+          - Architecture: x64
+            InstallerUrl: $url
+            InstallerSha256: $sha
+          ManifestType: installer
+          ManifestVersion: 1.9.0
+          "@ | Set-Content -Encoding utf8NoBOM "$dir/LisoVault.Liso.installer.yaml"
+          @"
+          $common
+          PackageLocale: en-US
+          Publisher: Stackwares
+          PublisherUrl: https://lisovault.com
+          PublisherSupportUrl: https://github.com/$($env:REPO)/issues
+          PackageName: Liso CLI
+          PackageUrl: https://lisovault.com
+          License: Apache-2.0
+          LicenseUrl: https://github.com/$($env:REPO)/blob/main/dart/cli/LICENSE
+          ShortDescription: Liso password manager CLI and MCP server (end-to-end encrypted vault)
+          Moniker: liso
+          Tags:
+          - password-manager
+          - cli
+          - mcp
+          - encryption
+          ReleaseNotesUrl: https://github.com/$($env:REPO)/releases/tag/cli-v$v
+          ManifestType: defaultLocale
+          ManifestVersion: 1.9.0
+          "@ | Set-Content -Encoding utf8NoBOM "$dir/LisoVault.Liso.locale.en-US.yaml"
+          Get-ChildItem $dir | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.FullName }
+          Invoke-WebRequest -Uri "https://aka.ms/wingetcreate/latest" -OutFile wingetcreate.exe
+          .\wingetcreate.exe submit --token $env:WINGET_TOKEN --prtitle "New version: LisoVault.Liso version $v" $dir

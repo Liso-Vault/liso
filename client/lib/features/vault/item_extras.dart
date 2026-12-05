@@ -42,7 +42,10 @@ class ConflictResolutionSection extends ConsumerStatefulWidget {
 
 class _ConflictResolutionSectionState
     extends ConsumerState<ConflictResolutionSection> {
-  final Set<int> _revealed = <int>{};
+  /// Revealed conflicts by field path, not list position: resolving one shifts the rest up,
+  /// and a position-keyed set would show the next conflict unmasked.
+  final Set<String> _revealed = <String>{};
+  bool _resolving = false;
 
   String _describePath(List<String> path) {
     if (path.isEmpty) return t('item');
@@ -84,6 +87,9 @@ class _ConflictResolutionSectionState
     int index, {
     required bool useRemote,
   }) async {
+    // The SDK resolves by index; a double tap would resolve the next conflict too.
+    if (_resolving) return;
+    setState(() => _resolving = true);
     try {
       await ref
           .read(lisoProvider)
@@ -100,6 +106,13 @@ class _ConflictResolutionSectionState
       }
     } on Object catch (e) {
       if (context.mounted) showError(context, e);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _resolving = false;
+          _revealed.clear();
+        });
+      }
     }
   }
 
@@ -116,7 +129,8 @@ class _ConflictResolutionSectionState
           Builder(
             builder: (context) {
               final isSensitive = _isSensitivePath(c.path);
-              final shown = _revealed.contains(idx);
+              final pathKey = c.path.join('\u0000');
+              final shown = _revealed.contains(pathKey);
               return Card(
                 key: Key('item.conflict.$idx'),
                 color: scheme.errorContainer,
@@ -156,9 +170,9 @@ class _ConflictResolutionSectionState
                               ),
                               onPressed: () => setState(() {
                                 if (shown) {
-                                  _revealed.remove(idx);
+                                  _revealed.remove(pathKey);
                                 } else {
-                                  _revealed.add(idx);
+                                  _revealed.add(pathKey);
                                 }
                               }),
                             ),
@@ -197,14 +211,21 @@ class _ConflictResolutionSectionState
                           children: [
                             FilledButton.tonal(
                               key: Key('item.conflict.$idx.keep_mine'),
-                              onPressed: () =>
-                                  _resolve(context, idx, useRemote: false),
+                              onPressed: _resolving
+                                  ? null
+                                  : () => _resolve(
+                                      context,
+                                      idx,
+                                      useRemote: false,
+                                    ),
                               child: Text(t('keep_mine')),
                             ),
                             OutlinedButton(
                               key: Key('item.conflict.$idx.use_theirs'),
-                              onPressed: () =>
-                                  _resolve(context, idx, useRemote: true),
+                              onPressed: _resolving
+                                  ? null
+                                  : () =>
+                                        _resolve(context, idx, useRemote: true),
                               child: Text(t('use_theirs')),
                             ),
                           ],
@@ -256,11 +277,8 @@ Future<void> showItemHistorySheet(
 }) => showAdaptiveSheet<void>(
   context,
   title: t('version_history'),
-  builder: (c) => _ItemHistoryBody(
-    vaultId: vaultId,
-    itemId: itemId,
-    writable: writable,
-  ),
+  builder: (c) =>
+      _ItemHistoryBody(vaultId: vaultId, itemId: itemId, writable: writable),
 );
 
 class _ItemHistoryBody extends ConsumerStatefulWidget {
@@ -348,12 +366,15 @@ class _ItemHistoryBodyState extends ConsumerState<_ItemHistoryBody> {
         shrinkWrap: true,
         padding: const EdgeInsets.only(bottom: 24),
         itemCount: list.length,
-        separatorBuilder: (_, _) => const Divider(height: 1, indent: 16, endIndent: 16),
+        separatorBuilder: (_, _) =>
+            const Divider(height: 1, indent: 16, endIndent: 16),
         itemBuilder: (context, i) {
           final r = list[i];
           final title = r.deleted
               ? t('deleted_revision')
-              : (r.item?.title.isNotEmpty == true ? r.item!.title : t('untitled'));
+              : (r.item?.title.isNotEmpty == true
+                    ? r.item!.title
+                    : t('untitled'));
           final sub = [
             t('revision_n', args: {'n': '${r.rev}'}),
             humaneDateTime(r.createdAt),
@@ -424,7 +445,9 @@ Future<void> showLargeTypeDialog(
                   width: 34,
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                    color: scheme.surfaceContainerHighest.withValues(
+                      alpha: 0.6,
+                    ),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Column(
@@ -456,21 +479,18 @@ Future<void> showLargeTypeDialog(
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(c),
-          child: Text(t('close')),
-        ),
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(t('close'))),
       ],
     );
   },
 );
 
-String _escapeWifi(String s) =>
-    s.replaceAll(r'\', r'\\')
-        .replaceAll(';', r'\;')
-        .replaceAll(',', r'\,')
-        .replaceAll(':', r'\:')
-        .replaceAll('"', r'\"');
+String _escapeWifi(String s) => s
+    .replaceAll(r'\', r'\\')
+    .replaceAll(';', r'\;')
+    .replaceAll(',', r'\,')
+    .replaceAll(':', r'\:')
+    .replaceAll('"', r'\"');
 
 /// Returns a standard `WIFI:T:...;S:...;P:...;;` QR payload when [item] looks like a Wi-Fi
 /// network (template `liso.wifi` / `liso.v1.wirelessRouter` or has an `ssid` field).
@@ -499,7 +519,10 @@ String? wifiQrPayload(ItemRecord item) {
   final secUpper = (security ?? '').toUpperCase();
   final auth = secUpper.contains('WEP')
       ? 'WEP'
-      : (password == null || password.isEmpty || secUpper.contains('NONE') || secUpper.contains('OPEN'))
+      : (password == null ||
+            password.isEmpty ||
+            secUpper.contains('NONE') ||
+            secUpper.contains('OPEN'))
       ? 'nopass'
       : 'WPA';
   final passPart = auth == 'nopass' ? '' : 'P:${_escapeWifi(password!)};';
@@ -535,10 +558,7 @@ Future<void> showWifiQrDialog(BuildContext context, ItemRecord item) async {
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(c),
-          child: Text(t('done')),
-        ),
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(t('done'))),
       ],
     ),
   );
@@ -557,7 +577,8 @@ Uri? bestPasswordChangeUrl(ItemRecord item, PackRegistry packs) {
     final target = packs.domains.passwordChangeUrl(u);
     if (target != null) {
       final parsed = Uri.tryParse(target);
-      if (parsed != null && (parsed.scheme == 'https' || parsed.scheme == 'http')) {
+      if (parsed != null &&
+          (parsed.scheme == 'https' || parsed.scheme == 'http')) {
         return parsed;
       }
     }

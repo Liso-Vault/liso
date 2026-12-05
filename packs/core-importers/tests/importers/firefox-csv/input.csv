@@ -1,2 +1,4 @@
 "url","username","password","httpRealm","formActionOrigin","guid","timeCreated","timeLastUsed","timePasswordChanged"
 "https://www.example.com","alice","fox-pass-1",,"https://www.example.com","{0b8f2a5e-1111-2222-3333-444455556666}","1700000000000","1710000000000","1705000000000"
+"https://auth.example.net","","fox ""pass"" 2","Example Realm",,"{0b8f2a5e-1111-2222-3333-444455556667}","1700000000000","1700000000000","1700000000000"
+"chrome://FirefoxAccounts","alice-sync-id","sync-key",,,"{0b8f2a5e-1111-2222-3333-444455556668}","1700000000000","1700000000000","1700000000000"

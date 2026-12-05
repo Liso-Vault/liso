@@ -47,24 +47,11 @@ Future<void> _completeLocalSteps1To5(
   if (expectUpgradeContext) {
     expect(find.byKey(const Key('create.v1_context')), findsOneWidget);
   }
+  await tapKey(tester, 'fast_start.password');
   await enterKey(tester, 'create.password', testPassword);
   await enterKey(tester, 'create.confirm', testPassword);
   await tapKey(tester, 'create.submit');
   await settle(tester, rounds: 20);
-
-  final words = c.read(onboardingProvider).phrase!.split(' ');
-  await tapKey(tester, 'phrase.written');
-  await tapKey(tester, 'phrase.next');
-  for (var i = 0; i < 3; i++) {
-    final field = tester.widget<TextField>(find.byKey(Key('confirm.word.$i')));
-    final n = int.parse(
-      RegExp(r'\d+').firstMatch(field.decoration!.labelText!)!.group(0)!,
-    );
-    await enterKey(tester, 'confirm.word.$i', words[n - 1]);
-  }
-  await tapKey(tester, 'confirm.submit');
-  expect(find.byKey(const Key('kit.done')), findsOneWidget);
-  await tapKey(tester, 'kit.done');
 }
 
 Future<void> _waitForKey(WidgetTester tester, String key) async {

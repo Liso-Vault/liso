@@ -1,6 +1,6 @@
 # @liso/sync-ts
 
-The Liso 2 vault engine for TypeScript, used by the browser extension: the sync API client and
+The Liso vault engine for TypeScript, used by the browser extension: the sync API client and
 realtime account socket, an encrypted local store (IndexedDB or memory), the sync engine, vault
 records and files, account bundle and QR pairing, autofill helpers (domain matching with the
 Public Suffix List, credentials, save prompts, generator, TOTP) and the pack loader. ESM, safe for

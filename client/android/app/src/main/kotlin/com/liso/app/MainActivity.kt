@@ -33,6 +33,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        com.liso.app.flavor.FlavorPlugins.register(flutterEngine)
         // Secure by default until Dart applies the user's setting.
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.liso.app/secure")
@@ -91,6 +92,27 @@ class MainActivity : FlutterFragmentActivity() {
                             result.success(false)
                         }
                     }
+                    "openPasskeyProviderSettings" -> {
+                        // Android 14+ "Passwords, passkeys and autofill" provider picker; older
+                        // versions fall back to the autofill service picker, then Settings.
+                        val intents = listOf(
+                            Intent("android.settings.CREDENTIAL_PROVIDER")
+                                .setData(Uri.parse("package:$packageName")),
+                            Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE)
+                                .setData(Uri.parse("package:$packageName")),
+                            Intent(Settings.ACTION_SETTINGS),
+                        )
+                        var opened = false
+                        for (i in intents) {
+                            try {
+                                startActivity(i)
+                                opened = true
+                                break
+                            } catch (_: Exception) {
+                            }
+                        }
+                        result.success(opened)
+                    }
                     "syncCredentials" -> {
                         val args = call.arguments as? Map<*, *>
                         @Suppress("UNCHECKED_CAST")
@@ -105,8 +127,15 @@ class MainActivity : FlutterFragmentActivity() {
                         AutofillStore.clearCredentials(applicationContext)
                         result.success(null)
                     }
-                    "consumePendingSaves" -> {
-                        result.success(AutofillStore.consumePendingSaves(applicationContext))
+                    "peekPendingSaves" -> {
+                        result.success(AutofillStore.peekPendingSaves(applicationContext))
+                    }
+                    "ackPendingSaves" -> {
+                        @Suppress("UNCHECKED_CAST")
+                        val ids = (call.argument<List<Any?>>("ids") ?: emptyList())
+                            .filterIsInstance<String>()
+                        AutofillStore.ackPendingSaves(applicationContext, ids)
+                        result.success(null)
                     }
                     else -> result.notImplemented()
                 }

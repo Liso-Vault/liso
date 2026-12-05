@@ -5,7 +5,6 @@ import 'dart:io';
 import '../command.dart';
 import '../config.dart';
 import '../local_http.dart';
-import '../mcp/approval.dart';
 import '../mcp/audit.dart';
 import '../mcp/tools.dart';
 import '../output.dart';
@@ -85,11 +84,7 @@ class ServeCommand extends LisoCommand {
       liso: rt.liso,
       profile: rt.profile,
       audit: AuditLog(ctx.paths.auditLog),
-      chain: ApprovalChain(
-        rt.approvers,
-        approveFor: rt.approveFor,
-        now: ctx.overrides.now,
-      ),
+      chain: rt.race(now: ctx.overrides.now),
       packs: ctx.packs,
       transport: 'serve',
       expiresAt: rt.expiresAt,

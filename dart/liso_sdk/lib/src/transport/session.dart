@@ -97,6 +97,20 @@ class SessionManager {
     }
   }
 
+  /// Hybrid-signs an agent approval answer (SPEC §15.11, purpose `agent_approval`) with this
+  /// device's keys. Throws `invalid_argument` for a statement that breaks a rule.
+  cr.HybridSignature signAgentApprovalAnswer(
+    cr.AgentApprovalAnswerStatement statement,
+  ) {
+    if (_disposed) throw const LisoLockedException('session closed');
+    return cr.signAgentApprovalAnswer(
+      statement,
+      _deviceSecretKey,
+      _pqDeviceSecretKey,
+      pqPublicKey: _pqDevicePublicKey,
+    );
+  }
+
   void dispose() {
     _disposed = true;
     _token = null;

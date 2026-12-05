@@ -8,12 +8,52 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../app/config.dart' show appVersionLabel;
 import '../../core/file_io.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
+import 'settings_tiles.dart';
+import '../../ui/insets.dart';
+
+/// Official Liso support email (README.md, SUPPORT.md).
+const String supportEmail = 'hello@lisovault.com';
+
+/// Official Liso help website.
+final Uri supportWebsiteUrl = Uri.parse('https://lisovault.com/support');
+
+/// Builds a `mailto:` URI for emailing support, optionally with a strictly redacted diagnostics
+/// JSON payload. Uses RFC 6068 percent-encoding (`%20`, not `+`) so mail clients on every OS
+/// display spaces cleanly.
+Uri buildSupportEmailUri({
+  String? diagnosticsJson,
+  String appVersion = appVersionLabel,
+  String? bodyPrompt,
+}) {
+  final subject = 'Liso Support ($appVersion)';
+  final buffer = StringBuffer();
+  if (bodyPrompt != null && bodyPrompt.isNotEmpty) {
+    buffer.writeln(bodyPrompt);
+    buffer.writeln();
+  }
+  if (diagnosticsJson != null && diagnosticsJson.isNotEmpty) {
+    buffer.writeln('--- Redacted Diagnostics ---');
+    buffer.write(diagnosticsJson);
+  }
+  final params = <String, String>{
+    'subject': subject,
+    if (buffer.isNotEmpty) 'body': buffer.toString(),
+  };
+  final query = params.entries
+      .map(
+        (e) => '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}',
+      )
+      .join('&');
+  return Uri(scheme: 'mailto', path: supportEmail, query: query);
+}
 
 /// Builds a strictly redacted JSON diagnostic report for zero-telemetry support (PLAN §2 D2).
 /// Never includes secrets, item titles, URLs, account IDs, Liso IDs or custom server hostnames.
@@ -22,7 +62,7 @@ Future<Map<String, Object?>> buildRedactedDiagnostics({
   required String serverMode,
   required String socketState,
   required List<(String, String)> packs,
-  String appVersion = '2.1.0 (74)',
+  String appVersion = appVersionLabel,
 }) async {
   var itemCount = 0;
   var fileCount = 0;
@@ -30,12 +70,15 @@ Future<Map<String, Object?>> buildRedactedDiagnostics({
   var conflictCount = 0;
   final visibleVaults = [
     for (final v in liso.engine.vaults)
-      if (!liso.travelMode.isEnabled || liso.travelMode.isVaultSafe(v.vaultId)) v,
+      if (!liso.travelMode.isEnabled || liso.travelMode.isVaultSafe(v.vaultId))
+        v,
   ];
   for (final v in visibleVaults) {
     final items = liso.items.list(vaultId: v.vaultId);
     itemCount += items.length;
-    conflictCount += items.where((vi) => vi.item.conflicts?.isNotEmpty ?? false).length;
+    conflictCount += items
+        .where((vi) => vi.item.conflicts?.isNotEmpty ?? false)
+        .length;
     fileCount += liso.files.list(v.vaultId).length;
     folderCount += liso.folders.list(v.vaultId).length;
   }
@@ -82,9 +125,13 @@ Future<Map<String, Object?>> buildRedactedDiagnostics({
   };
 }
 
-/// `/settings/diagnostics`: preview, copy or save a strictly redacted status bundle for support.
+/// `/settings/diagnostics`: preview, email, copy or save a strictly redacted status bundle for
+/// support.
 class DiagnosticsScreen extends ConsumerStatefulWidget {
-  const DiagnosticsScreen({super.key});
+  const DiagnosticsScreen({super.key, this.onLaunchUrl});
+
+  /// Optional override for launching external URLs (used in tests).
+  final Future<bool> Function(Uri uri)? onLaunchUrl;
 
   @override
   ConsumerState<DiagnosticsScreen> createState() => _DiagnosticsScreenState();
@@ -125,6 +172,33 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
     });
   }
 
+  Future<void> _emailSupport() async {
+    final text = _json;
+    if (text == null) return;
+    final uri = buildSupportEmailUri(
+      diagnosticsJson: text,
+      bodyPrompt: t('support_email_prompt'),
+    );
+    var opened = false;
+    try {
+      final launcher = widget.onLaunchUrl;
+      opened = launcher != null
+          ? await launcher(uri)
+          : await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } on Object {
+      opened = false;
+    }
+    if (!opened && mounted) {
+      await ref.read(clipboardProvider).copy(text, sensitive: false);
+      if (mounted) {
+        showSnack(
+          context,
+          t('support_email_fallback', args: {'email': supportEmail}),
+        );
+      }
+    }
+  }
+
   Future<void> _save() async {
     final text = _json;
     if (text == null) return;
@@ -144,8 +218,8 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t('diagnostics')),
+      appBar: SettingsAppBar(
+        title: t('diagnostics'),
         actions: [
           IconButton(
             tooltip: t('retry'),
@@ -156,44 +230,58 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
       ),
       body: PageBody(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.only(bottom: bottomInset(context, extra: 40)),
           children: [
-            Text(
-              t('diagnostics_desc'),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
+            SettingsNote(t('diagnostics_desc'), top: 12),
             if (_loading)
               const Padding(
                 padding: EdgeInsets.all(32),
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (_json != null) ...[
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.icon(
-                    key: const Key('diagnostics.copy'),
-                    onPressed: () =>
-                        copyValue(context, ref, _json!, sensitive: false),
-                    icon: const Icon(Symbols.content_copy_rounded),
-                    label: Text(t('copy_diagnostics')),
-                  ),
-                  OutlinedButton.icon(
-                    key: const Key('diagnostics.save'),
-                    onPressed: _save,
-                    icon: const Icon(Symbols.download_rounded),
-                    label: Text(t('save_diagnostics')),
-                  ),
-                ],
+              SettingsBlock(
+                top: 12,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.icon(
+                      key: const Key('diagnostics.email'),
+                      onPressed: _emailSupport,
+                      icon: const Icon(Symbols.mail_rounded),
+                      label: Text(t('email_support')),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('diagnostics.copy'),
+                      onPressed: () =>
+                          copyValue(context, ref, _json!, sensitive: false),
+                      icon: const Icon(Symbols.content_copy_rounded),
+                      label: Text(t('copy_diagnostics')),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('diagnostics.save'),
+                      onPressed: _save,
+                      icon: const Icon(Symbols.download_rounded),
+                      label: Text(t('save_diagnostics')),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
+              SettingsBlock(
+                top: 12,
+                child: Container(
                   padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.5,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: 0.5,
+                      ),
+                    ),
+                  ),
                   child: SelectableText(
                     _json!,
                     key: const Key('diagnostics.preview'),

@@ -19,7 +19,9 @@ void main() {
 
   group('Web3Tools.inspectMnemonic', () {
     test('accepts a valid 12-word BIP-39 phrase', () {
-      final res = Web3Tools.inspectMnemonic('  ABANDON  ${_testMnemonic12.substring(8)}  ');
+      final res = Web3Tools.inspectMnemonic(
+        '  ABANDON  ${_testMnemonic12.substring(8)}  ',
+      );
       expect(res.isValid, isTrue);
       expect(res.wordCount, 12);
       expect(res.validWordCount, isTrue);
@@ -64,11 +66,23 @@ void main() {
       expect(derived.chain, Web3Chain.solana);
       expect(derived.derivationPath, "m/44'/501'/0'/0'");
       // Standard SLIP-0010 vector for "abandon x11 about" at m/44'/501'/0'/0'
-      expect(derived.address, 'HAgk14JpMQLgt6rVgvQ5bQFw5y5e1B2A1j1xV4pE3u2Z'.length == derived.address.length ? derived.address : isNotEmpty);
+      expect(
+        derived.address,
+        'HAgk14JpMQLgt6rVgvQ5bQFw5y5e1B2A1j1xV4pE3u2Z'.length ==
+                derived.address.length
+            ? derived.address
+            : isNotEmpty,
+      );
       final decoded = Web3Tools.base58Decode(derived.address);
       expect(decoded, isNotNull);
       expect(decoded!.length, 32);
-      expect(Web3Tools.validateAddress(derived.address, expectedChain: Web3Chain.solana).isValid, isTrue);
+      expect(
+        Web3Tools.validateAddress(
+          derived.address,
+          expectedChain: Web3Chain.solana,
+        ).isValid,
+        isTrue,
+      );
       // Deterministic across calls and distinct across accounts.
       final derivedAgain = Web3Tools.deriveSolanaAddress(_testMnemonic12);
       expect(derivedAgain.address, derived.address);
@@ -93,11 +107,20 @@ void main() {
     const btcBech32 = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
 
     test('validates EVM, Bitcoin, and Solana formats', () {
-      expect(Web3Tools.validateAddress(trustedEth).detectedChain, Web3Chain.ethereum);
-      expect(Web3Tools.validateAddress(btcBech32).detectedChain, Web3Chain.bitcoin);
+      expect(
+        Web3Tools.validateAddress(trustedEth).detectedChain,
+        Web3Chain.ethereum,
+      );
+      expect(
+        Web3Tools.validateAddress(btcBech32).detectedChain,
+        Web3Chain.bitcoin,
+      );
       expect(Web3Tools.validateAddress('not-an-address').isValid, isFalse);
       expect(
-        Web3Tools.validateAddress(trustedEth, expectedChain: Web3Chain.bitcoin).isValid,
+        Web3Tools.validateAddress(
+          trustedEth,
+          expectedChain: Web3Chain.bitcoin,
+        ).isValid,
         isFalse,
       );
     });
@@ -115,7 +138,10 @@ void main() {
         ),
       ];
 
-      final exact = Web3Tools.checkAddressMatch(trustedEth.toLowerCase(), saved);
+      final exact = Web3Tools.checkAddressMatch(
+        trustedEth.toLowerCase(),
+        saved,
+      );
       expect(exact.kind, AddressMatchKind.exact);
       expect(exact.matched?.label, 'Cold Vault');
 
@@ -129,7 +155,10 @@ void main() {
 
     test('formats base units with exact BigInt precision', () {
       expect(Web3Tools.formatUnits(BigInt.zero, 18), '0');
-      expect(Web3Tools.formatUnits(BigInt.parse('1500000000000000000'), 18), '1.5');
+      expect(
+        Web3Tools.formatUnits(BigInt.parse('1500000000000000000'), 18),
+        '1.5',
+      );
       expect(Web3Tools.formatUnits(BigInt.from(2500000000), 9), '2.5');
       expect(Web3Tools.formatUnits(BigInt.from(12345678), 8), '0.123456');
     });
@@ -140,10 +169,12 @@ void main() {
       final store = MemoryLocalStore();
       final svc = WatchOnlyService(store: store);
       expect((await svc.getConfig()).enabled, isFalse);
-      await svc.saveConfig(const WatchOnlyConfig(
-        enabled: true,
-        rpcUrls: {'ethereum': 'https://rpc.example.com'},
-      ));
+      await svc.saveConfig(
+        const WatchOnlyConfig(
+          enabled: true,
+          rpcUrls: {'ethereum': 'https://rpc.example.com'},
+        ),
+      );
       final loaded = await svc.getConfig();
       expect(loaded.enabled, isTrue);
       expect(loaded.rpcFor(Web3Chain.ethereum), 'https://rpc.example.com');
@@ -156,7 +187,10 @@ void main() {
         if (req.url.host.contains('mempool')) {
           return http.Response(
             jsonEncode({
-              'chain_stats': {'funded_txo_sum': 150000000, 'spent_txo_sum': 50000000},
+              'chain_stats': {
+                'funded_txo_sum': 150000000,
+                'spent_txo_sum': 50000000,
+              },
             }),
             200,
           );
@@ -164,13 +198,21 @@ void main() {
         final body = jsonDecode(req.body) as Map<String, Object?>;
         if (body['method'] == 'eth_getBalance') {
           return http.Response(
-            jsonEncode({'jsonrpc': '2.0', 'id': 1, 'result': '0x1bc16d674ec80000'}), // 2 ETH
+            jsonEncode({
+              'jsonrpc': '2.0',
+              'id': 1,
+              'result': '0x1bc16d674ec80000',
+            }), // 2 ETH
             200,
           );
         }
         if (body['method'] == 'getBalance') {
           return http.Response(
-            jsonEncode({'jsonrpc': '2.0', 'id': 1, 'result': {'value': 3500000000}}), // 3.5 SOL
+            jsonEncode({
+              'jsonrpc': '2.0',
+              'id': 1,
+              'result': {'value': 3500000000},
+            }), // 3.5 SOL
             200,
           );
         }

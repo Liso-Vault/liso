@@ -3,7 +3,7 @@ services:
     build:
       context: ../..
       dockerfile: selfhost/docker/Dockerfile
-    image: liso-sync:latest
+    image: ${LISO_SYNC_IMAGE:-ghcr.io/liso-vault/liso-sync:latest}
     container_name: liso-sync
     restart: unless-stopped
     read_only: true
@@ -26,6 +26,10 @@ services:
       MIN_CLIENT_VERSION: ${MIN_CLIENT_VERSION:-2.0.0}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       RATE_LIMITS: ${RATE_LIMITS:-on}
+      # Optional Liso push relay for agent approval wake-ups (official Liso apps only).
+      PUSH_RELAY_URL: ${PUSH_RELAY_URL:-}
+      PUSH_RELAY_KEY: ${PUSH_RELAY_KEY:-}
+      PUSH_RELAY_PROVIDERS: ${PUSH_RELAY_PROVIDERS:-}
     volumes:
       - liso_data:/data
     ports:

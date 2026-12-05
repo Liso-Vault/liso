@@ -27,6 +27,8 @@ class MainFlutterWindow: NSWindow {
     LisoSecurePlugin.register(with: flutterViewController.registrar(forPlugin: "LisoSecurePlugin"))
     LisoAutoFillPlugin.register(
       with: flutterViewController.registrar(forPlugin: "LisoAutoFillPlugin"))
+    LisoFolderAccessPlugin.register(
+      with: flutterViewController.registrar(forPlugin: "LisoFolderAccessPlugin"))
 
     super.awakeFromNib()
   }

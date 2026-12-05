@@ -166,6 +166,7 @@ class AutofillCredential {
 /// persisted into the user's vault once unlocked.
 class AutofillPendingSave {
   const AutofillPendingSave({
+    this.id = '',
     this.kind = 'password',
     required this.title,
     required this.username,
@@ -183,6 +184,8 @@ class AutofillPendingSave {
     this.createdAtMs = 0,
   });
 
+  /// Native queue id; acknowledged once the save is in the vault or dismissed.
+  final String id;
   final String kind;
   final String title;
   final String username;
@@ -205,9 +208,12 @@ class AutofillPendingSave {
     final kind = (map['kind'] as String?) ?? 'password';
     final rpId = map['rpId'] as String?;
     return AutofillPendingSave(
+      id: (map['id'] as String?) ?? '',
       kind: kind,
-      title: (map['title'] as String?) ?? (map['rpName'] as String?) ?? rpId ?? '',
-      username: (map['username'] as String?) ?? (map['userName'] as String?) ?? '',
+      title:
+          (map['title'] as String?) ?? (map['rpName'] as String?) ?? rpId ?? '',
+      username:
+          (map['username'] as String?) ?? (map['userName'] as String?) ?? '',
       password: map['password'] as String? ?? '',
       domain: (map['domain'] as String?) ?? rpId,
       packageName: map['packageName'] as String?,

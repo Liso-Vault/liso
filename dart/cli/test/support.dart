@@ -89,11 +89,14 @@ final String repoRoot = () {
 
 /// An approver for tests that always answers the same way and counts calls.
 class FakeApprover implements Approver {
-  FakeApprover({this.approve = true, this.available = true, this.grant});
+  FakeApprover({this.approve = true, this.available = true, this.grant, this.trust});
 
   bool approve;
   bool available;
   Duration? grant;
+
+  /// "Trust this agent" in the answer.
+  Duration? trust;
   final List<ApprovalRequest> requests = [];
 
   @override
@@ -106,7 +109,7 @@ class FakeApprover implements Approver {
   Future<ApprovalDecision> request(ApprovalRequest r) async {
     requests.add(r);
     return approve
-        ? ApprovalDecision(approved: true, approver: id, grant: grant)
+        ? ApprovalDecision(approved: true, approver: id, grant: grant, trust: trust)
         : const ApprovalDecision.denied('fake');
   }
 }

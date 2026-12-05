@@ -8,5 +8,24 @@
       "website": "https://news.example.com/",
       "totp": "otpauth://totp/news.example.com:alice?secret=GEZDGNBVGY3TQOJQ&issuer=news.example.com"
     }
+  },
+  {
+    "template": "liso.login",
+    "title": "shop.example.com (alice@example.com)",
+    "fields": {
+      "username": "alice@example.com",
+      "password": "pa,ss\"word",
+      "website": "https://shop.example.com/account",
+      "note": "Line one\nLine two — ü"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Example App",
+    "fields": {
+      "username": "alice",
+      "password": "apple-pass-3",
+      "website": "https://example.com"
+    }
   }
 ]

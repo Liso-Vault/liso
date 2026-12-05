@@ -9,7 +9,8 @@
       "username": "alice@example.com",
       "email": "alice@example.com",
       "password": "proton-pass-1",
-      "website": "https://cloud.example.com"
+      "website": "https://cloud.example.com\nhttps://app.cloud.example.com",
+      "totp": "otpauth://totp/Cloud:alice?secret=JBSWY3DPEHPK3PXP&issuer=Cloud"
     }
   },
   {
@@ -20,6 +21,31 @@
     "updatedAt": "2023-11-14T22:13:20.000Z",
     "fields": {
       "note": "Code 0420"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "newsletter alias",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "fields": {
+      "username": "shop.xyz123@passmail.net",
+      "email": "shop.xyz123@passmail.net",
+      "note": "For shop newsletters"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Example Git",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "fields": {
+      "username": "alice",
+      "password": "proton,\"pass\"",
+      "website": "https://git.example.com",
+      "note": "multi\nline"
     }
   }
 ]

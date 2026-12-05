@@ -371,9 +371,19 @@ export const ImportRule = z.strictObject({
   createdAt: ValueSource.optional(),
   updatedAt: ValueSource.optional(),
   fields: z.record(FieldKey, ValueSource),
-  /** JSON: an array of `{name, value}` objects turned into custom fields. */
+  /**
+   * An array of `{name, value}` objects turned into custom fields (JSON, or a CSV cell holding
+   * JSON). `when` keeps only matching objects; `sensitive` marks matching ones masked. Both are
+   * conditions on the object itself.
+   */
   customFields: z
-    .strictObject({ from: SourcePath, name: SourcePath, value: SourcePath })
+    .strictObject({
+      from: SourcePath,
+      name: SourcePath,
+      value: SourcePath,
+      when: ImportCondition.optional(),
+      sensitive: ImportCondition.optional(),
+    })
     .optional(),
   /** CSV: what happens to columns no rule maps (default `customFields`). */
   unmapped: z.enum(["customFields", "drop"]).optional(),
@@ -387,7 +397,10 @@ export const Importer = z.strictObject({
   source: z.string().min(1).max(60),
   description: Text.optional(),
   format: z.enum(["csv", "json"]),
-  /** The file is an archive the client unpacks first (e.g. 1PUX): the entry it reads. */
+  /**
+   * The file is a zip the client opens first (1PUX, Proton Pass, Dashlane): the entry it reads,
+   * matched by full path or by file name in any folder.
+   */
   container: z
     .strictObject({ type: z.literal("zip"), entry: z.string().min(1).max(100) })
     .optional(),

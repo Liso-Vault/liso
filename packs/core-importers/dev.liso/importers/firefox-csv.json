@@ -1,6 +1,6 @@
 {
   "id": "liso.import.firefox-csv",
-  "version": 1,
+  "version": 2,
   "title": "Firefox (CSV)",
   "source": "Mozilla Firefox",
   "format": "csv",
@@ -9,6 +9,20 @@
     "columns": ["url", "username", "password", "httpRealm", "formActionOrigin", "guid"]
   },
   "rules": [
+    {
+      "when": {
+        "startsWith": {
+          "path": "url",
+          "value": "chrome://"
+        }
+      },
+      "template": "liso.login",
+      "title": {
+        "from": "url"
+      },
+      "fields": {},
+      "skip": true
+    },
     {
       "template": "liso.login",
       "title": {

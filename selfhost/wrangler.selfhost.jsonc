@@ -33,7 +33,8 @@
     { "name": "RL_AUTH", "namespace_id": "4101", "simple": { "limit": 60, "period": 60 } },
     { "name": "RL_RECOVERY", "namespace_id": "4102", "simple": { "limit": 10, "period": 60 } },
     { "name": "RL_PAIRING", "namespace_id": "4103", "simple": { "limit": 20, "period": 60 } },
-    { "name": "RL_REGISTER", "namespace_id": "4104", "simple": { "limit": 5, "period": 60 } }
+    { "name": "RL_REGISTER", "namespace_id": "4104", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RL_APPROVAL", "namespace_id": "4105", "simple": { "limit": 30, "period": 60 } }
   ],
   "vars": {
     // owner (default): setup code -> admin, then admin-minted invite codes only.

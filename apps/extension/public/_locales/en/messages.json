@@ -77,11 +77,19 @@
   "actionSettings": {
     "message": "Settings"
   },
+  "actionSetupAgain": {
+    "message": "Set up again",
+    "description": "Button: sign this browser out and set it up again on the server the account moved to"
+  },
   "actionSignIn": {
     "message": "Sign in"
   },
   "actionSignOut": {
     "message": "Sign out of this browser"
+  },
+  "actionSwitchBrowser": {
+    "message": "Switch this browser",
+    "description": "Button: move this browser extension to the server the account moved to"
   },
   "actionUnlock": {
     "message": "Unlock"
@@ -164,6 +172,9 @@
   "error_locked": {
     "message": "Liso is locked."
   },
+  "error_move_failed": {
+    "message": "Could not switch this browser. Try again, or set it up again on the new server."
+  },
   "error_network": {
     "message": "Cannot reach the server. Check your connection."
   },
@@ -184,6 +195,9 @@
   },
   "error_not_found": {
     "message": "Not found."
+  },
+  "error_not_moved": {
+    "message": "This account has not moved."
   },
   "error_pairing_failed": {
     "message": "Pairing did not complete. Start again."
@@ -338,6 +352,27 @@
   "minutesN": {
     "message": "$1 minutes",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "Another of your devices moved this account. Switch this browser to keep syncing. Your items, master password and recovery phrase stay the same."
+  },
+  "movedByDevice": {
+    "message": "Moved from: $1",
+    "description": "$1 the name of the device that moved the account"
+  },
+  "movedSwitching": {
+    "message": "Switching…"
+  },
+  "movedTitle": {
+    "message": "Your vault moved to Liso Cloud",
+    "description": "Liso Cloud is the product name; do not translate it"
+  },
+  "movedTitleServer": {
+    "message": "Your vault moved to $1",
+    "description": "$1 the host name of the new server"
+  },
+  "movedUnlockFirst": {
+    "message": "Your vault moved to another server. Unlock to switch this browser."
   },
   "neverSaveEmpty": {
     "message": "No sites."
@@ -553,6 +588,12 @@
   "unlockIntro": {
     "message": "Enter your master password to unlock."
   },
+  "unlockIntroPasswordless": {
+    "message": "Unlock Liso with your passkey or Liso Desktop."
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "This vault has no master password yet. Unlock with Liso Desktop, set a master password in Liso, or sign out and restore with your recovery phrase."
+  },
   "warnHomograph": {
     "message": "Careful: \"$1\" uses look-alike characters. Liso will not fill here automatically.",
     "description": "$1 host"
@@ -567,5 +608,106 @@
   "warnLookalike": {
     "message": "Careful: \"$1\" looks like $2 but is a different site. It may be phishing.",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "Support"
+  },
+  "supportHint": {
+    "message": "Need help? Email hello@lisovault.com or visit the help site. Never share your master password or recovery phrase."
+  },
+  "actionEmailSupport": {
+    "message": "Email Support"
+  },
+  "actionHelpWebsite": {
+    "message": "Help Website"
+  },
+  "gift_section_plan": {
+    "message": "Plan"
+  },
+  "gift_have_code": {
+    "message": "Have a Code?"
+  },
+  "gift_field_label": {
+    "message": "Gift code"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX or a gift link",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "Checking code…"
+  },
+  "gift_duration_month": {
+    "message": "1 month"
+  },
+  "gift_duration_months": {
+    "message": "$1 months",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 year"
+  },
+  "gift_duration_years": {
+    "message": "$1 years",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 of Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 of Liso Families (you and 5 others)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Redeem",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Redeem $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "Gift redeemed. Enjoy!"
+  },
+  "gift_result_until": {
+    "message": "$1 until $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Yours for life."
+  },
+  "gift_also_subscribed": {
+    "message": "You also have a paid subscription. You may want to cancel it so you aren't charged while your gift lasts."
+  },
+  "gift_locked_hint": {
+    "message": "Unlock Liso to redeem this code."
+  },
+  "gift_error_invalid": {
+    "message": "That code isn't valid. Check it and try again."
+  },
+  "gift_error_already_redeemed": {
+    "message": "This account has already redeemed a gift code."
+  },
+  "gift_error_not_needed": {
+    "message": "Your current plan already covers this gift, so there's nothing to add."
+  },
+  "gift_error_unavailable": {
+    "message": "Gift codes aren't available right now."
+  },
+  "gift_error_rate_limited": {
+    "message": "Too many tries. Wait a while and try again."
   }
 }

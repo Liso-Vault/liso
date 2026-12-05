@@ -1,0 +1,45 @@
+{
+  "name": "@liso-vault/cli",
+  "version": "0.1.0",
+  "description": "Liso command-line client and 51-tool human-approved MCP server for AI agents",
+  "license": "Apache-2.0",
+  "type": "module",
+  "homepage": "https://lisovault.com/cli-mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Liso-Vault/liso.git",
+    "directory": "dart/cli/npm"
+  },
+  "bugs": {
+    "url": "https://github.com/Liso-Vault/liso/issues"
+  },
+  "keywords": [
+    "liso",
+    "password-manager",
+    "vault",
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "secrets",
+    "cli"
+  ],
+  "bin": {
+    "liso": "./bin/liso.mjs",
+    "liso-mcp": "./bin/liso.mjs"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "optionalDependencies": {
+    "@liso-vault/cli-darwin-arm64": "0.1.0",
+    "@liso-vault/cli-darwin-x64": "0.1.0",
+    "@liso-vault/cli-linux-arm64": "0.1.0",
+    "@liso-vault/cli-linux-x64": "0.1.0",
+    "@liso-vault/cli-win32-x64": "0.1.0"
+  }
+}

@@ -77,7 +77,7 @@ void main() {
         liso: fx.liso,
         profile: profile,
         audit: AuditLog('${tmp.path}/audit.jsonl'),
-        chain: ApprovalChain([approver]),
+        chain: ApprovalRace([approver]),
         packs: testPacks(),
         transport: 'serve',
       );

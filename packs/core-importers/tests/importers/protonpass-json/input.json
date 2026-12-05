@@ -1,20 +1,24 @@
 {
-  "version": "1.21.0",
-  "userId": "u1",
+  "version": "1.25.2",
+  "userId": "user-example",
   "encrypted": false,
   "vaults": {
-    "vaultA": {
+    "shareA==": {
       "name": "Personal",
-      "description": "",
+      "description": "Personal vault",
+      "display": {
+        "icon": "icon-heart",
+        "color": "color3"
+      },
       "items": [
         {
           "itemId": "p1",
-          "shareId": "vaultA",
+          "shareId": "shareA==",
           "data": {
             "metadata": {
               "name": "Example Docs",
-              "note": "",
-              "itemUuid": "x1"
+              "note": "Line 1\nLine 2",
+              "itemUuid": "u-p1"
             },
             "extraFields": [
               {
@@ -23,32 +27,44 @@
                 "data": {
                   "content": "blue"
                 }
+              },
+              {
+                "fieldName": "Account no",
+                "type": "text",
+                "data": {
+                  "content": "ACC-1"
+                }
               }
             ],
             "type": "login",
             "content": {
               "itemEmail": "alice@example.com",
               "password": "pp-pass-1",
-              "urls": ["https://docs.example.com"],
-              "totpUri": "",
+              "urls": [
+                "https://docs.example.com",
+                "https://drive.example.com"
+              ],
+              "totpUri": "otpauth://totp/Docs:alice?secret=JBSWY3DPEHPK3PXP&issuer=Docs",
+              "passkeys": [],
               "itemUsername": ""
             }
           },
           "state": 1,
           "aliasEmail": null,
-          "contentFormatVersion": 1,
+          "contentFormatVersion": 6,
           "createTime": 1700000000,
-          "modifyTime": 1700500000,
-          "pinned": true
+          "modifyTime": 1705000000,
+          "pinned": true,
+          "shareCount": 0
         },
         {
           "itemId": "p2",
-          "shareId": "vaultA",
+          "shareId": "shareA==",
           "data": {
             "metadata": {
               "name": "Prepaid",
               "note": "Gift card",
-              "itemUuid": "x2"
+              "itemUuid": "u-p2"
             },
             "extraFields": [],
             "type": "creditCard",
@@ -58,31 +74,205 @@
               "number": "6011111111111117",
               "verificationCode": "456",
               "expirationDate": "2027-03",
-              "pin": ""
+              "pin": "1111"
             }
           },
           "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
           "createTime": 1700000000,
-          "modifyTime": 1700000000,
-          "pinned": false
+          "modifyTime": 1705000000,
+          "pinned": false,
+          "shareCount": 0
         },
         {
           "itemId": "p3",
-          "shareId": "vaultA",
+          "shareId": "shareA==",
           "data": {
             "metadata": {
               "name": "Thoughts",
               "note": "Plain note",
-              "itemUuid": "x3"
+              "itemUuid": "u-p3"
             },
             "extraFields": [],
             "type": "note",
             "content": {}
           },
           "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
           "createTime": 1700000000,
-          "modifyTime": 1700000000,
-          "pinned": false
+          "modifyTime": 1705000000,
+          "pinned": false,
+          "shareCount": 0
+        },
+        {
+          "itemId": "p4",
+          "shareId": "shareA==",
+          "data": {
+            "metadata": {
+              "name": "Shopping alias",
+              "note": "Newsletters",
+              "itemUuid": "u-p4"
+            },
+            "extraFields": [],
+            "type": "alias",
+            "content": {}
+          },
+          "state": 1,
+          "aliasEmail": "shop.xyz123@passmail.net",
+          "contentFormatVersion": 6,
+          "createTime": 1700000000,
+          "modifyTime": 1705000000,
+          "pinned": false,
+          "shareCount": 0
+        },
+        {
+          "itemId": "p5",
+          "shareId": "shareA==",
+          "data": {
+            "metadata": {
+              "name": "Old login",
+              "note": "",
+              "itemUuid": "u-p5"
+            },
+            "extraFields": [],
+            "type": "login",
+            "content": {
+              "itemEmail": "",
+              "password": "gone",
+              "urls": [],
+              "totpUri": "",
+              "passkeys": [],
+              "itemUsername": "old"
+            }
+          },
+          "state": 2,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
+          "createTime": 1700000000,
+          "modifyTime": 1705000000,
+          "pinned": false,
+          "shareCount": 0
+        }
+      ]
+    },
+    "shareB==": {
+      "name": "Work",
+      "description": "",
+      "display": {
+        "icon": "icon-briefcase",
+        "color": "color1"
+      },
+      "items": [
+        {
+          "itemId": "p6",
+          "shareId": "shareB==",
+          "data": {
+            "metadata": {
+              "name": "Alice (work)",
+              "note": "",
+              "itemUuid": "u-p6"
+            },
+            "extraFields": [],
+            "type": "identity",
+            "content": {
+              "fullName": "Alice Example",
+              "email": "alice@work.example.com",
+              "phoneNumber": "+1 555 0102",
+              "firstName": "Alice",
+              "middleName": "",
+              "lastName": "Example",
+              "birthdate": "",
+              "gender": "",
+              "extraPersonalDetails": [],
+              "organization": "Example Corp",
+              "streetAddress": "2 Office Rd",
+              "zipOrPostalCode": "54321",
+              "city": "Metropolis",
+              "stateOrProvince": "NY",
+              "countryOrRegion": "US",
+              "floor": "5",
+              "county": "",
+              "extraAddressDetails": [],
+              "socialSecurityNumber": "",
+              "passportNumber": "",
+              "licenseNumber": "",
+              "website": "",
+              "xHandle": "",
+              "secondPhoneNumber": "",
+              "linkedin": "",
+              "reddit": "",
+              "facebook": "",
+              "yahoo": "",
+              "instagram": "",
+              "extraContactDetails": [],
+              "company": "Example Corp",
+              "jobTitle": "Engineer",
+              "personalWebsite": "",
+              "workPhoneNumber": "",
+              "workEmail": "",
+              "extraWorkDetails": [],
+              "extraSections": []
+            }
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
+          "createTime": 1700000000,
+          "modifyTime": 1705000000,
+          "pinned": false,
+          "shareCount": 0
+        },
+        {
+          "itemId": "p7",
+          "shareId": "shareB==",
+          "data": {
+            "metadata": {
+              "name": "Office Wi-Fi",
+              "note": "",
+              "itemUuid": "u-p7"
+            },
+            "extraFields": [],
+            "type": "wifi",
+            "content": {
+              "ssid": "Example-Office",
+              "password": "office-wifi-1",
+              "security": 2
+            }
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
+          "createTime": 1700000000,
+          "modifyTime": 1705000000,
+          "pinned": false,
+          "shareCount": 0
+        },
+        {
+          "itemId": "p8",
+          "shareId": "shareB==",
+          "data": {
+            "metadata": {
+              "name": "Build key",
+              "note": "",
+              "itemUuid": "u-p8"
+            },
+            "extraFields": [],
+            "type": "sshKey",
+            "content": {
+              "privateKey": "-----BEGIN OPENSSH PRIVATE KEY-----\nexample-not-a-real-key\n-----END OPENSSH PRIVATE KEY-----",
+              "publicKey": "ssh-ed25519 AAAAexample build@example.com",
+              "sections": []
+            }
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
+          "createTime": 1700000000,
+          "modifyTime": 1705000000,
+          "pinned": false,
+          "shareCount": 0
         }
       ]
     }

@@ -143,4 +143,60 @@ describe("QR pairing (PLAN §5.3)", () => {
     });
     expect(res2.status).toBe(400);
   });
+
+  it("approver-initiated offer pairing relays peer_info with join_mac, rejects a second join, and delivers the grant", async () => {
+    // Unauthenticated offer is rejected.
+    expect((await call("/v1/pairing/offer", { method: "POST" })).status).toBe(401);
+
+    const acc = await newAccount();
+    const offer = await json<{ pairing_id: string; expires_at: number }>(
+      call("/v1/pairing/offer", { method: "POST", token: acc.device.token }),
+      201,
+    );
+
+    const approver = await openSocket(`/v1/pairing/${offer.pairing_id}/ws`);
+    approver.send({ type: "hello_approver", token: acc.device.token });
+    expect(await approver.next((m) => m.type === "hello_ok")).toMatchObject({ role: "approver" });
+
+    const joinMac = b64(32, 9);
+    const ephPub = b64(1216, 4);
+    const newDev = await openSocket(`/v1/pairing/${offer.pairing_id}/ws`);
+    newDev.send({
+      type: "hello_join",
+      kem: "xwing",
+      eph_pub: ephPub,
+      platform: "ios",
+      device_name: "iPhone",
+      join_mac: joinMac,
+    });
+    expect(await newDev.next((m) => m.type === "hello_ok")).toMatchObject({ role: "new" });
+    expect(await newDev.next((m) => m.type === "approver_joined")).toMatchObject({
+      type: "approver_joined",
+    });
+    expect(await approver.next((m) => m.type === "peer_info")).toMatchObject({
+      pairing_id: offer.pairing_id,
+      kem: "xwing",
+      eph_pub: ephPub,
+      platform: "ios",
+      device_name: "iPhone",
+      join_mac: joinMac,
+    });
+
+    // A second device cannot hijack the offer session.
+    const second = await openSocket(`/v1/pairing/${offer.pairing_id}/ws`);
+    second.send({
+      type: "hello_join",
+      kem: "xwing",
+      eph_pub: b64(1216, 5),
+      platform: "android",
+      join_mac: b64(32, 10),
+    });
+    expect((await withTimeout(second.closed)).code).toBe(4409);
+
+    approver.send({ type: "code_result", ok: true });
+    expect(await newDev.next((m) => m.type === "code_verdict")).toMatchObject({ ok: true });
+    approver.send({ type: "grant", sealed: b64(96, 7) });
+    expect(await newDev.next((m) => m.type === "grant")).toMatchObject({ sealed: b64(96, 7) });
+    expect(await newDev.next((m) => m.type === "closed")).toMatchObject({ reason: "completed" });
+  });
 });

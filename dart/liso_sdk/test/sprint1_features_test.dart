@@ -33,31 +33,37 @@ Uint8List _pbFieldVarint(int fieldNumber, int value) => Uint8List.fromList([
 
 void main() {
   group('ItemService Sprint 1 features', () {
-    test('duplicate clones item with fresh id and clears conflicts/history/trash', () async {
-      final liso = await openLiso();
-      addTearDown(liso.close);
-      await liso.createAccount(password: 'pw-12345678');
-      final v = liso.personalVaultId;
+    test(
+      'duplicate clones item with fresh id and clears conflicts/history/trash',
+      () async {
+        final liso = await openLiso();
+        addTearDown(liso.close);
+        await liso.createAccount(password: 'pw-12345678');
+        final v = liso.personalVaultId;
 
-      final orig = await liso.items.create(
-        vaultId: v,
-        templateId: 'liso.login',
-        title: 'GitHub',
-        values: {'username': 'alice', 'password': 'old-password'},
-        tags: ['dev'],
-      );
-      await liso.items.setField(v, orig.id, 'password', 'new-password');
-      await liso.items.trash(v, orig.id);
+        final orig = await liso.items.create(
+          vaultId: v,
+          templateId: 'liso.login',
+          title: 'GitHub',
+          values: {'username': 'alice', 'password': 'old-password'},
+          tags: ['dev'],
+        );
+        await liso.items.setField(v, orig.id, 'password', 'new-password');
+        await liso.items.trash(v, orig.id);
 
-      final copy = await liso.items.duplicate(v, orig.id);
-      expect(copy.id, isNot(orig.id));
-      expect(copy.title, 'GitHub (Copy)');
-      expect(copy.trashedAt, isNull);
-      expect(copy.passwordHistory, isEmpty);
-      expect(copy.conflicts, isNull);
-      expect(copy.tags, ['dev']);
-      expect(fieldValue(copy.fields.firstWhere((f) => f.id == 'password')), 'new-password');
-    });
+        final copy = await liso.items.duplicate(v, orig.id);
+        expect(copy.id, isNot(orig.id));
+        expect(copy.title, 'GitHub (Copy)');
+        expect(copy.trashedAt, isNull);
+        expect(copy.passwordHistory, isEmpty);
+        expect(copy.conflicts, isNull);
+        expect(copy.tags, ['dev']);
+        expect(
+          fieldValue(copy.fields.firstWhere((f) => f.id == 'password')),
+          'new-password',
+        );
+      },
+    );
 
     test('resolveConflict handles keep mine and use theirs on scalar, field, and URL', () async {
       final liso = await openLiso();
@@ -70,7 +76,9 @@ void main() {
         templateId: 'liso.login',
         title: 'Local Title',
         values: {'username': 'local-user', 'password': 'local-password'},
-        urls: [const ItemUrl(url: 'https://example.com', match: UrlMatch.domain)],
+        urls: [
+          const ItemUrl(url: 'https://example.com', match: UrlMatch.domain),
+        ],
       );
       final withConflicts = ItemRecord.fromJson({
         ...base.toJson(),
@@ -95,18 +103,39 @@ void main() {
       await liso.engine.put(v, withConflicts);
 
       // 1. Keep mine on title (index 0)
-      final after1 = await liso.items.resolveConflict(v, base.id, 0, useRemote: false);
+      final after1 = await liso.items.resolveConflict(
+        v,
+        base.id,
+        0,
+        useRemote: false,
+      );
       expect(after1.title, 'Local Title');
       expect(after1.conflicts, hasLength(2));
 
       // 2. Use theirs on password (now index 0) -> records local-password in password history
-      final after2 = await liso.items.resolveConflict(v, base.id, 0, useRemote: true);
-      expect(fieldValue(after2.fields.firstWhere((f) => f.id == 'password')), 'remote-password');
-      expect(after2.passwordHistory.map((h) => h.value), contains('local-password'));
+      final after2 = await liso.items.resolveConflict(
+        v,
+        base.id,
+        0,
+        useRemote: true,
+      );
+      expect(
+        fieldValue(after2.fields.firstWhere((f) => f.id == 'password')),
+        'remote-password',
+      );
+      expect(
+        after2.passwordHistory.map((h) => h.value),
+        contains('local-password'),
+      );
       expect(after2.conflicts, hasLength(1));
 
       // 3. Use theirs on URL match (now index 0) -> clears conflicts completely
-      final after3 = await liso.items.resolveConflict(v, base.id, 0, useRemote: true);
+      final after3 = await liso.items.resolveConflict(
+        v,
+        base.id,
+        0,
+        useRemote: true,
+      );
       expect(after3.urls.single.match, UrlMatch.exact);
       expect(after3.conflicts, isNull);
     });
@@ -128,40 +157,53 @@ void main() {
 
       expect(restored.id, v1.id);
       expect(restored.createdAt, v1.createdAt);
-      expect(fieldValue(restored.fields.firstWhere((f) => f.id == 'password')), 'secret-v1');
-      expect(restored.passwordHistory.map((h) => h.value), contains('secret-v2'));
+      expect(
+        fieldValue(restored.fields.firstWhere((f) => f.id == 'password')),
+        'secret-v1',
+      );
+      expect(
+        restored.passwordHistory.map((h) => h.value),
+        contains('secret-v2'),
+      );
       expect(await liso.items.revisions(v, v1.id), isEmpty);
     });
   });
 
   group('ContactsService (encrypted petnames)', () {
-    test('sets, lists, updates, persists across reopen, and removes aliases', () async {
-      final store = MemoryLocalStore();
-      final keys = InMemorySecureKeyStore();
-      final liso = await openLiso(store: store, keyStore: keys);
-      await liso.createAccount(password: 'pw-12345678');
+    test(
+      'sets, lists, updates, persists across reopen, and removes aliases',
+      () async {
+        final store = MemoryLocalStore();
+        final keys = InMemorySecureKeyStore();
+        final liso = await openLiso(store: store, keyStore: keys);
+        await liso.createAccount(password: 'pw-12345678');
 
-      const accA = '01950000-0000-7000-8000-00000000000a';
-      const accB = '01950000-0000-7000-8000-00000000000b';
-      await liso.contacts.set(accB, name: 'Zoe', lisoId: 'LISO-ZOE1-2222-3333');
-      await liso.contacts.set(accA, name: 'Alice', note: 'Spouse');
+        const accA = '01950000-0000-7000-8000-00000000000a';
+        const accB = '01950000-0000-7000-8000-00000000000b';
+        await liso.contacts.set(
+          accB,
+          name: 'Zoe',
+          lisoId: 'LISO-ZOE1-2222-3333',
+        );
+        await liso.contacts.set(accA, name: 'Alice', note: 'Spouse');
 
-      expect(liso.contacts.nameFor(accA), 'Alice');
-      expect(liso.contacts.get(accA)?.note, 'Spouse');
-      expect(liso.contacts.list().map((c) => c.name), ['Alice', 'Zoe']);
-      await liso.close();
+        expect(liso.contacts.nameFor(accA), 'Alice');
+        expect(liso.contacts.get(accA)?.note, 'Spouse');
+        expect(liso.contacts.list().map((c) => c.name), ['Alice', 'Zoe']);
+        await liso.close();
 
-      // Reopen and unlock: aliases must survive encrypted in settings record.
-      final liso2 = await openLiso(store: store, keyStore: keys);
-      addTearDown(liso2.close);
-      await liso2.unlockWithPassword('pw-12345678');
-      expect(liso2.contacts.nameFor(accA), 'Alice');
-      expect(liso2.contacts.get(accB)?.lisoId, 'LISO-ZOE1-2222-3333');
+        // Reopen and unlock: aliases must survive encrypted in settings record.
+        final liso2 = await openLiso(store: store, keyStore: keys);
+        addTearDown(liso2.close);
+        await liso2.unlockWithPassword('pw-12345678');
+        expect(liso2.contacts.nameFor(accA), 'Alice');
+        expect(liso2.contacts.get(accB)?.lisoId, 'LISO-ZOE1-2222-3333');
 
-      await liso2.contacts.set(accA, name: '  '); // blank removes
-      expect(liso2.contacts.nameFor(accA), isNull);
-      expect(liso2.contacts.list().map((c) => c.name), ['Zoe']);
-    });
+        await liso2.contacts.set(accA, name: '  '); // blank removes
+        expect(liso2.contacts.nameFor(accA), isNull);
+        expect(liso2.contacts.list().map((c) => c.name), ['Zoe']);
+      },
+    );
   });
 
   group('SshKeys (Ed25519 generation & OpenSSH PEM parsing)', () {
@@ -171,8 +213,14 @@ void main() {
       final generated = SshKeys.generateEd25519(comment: 'alice@liso');
 
       expect(generated.keyType, 'ed25519');
-      expect(generated.privateKey, startsWith('-----BEGIN OPENSSH PRIVATE KEY-----'));
-      expect(generated.privateKey.trim(), endsWith('-----END OPENSSH PRIVATE KEY-----'));
+      expect(
+        generated.privateKey,
+        startsWith('-----BEGIN OPENSSH PRIVATE KEY-----'),
+      );
+      expect(
+        generated.privateKey.trim(),
+        endsWith('-----END OPENSSH PRIVATE KEY-----'),
+      );
       expect(generated.publicKey, startsWith('ssh-ed25519 '));
       expect(generated.publicKey, endsWith(' alice@liso'));
       expect(generated.fingerprint, startsWith('SHA256:'));
@@ -184,15 +232,23 @@ void main() {
       expect(parsed.comment, 'alice@liso');
     });
 
-    test('strips newlines from comments to prevent authorized_keys injection', () async {
-      await openLiso().then((l) => l.close());
-      final generated = SshKeys.generateEd25519(comment: 'alice\nssh-ed25519 EVIL evil@host');
-      expect(generated.publicKey, isNot(contains('\n')));
-      expect(generated.publicKey, isNot(contains('\r')));
-    });
+    test(
+      'strips newlines from comments to prevent authorized_keys injection',
+      () async {
+        await openLiso().then((l) => l.close());
+        final generated = SshKeys.generateEd25519(
+          comment: 'alice\nssh-ed25519 EVIL evil@host',
+        );
+        expect(generated.publicKey, isNot(contains('\n')));
+        expect(generated.publicKey, isNot(contains('\r')));
+      },
+    );
 
     test('parseOpenSshEd25519 rejects malformed input', () {
-      expect(() => SshKeys.parseOpenSshEd25519('not a pem'), throwsFormatException);
+      expect(
+        () => SshKeys.parseOpenSshEd25519('not a pem'),
+        throwsFormatException,
+      );
       expect(
         () => SshKeys.parseOpenSshEd25519(
           '-----BEGIN OPENSSH PRIVATE KEY-----\nAAAA\n-----END OPENSSH PRIVATE KEY-----',
@@ -265,21 +321,36 @@ void main() {
     });
 
     test('parseMigrationUri rejects invalid URIs', () {
-      expect(() => Otp.parseMigrationUri('otpauth://totp/x?secret=AAAA'), throwsA(isA<LisoSdkException>()));
-      expect(() => Otp.parseMigrationUri('otpauth-migration://offline'), throwsA(isA<LisoSdkException>()));
-      expect(() => Otp.parseMigrationUri('otpauth-migration://offline?data='), throwsA(isA<LisoSdkException>()));
+      expect(
+        () => Otp.parseMigrationUri('otpauth://totp/x?secret=AAAA'),
+        throwsA(isA<LisoSdkException>()),
+      );
+      expect(
+        () => Otp.parseMigrationUri('otpauth-migration://offline'),
+        throwsA(isA<LisoSdkException>()),
+      );
+      expect(
+        () => Otp.parseMigrationUri('otpauth-migration://offline?data='),
+        throwsA(isA<LisoSdkException>()),
+      );
     });
   });
 
   group('Liso.verifyRecoveryPhrase', () {
-    test('returns true for the real recovery phrase and false for wrong phrases', () async {
-      final liso = await openLiso();
-      addTearDown(liso.close);
-      final phrase = await liso.createAccount(password: 'pw-12345678');
+    test(
+      'returns true for the real recovery phrase and false for wrong phrases',
+      () async {
+        final liso = await openLiso();
+        addTearDown(liso.close);
+        final phrase = await liso.createAccount(password: 'pw-12345678');
 
-      expect(await liso.verifyRecoveryPhrase(phrase), isTrue);
-      expect(await liso.verifyRecoveryPhrase('abandon ' * 11 + 'about'), isFalse);
-      expect(await liso.verifyRecoveryPhrase('not a valid phrase'), isFalse);
-    });
+        expect(await liso.verifyRecoveryPhrase(phrase), isTrue);
+        expect(
+          await liso.verifyRecoveryPhrase('abandon ' * 11 + 'about'),
+          isFalse,
+        );
+        expect(await liso.verifyRecoveryPhrase('not a valid phrase'), isFalse);
+      },
+    );
   });
 }

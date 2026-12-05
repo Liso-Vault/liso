@@ -26,6 +26,7 @@ import '../web3/web3_item_section.dart';
 import 'field_views.dart';
 import 'item_extras.dart';
 import 'vault_state.dart';
+import '../../ui/insets.dart';
 
 class ItemDetailScreen extends StatelessWidget {
   const ItemDetailScreen({
@@ -204,9 +205,10 @@ class ItemDetailView extends ConsumerWidget {
                   kind: SnackKind.success,
                 );
                 if (embedded) {
-                  ref
-                      .read(selectedItemProvider.notifier)
-                      .select((vaultId, copy.id));
+                  ref.read(selectedItemProvider.notifier).select((
+                    vaultId,
+                    copy.id,
+                  ));
                 } else {
                   context.go('/vault/item/$vaultId/${copy.id}');
                 }
@@ -232,7 +234,18 @@ class ItemDetailView extends ConsumerWidget {
                   initialNotes: i.notes.isEmpty ? null : i.notes,
                 );
               case 'protect':
-                await repo.setProtected(vaultId, i.id, !i.protected);
+                // Removing protection exposes the secrets, so it needs the same check as
+                // revealing them when the item has not been unlocked yet.
+                final allowed =
+                    !locked ||
+                    await reauthenticate(
+                      context,
+                      ref,
+                      reason: t('authenticate_to_view'),
+                    );
+                if (allowed) {
+                  await repo.setProtected(vaultId, i.id, !i.protected);
+                }
               case 'folder':
                 await _moveToFolder(context, ref);
               case 'vault':
@@ -314,7 +327,7 @@ class ItemDetailView extends ConsumerWidget {
             ),
           )
         : ListView(
-            padding: const EdgeInsets.only(bottom: 32),
+            padding: EdgeInsets.only(bottom: bottomInset(context, extra: 32)),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),

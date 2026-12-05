@@ -8,6 +8,8 @@ import '../../state/providers.dart';
 import '../../ui/segmented.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import 'settings_tiles.dart';
+import '../../ui/insets.dart';
 
 /// Themes from `packs/themes-collection` and the light/dark preference.
 class AppearanceScreen extends ConsumerWidget {
@@ -26,55 +28,76 @@ class AppearanceScreen extends ConsumerWidget {
       themeId: ui.themeId,
       brightness: Theme.of(context).brightness,
     )?.id;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(t('appearance'))),
+      appBar: SettingsAppBar(title: t('appearance')),
       body: PageBody(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.only(bottom: bottomInset(context, extra: 40)),
           children: [
-            Segmented<String>(
-              segments: {
-                'system': t('system'),
-                'light': t('light'),
-                'dark': t('dark'),
-              },
-              value: ui.brightness,
-              onChanged: n.setBrightness,
-            ),
-            SectionTitle(t('theme')),
-            for (final th in themes)
-              ListTile(
-                leading: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final token in ['background', 'primary', 'secondary'])
-                      if (th.argb(token) != null)
-                        Container(
-                          width: 18,
-                          height: 18,
-                          margin: const EdgeInsets.only(right: 4),
-                          decoration: BoxDecoration(
-                            color: Color(th.argb(token)!),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Theme.of(context).colorScheme.outline,
-                            ),
-                          ),
-                        ),
-                  ],
-                ),
-                title: Text(th.title),
-                subtitle: Text(th.dark ? t('dark') : t('light')),
-                trailing: current == th.id
-                    ? const Icon(Symbols.check_rounded)
-                    : null,
-                onTap: () {
-                  n.setTheme(th.id);
-                  if (ui.brightness != 'system') {
-                    n.setBrightness(th.dark ? 'dark' : 'light');
-                  }
+            SettingsSectionHeader(t('appearance'), topPadding: 12),
+            SettingsBlock(
+              child: Segmented<String>(
+                segments: {
+                  'system': t('system'),
+                  'light': t('light'),
+                  'dark': t('dark'),
                 },
+                value: ui.brightness,
+                onChanged: n.setBrightness,
               ),
+            ),
+            SettingsSection(
+              title: t('theme'),
+              children: [
+                for (final th in themes)
+                  SettingsRow(
+                    icon: Symbols.palette_rounded,
+                    leading: SizedBox(
+                      width: 40,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (final token in [
+                            'background',
+                            'primary',
+                            'secondary',
+                          ])
+                            if (th.argb(token) != null)
+                              Align(
+                                widthFactor: 0.62,
+                                child: Container(
+                                  width: 20,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                    color: Color(th.argb(token)!),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: scheme.outlineVariant,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
+                    title: th.title,
+                    subtitle: th.dark ? t('dark') : t('light'),
+                    showChevron: false,
+                    trailing: current == th.id
+                        ? Icon(Symbols.check_rounded, color: scheme.primary)
+                        : null,
+                    onTap: () {
+                      n.setTheme(th.id);
+                      if (ui.brightness != 'system') {
+                        n.setBrightness(th.dark ? 'dark' : 'light');
+                      }
+                    },
+                  ),
+              ],
+            ),
           ],
         ),
       ),

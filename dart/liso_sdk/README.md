@@ -1,6 +1,6 @@
 # liso_sdk
 
-The Liso 2 vault engine, shared by the Flutter app (`client/`) and the `liso` CLI (`dart/cli`).
+The Liso vault engine, shared by the Flutter app (`client/`) and the `liso` CLI (`dart/cli`).
 Pure Dart with no Flutter imports; it runs on the Dart VM and on the web.
 
 - **Account flows:** create an account, recovery-phrase login, unlock, biometric, PIN and passkey

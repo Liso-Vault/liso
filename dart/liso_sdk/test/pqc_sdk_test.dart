@@ -63,14 +63,13 @@ void main() {
       );
       expect(
         info.lisoId,
-        wireLisoId(
-          liso.keys.identityPublicKey,
-          liso.keys.pqIdentityPublicKey,
-        ),
+        wireLisoId(liso.keys.identityPublicKey, liso.keys.pqIdentityPublicKey),
       );
 
       // DeviceSeed v2 stored in keystore (65 bytes, version 0x02).
-      final deviceSeed = await keyStore.read('liso.device_key.${liso.accountId}');
+      final deviceSeed = await keyStore.read(
+        'liso.device_key.${liso.accountId}',
+      );
       expect(deviceSeed, isNotNull);
       expect(deviceSeed!.length, deviceSeedV2Length);
       expect(deviceSeed[0], deviceSeedVersion);
@@ -94,18 +93,21 @@ void main() {
       expect(ks.pqIdentitySecretKey.every((b) => b == 0), isTrue);
     });
 
-    test('still accepts 12-word recovery phrases for creation and verification', () async {
-      final liso = await openLiso();
-      addTearDown(liso.close);
+    test(
+      'still accepts 12-word recovery phrases for creation and verification',
+      () async {
+        final liso = await openLiso();
+        addTearDown(liso.close);
 
-      final phrase12 = await liso.createAccount(
-        password: 'correct horse',
-        words: 12,
-      );
-      expect(phrase12.split(' '), hasLength(12));
-      expect(Liso.validateRecoveryPhrase(phrase12), isTrue);
-      expect(await liso.verifyRecoveryPhrase(phrase12), isTrue);
-    });
+        final phrase12 = await liso.createAccount(
+          password: 'correct horse',
+          words: 12,
+        );
+        expect(phrase12.split(' '), hasLength(12));
+        expect(Liso.validateRecoveryPhrase(phrase12), isTrue);
+        expect(await liso.verifyRecoveryPhrase(phrase12), isTrue);
+      },
+    );
   });
 
   group('Audit C4b & C4c: kdfFromWire bounds and client DoS caps', () {
@@ -124,10 +126,20 @@ void main() {
     test('rejects out-of-bounds and over-cap KDF params as unsupported', () {
       for (final bad in [
         KdfParams(mKib: 7, t: 1, p: 1, salt: validSalt), // below min 8
-        KdfParams(mKib: 262145, t: 1, p: 1, salt: validSalt), // above client cap 256 MiB
+        KdfParams(
+          mKib: 262145,
+          t: 1,
+          p: 1,
+          salt: validSalt,
+        ), // above client cap 256 MiB
         KdfParams(mKib: 1048577, t: 1, p: 1, salt: validSalt), // above spec max
         KdfParams(mKib: 65536, t: 0, p: 1, salt: validSalt), // t < 1
-        KdfParams(mKib: 65536, t: 7, p: 1, salt: validSalt), // above client cap t <= 6
+        KdfParams(
+          mKib: 65536,
+          t: 7,
+          p: 1,
+          salt: validSalt,
+        ), // above client cap t <= 6
         KdfParams(mKib: 65536, t: 11, p: 1, salt: validSalt), // above spec max
         KdfParams(mKib: 65536, t: 2, p: 2, salt: validSalt), // p != 1
       ]) {
@@ -146,7 +158,11 @@ void main() {
     });
 
     test('rejects bad salt encoding or wrong length as malformed', () {
-      for (final salt in ['not!base64', cr.toBase64Url(Uint8List(15)), cr.toBase64Url(Uint8List(17))]) {
+      for (final salt in [
+        'not!base64',
+        cr.toBase64Url(Uint8List(15)),
+        cr.toBase64Url(Uint8List(17)),
+      ]) {
         expect(
           () => kdfFromWire(KdfParams(mKib: 65536, t: 2, p: 1, salt: salt)),
           throwsA(
@@ -176,12 +192,7 @@ void main() {
       final overCapSlot = AccountSlot(
         type: SlotType.password,
         wrappedAmk: oldSlot.wrappedAmk,
-        kdf: KdfParams(
-          mKib: 524288,
-          t: 3,
-          p: 1,
-          salt: oldSlot.kdf!.salt,
-        ),
+        kdf: KdfParams(mKib: 524288, t: 3, p: 1, salt: oldSlot.kdf!.salt),
       );
       acc.info = AccountInfo(
         accountId: acc.info.accountId,
@@ -278,64 +289,67 @@ void main() {
   });
 
   group('Leftover Liso 2.0 data cleanup', () {
-    test('clears leftover 2.0 StoredAccount (missing PQ fields) on Liso.open', () async {
-      final store = MemoryLocalStore();
-      await store.open();
-      final keyStore = InMemorySecureKeyStore();
-      const accId = '0190a5b0-0000-7000-8000-000000000020';
-      // Write a legacy 2.0 StoredAccount JSON (has sharing_pubkey, no PQ fields).
-      await store.putMeta(
-        StoredAccount.metaKey,
-        jsonEncode({
-          'account_id': accId,
-          'device_id': '0190a5b0-0000-7000-8000-000000000021',
-          'platform': 'cli',
-          'personal_vault_id': '0190a5b0-0000-7000-8000-000000000022',
-          'server_url': 'https://sync.example',
-          'info': {
+    test(
+      'clears leftover 2.0 StoredAccount (missing PQ fields) on Liso.open',
+      () async {
+        final store = MemoryLocalStore();
+        await store.open();
+        final keyStore = InMemorySecureKeyStore();
+        const accId = '0190a5b0-0000-7000-8000-000000000020';
+        // Write a legacy 2.0 StoredAccount JSON (has sharing_pubkey, no PQ fields).
+        await store.putMeta(
+          StoredAccount.metaKey,
+          jsonEncode({
             'account_id': accId,
-            'liso_id': 'AAAAAAAAAAAAAAAA',
-            'identity_pubkey': 'x',
-            'sharing_pubkey': 'y',
-            'recovery_auth_pubkey': 'z',
-            'bundle': {
-              'format': 1,
-              'slots': <Object>[],
-              'wrapped_keyset': {
-                'v': 1,
-                'alg': 'xchacha20poly1305-ietf',
-                'kid': 'amk',
-                'nonce': 'n',
-                'ct': 'c',
+            'device_id': '0190a5b0-0000-7000-8000-000000000021',
+            'platform': 'cli',
+            'personal_vault_id': '0190a5b0-0000-7000-8000-000000000022',
+            'server_url': 'https://sync.example',
+            'info': {
+              'account_id': accId,
+              'liso_id': 'AAAAAAAAAAAAAAAA',
+              'identity_pubkey': 'x',
+              'sharing_pubkey': 'y',
+              'recovery_auth_pubkey': 'z',
+              'bundle': {
+                'format': 1,
+                'slots': <Object>[],
+                'wrapped_keyset': {
+                  'v': 1,
+                  'alg': 'xchacha20poly1305-ietf',
+                  'kid': 'amk',
+                  'nonce': 'n',
+                  'ct': 'c',
+                },
               },
+              'bundle_version': 1,
+              'is_admin': false,
+              'created_at': 1,
             },
-            'bundle_version': 1,
-            'is_admin': false,
-            'created_at': 1,
-          },
-        }),
-      );
-      await keyStore.write('liso.device_key.$accId', cr.randomBytes(32));
+          }),
+        );
+        await keyStore.write('liso.device_key.$accId', cr.randomBytes(32));
 
-      await expectLater(
-        openLiso(store: store, keyStore: keyStore),
-        throwsA(
-          isA<LisoLegacyDataClearedException>().having(
-            (e) => e.code,
-            'code',
-            'legacyDataCleared',
+        await expectLater(
+          openLiso(store: store, keyStore: keyStore),
+          throwsA(
+            isA<LisoLegacyDataClearedException>().having(
+              (e) => e.code,
+              'code',
+              'legacyDataCleared',
+            ),
           ),
-        ),
-      );
-      // Both store and legacy device key were cleared.
-      expect(await store.getMeta(StoredAccount.metaKey), isNull);
-      expect(await keyStore.read('liso.device_key.$accId'), isNull);
+        );
+        // Both store and legacy device key were cleared.
+        expect(await store.getMeta(StoredAccount.metaKey), isNull);
+        expect(await keyStore.read('liso.device_key.$accId'), isNull);
 
-      // Re-opening now succeeds cleanly in noAccount state.
-      final fresh = await openLiso(store: store, keyStore: keyStore);
-      addTearDown(fresh.close);
-      expect(fresh.state, LisoState.noAccount);
-    });
+        // Re-opening now succeeds cleanly in noAccount state.
+        final fresh = await openLiso(store: store, keyStore: keyStore);
+        addTearDown(fresh.close);
+        expect(fresh.state, LisoState.noAccount);
+      },
+    );
 
     test('clears local state when device keystore holds a legacy 32-byte v1 device seed', () async {
       final store = MemoryLocalStore();
@@ -368,51 +382,54 @@ void main() {
       expect(await keyStore.read('liso.device_key.$accId'), isNull);
     });
 
-    test('clears local state when wrapped keyset is a legacy v1/v2/v3 version', () async {
-      final store = MemoryLocalStore();
-      final keyStore = InMemorySecureKeyStore();
-      final liso = await openLiso(store: store, keyStore: keyStore);
-      addTearDown(liso.close);
-      await liso.createAccount(password: 'pw');
-      final acc = liso.account!;
-      final legacyKeysetBytes = Uint8List(97)..[0] = 0x03; // v3 keyset
-      final wrappedLegacy = wrappedKeyToWire(
-        cr.wrapKey(
-          wrappingKey: liso.keys.amk,
-          key: legacyKeysetBytes,
-          kid: 'amk',
-          slotType: cr.slotKeyset,
-          scopeId: cr.uuidToBytes(acc.accountId),
-        ),
-      );
-      acc.info = AccountInfo(
-        accountId: acc.info.accountId,
-        lisoId: acc.info.lisoId,
-        identityPubkey: acc.info.identityPubkey,
-        recoveryAuthPubkey: acc.info.recoveryAuthPubkey,
-        pqSharingPubkey: acc.info.pqSharingPubkey,
-        pqIdentityPubkey: acc.info.pqIdentityPubkey,
-        pqRecoveryAuthPubkey: acc.info.pqRecoveryAuthPubkey,
-        keyBindingSig: acc.info.keyBindingSig,
-        pqKeyBindingSig: acc.info.pqKeyBindingSig,
-        bundle: AccountBundle(
-          slots: acc.info.bundle.slots,
-          wrappedKeyset: wrappedLegacy,
-        ),
-        bundleVersion: acc.info.bundleVersion,
-        isAdmin: acc.info.isAdmin,
-        createdAt: acc.info.createdAt,
-      );
-      await acc.save(store);
-      await liso.lock();
+    test(
+      'clears local state when wrapped keyset is a legacy v1/v2/v3 version',
+      () async {
+        final store = MemoryLocalStore();
+        final keyStore = InMemorySecureKeyStore();
+        final liso = await openLiso(store: store, keyStore: keyStore);
+        addTearDown(liso.close);
+        await liso.createAccount(password: 'pw');
+        final acc = liso.account!;
+        final legacyKeysetBytes = Uint8List(97)..[0] = 0x03; // v3 keyset
+        final wrappedLegacy = wrappedKeyToWire(
+          cr.wrapKey(
+            wrappingKey: liso.keys.amk,
+            key: legacyKeysetBytes,
+            kid: 'amk',
+            slotType: cr.slotKeyset,
+            scopeId: cr.uuidToBytes(acc.accountId),
+          ),
+        );
+        acc.info = AccountInfo(
+          accountId: acc.info.accountId,
+          lisoId: acc.info.lisoId,
+          identityPubkey: acc.info.identityPubkey,
+          recoveryAuthPubkey: acc.info.recoveryAuthPubkey,
+          pqSharingPubkey: acc.info.pqSharingPubkey,
+          pqIdentityPubkey: acc.info.pqIdentityPubkey,
+          pqRecoveryAuthPubkey: acc.info.pqRecoveryAuthPubkey,
+          keyBindingSig: acc.info.keyBindingSig,
+          pqKeyBindingSig: acc.info.pqKeyBindingSig,
+          bundle: AccountBundle(
+            slots: acc.info.bundle.slots,
+            wrappedKeyset: wrappedLegacy,
+          ),
+          bundleVersion: acc.info.bundleVersion,
+          isAdmin: acc.info.isAdmin,
+          createdAt: acc.info.createdAt,
+        );
+        await acc.save(store);
+        await liso.lock();
 
-      await expectLater(
-        liso.unlockWithPassword('pw'),
-        throwsA(isA<LisoLegacyDataClearedException>()),
-      );
-      expect(liso.state, LisoState.noAccount);
-      expect(await store.getMeta(StoredAccount.metaKey), isNull);
-    });
+        await expectLater(
+          liso.unlockWithPassword('pw'),
+          throwsA(isA<LisoLegacyDataClearedException>()),
+        );
+        expect(liso.state, LisoState.noAccount);
+        expect(await store.getMeta(StoredAccount.metaKey), isNull);
+      },
+    );
   });
 
   group('Pairing v2 & Emergency limits', () {

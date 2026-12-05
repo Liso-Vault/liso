@@ -33,8 +33,16 @@ abstract final class PinPolicy {
   static const int maxAttempts = 5;
 
   /// PIN, passkey and device-passcode unlock need the master password again after this long
-  /// without a master-password (or recovery-phrase) unlock on this device.
+  /// without a master-password (or recovery-phrase) unlock on this device. The default; the
+  /// user can pick another value from [freshnessChoices] per device.
   static const Duration freshness = Duration(days: 14);
+
+  /// The intervals a user can choose for [freshness] (Security settings).
+  static const List<Duration> freshnessChoices = [
+    Duration(days: 7),
+    Duration(days: 14),
+    Duration(days: 30),
+  ];
 
   /// Null when [pin] is acceptable for a new PIN. [min] is [minLength], or
   /// [minLengthSoftwareStore] where the PIN slot is not in hardware-bound storage.
@@ -86,11 +94,13 @@ class QuickUnlockStore {
   bool _pinPresent = false;
   int _failures = 0;
   int? _passwordAtMs;
+  Duration _freshness = PinPolicy.freshness;
 
   String get _pinKey => 'liso.quick.pin.$accountId';
   String get _failKey => 'liso.quick.pin_fail.$accountId';
   String get _pwKey => 'liso.quick.pw_at.$accountId';
   String get _passkeysKey => 'liso.quick.passkeys.$accountId';
+  String get _freshKey => 'liso.quick.fresh_days.$accountId';
 
   List<PasskeySlotEntry> _passkeys = const [];
 
@@ -101,11 +111,16 @@ class QuickUnlockStore {
   int get failures => _failures;
   int? get passwordAtMs => _passwordAtMs;
 
+  /// How long PIN, passkey and device-passcode unlock work without the master password on
+  /// this device: one of [PinPolicy.freshnessChoices], [PinPolicy.freshness] by default.
+  Duration get freshness => _freshness;
+
   Future<void> load() async {
     _pinPresent = await _keys.read(_pinKey) != null;
     _failures = _u32(await _keys.read(_failKey));
     final at = await _keys.read(_pwKey);
     _passwordAtMs = at == null || at.length != 8 ? null : _getU64(at);
+    _freshness = _decodeFreshness(await _keys.read(_freshKey));
     _passkeys = List.unmodifiable(
       PasskeySlotEntry.decodeList(await _keys.read(_passkeysKey)),
     );
@@ -136,7 +151,29 @@ class QuickUnlockStore {
     final at = _passwordAtMs;
     if (at == null) return true;
     if (at - nowMs > const Duration(minutes: 5).inMilliseconds) return true;
-    return nowMs - at > PinPolicy.freshness.inMilliseconds;
+    return nowMs - at > _freshness.inMilliseconds;
+  }
+
+  /// Stores [value], which must be one of [PinPolicy.freshnessChoices].
+  Future<void> setFreshness(Duration value) async {
+    if (!PinPolicy.freshnessChoices.contains(value)) {
+      throw ArgumentError.value(value, 'value', 'not a freshness choice');
+    }
+    if (value == PinPolicy.freshness) {
+      await _keys.delete(_freshKey);
+    } else {
+      await _keys.write(
+        _freshKey,
+        (ByteData(4)..setUint32(0, value.inDays)).buffer.asUint8List(),
+      );
+    }
+    _freshness = value;
+  }
+
+  /// Unknown or tampered values fall back to the default rather than a longer interval.
+  static Duration _decodeFreshness(Uint8List? b) {
+    final d = Duration(days: _u32(b));
+    return PinPolicy.freshnessChoices.contains(d) ? d : PinPolicy.freshness;
   }
 
   Future<void> markPassword(int nowMs) async {
@@ -180,7 +217,9 @@ class QuickUnlockStore {
     await deletePin();
     await deletePasskeys();
     await _keys.delete(_pwKey);
+    await _keys.delete(_freshKey);
     _passwordAtMs = null;
+    _freshness = PinPolicy.freshness;
   }
 
   Future<void> _setFailures(int n) async {

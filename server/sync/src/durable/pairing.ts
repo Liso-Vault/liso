@@ -14,14 +14,16 @@ import { toApiError } from "../lib/errors.ts";
 import { rpcStub } from "../lib/rpc.ts";
 
 interface PairingState {
+  mode: "new" | "offer";
   pairing_id: string;
-  kem: "xwing";
-  eph_pub: string;
-  platform: PairingCreateRequest["platform"];
+  kem: "xwing" | null;
+  eph_pub: string | null;
+  platform: PairingCreateRequest["platform"] | null;
   device_name: string | null;
   country: string | null;
   city: string | null;
-  secret: string;
+  secret: string | null;
+  join_mac: string | null;
   expires_at: number;
   attempts_left: number;
   verified: boolean;
@@ -31,6 +33,8 @@ interface PairingState {
 
 interface Att {
   role: PairingRole | null;
+  country: string | null;
+  city: string | null;
 }
 
 /**
@@ -52,6 +56,7 @@ export class PairingDO extends DurableObject<Env> {
     if (await this.state()) throw new Error("pairing session already exists");
     const expiresAt = this.clock.now() + LIMITS.pairingSeconds * 1000;
     const st: PairingState = {
+      mode: "new",
       pairing_id: pairingId,
       kem: req.kem,
       eph_pub: req.eph_pub,
@@ -60,6 +65,7 @@ export class PairingDO extends DurableObject<Env> {
       country: location.country,
       city: location.city,
       secret: randomB64(32),
+      join_mac: null,
       expires_at: expiresAt,
       attempts_left: LIMITS.pairingMaxAttempts,
       verified: false,
@@ -68,7 +74,35 @@ export class PairingDO extends DurableObject<Env> {
     };
     await this.ctx.storage.put("state", st);
     await this.ctx.storage.setAlarm(expiresAt);
-    return { pairing_id: pairingId, secret: st.secret, expires_at: expiresAt };
+    return { pairing_id: pairingId, secret: st.secret!, expires_at: expiresAt };
+  }
+
+  async openOffer(
+    pairingId: string,
+    approverAccountId: string,
+  ): Promise<{ pairing_id: string; expires_at: number }> {
+    if (await this.state()) throw new Error("pairing session already exists");
+    const expiresAt = this.clock.now() + LIMITS.pairingSeconds * 1000;
+    const st: PairingState = {
+      mode: "offer",
+      pairing_id: pairingId,
+      kem: null,
+      eph_pub: null,
+      platform: null,
+      device_name: null,
+      country: null,
+      city: null,
+      secret: null,
+      join_mac: null,
+      expires_at: expiresAt,
+      attempts_left: LIMITS.pairingMaxAttempts,
+      verified: false,
+      approver_account_id: approverAccountId,
+      closed: false,
+    };
+    await this.ctx.storage.put("state", st);
+    await this.ctx.storage.setAlarm(expiresAt);
+    return { pairing_id: pairingId, expires_at: expiresAt };
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -83,8 +117,13 @@ export class PairingDO extends DurableObject<Env> {
       );
     }
     const pair = new WebSocketPair();
+    const cf = (request as unknown as { cf?: { country?: string; city?: string } }).cf;
     this.ctx.acceptWebSocket(pair[1]);
-    pair[1].serializeAttachment({ role: null } satisfies Att);
+    pair[1].serializeAttachment({
+      role: null,
+      country: cf?.country ?? null,
+      city: cf?.city ?? null,
+    } satisfies Att);
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
@@ -134,7 +173,7 @@ export class PairingDO extends DurableObject<Env> {
 
     if (!att.role) {
       if (msg.type === "hello_new") {
-        if (!timingSafeEqualStr(msg.secret, st.secret)) {
+        if (st.mode !== "new" || !st.secret || !timingSafeEqualStr(msg.secret, st.secret)) {
           this.send(ws, { type: "error", code: "unauthorized", message: "bad pairing secret" });
           ws.close(4401, "bad secret");
           return;
@@ -143,9 +182,66 @@ export class PairingDO extends DurableObject<Env> {
           this.send(old, { type: "closed", reason: "replaced" });
           old.close(1000, "replaced");
         }
-        ws.serializeAttachment({ role: "new" } satisfies Att);
+        ws.serializeAttachment({ ...att, role: "new" } satisfies Att);
         this.send(ws, { type: "hello_ok", role: "new", expires_at: st.expires_at });
         if (this.byRole("approver").length) this.send(ws, { type: "approver_joined" });
+        return;
+      }
+      if (msg.type === "hello_join") {
+        if (st.mode !== "offer") {
+          this.send(ws, {
+            type: "error",
+            code: "bad_request",
+            message: "session is not an offer",
+          });
+          ws.close(4400, "not offer");
+          return;
+        }
+        if (msg.kem !== "xwing" || msg.eph_pub.length !== 1622) {
+          this.send(ws, {
+            type: "error",
+            code: "validation_failed",
+            message: "pairing requires xwing and a 1622-char eph_pub",
+          });
+          ws.close(4400, "invalid key");
+          return;
+        }
+        if (st.eph_pub || this.byRole("new").length) {
+          this.send(ws, {
+            type: "error",
+            code: "conflict",
+            message: "device already joined",
+          });
+          ws.close(4409, "already joined");
+          return;
+        }
+        st.kem = msg.kem;
+        st.eph_pub = msg.eph_pub;
+        st.platform = msg.platform;
+        st.device_name = msg.device_name ?? null;
+        st.country = att.country;
+        st.city = att.city;
+        st.join_mac = msg.join_mac;
+        await this.ctx.storage.put("state", st);
+        ws.serializeAttachment({ ...att, role: "new" } satisfies Att);
+        this.send(ws, { type: "hello_ok", role: "new", expires_at: st.expires_at });
+        const approvers = this.byRole("approver");
+        if (approvers.length) {
+          this.send(ws, { type: "approver_joined" });
+          for (const a of approvers) {
+            this.send(a, {
+              type: "peer_info",
+              pairing_id: st.pairing_id,
+              kem: st.kem,
+              eph_pub: st.eph_pub,
+              platform: st.platform,
+              device_name: st.device_name,
+              country: st.country,
+              city: st.city,
+              join_mac: st.join_mac,
+            });
+          }
+        }
         return;
       }
       if (msg.type === "hello_approver") {
@@ -174,18 +270,21 @@ export class PairingDO extends DurableObject<Env> {
           ws.close(4401, "unauthorized");
           return;
         }
-        ws.serializeAttachment({ role: "approver" } satisfies Att);
+        ws.serializeAttachment({ ...att, role: "approver" } satisfies Att);
         this.send(ws, { type: "hello_ok", role: "approver", expires_at: st.expires_at });
-        this.send(ws, {
-          type: "peer_info",
-          pairing_id: st.pairing_id,
-          kem: st.kem,
-          eph_pub: st.eph_pub,
-          platform: st.platform,
-          device_name: st.device_name,
-          country: st.country,
-          city: st.city,
-        });
+        if (st.kem && st.eph_pub && st.platform) {
+          this.send(ws, {
+            type: "peer_info",
+            pairing_id: st.pairing_id,
+            kem: st.kem,
+            eph_pub: st.eph_pub,
+            platform: st.platform,
+            device_name: st.device_name,
+            country: st.country,
+            city: st.city,
+            ...(st.join_mac ? { join_mac: st.join_mac } : {}),
+          });
+        }
         for (const n of this.byRole("new")) this.send(n, { type: "approver_joined" });
         return;
       }

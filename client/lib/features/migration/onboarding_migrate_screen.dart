@@ -13,8 +13,11 @@ import '../../core/file_io.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../ui/dialogs.dart';
+import '../../ui/humane_time.dart' show formatCount;
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
+import '../cloud/cloud_plan.dart' show cloudPlanProvider;
+import '../cloud/billing.dart' show billingStatusProvider;
 import '../onboarding/onboarding_layout.dart';
 import 'claim_pro_dialog.dart';
 import 'legacy_cloud_service.dart';
@@ -322,10 +325,19 @@ class _OnboardingMigrateScreenState
     }
   }
 
+  /// Set while the import commits, so "Skip for now" cannot finish onboarding mid-import.
+  bool _committing = false;
+
   Future<void> _commitPlan() async {
     final plan = _plan;
-    if (plan == null) return;
-    final preview = await commitLegacy(_liso, plan);
+    if (plan == null || _committing) return;
+    setState(() => _committing = true);
+    final LegacyMigrationPreview preview;
+    try {
+      preview = await commitLegacy(_liso, plan);
+    } finally {
+      if (mounted) setState(() => _committing = false);
+    }
     final accountId = _liso.account?.accountId;
     if (_importedFromLocal && accountId != null) {
       ref.read(prefsProvider).markLegacyInPlaceImported(accountId);
@@ -345,6 +357,7 @@ class _OnboardingMigrateScreenState
       showSnack(context, t('v1_pro_sign_in_needed'));
       return;
     }
+    FocusManager.instance.primaryFocus?.unfocus();
     final input = await showDialog<({String phrase, String gumroadKey})>(
       context: context,
       builder: (_) => ClaimProDialog(
@@ -359,6 +372,10 @@ class _OnboardingMigrateScreenState
         gumroadLicenseKey: input.gumroadKey,
       );
       await _liso.entitlements();
+      // Unlock Premium features now instead of after a restart.
+      ref
+        ..invalidate(cloudPlanProvider)
+        ..invalidate(billingStatusProvider);
       if (!mounted) return;
       showSnack(
         context,
@@ -422,14 +439,14 @@ class _OnboardingMigrateScreenState
           key: const Key('onboarding.migrate.import'),
           label: t(
             'import_n_items_open_vault',
-            args: {'n': '${_plan!.preview.items}'},
+            args: {'n': formatCount(_plan!.preview.items)},
           ),
           icon: Symbols.download_done_rounded,
           onPressed: _commitPlan,
         ),
         TextButton(
           key: const Key('onboarding.migrate.skip'),
-          onPressed: _finish,
+          onPressed: _committing ? null : _finish,
           child: Text(t('skip_for_now')),
         ),
       ] else if (_phase == _StepPhase.needsLocalPhrase) ...[
@@ -467,8 +484,8 @@ class _OnboardingMigrateScreenState
     ];
 
     return AuthScaffold(
-      step: 6,
-      steps: 6,
+      step: 3,
+      steps: 3,
       showBack: false,
       icon: icon,
       title: title,
@@ -501,6 +518,7 @@ class _OnboardingMigrateScreenState
               TextField(
                 key: const Key('onboarding.migrate.v1_phrase'),
                 controller: _phraseCtl,
+                autofocus: true,
                 minLines: 3,
                 maxLines: 4,
                 keyboardType: TextInputType.multiline,
@@ -547,7 +565,7 @@ class _OnboardingMigrateScreenState
                   text: t(
                     'migration_preview',
                     args: {
-                      'items': '${_plan!.preview.items}',
+                      'items': formatCount(_plan!.preview.items),
                       'trashed': '${_plan!.preview.trashed}',
                       'folders': '${_plan!.preview.folders}',
                       'templates': '${_plan!.preview.templates}',

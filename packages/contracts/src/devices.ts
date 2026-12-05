@@ -43,6 +43,25 @@ export const DeviceEnrollRequest = def(
 );
 export type DeviceEnrollRequest = z.infer<typeof DeviceEnrollRequest>;
 
+/**
+ * Where a device connected from, as the server saw it (Cloudflare's IP geolocation). The IP is
+ * stored shortened: IPv4 keeps the first three octets (`203.0.113.x`), IPv6 the first 48 bits
+ * (`2001:db8:1234::/48`). Only the first and the latest connection are kept, never a history.
+ */
+export const DeviceNetwork = def(
+  "DeviceNetwork",
+  z.object({
+    ip: z.string().max(64).nullable(),
+    city: z.string().max(128).nullable(),
+    region: z.string().max(128).nullable(),
+    country: z.string().max(8).nullable(),
+    /** Network operator from the IP's autonomous system (e.g. "Comcast Cable"). */
+    network: z.string().max(128).nullable(),
+    at: TimestampMs,
+  }),
+);
+export type DeviceNetwork = z.infer<typeof DeviceNetwork>;
+
 export const DeviceInfo = def(
   "DeviceInfo",
   z.object({
@@ -57,6 +76,12 @@ export const DeviceInfo = def(
     statement: DeviceStatement,
     identity_signature: Ed25519Signature,
     pq_identity_signature: MlDsa65Signature,
+    /** First connection (enrollment). Absent from servers that predate it. */
+    first_network: DeviceNetwork.nullable().optional(),
+    /** Latest sign-in or sync connection. Absent from servers that predate it. */
+    last_network: DeviceNetwork.nullable().optional(),
+    /** The device has an authenticated sync socket open right now. */
+    online: z.boolean().optional(),
   }),
 );
 export type DeviceInfo = z.infer<typeof DeviceInfo>;

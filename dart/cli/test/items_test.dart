@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:liso_cli/liso_cli.dart';
 import 'package:liso_sdk/liso_sdk.dart' show LisoKdfConfig;
 import 'package:test/test.dart';
@@ -213,6 +214,28 @@ void main() {
     expect((await home.run(['import', 'nope-format', csv.path])).code, ExitCodes.usage);
     final formats = await home.run(['--json', 'import', '--list-formats']);
     expect(jsonEncode(formats.json), contains('bitwarden-csv'));
+  });
+
+  test('import reads zip exports (1Password .1pux) and refuses the wrong file', () async {
+    final data = File('$repoRoot/packs/core-importers/tests/importers/onepassword-1pux/input.json').readAsBytesSync();
+    final archive = Archive()
+      ..addFile(ArchiveFile('export.attributes', 2, utf8.encode('{}')))
+      ..addFile(ArchiveFile('export.data', data.length, data));
+    final pux = File('${home.dir}/export.1pux')..writeAsBytesSync(ZipEncoder().encode(archive));
+    final dry = await home.run(['--json', 'import', 'auto', pux.path, '--dry-run']);
+    expect(dry.code, 0, reason: '$dry');
+    expect(dry.map['importer'], 'liso.import.onepassword-1pux');
+    expect(dry.map['items'], 19);
+    final r = await home.run(['--json', 'import', 'onepassword-1pux', pux.path]);
+    expect(r.code, 0, reason: '$r');
+    expect((await home.run(['get', 'password', 'Example Mail'])).out.trim(), 'Corr3ct-H0rse!');
+    final wrong = await home.run(['import', 'bitwarden-json', pux.path]);
+    expect(wrong.code, ExitCodes.usage);
+    expect(wrong.err, contains('not a Bitwarden (JSON) export'));
+    final kdbx = File('${home.dir}/db.kdbx')..writeAsBytesSync([0x03, 0xD9, 0xA2, 0x9A, 0x67, 0xFB, 0x4B, 0xB5]);
+    final k = await home.run(['import', 'auto', kdbx.path]);
+    expect(k.code, ExitCodes.usage);
+    expect(k.err, contains('.kdbx'));
   });
 
   test('pack list, check, install, remove', () async {

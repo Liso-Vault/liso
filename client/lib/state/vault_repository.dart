@@ -276,7 +276,10 @@ class VaultRepository {
     if (!ready) return 0;
     if (!liso.travelMode.isEnabled) return liso.items.emptyTrash();
     // Under Travel Mode, never destroy trashed items inside hidden vaults.
-    final visibleTrashed = items(const ItemFilter(trashed: true));
+    final visibleTrashed = [
+      for (final vi in items(const ItemFilter(trashed: true)))
+        if (canWrite(vi.vaultId)) vi,
+    ];
     for (final vi in visibleTrashed) {
       await liso.items.deletePermanently(vi.vaultId, vi.item.id);
     }
@@ -290,7 +293,12 @@ class VaultRepository {
         liso.travelMode.isVaultSafe(liso.personalVaultId)) {
       return liso.personalVaultId;
     }
+    // Prefer a vault this account can write to: the first safe vault by name may be one it
+    // only views, and every new item or import there would fail.
     final visible = vaults();
+    for (final (v, _) in visible) {
+      if (canWrite(v.vaultId)) return v.vaultId;
+    }
     return visible.isNotEmpty ? visible.first.$1.vaultId : liso.personalVaultId;
   }
 
@@ -335,7 +343,16 @@ class VaultRepository {
 
   /// Shows the next HOTP code: advances and saves the counter.
   Future<String> nextHotp(OtpEntry e) async {
-    final v = e.hotp!;
+    // Use the stored counter, not the entry snapshot: a second tap before the list rebuilds
+    // would otherwise show the same code again and write the same counter.
+    final stored = liso.items
+        .get(e.vaultId, e.item.id)
+        ?.fields
+        .whereType<ItemFieldHotp>()
+        .where((f) => f.id == e.fieldId)
+        .firstOrNull
+        ?.value;
+    final v = stored ?? e.hotp!;
     final code = Otp.hotp(v);
     await liso.items.setField(
       e.vaultId,
@@ -357,8 +374,8 @@ class VaultRepository {
     return [
       for (final v in liso.engine.vaults)
         if (allowed == null || allowed.contains(v.vaultId))
-        for (final t in liso.engine.payloads<TemplateRecord>(v.vaultId))
-          (v.vaultId, t),
+          for (final t in liso.engine.payloads<TemplateRecord>(v.vaultId))
+            (v.vaultId, t),
     ];
   }
 
@@ -482,7 +499,9 @@ final vaultRepositoryProvider = Provider<VaultRepository?>((ref) {
   return liso == null ? null : VaultRepository(liso);
 });
 
-final itemsProvider = Provider.family<List<VaultItem>, ItemFilter>((
+/// Auto-disposed: each search query is its own family member, and decrypted lists must not
+/// outlive the screens that show them (or the session: SecurityLayer invalidates on lock).
+final itemsProvider = Provider.autoDispose.family<List<VaultItem>, ItemFilter>((
   ref,
   filter,
 ) {
@@ -490,7 +509,10 @@ final itemsProvider = Provider.family<List<VaultItem>, ItemFilter>((
   return ref.watch(vaultRepositoryProvider)?.items(filter) ?? const [];
 });
 
-final itemProvider = Provider.family<VaultItem?, (String, String)>((ref, id) {
+final itemProvider = Provider.autoDispose.family<VaultItem?, (String, String)>((
+  ref,
+  id,
+) {
   ref.watch(vaultRevisionProvider);
   return ref.watch(vaultRepositoryProvider)?.find(id.$1, id.$2);
 });
@@ -509,20 +531,19 @@ final allVaultsProvider = Provider<List<(StoredVault, String)>>((ref) {
       const [];
 });
 
-final otpEntriesProvider = Provider<List<OtpEntry>>((ref) {
+final otpEntriesProvider = Provider.autoDispose<List<OtpEntry>>((ref) {
   ref.watch(vaultRevisionProvider);
   return ref.watch(vaultRepositoryProvider)?.otpEntries() ?? const [];
 });
 
-final tagsProvider = Provider<List<String>>((ref) {
+final tagsProvider = Provider.autoDispose<List<String>>((ref) {
   ref.watch(vaultRevisionProvider);
   return ref.watch(vaultRepositoryProvider)?.tags() ?? const [];
 });
 
-final foldersProvider = Provider.family<List<FolderRecord>, String>((
-  ref,
-  vaultId,
-) {
-  ref.watch(vaultRevisionProvider);
-  return ref.watch(vaultRepositoryProvider)?.folders(vaultId) ?? const [];
-});
+final foldersProvider = Provider.autoDispose.family<List<FolderRecord>, String>(
+  (ref, vaultId) {
+    ref.watch(vaultRevisionProvider);
+    return ref.watch(vaultRepositoryProvider)?.folders(vaultId) ?? const [];
+  },
+);

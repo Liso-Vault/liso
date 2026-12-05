@@ -2,6 +2,7 @@ import AuthenticationServices
 import Flutter
 import Security
 import UIKit
+import liso_push
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -9,7 +10,27 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Agent-approval pushes: the notification delegate must exist before launch finishes so a
+    // tap that launched the app reaches Dart (packages/liso_push).
+    LisoPushPlugin.installEarly()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  // Silent agent-approval "closed" pushes (`{t: "ac"}`) remove the approval's notification
+  // natively: a background launch may have no Flutter engine (or plugin) yet.
+  override func application(
+    _ application: UIApplication,
+    didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+    fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+  ) {
+    let handled = LisoPushPlugin.didReceiveRemoteNotification(userInfo: userInfo) { changed in
+      completionHandler(changed ? .newData : .noData)
+    }
+    if !handled {
+      super.application(
+        application, didReceiveRemoteNotification: userInfo,
+        fetchCompletionHandler: completionHandler)
+    }
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {

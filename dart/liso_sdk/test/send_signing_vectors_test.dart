@@ -61,58 +61,68 @@ void main() {
     final expectedPqPub = signing['pq_public_key_b64url']! as String;
     final expectedSigner = signing['signer']! as String;
 
-    test('verifies all valid TS-generated armored v2 signatures identically', () {
-      for (final c
-          in (signing['valid']! as List).cast<Map<String, Object?>>()) {
-        final verified = SigningService.verifyText(
-          c['armored']! as String,
-          expectedPublicKey: expectedPub,
-          expectedPqPublicKey: expectedPqPub,
-        );
-        expect(
-          verified.message,
-          c['expected_message'],
-          reason: c['name'] as String?,
-        );
-        expect(verified.signer, expectedSigner, reason: c['name'] as String?);
-        expect(verified.publicKey, expectedPub, reason: c['name'] as String?);
-        expect(
-          verified.pqPublicKey,
-          expectedPqPub,
-          reason: c['name'] as String?,
-        );
-        expect(verified.alg, 'ed25519+ml-dsa-65');
-        expect(verified.quantumSafe, isTrue);
-      }
-    });
-
-    test('rejects all invalid armored v2 signatures with matching error category', () {
-      String category(String message) {
-        if (message.contains('unsupported')) return 'unsupported';
-        if (message.contains('malformed') || message.contains('missing')) {
-          return 'malformed';
-        }
-        if (message.contains('invalid') ||
-            message.contains('does not match') ||
-            message.contains('rejected')) {
-          return 'auth_failed';
-        }
-        return 'unknown: $message';
-      }
-
-      for (final c
-          in (signing['invalid']! as List).cast<Map<String, Object?>>()) {
-        try {
-          SigningService.verifyText(
+    test(
+      'verifies all valid TS-generated armored v2 signatures identically',
+      () {
+        for (final c
+            in (signing['valid']! as List).cast<Map<String, Object?>>()) {
+          final verified = SigningService.verifyText(
             c['armored']! as String,
-            expectedPublicKey: c['expected_public_key'] as String?,
-            expectedPqPublicKey: c['expected_pq_public_key'] as String?,
+            expectedPublicKey: expectedPub,
+            expectedPqPublicKey: expectedPqPub,
           );
-          fail('accepted invalid vector: ${c['name']}');
-        } on LisoSdkException catch (e) {
-          expect(category(e.message), c['error'], reason: c['name'] as String?);
+          expect(
+            verified.message,
+            c['expected_message'],
+            reason: c['name'] as String?,
+          );
+          expect(verified.signer, expectedSigner, reason: c['name'] as String?);
+          expect(verified.publicKey, expectedPub, reason: c['name'] as String?);
+          expect(
+            verified.pqPublicKey,
+            expectedPqPub,
+            reason: c['name'] as String?,
+          );
+          expect(verified.alg, 'ed25519+ml-dsa-65');
+          expect(verified.quantumSafe, isTrue);
         }
-      }
-    });
+      },
+    );
+
+    test(
+      'rejects all invalid armored v2 signatures with matching error category',
+      () {
+        String category(String message) {
+          if (message.contains('unsupported')) return 'unsupported';
+          if (message.contains('malformed') || message.contains('missing')) {
+            return 'malformed';
+          }
+          if (message.contains('invalid') ||
+              message.contains('does not match') ||
+              message.contains('rejected')) {
+            return 'auth_failed';
+          }
+          return 'unknown: $message';
+        }
+
+        for (final c
+            in (signing['invalid']! as List).cast<Map<String, Object?>>()) {
+          try {
+            SigningService.verifyText(
+              c['armored']! as String,
+              expectedPublicKey: c['expected_public_key'] as String?,
+              expectedPqPublicKey: c['expected_pq_public_key'] as String?,
+            );
+            fail('accepted invalid vector: ${c['name']}');
+          } on LisoSdkException catch (e) {
+            expect(
+              category(e.message),
+              c['error'],
+              reason: c['name'] as String?,
+            );
+          }
+        }
+      },
+    );
   });
 }

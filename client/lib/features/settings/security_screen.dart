@@ -10,6 +10,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../app/deferred_load.dart';
 import '../../core/emergency_kit.dart' deferred as kit;
+import '../../core/passkeys/passkey_errors.dart';
 import '../../core/file_io.dart';
 import '../../core/secure_platform.dart';
 import '../../l10n/l10n.dart';
@@ -21,13 +22,17 @@ import '../../ui/humane_time.dart';
 import '../../ui/pin_entry.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
+import '../agents/remote_approvals_widgets.dart';
+import '../autofill/autofill_controller.dart';
 import '../files/files_screen.dart'
     show filesFolderProvider, filesVaultProvider;
 import '../onboarding/create_account_screens.dart';
 import '../tray/tray_settings_section.dart';
 import '../vault/vault_state.dart'
     show revealedProtectedProvider, selectedItemProvider, vaultFilterProvider;
+import 'rotate_phrase.dart';
 import 'settings_tiles.dart';
+import '../../ui/insets.dart';
 
 /// Auto-lock, clipboard clearing, screen protection, biometrics / device passcode, PIN,
 /// passkeys (SPEC §4.6), password and recovery phrase. A password change or recovery-phrase
@@ -68,9 +73,16 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     );
   }
 
+  /// The account's device name, unless it is the "localhost" that sandboxed mobile apps
+  /// reported as their host name before.
+  String? _usableDeviceName(Liso liso) {
+    final d = liso.account?.deviceName?.trim();
+    return d == null || d.isEmpty || d.toLowerCase() == 'localhost' ? null : d;
+  }
+
   String _defaultPasskeyLabel(Liso liso) {
-    final device = liso.account?.deviceName?.trim();
-    if (device != null && device.isNotEmpty) return device;
+    final device = _usableDeviceName(liso);
+    if (device != null) return device;
     if (kIsWeb) return 'Web Passkey';
     if (Platform.isIOS) return 'iPhone';
     if (Platform.isMacOS) return 'Mac';
@@ -82,8 +94,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
 
   List<String> _passkeySuggestions(Liso liso) {
     final suggestions = <String>[];
-    final device = liso.account?.deviceName?.trim();
-    if (device != null && device.isNotEmpty) suggestions.add(device);
+    final device = _usableDeviceName(liso);
+    if (device != null) suggestions.add(device);
     if (!kIsWeb && (Platform.isIOS || Platform.isMacOS)) {
       suggestions.addAll(const ['iCloud Keychain', 'iPhone', 'Mac']);
     } else if (!kIsWeb && Platform.isAndroid) {
@@ -103,7 +115,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           context,
           ref,
           reason: t('add_passkey'),
-          requirePassword: true,
+          level: ReauthLevel.strong,
         ) ||
         !mounted) {
       return;
@@ -117,6 +129,45 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     } on LisoPasskeyPrfUnsupportedException {
       if (mounted) {
         showSnack(context, t('passkey_cannot_unlock'), kind: SnackKind.error);
+      }
+    } on PasskeyPlatformException catch (e) {
+      if (!mounted) return;
+      final android = !kIsWeb && Platform.isAndroid;
+      switch (e.failure) {
+        case PasskeyFailure.noProvider:
+          showSnack(
+            context,
+            t('passkey_no_provider'),
+            kind: SnackKind.error,
+            actionLabel: android ? t('settings') : null,
+            onAction: android
+                ? () => unawaited(
+                    ref
+                        .read(autofillBridgeProvider)
+                        .openPasskeyProviderSettings(),
+                  )
+                : null,
+          );
+        case PasskeyFailure.domainNotAssociated:
+          showSnack(
+            context,
+            t('passkey_domain_not_associated'),
+            kind: SnackKind.error,
+          );
+        case PasskeyFailure.createFailed:
+          showSnack(
+            context,
+            t('passkey_create_failed', args: {'code': e.code}),
+            kind: SnackKind.error,
+            actionLabel: android ? t('settings') : null,
+            onAction: android
+                ? () => unawaited(
+                    ref
+                        .read(autofillBridgeProvider)
+                        .openPasskeyProviderSettings(),
+                  )
+                : null,
+          );
       }
     } on LisoPasskeyException catch (e) {
       if (mounted) {
@@ -142,7 +193,35 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     }
   }
 
+  /// Returns true if removing a local unlock method on a passwordless account would leave
+  /// no durable unlock method. A PIN alone does not count as durable because 5 wrong tries
+  /// permanently delete the PIN slot (SPEC §4.5).
+  bool _wouldLeaveNoUnlockMethod(
+    Liso liso, {
+    bool removingBiometric = false,
+    bool removingPin = false,
+    bool removingPasskey = false,
+  }) {
+    if (liso.hasPassword) return false;
+    final hasBio = liso.biometricEnabled && !removingBiometric;
+    final passkeyCount = liso.passkeys.length - (removingPasskey ? 1 : 0);
+    if (removingPin) {
+      // Disabling PIN is only blocked if neither biometrics nor a passkey is active.
+      return !hasBio && passkeyCount <= 0;
+    }
+    return !hasBio && passkeyCount <= 0;
+  }
+
   Future<void> _removePasskey(PasskeyInfo p) async {
+    final liso = ref.read(lisoProvider).requireValue;
+    if (_wouldLeaveNoUnlockMethod(liso, removingPasskey: true)) {
+      showSnack(
+        context,
+        t('last_unlock_method_warning'),
+        kind: SnackKind.error,
+      );
+      return;
+    }
     final ok = await confirmDialog(
       context,
       title: t('remove_passkey'),
@@ -151,7 +230,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       destructive: true,
     );
     if (!ok) return;
-    await ref.read(lisoProvider).requireValue.removePasskey(p.id);
+    await liso.removePasskey(p.id);
     if (mounted) {
       setState(() {});
       showSnack(context, t('passkey_removed'));
@@ -174,6 +253,55 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       : s < 60
       ? t('n_seconds', args: {'n': '$s'})
       : t('n_minutes', args: {'n': '${s ~/ 60}'});
+
+  /// Lengthening the interval weakens a safety net, so it needs the master password;
+  /// shortening it needs nothing.
+  Future<void> _pickQuickUnlockFreshness() async {
+    final liso = ref.read(lisoProvider).requireValue;
+    final current = liso.quickUnlockFreshness;
+    final days = await showAdaptiveSheet<int>(
+      context,
+      title: t('quick_unlock_interval'),
+      builder: (c) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.only(bottom: 16),
+        children: [
+          for (final d in PinPolicy.freshnessChoices)
+            ListTile(
+              key: Key('security.quick_unlock_interval.${d.inDays}'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              title: Text(
+                t('n_days', args: {'n': '${d.inDays}'}),
+                style: Theme.of(c).textTheme.titleMedium?.copyWith(
+                  fontWeight: d == current ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+              trailing: d == current
+                  ? Icon(
+                      Symbols.check_rounded,
+                      color: Theme.of(c).colorScheme.primary,
+                    )
+                  : null,
+              onTap: () => Navigator.pop(c, d.inDays),
+            ),
+        ],
+      ),
+    );
+    if (days == null || !mounted) return;
+    final value = Duration(days: days);
+    if (value == current) return;
+    if (value > current &&
+        !await reauthenticate(
+          context,
+          ref,
+          reason: t('quick_unlock_interval'),
+          level: ReauthLevel.password,
+        )) {
+      return;
+    }
+    await liso.setQuickUnlockFreshness(value);
+    if (mounted) setState(() {});
+  }
 
   Future<int?> _pick(String title, List<int> options, int current) =>
       showAdaptiveSheet<int>(
@@ -214,12 +342,20 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           context,
           ref,
           reason: t('unlock_with_biometrics'),
-          requirePassword: true,
+          level: ReauthLevel.strong,
         )) {
           return;
         }
         await liso.enableBiometric();
       } else {
+        if (_wouldLeaveNoUnlockMethod(liso, removingBiometric: true)) {
+          showSnack(
+            context,
+            t('last_unlock_method_warning'),
+            kind: SnackKind.error,
+          );
+          return;
+        }
         await liso.disableBiometric();
       }
       if (mounted) setState(() {});
@@ -238,14 +374,32 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           context,
           ref,
           reason: t('allow_device_passcode'),
-          requirePassword: true,
+          level: ReauthLevel.password,
         )) {
           return;
         }
         await liso.setBiometricDeviceCredential(true);
       } else if (_bioAvailable ?? false) {
+        if (!liso.hasPassword && ref.read(phraseUnconfirmedProvider)) {
+          final ok = await confirmDialog(
+            context,
+            title: t('allow_device_passcode'),
+            message: t('biometry_only_lockout_warning'),
+            confirmLabel: t('continue'),
+            destructive: true,
+          );
+          if (!ok) return;
+        }
         await liso.setBiometricDeviceCredential(false);
       } else {
+        if (_wouldLeaveNoUnlockMethod(liso, removingBiometric: true)) {
+          showSnack(
+            context,
+            t('last_unlock_method_warning'),
+            kind: SnackKind.error,
+          );
+          return;
+        }
         await liso.disableBiometric();
       }
       if (mounted) setState(() {});
@@ -260,6 +414,14 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       if (on) {
         await _setPin();
       } else {
+        if (_wouldLeaveNoUnlockMethod(liso, removingPin: true)) {
+          showSnack(
+            context,
+            t('last_unlock_method_warning'),
+            kind: SnackKind.error,
+          );
+          return;
+        }
         await liso.disablePin();
       }
       if (mounted) setState(() {});
@@ -274,37 +436,44 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           context,
           ref,
           reason: t('unlock_with_pin'),
-          requirePassword: true,
+          level: ReauthLevel.password,
         ) ||
         !mounted) {
       return;
     }
-    final pin = await pinInputDialog(
+    final pin = await pinSetupDialog(
       context,
-      title: t('new_pin'),
-      confirmLabel: t('next'),
+      minLength: ref.read(lisoProvider).requireValue.pinMinLength,
     );
     if (pin == null || !mounted) return;
-    final liso = ref.read(lisoProvider).requireValue;
-    final problem = PinPolicy.check(pin, min: liso.pinMinLength);
-    if (problem != null) {
-      showSnack(
-        context,
-        pinProblemText(problem, min: liso.pinMinLength),
-        kind: SnackKind.error,
-      );
-      return;
-    }
-    final again = await pinInputDialog(context, title: t('confirm_pin'));
-    if (again == null || !mounted) return;
-    if (again != pin) {
-      showSnack(context, t('pins_do_not_match'), kind: SnackKind.error);
-      return;
-    }
     await ref.read(lisoProvider).requireValue.enablePin(pin);
     if (mounted) {
       setState(() {});
       showSnack(context, t('pin_set'), kind: SnackKind.success);
+    }
+  }
+
+  Future<void> _setOrChangePassword() async {
+    final liso = ref.read(lisoProvider).requireValue;
+    if (!liso.hasPassword) {
+      if (!await reauthenticate(
+            context,
+            ref,
+            reason: t('set_master_password'),
+          ) ||
+          !mounted) {
+        return;
+      }
+      await promptSetMasterPassword(context, ref);
+      if (mounted) setState(() {});
+      return;
+    }
+    await _changePassword();
+  }
+
+  Future<void> _backupPhrase() async {
+    if (await backupRecoveryPhraseFlow(context, ref) && mounted) {
+      setState(() {});
     }
   }
 
@@ -313,7 +482,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           context,
           ref,
           reason: t('change_password'),
-          requirePassword: true,
+          level: ReauthLevel.password,
         ) ||
         !mounted) {
       return;
@@ -340,6 +509,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       obscure: true,
       confirmLabel: t('change'),
     );
+    if (again == null || !mounted) return;
     if (again != pw) {
       if (mounted) {
         showSnack(context, t('passwords_do_not_match'), kind: SnackKind.error);
@@ -348,76 +518,19 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     }
     final liso = ref.read(lisoProvider).requireValue;
     final hadQuickUnlock = liso.quickUnlockConfigured;
-    await liso.changePassword(pw);
+    // Argon2 plus a server round trip: show progress and block a second change meanwhile.
+    await runWithProgress(
+      context,
+      t('changing_password'),
+      () => liso.changePassword(pw),
+    );
     _quickUnlockResetNotice(hadQuickUnlock, otherwise: t('password_changed'));
   }
 
   Future<void> _rotatePhrase() async {
-    final ok = await confirmDialog(
-      context,
-      title: t('rotate_recovery_phrase'),
-      message: t('rotate_recovery_phrase_desc'),
-      confirmLabel: t('continue'),
-    );
-    if (!ok || !mounted) return;
-    if (!await reauthenticate(
-      context,
-      ref,
-      reason: t('rotate_recovery_phrase'),
-      requirePassword: true,
-    )) {
-      return;
+    if (await rotateRecoveryPhraseFlow(context, ref) && mounted) {
+      setState(() {});
     }
-    final liso = ref.read(lisoProvider).requireValue;
-    final hadQuickUnlock = liso.quickUnlockConfigured;
-    final phrase = await liso.rotateRecoveryPhrase();
-    ref.read(onboardingProvider.notifier).setPhrase(phrase);
-    if (!mounted) return;
-    Future<void> saveKitPdf(String recoveryPhrase) async {
-      if (!await loadDeferred(context, kit.loadLibrary) || !mounted) return;
-      final bytes = await kit.buildEmergencyKit(
-        phrase: recoveryPhrase,
-        lisoId: liso.lisoId,
-        server: liso.account?.serverUrl ?? t('local_only'),
-        createdAt: DateTime.now(),
-      );
-      if (await saveBytes(
-            'Liso-Emergency-Kit.pdf',
-            bytes,
-            mime: 'application/pdf',
-          ) &&
-          mounted) {
-        showSnack(context, t('save_successful'), kind: SnackKind.success);
-      }
-    }
-
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (c) => AlertDialog(
-        title: Text(t('new_recovery_phrase')),
-        content: SizedBox(
-          width: 480,
-          child: SingleChildScrollView(
-            child: PhraseGrid(words: phrase.split(' ')),
-          ),
-        ),
-        actions: [
-          OutlinedButton.icon(
-            key: const Key('security.rotate_save_kit'),
-            onPressed: () => saveKitPdf(phrase),
-            icon: const Icon(Symbols.picture_as_pdf_rounded),
-            label: Text(t('save_emergency_kit')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c),
-            child: Text(t('i_have_written_down_my_seed')),
-          ),
-        ],
-      ),
-    );
-    ref.read(onboardingProvider.notifier).finish();
-    _quickUnlockResetNotice(hadQuickUnlock);
   }
 
   /// Verifies the user's written recovery phrase against this account's recovery slot and
@@ -427,7 +540,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           context,
           ref,
           reason: t('view_emergency_kit'),
-          requirePassword: true,
+          level: ReauthLevel.password,
         ) ||
         !mounted) {
       return;
@@ -486,7 +599,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
         context,
         ref,
         reason: t('travel_mode_disable_auth'),
-        requirePassword: true,
+        level: ReauthLevel.password,
       )) {
         return;
       }
@@ -515,13 +628,14 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
         context,
         ref,
         reason: t('travel_mode_disable_auth'),
-        requirePassword: true,
+        level: ReauthLevel.password,
       )) {
         return;
       }
       if (!mounted) return;
     }
     final vaults = ref.read(allVaultsProvider);
+    FocusManager.instance.primaryFocus?.unfocus();
     await showDialog<void>(
       context: context,
       builder: (c) => StatefulBuilder(
@@ -585,7 +699,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       appBar: AppBar(title: Text(t('security'))),
       body: PageBody(
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 40),
+          padding: EdgeInsets.only(bottom: bottomInset(context, extra: 40)),
           children: [
             SettingsSection(
               title: t('lock'),
@@ -603,7 +717,10 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                       3600,
                       0,
                     ], prefs.autoLockSeconds);
-                    if (v != null) setState(() => prefs.autoLockSeconds = v);
+                    if (v != null) {
+                      setState(() => prefs.autoLockSeconds = v);
+                      ref.read(lockPrefsRevisionProvider.notifier).bump();
+                    }
                   },
                 ),
                 SettingsSwitchRow(
@@ -658,6 +775,22 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                       onTap: () => guard(_setPin),
                     ),
                 ],
+                // PIN, passkey and device-passcode unlock expire without the master password.
+                if (liso.hasPassword &&
+                    (liso.pinEnabled ||
+                        liso.passkeyEnabled ||
+                        liso.biometricAllowsDeviceCredential))
+                  SettingsRow(
+                    tileKey: const Key('security.quick_unlock_interval'),
+                    icon: Symbols.event_repeat_rounded,
+                    title: t('quick_unlock_interval'),
+                    subtitle: t('quick_unlock_interval_desc'),
+                    trailingValue: t(
+                      'n_days',
+                      args: {'n': '${liso.quickUnlockFreshness.inDays}'},
+                    ),
+                    onTap: () => guard(_pickQuickUnlockFreshness),
+                  ),
               ],
             ),
             if ((_passkeyAvailable ?? false) || liso.passkeyEnabled) ...[
@@ -774,22 +907,42 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                   tileKey: const Key('security.travel_vaults'),
                   icon: Symbols.luggage_rounded,
                   title: t('travel_safe_vaults'),
-                  trailingValue: '${liso.travelMode.safeVaultIds.length}',
+                  trailingValue: formatCount(
+                    liso.travelMode.safeVaultIds.length,
+                  ),
                   badgeColor: SettingsAccent.blue(context),
                   onTap: () => guard(_manageTravelVaults),
                 ),
               ],
             ),
             const TraySettingsSection(), // desktop only
+            const AgentApprovalsSection(), // server accounts with approvals
             SettingsSection(
               title: t('master_password'),
               children: [
                 SettingsRow(
+                  tileKey: liso.hasPassword
+                      ? const Key('security.change_password')
+                      : const Key('security.set_password'),
                   icon: Symbols.password_rounded,
-                  title: t('change_password'),
+                  title: liso.hasPassword
+                      ? t('change_password')
+                      : t('set_master_password'),
+                  subtitle: liso.hasPassword
+                      ? null
+                      : t('add_master_password_short_desc'),
                   badgeColor: SettingsAccent.amber(context),
-                  onTap: () => guard(_changePassword),
+                  onTap: () => guard(_setOrChangePassword),
                 ),
+                if (ref.watch(phraseUnconfirmedProvider))
+                  SettingsRow(
+                    tileKey: const Key('security.backup_phrase'),
+                    icon: Symbols.key_rounded,
+                    title: t('backup_recovery_phrase'),
+                    subtitle: t('backup_recovery_phrase_short_desc'),
+                    badgeColor: SettingsAccent.amber(context),
+                    onTap: () => guard(_backupPhrase),
+                  ),
                 SettingsRow(
                   tileKey: const Key('security.emergency_kit'),
                   icon: Symbols.health_and_safety_rounded,

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<resources>
+    <string name="liso_push_channel_name">Aprovações de agentes</string>
+    <string name="liso_push_channel_description">Um agente de IA está a pedir acesso ao seu cofre.</string>
+    <string name="liso_push_notif_title">Liso</string>
+    <string name="liso_push_notif_body">Um agente de IA está a pedir acesso. Toque para rever.</string>
+</resources>

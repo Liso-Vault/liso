@@ -15,6 +15,7 @@
       "!**/.dart_tool",
       "!**/.wrangler",
       "!client",
+      "!site/web",
       "!packages/pack-formats/schemas",
       "!packages/pack-formats/fixtures",
       "!packages/pack-formats/data/protected-domains.json",

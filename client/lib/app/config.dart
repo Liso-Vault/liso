@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import 'package:flutter/foundation.dart' show kDebugMode;
 
+/// The app version (`version:` in pubspec.yaml, or --build-name / --build-number): the Flutter
+/// tool adds these defines to every build, so nothing has to be kept in sync by hand.
+const String appBuildName = String.fromEnvironment(
+  'FLUTTER_BUILD_NAME',
+  defaultValue: '0.0.0',
+);
+const String appBuildNumber = String.fromEnvironment('FLUTTER_BUILD_NUMBER');
+
+/// "2.1.0 (74)", or just the name when there is no build number.
+const String appVersionLabel = appBuildNumber == ''
+    ? appBuildName
+    : '$appBuildName ($appBuildNumber)';
+
 /// Compile-time configuration from exactly one `--dart-define-from-file`
 /// (`dart_defines/liso.{debug,release}.json`). Values are never logged.
 class AppConfig {

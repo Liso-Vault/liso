@@ -2,6 +2,10 @@
   {
     "template": "liso.login",
     "title": "Example Library",
+    "tags": [
+      "books",
+      "local"
+    ],
     "fields": {
       "username": "alice",
       "password": "generic-pass-1",
@@ -14,5 +18,15 @@
         "value": "First pet: Rex"
       }
     ]
+  },
+  {
+    "template": "liso.login",
+    "title": "Example Wiki",
+    "fields": {
+      "username": "alice@example.com",
+      "password": "gen,\"pass\"",
+      "website": "https://wiki.example.com",
+      "note": "Line 1\nLine 2"
+    }
   }
 ]

@@ -4,47 +4,85 @@
     {
       "id": "f1",
       "name": "Work"
+    },
+    {
+      "id": "f2",
+      "name": "Work/Servers"
     }
   ],
   "items": [
     {
+      "passwordHistory": null,
+      "revisionDate": "2024-06-01T12:30:00.000Z",
+      "creationDate": "2024-01-15T10:00:00.000Z",
+      "deletedDate": null,
       "id": "i1",
+      "organizationId": null,
       "folderId": "f1",
       "type": 1,
       "reprompt": 0,
       "name": "Example Mail",
-      "notes": null,
+      "notes": "Main inbox\nsecond line",
       "favorite": true,
       "fields": [
         {
           "name": "Recovery email",
           "value": "backup@example.org",
-          "type": 0
+          "type": 0,
+          "linkedId": null
+        },
+        {
+          "name": "Backup PIN",
+          "value": "2468",
+          "type": 1,
+          "linkedId": null
+        },
+        {
+          "name": "Has 2FA",
+          "value": "true",
+          "type": 2,
+          "linkedId": null
+        },
+        {
+          "name": "Username link",
+          "value": null,
+          "type": 3,
+          "linkedId": 100
         }
       ],
+      "collectionIds": null,
       "login": {
+        "fido2Credentials": [],
         "uris": [
           {
             "match": null,
             "uri": "https://mail.example.com"
           },
           {
-            "match": null,
+            "match": 3,
             "uri": "https://example.com"
           }
         ],
         "username": "alice@example.com",
         "password": "battery-staple-2",
-        "totp": null
+        "totp": "otpauth://totp/Mail:alice?secret=JBSWY3DPEHPK3PXP&issuer=Mail"
       }
     },
     {
+      "passwordHistory": null,
+      "revisionDate": "2024-06-01T12:30:00.000Z",
+      "creationDate": "2024-01-15T10:00:00.000Z",
+      "deletedDate": null,
       "id": "i2",
+      "organizationId": null,
       "folderId": null,
       "type": 3,
+      "reprompt": 0,
       "name": "Visa",
       "notes": "Travel card",
       "favorite": false,
+      "fields": [],
+      "collectionIds": null,
       "card": {
         "cardholderName": "Alice Example",
         "brand": "Visa",
@@ -55,12 +93,46 @@
       }
     },
     {
+      "passwordHistory": null,
+      "revisionDate": "2024-06-01T12:30:00.000Z",
+      "creationDate": "2024-01-15T10:00:00.000Z",
+      "deletedDate": null,
+      "id": "i2b",
+      "organizationId": null,
+      "folderId": null,
+      "type": 3,
+      "reprompt": 0,
+      "name": "Diners",
+      "notes": null,
+      "favorite": false,
+      "fields": [],
+      "collectionIds": null,
+      "card": {
+        "cardholderName": "Alice Example",
+        "brand": "Diners Club",
+        "number": "30569309025904",
+        "expMonth": "12",
+        "expYear": "2030",
+        "code": "999"
+      }
+    },
+    {
+      "passwordHistory": null,
+      "revisionDate": "2024-06-01T12:30:00.000Z",
+      "creationDate": "2024-01-15T10:00:00.000Z",
+      "deletedDate": null,
       "id": "i3",
+      "organizationId": null,
       "folderId": null,
       "type": 4,
+      "reprompt": 0,
       "name": "Me",
+      "notes": null,
       "favorite": false,
+      "fields": [],
+      "collectionIds": null,
       "identity": {
+        "title": "Ms",
         "firstName": "Alice",
         "middleName": null,
         "lastName": "Example",
@@ -76,19 +148,70 @@
         "phone": "+1 555 0100",
         "ssn": null,
         "username": "alice",
-        "passportNumber": null,
+        "passportNumber": "X1234567",
         "licenseNumber": null
       }
     },
     {
+      "passwordHistory": null,
+      "revisionDate": "2024-06-01T12:30:00.000Z",
+      "creationDate": "2024-01-15T10:00:00.000Z",
+      "deletedDate": null,
       "id": "i4",
-      "folderId": "f1",
+      "organizationId": null,
+      "folderId": null,
       "type": 2,
-      "name": "Wifi notes",
-      "notes": "Guest network: Example-Guest",
+      "reprompt": 0,
+      "name": "Recovery codes",
+      "notes": "aaaa-bbbb\ncccc-dddd",
       "favorite": false,
+      "fields": [],
+      "collectionIds": null,
       "secureNote": {
         "type": 0
+      }
+    },
+    {
+      "passwordHistory": null,
+      "revisionDate": "2024-06-01T12:30:00.000Z",
+      "creationDate": "2024-01-15T10:00:00.000Z",
+      "deletedDate": null,
+      "id": "i5",
+      "organizationId": null,
+      "folderId": "f2",
+      "type": 5,
+      "reprompt": 0,
+      "name": "Deploy key",
+      "notes": null,
+      "favorite": false,
+      "fields": [],
+      "collectionIds": null,
+      "sshKey": {
+        "privateKey": "-----BEGIN OPENSSH PRIVATE KEY-----\nexample-not-a-real-key\n-----END OPENSSH PRIVATE KEY-----",
+        "publicKey": "ssh-ed25519 AAAAexample deploy@example.com",
+        "keyFingerprint": "SHA256:examplefingerprint"
+      }
+    },
+    {
+      "passwordHistory": null,
+      "revisionDate": "2024-06-01T12:30:00.000Z",
+      "creationDate": "2024-01-15T10:00:00.000Z",
+      "deletedDate": null,
+      "id": "i6",
+      "organizationId": null,
+      "folderId": null,
+      "type": 1,
+      "reprompt": 0,
+      "name": "Café ☕ (no folder)",
+      "notes": null,
+      "favorite": false,
+      "fields": [],
+      "collectionIds": null,
+      "login": {
+        "uris": null,
+        "username": "café",
+        "password": "pässwörd",
+        "totp": null
       }
     }
   ]

@@ -6,5 +6,6 @@
   "LISO_LEGACY_HIVE_BOX": "",
   "LISO_LEGACY_HIVE_KEY": "",
   "LISO_MOCK_BILLING": "false",
-  "LISO_PASSKEY_RP_ID": "lisovault.com"
+  "LISO_PASSKEY_RP_ID": "lisovault.com",
+  "LISO_VAPID_PUBLIC_KEY": ""
 }

@@ -17,14 +17,17 @@ import '../../ui/humane_time.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../cloud/cloud_plan.dart';
+import '../cloud/upsell.dart' show TitleWithTrialTag;
 import '../shell/adaptive_shell.dart';
 import '../vault/field_views.dart';
 import '../vault/item_extras.dart' show bestPasswordChangeUrl;
 import '../vault/vault_state.dart';
+import '../../ui/insets.dart';
 
-/// Null while locked, and on Liso Cloud Free (Password Health is Premium: nothing is scanned).
+/// Null while locked. Runs on Liso Cloud Free too: the checks are on-device, and Free shows
+/// only the count per category (PLAN §10.2); the affected items and the breach scan stay
+/// Premium.
 final healthReportProvider = Provider<HealthReport?>((ref) {
-  if (!ref.watch(premiumProvider)) return null;
   ref.watch(vaultRevisionProvider);
   ref.watch(
     strengthReadyProvider,
@@ -39,11 +42,20 @@ final healthReportProvider = Provider<HealthReport?>((ref) {
 
 /// A breached item from the HIBP range check.
 class BreachHit {
-  const BreachHit(this.vaultId, this.itemId, this.title, this.count);
+  const BreachHit(
+    this.vaultId,
+    this.itemId,
+    this.title,
+    this.count, {
+    this.updatedAt,
+  });
   final String vaultId;
   final String itemId;
   final String title;
   final int count;
+
+  /// The item's `updatedAt` when it was scanned; a later edit drops the hit until a rescan.
+  final int? updatedAt;
 }
 
 /// Checks every password with the HIBP range API (k-anonymity: only 5 hex chars of the SHA-1
@@ -64,7 +76,15 @@ Future<List<BreachHit>> checkBreaches(Liso liso, {HibpClient? client}) async {
         if (f is! ItemFieldPassword || f.value.isEmpty) continue;
         final n = cache[f.value] ??= await hibp.pwnedCount(f.value);
         if (n > 0) {
-          hits.add(BreachHit(vi.vaultId, vi.item.id, vi.item.title, n));
+          hits.add(
+            BreachHit(
+              vi.vaultId,
+              vi.item.id,
+              vi.item.title,
+              n,
+              updatedAt: vi.item.updatedAt,
+            ),
+          );
           break;
         }
       }
@@ -113,22 +133,30 @@ class _Affected {
 class _HealthScreenState extends ConsumerState<HealthScreen> {
   List<BreachHit>? _breaches;
   bool _scanning = false;
+  bool _confirmingScan = false;
 
   /// Wide screens: the category shown on the right (a kind name, or 'breaches').
   String? _selected;
 
   Future<void> _checkBreaches() async {
+    if (_scanning || _confirmingScan) return;
     if (!ref.read(premiumProvider)) {
       openPremiumPaywall(context, PaywallReason.health);
       return;
     }
-    final ok = await confirmDialog(
-      context,
-      title: t('breach_scanner'),
-      message: t('breach_scanner_desc'),
-      confirmLabel: t('scan'),
-    );
-    if (!ok) return;
+    _confirmingScan = true;
+    final bool ok;
+    try {
+      ok = await confirmDialog(
+        context,
+        title: t('breach_scanner'),
+        message: t('breach_scanner_desc'),
+        confirmLabel: t('scan'),
+      );
+    } finally {
+      _confirmingScan = false;
+    }
+    if (!ok || !mounted) return;
     setState(() => _scanning = true);
     try {
       final hits = await checkBreaches(ref.read(lisoProvider).requireValue);
@@ -149,11 +177,22 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
     final raw = _breaches;
     if (raw == null) return null;
     final liso = ref.read(lisoOrNullProvider);
-    if (liso == null || !liso.travelMode.isEnabled) return raw;
+    if (liso == null) return raw;
+    final travel = liso.travelMode.isEnabled;
     return [
       for (final b in raw)
-        if (liso.travelMode.isVaultSafe(b.vaultId)) b,
+        if ((!travel || liso.travelMode.isVaultSafe(b.vaultId)) &&
+            _stillBreached(liso, b))
+          b,
     ];
+  }
+
+  /// False once the item was deleted or edited after the scan (it may no longer use the
+  /// breached password); "Scan again" re-checks it.
+  bool _stillBreached(Liso liso, BreachHit b) {
+    final item = liso.items.get(b.vaultId, b.itemId);
+    if (item == null) return false;
+    return b.updatedAt == null || item.updatedAt == b.updatedAt;
   }
 
   (String, IconData, List<_Affected>) _category(HealthReport r, String key) {
@@ -198,12 +237,19 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
       setState(() => _selected = key);
       return;
     }
-    final (title, icon, rows) = _category(r, key);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: Text(title)),
-          body: _AffectedList(icon: icon, rows: rows, onOpen: _openItem),
+        builder: (_) => Consumer(
+          builder: (context, ref, _) {
+            // Watch the live report so fixed items drop off this page right away.
+            ref.watch(vaultRevisionProvider);
+            final live = ref.watch(healthReportProvider) ?? r;
+            final (title, icon, rows) = _category(live, key);
+            return Scaffold(
+              appBar: AppBar(title: Text(title)),
+              body: _AffectedList(icon: icon, rows: rows, onOpen: _openItem),
+            );
+          },
         ),
       ),
     );
@@ -228,8 +274,12 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
         _selected ?? (wide && kinds.isNotEmpty ? kinds.first.name : null);
 
     final visibleBreaches = _visibleBreaches();
+    // The Health tab's own list (not the copy under Settings) scrolls to the top on reselect.
     final overview = ListView(
-      padding: const EdgeInsets.only(bottom: 32),
+      controller: GoRouterState.of(context).matchedLocation == '/health'
+          ? TabReselect.controllerFor(ShellBranch.health)
+          : null,
+      padding: EdgeInsets.only(bottom: bottomInset(context, extra: 32)),
       children: [
         Padding(
           padding: const EdgeInsets.all(24),
@@ -318,8 +368,15 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
                       onPressed: _checkBreaches,
                       child: Text(t('scan')),
                     )
-                  : null,
-              onTap: visibleBreaches == null
+                  : IconButton(
+                      key: const Key('health.breaches.rescan'),
+                      tooltip: t('scan'),
+                      icon: const Icon(Symbols.refresh_rounded),
+                      onPressed: _checkBreaches,
+                    ),
+              onTap: _scanning
+                  ? null
+                  : visibleBreaches == null
                   ? _checkBreaches
                   : () => _openCategory(r, 'breaches'),
             ),
@@ -329,7 +386,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
     );
     return Scaffold(
       appBar: AppBar(
-        title: Text(t('password_health')),
+        title: TitleWithTrialTag(t('password_health')),
         actions: [if (!isPhoneLayout(context)) const ShellActions()],
       ),
       body: wide
@@ -398,7 +455,7 @@ class _CategoryRow extends StatelessWidget {
   final String? subtitle;
   final int? count;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Widget? trailing;
 
   @override
@@ -436,7 +493,7 @@ class _CategoryRow extends StatelessWidget {
               children: [
                 if (count != null)
                   Text(
-                    '$count',
+                    formatCount(count!),
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: bad ? scheme.error : scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
@@ -475,7 +532,7 @@ class _AffectedList extends ConsumerWidget {
     final repo = ref.watch(vaultRepositoryProvider);
     final packs = ref.watch(packsProvider);
     return ListView(
-      padding: const EdgeInsets.only(bottom: 32),
+      padding: EdgeInsets.only(bottom: bottomInset(context, extra: 32)),
       children: [
         for (final a in rows)
           Builder(
@@ -512,20 +569,46 @@ class _AffectedList extends ConsumerWidget {
   }
 }
 
-/// Liso Cloud Free: what Password Health checks, locked, with no counts (nothing is scanned,
-/// and teasing numbers would be manipulative). One button to the paywall.
-class _LockedHealth extends StatelessWidget {
+/// Liso Cloud Free: what Password Health checks, with the real count per category from the
+/// on-device checks (nothing is sent) and no item list or fixes; the breach scan needs the
+/// network and stays Premium. Every row and the button open the paywall.
+class _LockedHealth extends ConsumerWidget {
   const _LockedHealth();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final c = theme.colorScheme;
+    final r = ref.watch(healthReportProvider);
+    final affected = r == null
+        ? 0
+        : r.issues
+              .where((i) => i.kind != HealthIssueKind.audit)
+              .map((i) => '${i.vaultId}/${i.itemId}')
+              .toSet()
+              .length;
     final lock = Icon(
       Symbols.lock_rounded,
       color: c.onSurfaceVariant,
       semanticLabel: t('premium_feature'),
     );
+    Widget trailing(int count) => count == 0
+        ? lock
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                formatCount(count),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: c.error,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 10),
+              lock,
+            ],
+          );
+    void upgrade() => openPremiumPaywall(context, PaywallReason.health);
     return Scaffold(
       appBar: AppBar(
         title: Text(t('password_health')),
@@ -534,7 +617,7 @@ class _LockedHealth extends StatelessWidget {
       body: PageBody(
         child: ListView(
           key: const Key('health.locked'),
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: EdgeInsets.only(bottom: bottomInset(context, extra: 32)),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
@@ -542,12 +625,17 @@ class _LockedHealth extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    t('health_locked_title'),
+                    affected > 0
+                        ? tp('health_free_found', affected)
+                        : t('health_locked_title'),
+                    key: const Key('health.locked_title'),
                     style: theme.textTheme.titleLarge,
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    t('health_locked_desc'),
+                    affected > 0
+                        ? t('health_free_found_desc')
+                        : t('health_premium_desc'),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: c.onSurfaceVariant,
                     ),
@@ -560,9 +648,11 @@ class _LockedHealth extends StatelessWidget {
                 for (final k in HealthIssueKind.values)
                   if (k != HealthIssueKind.audit)
                     ListTile(
+                      key: Key('health.locked.${k.name}'),
                       leading: Icon(_kindIcon(k), color: c.onSurfaceVariant),
                       title: Text(t(_kindKey(k))),
-                      trailing: lock,
+                      trailing: trailing(r?.of(k).length ?? 0),
+                      onTap: upgrade,
                     ),
                 ListTile(
                   leading: Icon(
@@ -571,6 +661,7 @@ class _LockedHealth extends StatelessWidget {
                   ),
                   title: Text(t('check_breaches')),
                   trailing: lock,
+                  onTap: upgrade,
                 ),
               ],
             ),
@@ -580,8 +671,7 @@ class _LockedHealth extends StatelessWidget {
                 key: const Key('health.upgrade'),
                 icon: const Icon(Symbols.workspace_premium_rounded),
                 label: Text(t('upgrade_to_premium')),
-                onPressed: () =>
-                    openPremiumPaywall(context, PaywallReason.health),
+                onPressed: upgrade,
               ),
             ),
           ],

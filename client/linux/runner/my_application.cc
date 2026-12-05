@@ -52,11 +52,18 @@ static void my_application_activate(GApplication* application) {
   // gtk_header_bar_set_show_close_button(header_bar, TRUE);
   // gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
 
-  gtk_window_set_title(window, "liso");
+  gtk_window_set_title(window, "Liso");
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);
+  // Impeller's OpenGL ES backend draws gradients and gradient masks wrong on some Mesa drivers
+  // (seen on AMD radeonsi with Flutter 3.50: hard colour splits, missing edge fades). Use Skia
+  // until that is fixed upstream; LISO_IMPELLER=1 turns Impeller back on for testing.
+  const gchar* impeller = g_getenv("LISO_IMPELLER");
+  fl_dart_project_set_enable_impeller(project,
+                                      impeller != nullptr &&
+                                          g_strcmp0(impeller, "1") == 0);
 
   FlView* view = fl_view_new(project);
   GdkRGBA background_color;

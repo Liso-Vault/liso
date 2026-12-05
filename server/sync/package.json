@@ -1,13 +1,14 @@
 {
   "name": "@liso/sync-server",
-  "version": "0.1.0",
-  "description": "Liso v2 self-hostable zero-knowledge sync server (Cloudflare Workers, Durable Objects, D1, optional R2).",
+  "version": "0.2.0",
+  "description": "Liso self-hostable zero-knowledge sync server (Cloudflare Workers, Durable Objects, D1, optional R2).",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./push-relay": "./src/hooks/push-relay.ts"
   },
   "scripts": {
     "dev": "wrangler dev",

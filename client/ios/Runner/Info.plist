@@ -112,5 +112,10 @@
 		<false/>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<!-- Silent agent-approval "closed" pushes remove the notification (packages/liso_push). -->
+		<key>UIBackgroundModes</key>
+		<array>
+			<string>remote-notification</string>
+		</array>
 	</dict>
 </plist>

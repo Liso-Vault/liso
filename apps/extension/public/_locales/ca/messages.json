@@ -3,7 +3,7 @@
     "message": "Afegeix una clau d'accés"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "Aprova"
   },
   "actionBack": {
     "message": "Enrere"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "Configuració"
   },
+  "actionSetupAgain": {
+    "message": "Torna a configurar"
+  },
   "actionSignIn": {
     "message": "Inicia la sessió"
   },
   "actionSignOut": {
     "message": "Tanca la sessió en aquest navegador"
   },
+  "actionSwitchBrowser": {
+    "message": "Canvia aquest navegador"
+  },
   "actionUnlock": {
     "message": "Desbloqueja"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "Desbloqueja amb Liso Desktop"
   },
   "actionUnlockPasskey": {
     "message": "Desbloqueja amb clau d'accés"
@@ -147,10 +153,10 @@
     "message": "Introdueix una adreça de servidor vàlida (https, o http a localhost)."
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "Liso Desktop no està disponible. Assegura't que l'aplicació d'escriptori estigui instal·lada i en execució."
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "No s'ha pogut desbloquejar amb Liso Desktop. Fes servir la contrasenya mestra."
   },
   "error_device_revoked": {
     "message": "Aquest navegador s'ha tret del teu compte."
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "Liso està bloquejat."
+  },
+  "error_move_failed": {
+    "message": "No s'ha pogut canviar aquest navegador. Torna-ho a provar o torna'l a configurar al servidor nou."
   },
   "error_network": {
     "message": "No es pot arribar al servidor. Comprova la connexió."
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "No trobat."
+  },
+  "error_not_moved": {
+    "message": "Aquest compte no s'ha mogut."
   },
   "error_pairing_failed": {
     "message": "La vinculació no s'ha completat. Torna a començar."
@@ -300,7 +312,7 @@
     "message": "Codi de 6 dígits"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "Fes servir Liso com a proveïdor de claus d'accés"
   },
   "labelRecoveryPhrase": {
     "message": "Frase de recuperació"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1 minuts",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "Un altre dels teus dispositius ha mogut aquest compte. Canvia aquest navegador per continuar sincronitzant. Els teus elements, la contrasenya mestra i la frase de recuperació continuen sent els mateixos."
+  },
+  "movedByDevice": {
+    "message": "Mogut des de: $1"
+  },
+  "movedSwitching": {
+    "message": "Canviant…"
+  },
+  "movedTitle": {
+    "message": "El teu cofre s'ha mogut a Liso Cloud"
+  },
+  "movedTitleServer": {
+    "message": "El teu cofre s'ha mogut a $1"
+  },
+  "movedUnlockFirst": {
+    "message": "El teu cofre s'ha mogut a un altre servidor. Desbloqueja'l per canviar aquest navegador."
   },
   "neverSaveEmpty": {
     "message": "Cap lloc."
@@ -394,10 +424,10 @@
     "message": "Clau d'accés en aquest dispositiu"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "Vols desar una clau d'accés nova de Liso per a $1?"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "Vols iniciar la sessió amb la clau d'accés de Liso per a $1?"
   },
   "passkeyRoaming": {
     "message": "Clau de seguretat o mòbil"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "Introdueix la contrasenya mestra per desbloquejar."
   },
+  "unlockIntroPasswordless": {
+    "message": "Desbloqueja Liso amb la clau d'accés o amb Liso Desktop."
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "Aquest cofre encara no té cap contrasenya mestra. Desbloqueja amb Liso Desktop, configura una contrasenya mestra a Liso, o tanca la sessió i restaura amb la frase de recuperació."
+  },
   "warnHomograph": {
     "message": "Compte: «$1» utilitza caràcters que s'assemblen a uns altres. Liso no omplirà aquí automàticament.",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "Compte: «$1» s'assembla a $2 però és un lloc diferent. Podria ser pesca (phishing).",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "Suport"
+  },
+  "supportHint": {
+    "message": "Necessites ajuda? Escriu a hello@lisovault.com o visita el lloc d'ajuda. No comparteixis mai la contrasenya mestra ni la frase de recuperació."
+  },
+  "actionEmailSupport": {
+    "message": "Envia un correu al suport"
+  },
+  "actionHelpWebsite": {
+    "message": "Lloc d'ajuda"
+  },
+  "gift_section_plan": {
+    "message": "Pla"
+  },
+  "gift_have_code": {
+    "message": "Tens un codi?"
+  },
+  "gift_field_label": {
+    "message": "Codi de regal"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX o un enllaç de regal",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "Comprovant el codi…"
+  },
+  "gift_duration_month": {
+    "message": "1 mes"
+  },
+  "gift_duration_months": {
+    "message": "$1 mesos",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 any"
+  },
+  "gift_duration_years": {
+    "message": "$1 anys",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Família",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso de per vida",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 de Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 de Liso Families (tu i 5 persones més)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Bescanvia",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Bescanvia $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "Regal bescanviat. Gaudeix-ne!"
+  },
+  "gift_result_until": {
+    "message": "$1 fins al $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Teu per sempre."
+  },
+  "gift_also_subscribed": {
+    "message": "També tens una subscripció de pagament. Potser vols cancel·lar-la perquè no se't cobri mentre duri el regal."
+  },
+  "gift_locked_hint": {
+    "message": "Desbloqueja Liso per bescanviar aquest codi."
+  },
+  "gift_error_invalid": {
+    "message": "Aquest codi no és vàlid. Comprova'l i torna-ho a provar."
+  },
+  "gift_error_already_redeemed": {
+    "message": "Aquest compte ja ha bescanviat un codi de regal."
+  },
+  "gift_error_not_needed": {
+    "message": "El teu pla actual ja inclou aquest regal, així que no hi ha res a afegir."
+  },
+  "gift_error_unavailable": {
+    "message": "Els codis de regal no estan disponibles ara mateix."
+  },
+  "gift_error_rate_limited": {
+    "message": "Massa intents. Espera una estona i torna-ho a provar."
   }
 }

@@ -3,7 +3,7 @@
     "message": "添加通行密钥"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "批准"
   },
   "actionBack": {
     "message": "返回"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "设置"
   },
+  "actionSetupAgain": {
+    "message": "重新设置"
+  },
   "actionSignIn": {
     "message": "登录"
   },
   "actionSignOut": {
     "message": "退出此浏览器"
   },
+  "actionSwitchBrowser": {
+    "message": "切换此浏览器"
+  },
   "actionUnlock": {
     "message": "解锁"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "使用 Liso Desktop 解锁"
   },
   "actionUnlockPasskey": {
     "message": "使用通行密钥解锁"
@@ -147,10 +153,10 @@
     "message": "请输入有效的服务器地址（https，或 localhost 上的 http）。"
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "Liso Desktop 不可用。请确保已安装并正在运行桌面应用。"
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "无法使用 Liso Desktop 解锁。请改用主密码。"
   },
   "error_device_revoked": {
     "message": "此浏览器已从您的账户中移除。"
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "Liso 已锁定。"
+  },
+  "error_move_failed": {
+    "message": "无法切换此浏览器。请重试，或在新服务器上重新设置。"
   },
   "error_network": {
     "message": "无法连接服务器，请检查网络连接。"
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "未找到。"
+  },
+  "error_not_moved": {
+    "message": "此账户尚未迁移。"
   },
   "error_pairing_failed": {
     "message": "配对未完成，请重新开始。"
@@ -300,7 +312,7 @@
     "message": "6 位验证码"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "将 Liso 用作通行密钥提供程序"
   },
   "labelRecoveryPhrase": {
     "message": "恢复短语"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1 分钟",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "您的另一台设备已迁移此账户。请切换此浏览器以继续同步。您的项目、主密码和恢复短语保持不变。"
+  },
+  "movedByDevice": {
+    "message": "迁移自：$1"
+  },
+  "movedSwitching": {
+    "message": "正在切换…"
+  },
+  "movedTitle": {
+    "message": "您的保险库已迁移到 Liso Cloud"
+  },
+  "movedTitleServer": {
+    "message": "您的保险库已迁移到 $1"
+  },
+  "movedUnlockFirst": {
+    "message": "您的保险库已迁移到另一台服务器。请解锁以切换此浏览器。"
   },
   "neverSaveEmpty": {
     "message": "没有网站。"
@@ -394,10 +424,10 @@
     "message": "此设备上的通行密钥"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "为 $1 保存新的 Liso 通行密钥？"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "使用 Liso 通行密钥登录 $1？"
   },
   "passkeyRoaming": {
     "message": "安全密钥或手机"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "输入主密码以解锁。"
   },
+  "unlockIntroPasswordless": {
+    "message": "使用通行密钥或 Liso Desktop 解锁 Liso。"
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "此保险库还没有主密码。请使用 Liso Desktop 解锁、在 Liso 中设置主密码，或登出后使用恢复短语恢复。"
+  },
   "warnHomograph": {
     "message": "注意：“$1”使用了形似字符。Liso 不会在此自动填充。",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "注意：“$1”看起来像 $2，但实际是不同的网站，可能是钓鱼网站。",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "支持"
+  },
+  "supportHint": {
+    "message": "需要帮助？请发送邮件至 hello@lisovault.com 或访问帮助网站。切勿分享您的主密码或恢复短语。"
+  },
+  "actionEmailSupport": {
+    "message": "发送支持邮件"
+  },
+  "actionHelpWebsite": {
+    "message": "帮助网站"
+  },
+  "gift_section_plan": {
+    "message": "套餐"
+  },
+  "gift_have_code": {
+    "message": "有礼品码吗？"
+  },
+  "gift_field_label": {
+    "message": "礼品码"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX 或礼品链接",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "正在检查礼品码…"
+  },
+  "gift_duration_month": {
+    "message": "1 个月"
+  },
+  "gift_duration_months": {
+    "message": "$1 个月",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 年"
+  },
+  "gift_duration_years": {
+    "message": "$1 年",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families（您和另外 5 人）",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "兑换",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "兑换 $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "礼品已兑换，尽情享用吧！"
+  },
+  "gift_result_until": {
+    "message": "$1，有效期至 $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime，终身归您所有。"
+  },
+  "gift_also_subscribed": {
+    "message": "您还有一个付费订阅。您可以考虑取消它，以免在礼品有效期内被扣费。"
+  },
+  "gift_locked_hint": {
+    "message": "请先解锁 Liso，再兑换此礼品码。"
+  },
+  "gift_error_invalid": {
+    "message": "该礼品码无效，请检查后重试。"
+  },
+  "gift_error_already_redeemed": {
+    "message": "此账户已兑换过礼品码。"
+  },
+  "gift_error_not_needed": {
+    "message": "您当前的套餐已涵盖此礼品，无需再添加。"
+  },
+  "gift_error_unavailable": {
+    "message": "礼品码暂不可用。"
+  },
+  "gift_error_rate_limited": {
+    "message": "尝试次数过多，请稍候再试。"
   }
 }

@@ -46,6 +46,10 @@ class LisoCredentialProviderService : CredentialProviderService() {
     ) {
         val responseBuilder = BeginGetCredentialResponse.Builder()
         val callingPkg = request.callingAppInfo?.packageName
+        if (callingPkg == packageName) {
+            callback.onResult(responseBuilder.build())
+            return
+        }
         val webDomain = extractOriginHost(AutofillStore.resolvePrivilegedOrigin(request.callingAppInfo))
         val icon = Icon.createWithResource(this, R.mipmap.ic_launcher)
 
@@ -53,6 +57,7 @@ class LisoCredentialProviderService : CredentialProviderService() {
             when (option) {
                 is BeginGetPublicKeyCredentialOption -> {
                     val (rpId, allowIds) = parsePasskeyQuery(option.requestJson)
+                    if (isLisoSelfRpId(rpId)) continue
                     val passkeys = AutofillStore.matchPasskeys(this, rpId, allowIds)
                     for (pk in passkeys) {
                         val pi = PendingIntent.getActivity(
@@ -120,6 +125,10 @@ class LisoCredentialProviderService : CredentialProviderService() {
         callback: OutcomeReceiver<BeginCreateCredentialResponse, CreateCredentialException>,
     ) {
         val builder = BeginCreateCredentialResponse.Builder()
+        if (request.callingAppInfo?.packageName == packageName) {
+            callback.onResult(builder.build())
+            return
+        }
         val icon = Icon.createWithResource(this, R.mipmap.ic_launcher)
 
         when (request) {
@@ -144,6 +153,10 @@ class LisoCredentialProviderService : CredentialProviderService() {
                 builder.addCreateEntry(entry)
             }
             is BeginCreatePublicKeyCredentialRequest -> {
+                if (isLisoSelfRpId(extractCreateRpId(request.requestJson))) {
+                    callback.onResult(builder.build())
+                    return
+                }
                 val pi = PendingIntent.getActivity(
                     this,
                     nextRequestCode.getAndIncrement(),
@@ -195,6 +208,24 @@ class LisoCredentialProviderService : CredentialProviderService() {
             rpId to allowIds
         } catch (_: Exception) {
             null to null
+        }
+    }
+
+    private fun isLisoSelfRpId(rpId: String?): Boolean {
+        val norm = rpId?.trim()?.lowercase()?.trimEnd('.') ?: return false
+        return norm == "lisovault.com"
+    }
+
+    private fun extractCreateRpId(reqJsonStr: String?): String? {
+        if (reqJsonStr.isNullOrBlank()) return null
+        return try {
+            JSONObject(reqJsonStr)
+                .optJSONObject("rp")
+                ?.optString("id")
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
+        } catch (_: Exception) {
+            null
         }
     }
 

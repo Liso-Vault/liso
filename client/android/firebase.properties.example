@@ -1,0 +1,8 @@
+# Firebase config for the Android `play` flavor (FCM agent-approval wake-ups). Copy to
+# firebase.properties (gitignored) and fill from the Firebase console's Android app settings.
+# These are client identifiers, not server secrets, but keep the real file out of git.
+# Without it the play build uses MOCK values and push reports unsupported.
+appId=
+apiKey=
+projectId=
+senderId=

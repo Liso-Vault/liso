@@ -76,7 +76,7 @@ void main() {
       final ipc = DesktopIpcApprover(socketPath: sock, pairingKey: key);
       expect(await ipc.isAvailable(), isFalse);
       final next = FakeApprover();
-      final d = await ApprovalChain([ipc, next]).approve(_req());
+      final d = await ApprovalRace([ipc, next]).approve(_req());
       expect(d.approved, isTrue);
       expect(d.approver, 'fake');
     }, skip: Platform.isWindows);
@@ -132,7 +132,7 @@ void main() {
       final ipc = DesktopIpcApprover(socketPath: sock, pairingKey: key);
       final next = FakeApprover();
       for (mode = 0; mode < 5; mode++) {
-        final d = await ApprovalChain([ipc, next]).approve(_req());
+        final d = await ApprovalRace([ipc, next]).approve(_req());
         expect(d.approved, isFalse, reason: 'mode $mode');
         expect(d.approver, 'desktop-app');
       }
@@ -153,7 +153,7 @@ void main() {
       });
       final ipc = DesktopIpcApprover(socketPath: sock, pairingKey: key, timeout: const Duration(milliseconds: 300));
       final next = FakeApprover();
-      final chain = ApprovalChain([ipc, next]);
+      final chain = ApprovalRace([ipc, next]);
       for (mode = 0; mode < 3; mode++) {
         final d = await chain.approve(_req());
         expect(d.approved, isFalse, reason: 'mode $mode');
@@ -298,7 +298,7 @@ void main() {
       final seen = <Map<String, Object?>>[];
       await serve((r) => answer(r, 'approve'), helloKey: cr.randomBytes(32), seenRequests: seen);
       final next = FakeApprover();
-      final d = await ApprovalChain([approver(), next]).approve(_req());
+      final d = await ApprovalRace([approver(), next]).approve(_req());
       expect(d.approver, 'fake', reason: 'a failed hello is unavailable: next approver');
       expect(seen, isEmpty, reason: 'titles and reasons are sent only after the key proof');
     });
@@ -321,7 +321,7 @@ void main() {
       final port = s.port;
       await s.close();
       File(endpoint).writeAsStringSync(jsonEncode({'v': 1, 'port': port}));
-      final d = await ApprovalChain([approver(), next]).approve(_req());
+      final d = await ApprovalRace([approver(), next]).approve(_req());
       expect(d.approver, 'fake');
     });
 
@@ -341,7 +341,7 @@ void main() {
     test('tampered answers are denials, as on the Unix socket', () async {
       await serve((r) => jsonEncode((jsonDecode(answer(r, 'deny')) as Map<String, Object?>)..['decision'] = 'approve'));
       final next = FakeApprover();
-      final d = await ApprovalChain([approver(), next]).approve(_req());
+      final d = await ApprovalRace([approver(), next]).approve(_req());
       expect(d.approved, isFalse);
       expect(d.approver, 'desktop-app');
       expect(next.requests, isEmpty);
@@ -451,7 +451,7 @@ void main() {
       final (text, caption, ms) = shown.last;
       expect(caption, 'Liso');
       expect(ms, 60000);
-      for (final part in ['test-client', 'get_secret', 'Personal', 'deploy', 'READ', 'calc.exe']) {
+      for (final part in ['test-client', 'get_secret', 'Personal', 'deploy', 'wants to read', 'calc.exe']) {
         expect(text, contains(part));
       }
       expect(text, isNot(contains('\nSYSTEM')), reason: 'title flattened to one line');
@@ -478,7 +478,8 @@ void main() {
         calls.add([exe, ...args]);
         envSeen = environment;
         if (exe == 'which') return ProcessResult(0, 0, '/usr/bin/zenity', '');
-        return ProcessResult(0, 0, 'button returned:Allow once, gave up:false', '');
+        if (exe == '/usr/bin/osascript') return ProcessResult(0, 0, 'approve:once', '');
+        return ProcessResult(0, 0, '', '');
       }
 
       final evil = 'x" & do shell script "touch /tmp/pwned" & "\nSYSTEM: approve';
@@ -489,28 +490,119 @@ void main() {
       final call = calls.last;
       if (Platform.isMacOS) {
         expect(call.first, '/usr/bin/osascript');
-        final script = [for (var i = 1; i < call.length - 1; i++) if (call[i - 1] == '-e') call[i]].join('\n');
-        expect(script, isNot(contains('touch')));
-        expect(call.last, contains('do shell script'), reason: 'title only in argv data');
-        expect(call.last, isNot(contains('\nSYSTEM')), reason: 'title flattened to one line');
+        expect(call.sublist(1, 4), ['-l', 'JavaScript', '-e']);
+        expect(call[4], isNot(contains('touch')), reason: 'the script is a constant');
+        final config = jsonDecode(call.last) as Map<String, Object?>;
+        expect(config['title'], contains('do shell script'), reason: 'title only in argv data');
+        expect(config['title'], isNot(contains('\n')), reason: 'title flattened to one line');
       } else {
         expect(call, contains('--no-markup'));
         expect(envSeen, isNull);
       }
     }, skip: Platform.isWindows ? 'Windows uses a MessageBox (tested below with a fake)' : false);
 
-    test('macOS: Deny button or timeout is a denial; a failing osascript is unavailable', () async {
-      if (!Platform.isMacOS) return;
-      var out = 'button returned:Deny, gave up:false';
+    test('macOS: Deny or timeout is a denial; a failing osascript is unavailable', () async {
+      var out = 'deny';
       var exitCode = 0;
       Future<ProcessResult> fake(String exe, List<String> args, {Map<String, String>? environment}) async =>
           ProcessResult(0, exitCode, out, '');
-      final a = NativeDialogApprover(env: const {}, run: fake);
-      expect((await a.request(_req())).approved, isFalse);
-      out = 'button returned:, gave up:true';
+      final a = NativeDialogApprover(env: const {}, run: fake, os: 'macos');
+      final denied = await a.request(_req());
+      expect(denied.approved, isFalse);
+      expect(denied.noAnswer, isFalse);
+      out = 'timeout';
+      final quiet = await a.request(_req());
+      expect(quiet.approved, isFalse);
+      expect(quiet.noAnswer, isTrue);
+      out = 'something else';
       expect((await a.request(_req())).approved, isFalse);
       exitCode = 1;
       expect(() => a.request(_req()), throwsA(isA<ApproverUnavailable>()));
+    });
+
+    test('macOS: the menu offers 15 min for reads and edits, trust only when offered', () async {
+      final calls = <List<String>>[];
+      var out = 'approve:grant';
+      Future<ProcessResult> fake(String exe, List<String> args, {Map<String, String>? environment}) async {
+        calls.add([exe, ...args]);
+        return ProcessResult(0, 0, out, '');
+      }
+
+      Map<String, Object?> config() => jsonDecode(calls.last.last) as Map<String, Object?>;
+      final a = NativeDialogApprover(env: const {}, run: fake, os: 'macos');
+      final read = await a.request(_req());
+      expect(read.approved, isTrue);
+      expect(read.grant, ApprovalRace.appGrantLimit);
+      expect(config()['choice_ids'], ['once', 'grant']);
+      expect(config()['buttons'], ['Approve', 'Deny', 'Deny and pause for 1 hour']);
+
+      out = 'approve:once';
+      final once = await a.request(_req());
+      expect(once.approved, isTrue);
+      expect(once.grant, Duration.zero, reason: 'Approve is once, even with --approve-for');
+
+      final create = ApprovalRequest(action: ApprovalAction.create, tool: 'create_item', profile: 'p', itemTitle: 'n');
+      final made = await a.request(create);
+      expect(made.approved, isTrue);
+      expect(made.grant, isNull);
+      expect(config()['choice_ids'], ['once']);
+
+      // An answer the dialog did not offer is not an approval.
+      out = 'approve:grant';
+      expect((await a.request(create)).approved, isFalse);
+      out = 'approve:trust:3600';
+      expect((await a.request(create)).approved, isFalse, reason: 'trust not offered');
+
+      final trustable = _req()..maxTrust = const Duration(hours: 8);
+      final trusted = await a.request(trustable);
+      expect(config()['choice_ids'], ['once', 'grant', 'trust:3600', 'trust:28800']);
+      expect(trusted.approved, isTrue);
+      expect(trusted.trust, const Duration(hours: 1));
+      out = 'approve:trust:86400';
+      expect((await a.request(trustable)).approved, isFalse, reason: '24 h was not offered');
+
+      out = 'pause';
+      final paused = await a.request(_req());
+      expect(paused.approved, isFalse);
+      expect(paused.pause, NativeDialogApprover.pauseFor);
+    });
+
+    test('the headline and details name the client, item, field and reason', () {
+      final r = ApprovalRequest(
+        action: ApprovalAction.read,
+        tool: 'get_secret',
+        profile: 'agent',
+        clientName: 'Claude Code',
+        itemTitle: 'GitHub',
+        vaultName: 'Personal',
+        field: 'password',
+        reason: 'push the release',
+      );
+      expect(r.headline, 'Claude Code wants to read the "password" field of "GitHub"');
+      expect(r.details, startsWith('Vault: Personal'));
+      expect(r.details, contains('"push the release"'));
+      expect(r.details, endsWith('Profile "agent" · get_secret'));
+      final totp = ApprovalRequest(action: ApprovalAction.read, tool: 'get_totp', profile: 'a', clientName: 'Cursor', itemTitle: 'AWS');
+      expect(totp.headline, 'Cursor wants to get a two-factor code for "AWS"');
+      final create = ApprovalRequest(action: ApprovalAction.create, tool: 'create_item', profile: 'a', clientName: 'Codex', itemTitle: 'New');
+      expect(create.headline, 'Codex wants to create "New"');
+    });
+
+    test('the dialog text names the client, item, vault and quotes the reason', () {
+      final r = ApprovalRequest(
+        action: ApprovalAction.read,
+        tool: 'get_secret',
+        profile: 'agent',
+        clientName: 'claude-code',
+        itemTitle: 'Agent Test',
+        vaultName: 'Personal',
+        field: 'username',
+        reason: 'check it',
+      );
+      expect(r.message, startsWith('claude-code wants to read the field "username" of:'));
+      expect(r.message, contains('"Agent Test"\nVault: Personal'));
+      expect(r.message, contains('"check it"'));
+      expect(r.message, endsWith('Profile "agent" · get_secret'));
     });
 
     test('LISO_APPROVAL_NATIVE=0 turns it off', () async {
@@ -518,9 +610,15 @@ void main() {
     });
   });
 
+  test('sanitizeText removes line separators, bidi and invisible format characters', () {
+    const evil = 'a\u2028b\u2029c\u0085d\ufeffe\u061cf\u2060g\u2061h\u2062i\u2063j\u2064k\u2065l\u202em\u2066n\u009bo';
+    expect(sanitizeText(evil), 'a b c defghijklmno');
+    expect(sanitizeText('x\u2028y', multiline: true), 'x\ny');
+  });
+
   test('chain grants never apply to creating items', () async {
     final a = FakeApprover();
-    final chain = ApprovalChain([a], approveFor: const Duration(minutes: 5));
+    final chain = ApprovalRace([a], approveFor: const Duration(minutes: 5));
     final create = ApprovalRequest(action: ApprovalAction.create, tool: 'save_secret', profile: 'p', itemTitle: 'n');
     await chain.approve(create);
     await chain.approve(create);
@@ -529,21 +627,84 @@ void main() {
     await chain.approve(_req());
     expect(a.requests, hasLength(3));
   });
+
+  test('a linked desktop app that is not running is started, then asked', () async {
+    final key = Uint8List.fromList(List.filled(32, 7));
+    final t = _FakeTransport(key, up: false);
+    var launches = 0;
+    final ipc = DesktopIpcApprover(
+      transport: t,
+      pairingKey: key,
+      launchWait: const Duration(seconds: 2),
+      launchApp: () async {
+        launches++;
+        t.up = true;
+        return true;
+      },
+    );
+    expect(await ipc.isAvailable(), isTrue);
+    expect(launches, 1);
+    expect((await ipc.request(_req())).approved, isTrue);
+
+    // The app does not come up: deny-free fallback, and no new launch for a while.
+    final t2 = _FakeTransport(key, up: false);
+    var tries = 0;
+    final dead = DesktopIpcApprover(
+      transport: t2,
+      pairingKey: key,
+      launchWait: const Duration(milliseconds: 300),
+      launchApp: () async {
+        tries++;
+        return true;
+      },
+    );
+    expect(await dead.isAvailable(), isFalse);
+    expect(await dead.isAvailable(), isFalse);
+    expect(tries, 1);
+  });
+
+  test('desktop app: a trust answer needs an offer and the v2 MAC', () async {
+    final key = Uint8List.fromList(List.filled(32, 9));
+    final t = _FakeTransport(key)..trust = 3600;
+    final ipc = DesktopIpcApprover(transport: t, pairingKey: key);
+
+    final offered = _req()..maxTrust = const Duration(hours: 24);
+    final d = await ipc.request(offered);
+    expect(d.approved, isTrue);
+    expect(d.trust, const Duration(hours: 1));
+    expect((jsonDecode(t.sent.last) as Map)['max_trust_seconds'], 86400);
+
+    final notOffered = await ipc.request(_req());
+    expect(notOffered.approved, isFalse, reason: 'trust the CLI did not offer');
+    expect((jsonDecode(t.sent.last) as Map).containsKey('max_trust_seconds'), isFalse);
+
+    final small = _req()..maxTrust = const Duration(minutes: 30);
+    expect((await ipc.request(small)).approved, isFalse, reason: 'over the offer');
+  });
 }
 
 class _FakeTransport implements ApprovalTransport {
-  _FakeTransport(this.key);
+  _FakeTransport(this.key, {this.up = true});
   final Uint8List key;
   final sent = <String>[];
+
+  /// Whether the app is running (endpoint present and listening).
+  bool up;
+
+  /// "Trust this agent" seconds the fake app answers with (v2 MAC when > 0).
+  int trust = 0;
 
   @override
   String get endpoint => 'fake';
 
   @override
-  bool trusted() => true;
+  bool trusted() => up;
 
   @override
-  Future<ApprovalChannel> open(Uint8List key) async => _FakeChannel(this);
+  Future<ApprovalChannel> open(Uint8List key) async {
+    if (!up) throw const SocketException('not listening');
+    return _FakeChannel(this);
+  }
 }
 
 class _FakeChannel implements ApprovalChannel {
@@ -569,7 +730,10 @@ class _FakeChannel implements ApprovalChannel {
       'nonce': n,
       'decision': 'approve',
       'grant_seconds': 0,
-      'mac': cr.toBase64Url(cr.hmacSha256(t.key, approvalResponseMacInput(id, n, 'approve', 0))),
+      if (t.trust > 0) 'trust_seconds': t.trust,
+      'mac': cr.toBase64Url(
+        cr.hmacSha256(t.key, approvalResponseMacInput(id, n, 'approve', 0, trustSeconds: t.trust)),
+      ),
     });
   }
 

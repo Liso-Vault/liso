@@ -51,6 +51,15 @@ export const PairingCreateResponse = def(
 );
 export type PairingCreateResponse = z.infer<typeof PairingCreateResponse>;
 
+export const PairingOfferResponse = def(
+  "PairingOfferResponse",
+  z.object({
+    pairing_id: z.string().regex(/^[0-9a-f]{64}$/),
+    expires_at: TimestampMs,
+  }),
+);
+export type PairingOfferResponse = z.infer<typeof PairingOfferResponse>;
+
 /** Encoded in the QR code shown by the new device (v2: X-Wing KEM + eph_pub_hash). */
 export const PairingQr = def(
   "PairingQr",
@@ -63,6 +72,19 @@ export const PairingQr = def(
   }),
 );
 export type PairingQr = z.infer<typeof PairingQr>;
+
+/** Encoded in the QR code shown by the signed-in approver (reverse / offer pairing, SPEC §15.7). */
+export const PairingOfferQr = def(
+  "PairingOfferQr",
+  z.object({
+    v: z.literal(2),
+    mode: z.literal("offer"),
+    pairing_id: z.string().regex(/^[0-9a-f]{64}$/),
+    join_key: b64urlOf(32),
+    server_url: z.string().url(),
+  }),
+);
+export type PairingOfferQr = z.infer<typeof PairingOfferQr>;
 
 /** HMAC transcript for the code proof (purpose `pairing_code`). */
 export const PairingCodeTranscript = def(
@@ -91,6 +113,18 @@ export const PairingHelloNew = def(
   "PairingHelloNew",
   z.object({ type: z.literal("hello_new"), secret: B64Url }),
 );
+/** New device joining an approver-initiated offer session (SPEC §15.7). */
+export const PairingHelloJoin = def(
+  "PairingHelloJoin",
+  z.object({
+    type: z.literal("hello_join"),
+    kem: KemAlgorithm,
+    eph_pub: XWingPublicKey,
+    platform: DevicePlatform,
+    device_name: z.string().min(1).max(64).optional(),
+    join_mac: b64urlOf(32),
+  }),
+);
 export const PairingHelloApprover = def(
   "PairingHelloApprover",
   z.object({ type: z.literal("hello_approver"), token: z.string() }),
@@ -116,6 +150,7 @@ export const PairingClientMessage = def(
   "PairingClientMessage",
   z.discriminatedUnion("type", [
     PairingHelloNew,
+    PairingHelloJoin,
     PairingHelloApprover,
     PairingCodeProof,
     PairingCodeResult,
@@ -148,6 +183,8 @@ export const PairingPeerInfo = def(
     /** Server-observed location of the new device (Cloudflare `request.cf`), when known. */
     country: z.string().nullable(),
     city: z.string().nullable(),
+    /** Present in approver-initiated (`offer`) mode: HMAC-SHA256 under `join_key`. */
+    join_mac: b64urlOf(32).optional(),
   }),
 );
 export const PairingCodeVerdict = def(

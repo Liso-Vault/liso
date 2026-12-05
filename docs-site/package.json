@@ -1,7 +1,7 @@
 {
   "name": "@liso/docs",
   "version": "2.0.0",
-  "description": "Public documentation site for Liso v2.",
+  "description": "Public documentation site for Liso.",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",

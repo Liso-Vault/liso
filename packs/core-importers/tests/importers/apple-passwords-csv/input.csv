@@ -1,2 +1,5 @@
 Title,URL,Username,Password,Notes,OTPAuth
 news.example.com (alice),https://news.example.com/,alice,apple-pass-1,,otpauth://totp/news.example.com:alice?secret=GEZDGNBVGY3TQOJQ&issuer=news.example.com
+shop.example.com (alice@example.com),https://shop.example.com/account,alice@example.com,"pa,ss""word","Line one
+Line two — ü",
+Example App,example.com,alice,apple-pass-3,,

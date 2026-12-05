@@ -25,6 +25,7 @@ import 'preview/file_icons.dart';
 import 'preview/file_preview_body.dart';
 import 'preview/preview_common.dart' show NoPreviewCard;
 import '../../ui/humane_time.dart';
+import '../../ui/edge_fade.dart';
 
 final filesVaultProvider = NotifierProvider<FilesVault, String?>(
   FilesVault.new,
@@ -125,17 +126,31 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
     super.dispose();
   }
 
+  bool _starting = false;
+
   Future<void> _upload(String vaultId, String? folderId) async {
+    // One upload at a time: the entitlement check and the picker run before _progress is
+    // set, so guard them too, and surface network errors from the check.
+    if (_starting || _progress != null) return;
+    _starting = true;
     final liso = ref.read(lisoProvider).requireValue;
-    final ent = await liso.entitlements();
-    if (!ent.files) {
-      if (mounted) {
-        showSnack(context, t('files_unavailable'), kind: SnackKind.error);
+    final PickedFile? f;
+    try {
+      final ent = await liso.entitlements();
+      if (!ent.files) {
+        if (mounted) {
+          showSnack(context, t('files_unavailable'), kind: SnackKind.error);
+        }
+        return;
       }
+      f = await pickFileBytes();
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
       return;
+    } finally {
+      _starting = false;
     }
-    final f = await pickFileBytes();
-    if (f == null) return;
+    if (f == null || !mounted) return;
     setState(() => _progress = 0);
     try {
       await liso.files.upload(
@@ -176,8 +191,16 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
   });
 
   Future<void> _bulk(String vaultId, String action) async {
-    final ids = [...?_checked];
-    if (ids.isEmpty) return;
+    // Only files that still exist (another device may have deleted some meanwhile), so a
+    // stale id cannot abort the batch halfway.
+    final present = {
+      for (final f in ref.read(filesProvider(vaultId))) f.fileId,
+    };
+    final ids = [...?_checked].where(present.contains).toList();
+    if (ids.isEmpty) {
+      setState(() => _checked = null);
+      return;
+    }
     final liso = ref.read(lisoProvider).requireValue;
     try {
       if (action == 'move') {
@@ -199,7 +222,7 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
           await liso.files.delete(vaultId, id);
         }
       }
-      setState(() => _checked = null);
+      if (mounted) setState(() => _checked = null);
     } on Object catch (e) {
       if (mounted) showError(context, e);
     }
@@ -299,7 +322,7 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
                         setState(() => _q = '');
                       },
                     ),
-            ),
+            ).pill(context),
             onChanged: (v) => setState(() => _q = v),
           ),
           const SizedBox(height: 4),
@@ -495,6 +518,7 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
           )
         : view.layout == 'grid'
         ? GridView(
+            controller: TabReselect.controllerFor(ShellBranch.files),
             padding: EdgeInsets.fromLTRB(
               12,
               4,
@@ -513,6 +537,7 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
             ],
           )
         : ListView(
+            controller: TabReselect.controllerFor(ShellBranch.files),
             padding: EdgeInsets.only(bottom: FloatingTabBar.listInset(context)),
             children: [
               for (final n in subfolders) folderTile(n),
@@ -537,110 +562,114 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
           _openFolder(current?.parentId);
         }
       },
-      child: Scaffold(
-        appBar: selecting
-            ? AppBar(
-                leading: IconButton(
-                  tooltip: t('cancel'),
-                  icon: const Icon(Symbols.close_rounded),
-                  onPressed: () => setState(() => _checked = null),
-                ),
-                title: Text(
-                  isPhoneLayout(context)
-                      ? '${checked?.length ?? 0}'
-                      : tp('n_selected', checked?.length ?? 0),
-                ),
-                actions: [
-                  IconButton(
-                    tooltip: t('select_all'),
-                    icon: const Icon(Symbols.select_all_rounded),
-                    onPressed: () => setState(
-                      () => _checked = {for (final f in files) f.fileId},
-                    ),
+      child: PrimaryScrollController(
+        // iOS status-bar taps scroll the same list the tab's reselect does.
+        controller: TabReselect.controllerFor(ShellBranch.files),
+        child: Scaffold(
+          appBar: selecting
+              ? AppBar(
+                  leading: IconButton(
+                    tooltip: t('cancel'),
+                    icon: const Icon(Symbols.close_rounded),
+                    onPressed: () => setState(() => _checked = null),
                   ),
-                  if (writable) ...[
+                  title: Text(
+                    isPhoneLayout(context)
+                        ? '${checked?.length ?? 0}'
+                        : tp('n_selected', checked?.length ?? 0),
+                  ),
+                  actions: [
                     IconButton(
-                      key: const Key('files.select.move'),
-                      tooltip: t('move_to_folder'),
-                      icon: const Icon(Symbols.drive_file_move_rounded),
-                      onPressed: () => _bulk(vaultId, 'move'),
+                      tooltip: t('select_all'),
+                      icon: const Icon(Symbols.select_all_rounded),
+                      onPressed: () => setState(
+                        () => _checked = {for (final f in files) f.fileId},
+                      ),
                     ),
-                    IconButton(
-                      key: const Key('files.select.delete'),
-                      tooltip: t('delete'),
-                      icon: const Icon(Symbols.delete_rounded),
-                      onPressed: () => _bulk(vaultId, 'delete'),
+                    if (writable) ...[
+                      IconButton(
+                        key: const Key('files.select.move'),
+                        tooltip: t('move_to_folder'),
+                        icon: const Icon(Symbols.drive_file_move_rounded),
+                        onPressed: () => _bulk(vaultId, 'move'),
+                      ),
+                      IconButton(
+                        key: const Key('files.select.delete'),
+                        tooltip: t('delete'),
+                        icon: const Icon(Symbols.delete_rounded),
+                        onPressed: () => _bulk(vaultId, 'delete'),
+                      ),
+                    ],
+                    const SizedBox(width: 8),
+                  ],
+                )
+              : AppBar(
+                  leading: current == null
+                      ? null
+                      : BackButton(
+                          key: const Key('files.up'),
+                          onPressed: () => _openFolder(current.parentId),
+                        ),
+                  title: Text(current?.nameValue ?? t('files')),
+                  actions: [
+                    if (vaults.length > 1)
+                      PopupMenuButton<String>(
+                        tooltip: t('vault'),
+                        icon: const Icon(Symbols.shield_lock_rounded),
+                        onSelected: ref.read(filesVaultProvider.notifier).set,
+                        itemBuilder: (_) => [
+                          for (final (v, name) in vaults)
+                            CheckedPopupMenuItem(
+                              value: v.vaultId,
+                              checked: v.vaultId == vaultId,
+                              child: Text(name),
+                            ),
+                        ],
+                      ),
+                    const ShellActions(),
+                  ],
+                  bottom: _progress == null
+                      ? null
+                      : PreferredSize(
+                          preferredSize: const Size.fromHeight(4),
+                          child: LinearProgressIndicator(value: _progress),
+                        ),
+                ),
+          floatingActionButtonLocation: FloatingTabBar.fabLocation(context),
+          floatingActionButton: selecting || !writable
+              ? null
+              : GradientFab(
+                  key: const Key('files.upload'),
+                  onPressed: _progress == null
+                      ? () => _upload(vaultId, folderId)
+                      : null,
+                  icon: const Icon(Symbols.upload_rounded),
+                  label: Text(t('upload')),
+                ),
+          body: wide
+              ? Row(
+                  children: [
+                    // Same proportions as Vault and 2FA: a fixed list, the preview takes the rest.
+                    SizedBox(width: masterListWidth, child: browser),
+                    const VerticalDivider(width: 1),
+                    Expanded(
+                      child: selectedFile == null
+                          ? EmptyState(
+                              icon: Symbols.draft_rounded,
+                              title: t('select_a_file'),
+                            )
+                          : _FileDetail(
+                              key: ValueKey(selectedFile.fileId),
+                              vaultId: vaultId,
+                              file: selectedFile,
+                              writable: writable,
+                              onClose: () => setState(() => _selected = null),
+                            ),
                     ),
                   ],
-                  const SizedBox(width: 8),
-                ],
-              )
-            : AppBar(
-                leading: current == null
-                    ? null
-                    : BackButton(
-                        key: const Key('files.up'),
-                        onPressed: () => _openFolder(current.parentId),
-                      ),
-                title: Text(current?.nameValue ?? t('files')),
-                actions: [
-                  if (vaults.length > 1)
-                    PopupMenuButton<String>(
-                      tooltip: t('vault'),
-                      icon: const Icon(Symbols.shield_lock_rounded),
-                      onSelected: ref.read(filesVaultProvider.notifier).set,
-                      itemBuilder: (_) => [
-                        for (final (v, name) in vaults)
-                          CheckedPopupMenuItem(
-                            value: v.vaultId,
-                            checked: v.vaultId == vaultId,
-                            child: Text(name),
-                          ),
-                      ],
-                    ),
-                  const ShellActions(),
-                ],
-                bottom: _progress == null
-                    ? null
-                    : PreferredSize(
-                        preferredSize: const Size.fromHeight(4),
-                        child: LinearProgressIndicator(value: _progress),
-                      ),
-              ),
-        floatingActionButtonLocation: FloatingTabBar.fabLocation(context),
-        floatingActionButton: selecting || !writable
-            ? null
-            : GradientFab(
-                key: const Key('files.upload'),
-                onPressed: _progress == null
-                    ? () => _upload(vaultId, folderId)
-                    : null,
-                icon: const Icon(Symbols.upload_rounded),
-                label: Text(t('upload')),
-              ),
-        body: wide
-            ? Row(
-                children: [
-                  // Same proportions as Vault and 2FA: a fixed list, the preview takes the rest.
-                  SizedBox(width: masterListWidth, child: browser),
-                  const VerticalDivider(width: 1),
-                  Expanded(
-                    child: selectedFile == null
-                        ? EmptyState(
-                            icon: Symbols.draft_rounded,
-                            title: t('select_a_file'),
-                          )
-                        : _FileDetail(
-                            key: ValueKey(selectedFile.fileId),
-                            vaultId: vaultId,
-                            file: selectedFile,
-                            writable: writable,
-                            onClose: () => setState(() => _selected = null),
-                          ),
-                  ),
-                ],
-              )
-            : browser,
+                )
+              : browser,
+        ),
       ),
     );
   }
@@ -836,47 +865,49 @@ class _Breadcrumbs extends StatelessWidget {
       for (final f in path) (f.id, f.nameValue),
     ];
     final last = crumbs.length - 1;
-    return ListView(
-      scrollDirection: Axis.horizontal,
-      children: [
-        for (final (i, (id, name)) in crumbs.indexed) ...[
-          if (i > 0)
-            Icon(
-              Symbols.chevron_right_rounded,
-              size: 18,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          if (i == last)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Center(
-                child: Text(
-                  name,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+    return EdgeFade(
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          for (final (i, (id, name)) in crumbs.indexed) ...[
+            if (i > 0)
+              Icon(
+                Symbols.chevron_right_rounded,
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            if (i == last)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Center(
+                  child: Text(
+                    name,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-            )
-          else
-            _FolderDropTarget(
-              vaultId: vaultId,
-              folderId: id,
-              name: name,
-              builder: (hover) => TextButton(
-                key: Key('files.crumb.${id ?? 'root'}'),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  backgroundColor: hover
-                      ? theme.colorScheme.primary.withValues(alpha: 0.12)
-                      : null,
+              )
+            else
+              _FolderDropTarget(
+                vaultId: vaultId,
+                folderId: id,
+                name: name,
+                builder: (hover) => TextButton(
+                  key: Key('files.crumb.${id ?? 'root'}'),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    backgroundColor: hover
+                        ? theme.colorScheme.primary.withValues(alpha: 0.12)
+                        : null,
+                  ),
+                  onPressed: () => onOpen(id),
+                  child: Text(name),
                 ),
-                onPressed: () => onOpen(id),
-                child: Text(name),
               ),
-            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

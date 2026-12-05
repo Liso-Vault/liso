@@ -10,6 +10,7 @@ import '../../../l10n/l10n.dart';
 import '../../../ui/theme.dart';
 import 'office_parsers.dart';
 import 'preview_common.dart';
+import '../../../ui/edge_fade.dart';
 
 /// Runs [load] once and shows a spinner, then [builder], or [onError] if it throws.
 class PreviewLoader<T> extends StatefulWidget {
@@ -333,24 +334,26 @@ class _SpreadsheetViewState extends State<SpreadsheetView> {
         if (widget.book.sheets.length > 1)
           SizedBox(
             height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              children: [
-                for (final (i, s) in widget.book.sheets.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(s.name),
-                      selected: i == _sheet,
-                      onSelected: (_) => setState(() {
-                        _sheet = i;
-                        _sortCol = null;
-                        _cell = null;
-                      }),
+            child: EdgeFade(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                children: [
+                  for (final (i, s) in widget.book.sheets.indexed)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(s.name),
+                        selected: i == _sheet,
+                        onSelected: (_) => setState(() {
+                          _sheet = i;
+                          _sortCol = null;
+                          _cell = null;
+                        }),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
       ],

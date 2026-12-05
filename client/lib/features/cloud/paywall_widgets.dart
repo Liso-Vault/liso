@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/l10n.dart';
 import '../../ui/snack.dart';
+import '../../ui/widgets.dart';
 import '../../ui/theme.dart';
 import 'billing.dart';
 
@@ -53,7 +54,7 @@ Future<void> manageSubscription(
   BuildContext context,
   BillingService billing,
   BillingStatus? status,
-) async {
+) => runOnce('billing.manage', () async {
   final store = billingStoreOf(billing);
   try {
     final url = billing is BrowserCheckout
@@ -68,7 +69,7 @@ Future<void> manageSubscription(
     // No portal for this account (bought in a store) or offline: explain where to go instead.
   }
   if (context.mounted) showSnack(context, cancelInstructions(store));
-}
+});
 
 Future<void> openLegalLink(BuildContext context, Uri url) async {
   try {

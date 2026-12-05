@@ -21,8 +21,11 @@ import '../../ui/safety_number.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../cloud/cloud_plan.dart';
+import '../settings/settings_tiles.dart';
 import '../shell/adaptive_shell.dart';
 import '../vault/field_views.dart';
+import '../move/follow.dart' show MoveToCloudButton;
+import '../../ui/insets.dart';
 
 /// Width from which the page shows trusted contacts and "granted to me" side by side.
 const double emergencyTwoColumnWidth = 840;
@@ -163,8 +166,15 @@ Future<bool> _compareSafetyNumber(
   required String message,
   required String confirmLabel,
 }) async {
-  final n = await liso.emergency.safetyNumber(accountId);
-  final id = await liso.emergency.identity(accountId);
+  final String n;
+  final PinnedIdentity id;
+  try {
+    n = await liso.emergency.safetyNumber(accountId);
+    id = await liso.emergency.identity(accountId);
+  } on Object catch (e) {
+    if (context.mounted) showError(context, e);
+    return false;
+  }
   if (!context.mounted) return false;
   final ok = await showDialog<bool>(
     context: context,
@@ -204,7 +214,12 @@ Future<bool> _compareSafetyNumber(
     ),
   );
   if (ok != true) return false;
-  await liso.emergency.markVerified(accountId);
+  try {
+    await liso.emergency.markVerified(accountId);
+  } on Object catch (e) {
+    if (context.mounted) showError(context, e);
+    return false;
+  }
   return true;
 }
 
@@ -239,25 +254,19 @@ class EmergencyAccessScreen extends ConsumerWidget {
     if (liso == null || !liso.isUnlocked) return const Scaffold();
     if (liso.isLocalOnly) {
       return Scaffold(
-        appBar: AppBar(title: Text(t('emergency_access'))),
+        appBar: SettingsAppBar(title: t('emergency_access')),
         body: EmptyState(
           icon: Symbols.emergency_home_rounded,
           title: t('emergency_access'),
           message: t('emergency_server_only'),
+          action: const MoveToCloudButton(),
         ),
       );
     }
-    final intro = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Text(
-        t('emergency_access_desc'),
-        style: Theme.of(context).textTheme.bodyMedium
-            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-      ),
-    );
+    final intro = SettingsNote(t('emergency_access_desc'), top: 4);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t('emergency_access')),
+      appBar: SettingsAppBar(
+        title: t('emergency_access'),
         actions: [
           IconButton(
             tooltip: t('emergency_refresh'),
@@ -279,11 +288,21 @@ class EmergencyAccessScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: ListView(children: const [_ContactsSection()]),
+                        child: ListView(
+                          padding: EdgeInsets.only(
+                            bottom: bottomInset(context, extra: 40),
+                          ),
+                          children: const [_ContactsSection()],
+                        ),
                       ),
                       const VerticalDivider(width: 1),
                       Expanded(
-                        child: ListView(children: const [_GrantedSection()]),
+                        child: ListView(
+                          padding: EdgeInsets.only(
+                            bottom: bottomInset(context, extra: 40),
+                          ),
+                          children: const [_GrantedSection()],
+                        ),
                       ),
                     ],
                   ),
@@ -298,12 +317,13 @@ class EmergencyAccessScreen extends ConsumerWidget {
                 await ref.read(emergencyContactsProvider.future);
               },
               child: ListView(
-                children: [
-                  intro,
-                  const _ContactsSection(),
-                  const SizedBox(height: 16),
-                  const _GrantedSection(),
-                  const SizedBox(height: 32),
+                padding: EdgeInsets.only(
+                  bottom: bottomInset(context, extra: 40),
+                ),
+                children: const [
+                  _ContactsIntro(),
+                  _ContactsSection(),
+                  _GrantedSection(),
                 ],
               ),
             ),
@@ -348,32 +368,24 @@ class _ContactsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle(
+        SettingsSectionHeader(
           '${t('emergency_trusted_contacts')} '
           '(${grants.length}/${EmergencyLimits.maxContacts})',
+          topPadding: 12,
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            t('emergency_trusted_contacts_desc'),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-        const SizedBox(height: 8),
+        SettingsNote(t('emergency_trusted_contacts_desc'), top: 0),
         if (!premium)
-          Card(
+          SettingsCallout(
             key: const Key('emergency.locked'),
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: ListTile(
-              leading: const Icon(Symbols.lock_rounded),
-              title: Text(t('paywall_reason_emergency')),
-              subtitle: Text(t('emergency_premium_desc')),
-              trailing: FilledButton(
-                key: const Key('emergency.see_plans'),
-                onPressed: () =>
-                    openPremiumPaywall(context, PaywallReason.emergency),
-                child: Text(t('see_plans')),
-              ),
+            icon: Symbols.lock_rounded,
+            color: SettingsAccent.amber(context),
+            title: t('paywall_reason_emergency'),
+            message: t('emergency_premium_desc'),
+            action: FilledButton(
+              key: const Key('emergency.see_plans'),
+              onPressed: () =>
+                  openPremiumPaywall(context, PaywallReason.emergency),
+              child: Text(t('see_plans')),
             ),
           ),
         if (async.isLoading && !async.hasValue)
@@ -383,9 +395,11 @@ class _ContactsSection extends ConsumerWidget {
           )
         else ...[
           if (async.hasError)
-            ListTile(
-              leading: const Icon(Symbols.error_rounded),
-              title: Text(describeError(async.error!)),
+            SettingsRow(
+              icon: Symbols.error_rounded,
+              badgeColor: SettingsAccent.rose(context),
+              title: describeError(async.error!),
+              showChevron: false,
               trailing: TextButton(
                 onPressed: () => _refresh(ref),
                 child: Text(t('retry')),
@@ -393,10 +407,13 @@ class _ContactsSection extends ConsumerWidget {
             ),
           // A failed reload keeps the last known list (including a grant an action just
           // updated) under the error instead of hiding it.
-          for (final g in grants) _ContactTile(grant: g),
+          SettingsSection(
+            children: [for (final g in grants) _ContactTile(grant: g)],
+          ),
         ],
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        SettingsBlock(
+          top: 12,
+          bottom: 0,
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: FilledButton.tonalIcon(
@@ -490,16 +507,22 @@ class _ContactTile extends ConsumerWidget {
         destructive: true,
       );
       if (!ok || !context.mounted) return;
-      await _guard(context, ref, () => liso.emergency.revoke(grant.grantId));
-      if (!used || !context.mounted) return;
-      final rotate = await confirmDialog(
-        context,
-        title: t('emergency_rotate_title'),
-        message: t('emergency_rotate_desc'),
-        confirmLabel: t('emergency_rotate'),
-      );
-      if (!rotate || !context.mounted) return;
+      // Ask about rotation before revoking: the revoke refreshes the contact list, which
+      // unmounts this tile, so nothing may depend on its context afterwards.
+      var rotate = false;
+      if (used) {
+        rotate = await confirmDialog(
+          context,
+          title: t('emergency_rotate_title'),
+          message: t('emergency_rotate_desc'),
+          confirmLabel: t('emergency_rotate'),
+        );
+        if (!context.mounted) return;
+      }
       await _guard(context, ref, () async {
+        await liso.emergency.revoke(grant.grantId);
+        if (!rotate) return;
+        // Rotation must run even if the tile was unmounted by a list refresh.
         final failed = await liso.emergency.rotateOwnedVaults();
         if (!context.mounted) return;
         showSnack(
@@ -548,118 +571,112 @@ class _ContactTile extends ConsumerWidget {
       }
     }
 
-    return Card(
+    final hasActions =
+        grant.status == EmergencyStatus.accepted ||
+        requested ||
+        grant.status == EmergencyStatus.recoveryApproved;
+    return Column(
       key: Key('emergency.contact.${grant.grantId}'),
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      color: requested ? theme.colorScheme.errorContainer : null,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 4, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Symbols.person_rounded),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name, style: theme.textTheme.titleSmall),
-                      Text(
-                        '${_statusLabel(grant)} · '
-                        '${tp('emergency_wait_days', grant.waitDays)}',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                PopupMenuButton<String>(
-                  tooltip: t('more_options'),
-                  onSelected: (a) => switch (a) {
-                    'nickname' => setNickname(),
-                    'wait' => changeWait(),
-                    'safety' => _compareSafetyNumber(
-                      context,
-                      liso,
-                      grant.granteeAccountId,
-                      message: t('safety_number_desc'),
-                      confirmLabel: t('mark_verified'),
-                    ).then((_) => _refresh(ref)),
-                    _ => remove(),
-                  },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: 'nickname',
-                      child: Text(t('set_nickname')),
-                    ),
-                    PopupMenuItem(
-                      value: 'wait',
-                      child: Text(t('emergency_change_wait')),
-                    ),
-                    PopupMenuItem(
-                      value: 'safety',
-                      child: Text(t('safety_number')),
-                    ),
-                    PopupMenuItem(
-                      value: 'remove',
-                      child: Text(t('emergency_remove_contact')),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            if (requested) ...[
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 12),
-                child: Text(
-                  t(
-                    'emergency_request_banner',
-                    args: {'date': _date(grant.releaseAt ?? 0)},
-                  ),
-                ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsRow(
+          icon: Symbols.person_rounded,
+          badgeColor: requested ? SettingsAccent.rose(context) : null,
+          title: name,
+          subtitle:
+              '${_statusLabel(grant)} · '
+              '${tp('emergency_wait_days', grant.waitDays)}',
+          showChevron: false,
+          trailing: PopupMenuButton<String>(
+            tooltip: t('more_options'),
+            onSelected: (a) => switch (a) {
+              'nickname' => setNickname(),
+              'wait' => changeWait(),
+              'safety' => _compareSafetyNumber(
+                context,
+                liso,
+                grant.granteeAccountId,
+                message: t('safety_number_desc'),
+                confirmLabel: t('mark_verified'),
+              ).then((_) => _refresh(ref)),
+              _ => remove(),
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'nickname', child: Text(t('set_nickname'))),
+              PopupMenuItem(
+                value: 'wait',
+                child: Text(t('emergency_change_wait')),
+              ),
+              PopupMenuItem(value: 'safety', child: Text(t('safety_number'))),
+              PopupMenuItem(
+                value: 'remove',
+                child: Text(t('emergency_remove_contact')),
               ),
             ],
-            if (grant.status == EmergencyStatus.accepted ||
-                requested ||
-                grant.status == EmergencyStatus.recoveryApproved) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  if (grant.status == EmergencyStatus.accepted)
-                    FilledButton(
-                      key: const Key('emergency.confirm'),
-                      onPressed: confirm,
-                      child: Text(t('emergency_confirm')),
-                    ),
-                  if (requested)
-                    FilledButton(
-                      key: const Key('emergency.reject'),
-                      onPressed: reject,
-                      child: Text(t('emergency_reject')),
-                    ),
-                  if (requested)
-                    OutlinedButton(
-                      key: const Key('emergency.approve'),
-                      onPressed: approve,
-                      child: Text(t('emergency_approve')),
-                    ),
-                  if (grant.status == EmergencyStatus.recoveryApproved)
-                    OutlinedButton(
-                      key: const Key('emergency.stop'),
-                      onPressed: reject,
-                      child: Text(t('emergency_stop_access')),
-                    ),
-                ],
-              ),
-            ],
-          ],
+          ),
         ),
-      ),
+        if (requested)
+          SettingsCallout(
+            icon: Symbols.emergency_home_rounded,
+            color: theme.colorScheme.error,
+            title: t(
+              'emergency_request_banner',
+              args: {'date': _date(grant.releaseAt ?? 0)},
+            ),
+          ),
+        if (hasActions)
+          _TileActions(
+            children: [
+              if (grant.status == EmergencyStatus.accepted)
+                FilledButton(
+                  key: const Key('emergency.confirm'),
+                  onPressed: confirm,
+                  child: Text(t('emergency_confirm')),
+                ),
+              if (requested)
+                FilledButton(
+                  key: const Key('emergency.reject'),
+                  onPressed: reject,
+                  child: Text(t('emergency_reject')),
+                ),
+              if (requested)
+                OutlinedButton(
+                  key: const Key('emergency.approve'),
+                  onPressed: approve,
+                  child: Text(t('emergency_approve')),
+                ),
+              if (grant.status == EmergencyStatus.recoveryApproved)
+                OutlinedButton(
+                  key: const Key('emergency.stop'),
+                  onPressed: reject,
+                  child: Text(t('emergency_stop_access')),
+                ),
+            ],
+          ),
+      ],
     );
   }
+}
+
+/// Action buttons under a contact or grant row, aligned with the row's title.
+class _TileActions extends StatelessWidget {
+  const _TileActions({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(74, 0, 20, 12),
+    child: Wrap(spacing: 8, runSpacing: 8, children: children),
+  );
+}
+
+/// Intro paragraph above the stacked (phone) layout.
+class _ContactsIntro extends StatelessWidget {
+  const _ContactsIntro();
+
+  @override
+  Widget build(BuildContext context) =>
+      SettingsNote(t('emergency_access_desc'), top: 4);
 }
 
 class _GrantedSection extends ConsumerWidget {
@@ -672,33 +689,32 @@ class _GrantedSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle(t('emergency_granted_to_me')),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            t('emergency_granted_to_me_desc'),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-        const SizedBox(height: 8),
+        SettingsSectionHeader(t('emergency_granted_to_me')),
+        SettingsNote(t('emergency_granted_to_me_desc'), top: 0),
         if (async.isLoading && !async.hasValue)
           const Padding(
             padding: EdgeInsets.all(24),
             child: Center(child: CircularProgressIndicator()),
           )
         else if (async.hasError)
-          ListTile(
-            leading: const Icon(Symbols.error_rounded),
-            title: Text(describeError(async.error!)),
+          SettingsRow(
+            icon: Symbols.error_rounded,
+            badgeColor: SettingsAccent.rose(context),
+            title: describeError(async.error!),
+            showChevron: false,
           )
         else if (grants.isEmpty)
-          ListTile(
-            key: const Key('emergency.granted_empty'),
-            leading: const Icon(Symbols.shield_person_rounded),
-            title: Text(t('emergency_granted_empty')),
+          SettingsRow(
+            tileKey: const Key('emergency.granted_empty'),
+            icon: Symbols.shield_person_rounded,
+            badgeColor: SettingsAccent.slate(context),
+            title: t('emergency_granted_empty'),
+            showChevron: false,
           )
         else
-          for (final g in grants) _GrantedTile(grant: g),
+          SettingsSection(
+            children: [for (final g in grants) _GrantedTile(grant: g)],
+          ),
       ],
     );
   }
@@ -720,7 +736,6 @@ class _GrantedTile extends ConsumerWidget {
         : displayLisoId(id.value!.lisoId);
     final nick = liso.contacts.nameFor(grant.grantorAccountId);
     final name = nick == null ? lisoIdText : '$nick ($lisoIdText)';
-    final theme = Theme.of(context);
 
     Future<void> accept() async {
       final ok = await _compareSafetyNumber(
@@ -771,68 +786,53 @@ class _GrantedTile extends ConsumerWidget {
       EmergencyStatus.recoveryApproved => t('emergency_status_approved'),
     };
 
-    return Card(
+    return Column(
       key: Key('emergency.granted.${grant.grantId}'),
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 4, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Symbols.shield_person_rounded),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name, style: theme.textTheme.titleSmall),
-                      Text(status, style: theme.textTheme.bodySmall),
-                    ],
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsRow(
+          icon: Symbols.shield_person_rounded,
+          badgeColor: grant.status == EmergencyStatus.recoveryApproved
+              ? SettingsAccent.emerald(context)
+              : null,
+          title: name,
+          subtitle: status,
+          showChevron: false,
+          trailing: IconButton(
+            tooltip: t('emergency_leave'),
+            icon: const Icon(Symbols.logout_rounded),
+            onPressed: leave,
+          ),
+        ),
+        if (grant.status == EmergencyStatus.invited ||
+            grant.status == EmergencyStatus.confirmed ||
+            grant.status == EmergencyStatus.recoveryApproved)
+          _TileActions(
+            children: [
+              if (grant.status == EmergencyStatus.invited)
+                FilledButton(
+                  key: const Key('emergency.accept'),
+                  onPressed: accept,
+                  child: Text(t('accept')),
+                ),
+              if (grant.status == EmergencyStatus.confirmed)
+                FilledButton(
+                  key: const Key('emergency.request'),
+                  onPressed: request,
+                  child: Text(t('emergency_request_access')),
+                ),
+              if (grant.status == EmergencyStatus.recoveryApproved)
+                FilledButton.icon(
+                  key: const Key('emergency.open'),
+                  icon: const Icon(Symbols.lock_open_rounded),
+                  label: Text(t('emergency_open_vaults')),
+                  onPressed: () => context.go(
+                    emergencyLocation(context, grantId: grant.grantId),
                   ),
                 ),
-                IconButton(
-                  tooltip: t('emergency_leave'),
-                  icon: const Icon(Symbols.logout_rounded),
-                  onPressed: leave,
-                ),
-              ],
-            ),
-            if (grant.status == EmergencyStatus.invited ||
-                grant.status == EmergencyStatus.confirmed ||
-                grant.status == EmergencyStatus.recoveryApproved) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  if (grant.status == EmergencyStatus.invited)
-                    FilledButton(
-                      key: const Key('emergency.accept'),
-                      onPressed: accept,
-                      child: Text(t('accept')),
-                    ),
-                  if (grant.status == EmergencyStatus.confirmed)
-                    FilledButton(
-                      key: const Key('emergency.request'),
-                      onPressed: request,
-                      child: Text(t('emergency_request_access')),
-                    ),
-                  if (grant.status == EmergencyStatus.recoveryApproved)
-                    FilledButton.icon(
-                      key: const Key('emergency.open'),
-                      icon: const Icon(Symbols.lock_open_rounded),
-                      label: Text(t('emergency_open_vaults')),
-                      onPressed: () => context.go(
-                        emergencyLocation(context, grantId: grant.grantId),
-                      ),
-                    ),
-                ],
-              ),
             ],
-          ],
-        ),
-      ),
+          ),
+      ],
     );
   }
 }
@@ -896,11 +896,11 @@ class EmergencyVaultViewer extends ConsumerWidget {
     final async = ref.watch(emergencySnapshotProvider(grantId));
     final snap = async.value;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t('emergency_viewer_title')),
+      appBar: SettingsAppBar(
+        title: t('emergency_viewer_title'),
         actions: [
           if (snap != null)
-            IconButton(
+            BusyIconButton(
               key: const Key('emergency.export'),
               tooltip: t('export'),
               icon: const Icon(Symbols.file_upload_rounded),
@@ -917,6 +917,7 @@ class EmergencyVaultViewer extends ConsumerWidget {
         ),
         data: (s) => PageBody(
           child: ListView(
+            padding: EdgeInsets.only(bottom: bottomInset(context)),
             children: [
               Card(
                 margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -982,6 +983,7 @@ class _ReadOnlyItemScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(item.title)),
       body: PageBody(
         child: ListView(
+          padding: EdgeInsets.only(bottom: bottomInset(context)),
           children: [
             const SizedBox(height: 8),
             if (fields.isNotEmpty)

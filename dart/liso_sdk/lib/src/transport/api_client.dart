@@ -88,7 +88,9 @@ class ApiClient {
     bool auth = false,
     Set<int> accept = const {},
     bool retried = false,
+    Duration? requestTimeout,
   }) async {
+    final t = requestTimeout ?? timeout;
     final h = <String, String>{
       LisoHeaders.clientVersion: clientVersion,
       ...?headers,
@@ -108,9 +110,8 @@ class ApiClient {
     }
     http.Response res;
     try {
-      res = await http.Response.fromStream(
-        await _http.send(req).timeout(timeout),
-      ).timeout(timeout);
+      res = await http.Response.fromStream(await _http.send(req).timeout(t))
+          .timeout(t);
     } on TimeoutException catch (e) {
       throw LisoNetworkException('request timed out', e);
     } on http.ClientException catch (e) {
@@ -120,10 +121,10 @@ class ApiClient {
     }
     final min = res.headers[LisoHeaders.minClientVersion.toLowerCase()];
     if (min != null) minClientVersion = min;
-    if ((res.statusCode >= 200 && res.statusCode < 300) ||
-        accept.contains(res.statusCode)) {
-      return res;
-    }
+    if (res.statusCode >= 200 && res.statusCode < 300) return res;
+    // An accepted status (409 mutation results) still fails when the body is an error, such as
+    // `account_moved` from a server that froze the account.
+    if (accept.contains(res.statusCode) && !_isErrorBody(res)) return res;
     final err = _error(res);
     if (auth &&
         !retried &&
@@ -140,9 +141,19 @@ class ApiClient {
         auth: auth,
         accept: accept,
         retried: true,
+        requestTimeout: requestTimeout,
       );
     }
     throw err;
+  }
+
+  static bool _isErrorBody(http.Response res) {
+    try {
+      final body = jsonDecode(utf8.decode(res.bodyBytes));
+      return body is Map<String, Object?> && body['error'] is Map;
+    } on Object {
+      return false;
+    }
   }
 
   LisoApiException _error(http.Response res) {
@@ -281,6 +292,19 @@ class ApiClient {
           req.toJson(),
           method: 'DELETE',
         ),
+      );
+
+  /// Records that this account moved to another server (crypto-spec §15.10). The server
+  /// then refuses new writes and keeps the notice after the account is deleted.
+  Future<AccountMovedResponse> accountMoved(AccountMovedRequest req) async =>
+      AccountMovedResponse.fromJson(
+        await _postJson(LisoEndpoints.accountMoved, req.toJson()),
+      );
+
+  /// The moved notice this server holds for the account, if any.
+  Future<AccountMovedResponse> getAccountMoved() async =>
+      AccountMovedResponse.fromJson(
+        await _getJson(LisoEndpoints.accountMovedGet),
       );
 
   Future<List<VaultInvite>> invites() async =>
@@ -630,4 +654,77 @@ class ApiClient {
       PairingCreateResponse.fromJson(
         await _postJson(LisoEndpoints.pairingCreate, req.toJson(), auth: false),
       );
+
+  Future<PairingOfferResponse> offerPairing() async =>
+      PairingOfferResponse.fromJson(
+        await _postJson(LisoEndpoints.pairingOffer, const <String, Object?>{}),
+      );
+
+  // ------------------------------------------------------------------ agent approvals (SPEC §15.11)
+
+  /// `POST /v1/approvals`: relays an encrypted approval request to the account's devices.
+  Future<ApprovalInfo> createApproval(ApprovalCreateRequest req) async =>
+      ApprovalResponse.fromJson(
+        await _postJson(LisoEndpoints.approvalCreate, req.toJson()),
+      ).approval;
+
+  /// `GET /v1/approvals?state=pending`: the account's pending, unexpired requests (approver
+  /// devices only; CLI devices get 403).
+  Future<List<ApprovalInfo>> pendingApprovals() async =>
+      ApprovalListResponse.fromJson(
+        await _getJson(LisoEndpoints.approvalList, query: {'state': 'pending'}),
+      ).approvals;
+
+  /// `GET /v1/approvals/:id`: the ciphertext (while pending) and the state.
+  Future<ApprovalInfo> approval(String approvalId) async =>
+      ApprovalResponse.fromJson(
+        await _getJson(LisoEndpoints.approvalGet(approvalId)),
+      ).approval;
+
+  /// `POST /v1/approvals/:id/answer`: a signed answer from an approver device. The first valid
+  /// answer wins; later ones get 409 `conflict`.
+  Future<ApprovalInfo> answerApproval(
+    String approvalId,
+    ApprovalAnswerRequest req,
+  ) async => ApprovalResponse.fromJson(
+    await _postJson(LisoEndpoints.approvalAnswer(approvalId), req.toJson()),
+  ).approval;
+
+  /// `GET /v1/approvals/:id/wait?timeout=N`: long-polls until the request is answered, closed,
+  /// or [timeoutSeconds] pass (then the state is still `pending`).
+  Future<ApprovalWaitResponse> waitApproval(
+    String approvalId, {
+    int timeoutSeconds = LisoLimits.approvalWaitSeconds,
+  }) async {
+    final secs = timeoutSeconds.clamp(1, LisoLimits.approvalWaitSeconds);
+    return ApprovalWaitResponse.fromJson(
+      _json(
+        await _send(
+          'GET',
+          LisoEndpoints.approvalWait(approvalId),
+          query: {'timeout': '$secs'},
+          auth: true,
+          requestTimeout: Duration(seconds: secs + 10),
+        ),
+      ),
+    );
+  }
+
+  /// `DELETE /v1/approvals/:id`: the requester withdraws the request.
+  Future<void> cancelApproval(String approvalId) async =>
+      _send('DELETE', LisoEndpoints.approvalCancel(approvalId), auth: true);
+
+  /// `PUT /v1/devices/:id/push`: where the server wakes this device for approvals.
+  Future<void> putDevicePush(
+    String deviceId,
+    PushRegistrationRequest req,
+  ) async => _postJson(
+    LisoEndpoints.devicePushPut(deviceId),
+    req.toJson(),
+    method: 'PUT',
+  );
+
+  /// `DELETE /v1/devices/:id/push`.
+  Future<void> deleteDevicePush(String deviceId) async =>
+      _send('DELETE', LisoEndpoints.devicePushDelete(deviceId), auth: true);
 }

@@ -73,6 +73,23 @@ class _ServerModeScreenState extends ConsumerState<ServerModeScreen> {
     super.dispose();
   }
 
+  bool _busy = false;
+
+  /// Single entry for the button and the keyboard's Done key, so a second press cannot start
+  /// another server switch or push the next screen twice. Errors are shown here because the
+  /// Done key path bypasses [BusyButton]'s handler.
+  Future<void> _submit() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _continue();
+    } on Object catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _continue() async {
     final ctl = ref.read(lisoProvider.notifier);
     String? url;
@@ -184,7 +201,8 @@ class _ServerModeScreenState extends ConsumerState<ServerModeScreen> {
         BusyButton(
           key: const Key('server.continue'),
           label: t('continue'),
-          onPressed: _continue,
+          busy: _busy,
+          onPressed: _submit,
         ),
       ],
       children: [
@@ -234,7 +252,7 @@ class _ServerModeScreenState extends ConsumerState<ServerModeScreen> {
                   textInputAction: _showCode
                       ? TextInputAction.next
                       : TextInputAction.done,
-                  onSubmitted: _showCode ? null : (_) => _continue(),
+                  onSubmitted: _showCode ? null : (_) => _submit(),
                   decoration: InputDecoration(
                     labelText: t('server_url'),
                     hintText: 'https://sync.example.com',
@@ -251,7 +269,7 @@ class _ServerModeScreenState extends ConsumerState<ServerModeScreen> {
                   enableSuggestions: false,
                   textCapitalization: TextCapitalization.none,
                   textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _continue(),
+                  onSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
                     labelText: t('registration_code'),
                     helperText: t('registration_code_help'),

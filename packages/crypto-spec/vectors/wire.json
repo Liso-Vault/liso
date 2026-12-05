@@ -341,6 +341,17 @@
         "mac": "TSJqXR8EW2QufFTTiejdh3BtBgOlxEZTSpSR_KwCIOg"
       }
     ],
+    "join_key": "C8sWNcSBNSTjsUVpX3CM9Hk9rTSG4squ-3xt4npjKV0",
+    "offer_qr": {
+      "v": 2,
+      "mode": "offer",
+      "pairing_id": "b72b443b20ee4f740b72859f8f9a3c3d0edc93f1789581529989941d99dc51a3",
+      "join_key": "C8sWNcSBNSTjsUVpX3CM9Hk9rTSG4squ-3xt4npjKV0",
+      "server_url": "https://sync.example.com"
+    },
+    "offer_qr_text": "{\"join_key\":\"C8sWNcSBNSTjsUVpX3CM9Hk9rTSG4squ-3xt4npjKV0\",\"mode\":\"offer\",\"pairing_id\":\"b72b443b20ee4f740b72859f8f9a3c3d0edc93f1789581529989941d99dc51a3\",\"server_url\":\"https://sync.example.com\",\"v\":2}",
+    "join_mac_message": "liso/v2/sig/pairing_join\n{\"eph_pub_hash\":\"8pCrcRMUHW6U9Q4rFjJqsrvb-TMWvMcyfvsAyTUrDO8\",\"kem\":\"xwing\",\"pairing_id\":\"b72b443b20ee4f740b72859f8f9a3c3d0edc93f1789581529989941d99dc51a3\",\"platform\":\"ios\"}",
+    "join_mac": "Y33WfUp9YNPV_a0qNeF6_voAcovfFFLtTAhD-9fgVkc",
     "grant": {
       "json": {
         "v": 2,

@@ -327,15 +327,27 @@ void main() {
       expect(ok, isTrue);
       expect(fake.assertions, before + 1);
 
-      // requirePassword skips the passkey and asks for the master password.
+      // A passkey counts as a strong factor.
+      final strong = await tester.runAsync(
+        () => reauthenticate(
+          ctx,
+          ref,
+          reason: 'test',
+          level: ReauthLevel.strong,
+        ),
+      );
+      expect(strong, isTrue);
+      expect(fake.assertions, before + 2);
+
+      // The password level skips the passkey and asks for the master password.
       final pending = reauthenticate(
         ctx,
         ref,
         reason: 'test',
-        requirePassword: true,
+        level: ReauthLevel.password,
       );
       await settle(tester, rounds: 4);
-      expect(fake.assertions, before + 1);
+      expect(fake.assertions, before + 2);
       expect(find.byType(AlertDialog), findsOneWidget);
       await _answerDialog(tester, testPassword, t('confirm'));
       expect(await pending, isTrue);

@@ -2,31 +2,41 @@
   {
     "template": "liso.login",
     "title": "Example Docs",
+    "folder": "Personal",
     "favorite": true,
     "createdAt": "2023-11-14T22:13:20.000Z",
-    "updatedAt": "2023-11-20T17:06:40.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
     "fields": {
       "username": "alice@example.com",
       "email": "alice@example.com",
       "password": "pp-pass-1",
-      "website": "https://docs.example.com"
+      "website": "https://docs.example.com\nhttps://drive.example.com",
+      "totp": "otpauth://totp/Docs:alice?secret=JBSWY3DPEHPK3PXP&issuer=Docs",
+      "note": "Line 1\nLine 2"
     },
     "customFields": [
       {
         "name": "Security answer",
-        "value": "blue"
+        "value": "blue",
+        "sensitive": true
+      },
+      {
+        "name": "Account no",
+        "value": "ACC-1"
       }
     ]
   },
   {
     "template": "liso.card",
     "title": "Prepaid",
+    "folder": "Personal",
     "createdAt": "2023-11-14T22:13:20.000Z",
-    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
     "fields": {
       "cardholder": "Alice Example",
       "number": "6011111111111117",
       "cvc": "456",
+      "pin": "1111",
       "expiry": "03/2027",
       "note": "Gift card"
     }
@@ -34,10 +44,61 @@
   {
     "template": "liso.secure-note",
     "title": "Thoughts",
+    "folder": "Personal",
     "createdAt": "2023-11-14T22:13:20.000Z",
-    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
     "fields": {
       "note": "Plain note"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Shopping alias",
+    "folder": "Personal",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
+    "fields": {
+      "username": "shop.xyz123@passmail.net",
+      "email": "shop.xyz123@passmail.net",
+      "note": "Newsletters"
+    }
+  },
+  {
+    "template": "liso.identity",
+    "title": "Alice (work)",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
+    "fields": {
+      "first_name": "Alice",
+      "last_name": "Example",
+      "email": "alice@work.example.com",
+      "phone": "+1 555 0102",
+      "address": "2 Office Rd, 5, Metropolis, NY, 54321, US",
+      "company": "Example Corp",
+      "job_title": "Engineer"
+    }
+  },
+  {
+    "template": "liso.wifi",
+    "title": "Office Wi-Fi",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
+    "fields": {
+      "ssid": "Example-Office",
+      "password": "office-wifi-1"
+    }
+  },
+  {
+    "template": "liso.ssh-key",
+    "title": "Build key",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
+    "fields": {
+      "private_key": "-----BEGIN OPENSSH PRIVATE KEY-----\nexample-not-a-real-key\n-----END OPENSSH PRIVATE KEY-----",
+      "public_key": "ssh-ed25519 AAAAexample build@example.com"
     }
   }
 ]

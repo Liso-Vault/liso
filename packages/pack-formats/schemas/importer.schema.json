@@ -172,6 +172,12 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 200
+              },
+              "when": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "sensitive": {
+                "$ref": "#/$defs/__schema0"
               }
             },
             "required": [
@@ -422,7 +428,8 @@
                         "enum": [
                           "join",
                           "split",
-                          "stripPrefix"
+                          "stripPrefix",
+                          "afterFirst"
                         ]
                       },
                       "arg": {
@@ -511,7 +518,8 @@
                         "enum": [
                           "join",
                           "split",
-                          "stripPrefix"
+                          "stripPrefix",
+                          "afterFirst"
                         ]
                       },
                       "arg": {

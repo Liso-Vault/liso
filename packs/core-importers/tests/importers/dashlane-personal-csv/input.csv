@@ -1,0 +1,5 @@
+type,title,first_name,middle_name,last_name,login,date_of_birth,place_of_birth,email,email_type,item_name,phone_number,address,country,state,city,zip,address_recipient,address_building,address_apartment,address_floor,address_door_code,job_title,url
+name,MS,Alice,B,Example,alice_ex,1990-01-01,Springfield,,,,,,,,,,,,,,,Engineer,
+email,,,,,,,,alice@example.com,PERSO,Personal email,,,,,,,,,,,,,
+number,,,,,,,,,,Mobile,+1 555 0101,,,,,,,,,,,,
+address,,,,,,,,,,Home,,1 Example Way,US,IL,Springfield,12345,Alice Example,,4B,,,,

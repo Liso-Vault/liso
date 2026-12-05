@@ -41,12 +41,13 @@ class LegacyChallenge {
     required this.message,
   });
 
-  factory LegacyChallenge.fromJson(Map<String, Object?> json) => LegacyChallenge(
-    address: _requireString(json, 'address'),
-    challenge: _requireString(json, 'challenge'),
-    expiresAt: _requireInt(json, 'expires_at'),
-    message: _requireString(json, 'message'),
-  );
+  factory LegacyChallenge.fromJson(Map<String, Object?> json) =>
+      LegacyChallenge(
+        address: _requireString(json, 'address'),
+        challenge: _requireString(json, 'challenge'),
+        expiresAt: _requireInt(json, 'expires_at'),
+        message: _requireString(json, 'message'),
+      );
 
   final String address;
   final String challenge;
@@ -71,7 +72,9 @@ class LegacyCloudObject {
       size: _optionalInt(json, 'size') ?? 0,
       etag: _optionalString(json, 'etag') ?? '',
       url: Uri.parse(_requireString(json, 'url')),
-      lastModified: lm is String && lm.isNotEmpty ? DateTime.tryParse(lm) : null,
+      lastModified: lm is String && lm.isNotEmpty
+          ? DateTime.tryParse(lm)
+          : null,
     );
   }
 
@@ -229,7 +232,9 @@ class LegacyCloudService {
     if (purpose == 'claim') {
       final client = _requireApi();
       return LegacyChallenge.fromJson(
-        await _runApi(() => client.extensionJson('POST', challengePath, body: body)),
+        await _runApi(
+          () => client.extensionJson('POST', challengePath, body: body),
+        ),
       );
     }
     return LegacyChallenge.fromJson(await _postJson(challengePath, body));
@@ -247,7 +252,10 @@ class LegacyCloudService {
         keys.dispose();
       }
     });
-    final challenge = await requestChallenge(address: derived, purpose: 'restore');
+    final challenge = await requestChallenge(
+      address: derived,
+      purpose: 'restore',
+    );
     final signature = await _runBackground(() {
       final keys = LegacyV1Keys.fromMnemonic(normalized);
       try {
@@ -288,7 +296,8 @@ class LegacyCloudService {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw LegacyCloudException(
         code: 'download_failed',
-        message: 'Could not download v1 cloud object (HTTP ${response.statusCode}).',
+        message:
+            'Could not download v1 cloud object (HTTP ${response.statusCode}).',
         status: response.statusCode,
       );
     }
@@ -425,7 +434,10 @@ class LegacyCloudService {
         keys.dispose();
       }
     });
-    final challenge = await requestChallenge(address: address, purpose: 'claim');
+    final challenge = await requestChallenge(
+      address: address,
+      purpose: 'claim',
+    );
     final signature = await _runBackground(() {
       final keys = LegacyV1Keys.fromMnemonic(normalized);
       try {

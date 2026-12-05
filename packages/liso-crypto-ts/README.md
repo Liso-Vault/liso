@@ -1,6 +1,6 @@
 # @liso/crypto-ts
 
-TypeScript implementation of the Liso v2 cryptography spec
+TypeScript implementation of the Liso cryptography spec
 ([`packages/crypto-spec/SPEC.md`](../crypto-spec/SPEC.md)) on `libsodium-wrappers-sumo`, with
 `@scure/bip39` and `@noble/hashes` (SHA-256, HMAC, HKDF). ESM only. Byte-for-byte compatible with
 the Dart package `liso_crypto`; both run the shared vectors.

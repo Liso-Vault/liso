@@ -60,11 +60,13 @@ void main() {
     List<Approver>? approvers,
     http.Client Function()? httpClient,
     Map<String, String>? env,
+    ApprovalPauses? pauses,
   }) async {
     final c = McpClient(
       fixture: fx,
       auditPath: auditPath,
       profile: p,
+      pauses: pauses,
       approvers: approvers ?? [FakeApprover()],
       httpClient: httpClient,
       childEnvironment:
@@ -268,7 +270,7 @@ void main() {
         });
         final m = a.requests.single.message;
         expect(m, contains('test-client'));
-        expect(m, contains('tool: get_item'));
+        expect(m, contains('· get_item'));
         expect(m, contains('"Prod DB"'));
         expect(m, contains('deploy the app'));
         await c.close();
@@ -863,6 +865,32 @@ void main() {
     });
   });
 
+  group('deny and pause', () {
+    test('a pause also stops calls the approval mode allows', () async {
+      final a = FakeApprover();
+      final pauses = MemoryApprovalPauses()
+        ..pause(
+          'p',
+          DateTime.now().add(const Duration(hours: 1)),
+          'Evil\u202e\nphone',
+        );
+      final c = await client(
+        prof(approval: ApprovalMode.none),
+        approvers: [a],
+        pauses: pauses,
+      );
+      final r = await c.call('get_secret', {'item': fx.ids['db']});
+      expect(r.errorCode, 'approval_denied');
+      expect(r.text, contains('paused by the user on Evil phone'));
+      expect(r.text, isNot(contains('\u202e')));
+      expect(a.requests, isEmpty);
+      // Tools that need no authorization (listing) still work.
+      expect((await c.call('list_items', {})).isError, isFalse);
+      await c.close();
+      expect(readAudit(auditPath), contains('"approver":"pause"'));
+    });
+  });
+
   group('run_with_secrets', () {
     test('needs --exec', () async {
       final c = await client(prof(approval: ApprovalMode.none));
@@ -1009,10 +1037,10 @@ void main() {
     );
   });
 
-  test('desktop-app grants (Allow for 15 min) are capped and only for reads and changes', () async {
+  test('desktop-app grants (Approve for 15 min) are capped and only for reads and changes', () async {
     var now = DateTime(2026, 1, 1);
     final a = FakeApprover(grant: const Duration(hours: 2));
-    final chain = ApprovalChain([a], now: () => now);
+    final chain = ApprovalRace([a], now: () => now);
     ApprovalRequest req(ApprovalAction act) =>
         ApprovalRequest(action: act, tool: 't', profile: 'p', itemId: 'i');
     await chain.approve(req(ApprovalAction.read));
@@ -1028,6 +1056,46 @@ void main() {
     await chain.approve(req(ApprovalAction.delete));
     await chain.approve(req(ApprovalAction.delete));
     expect(a.requests, hasLength(4));
+  });
+
+  test('grants: own choice is only capped; approvers without a choice get --approve-for', () async {
+    var now = DateTime(2026, 1, 1);
+    ApprovalRequest req() =>
+        ApprovalRequest(action: ApprovalAction.read, tool: 't', profile: 'p', itemId: 'i');
+    // Desktop app (and remote devices) answering "Approve": no grant, even with --approve-for.
+    final app = _IdApprover('desktop-app', grant: Duration.zero);
+    final chain = ApprovalRace([app], approveFor: const Duration(hours: 1), now: () => now);
+    await chain.approve(req());
+    await chain.approve(req());
+    expect(app.asked, 2);
+    // "Approve for 15 min" from the app: honored, capped at --approve-for.
+    final app2 = _IdApprover('desktop-app', grant: const Duration(hours: 8));
+    final chain2 = ApprovalRace([app2], approveFor: const Duration(minutes: 30), now: () => now);
+    await chain2.approve(req());
+    now = now.add(const Duration(minutes: 29));
+    await chain2.approve(req());
+    expect(app2.asked, 1);
+    now = now.add(const Duration(minutes: 2));
+    await chain2.approve(req());
+    expect(app2.asked, 2);
+    // A remote answer with grant 0 and no explicit grant field still counts as "Approve".
+    final remote = _IdApprover('remote:dev-1');
+    final chain3 = ApprovalRace([remote], approveFor: const Duration(hours: 1), now: () => now);
+    await chain3.approve(req());
+    await chain3.approve(req());
+    expect(remote.asked, 2);
+    // Native dialog / elicitation (no grant choice): approval implies --approve-for.
+    final native = _IdApprover('native-dialog');
+    final chain4 = ApprovalRace([native], approveFor: const Duration(minutes: 5), now: () => now);
+    await chain4.approve(req());
+    await chain4.approve(req());
+    expect(native.asked, 1);
+    // ... and nothing without --approve-for.
+    final native2 = _IdApprover('native-dialog');
+    final chain5 = ApprovalRace([native2], now: () => now);
+    await chain5.approve(req());
+    await chain5.approve(req());
+    expect(native2.asked, 2);
   });
 
   test('redactSecrets covers encodings', () {
@@ -1072,4 +1140,23 @@ void _checkRun(Map<String, Object?> r) {
     isNot(contains(base64.encode(utf8.encode('db-secret-1')))),
   );
   expect(d['stderr'], contains('len=11'));
+}
+
+/// An approver that approves as [id] with [grant].
+class _IdApprover implements Approver {
+  _IdApprover(this.id, {this.grant});
+
+  @override
+  final String id;
+  final Duration? grant;
+  int asked = 0;
+
+  @override
+  Future<bool> isAvailable() async => true;
+
+  @override
+  Future<ApprovalDecision> request(ApprovalRequest r) async {
+    asked++;
+    return ApprovalDecision(approved: true, approver: id, grant: grant);
+  }
 }

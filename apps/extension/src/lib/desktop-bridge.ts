@@ -71,6 +71,36 @@ export async function ensureNativeMessagingPermission(requestIfMissing = false):
 }
 
 /**
+ * Whether the optional `nativeMessaging` permission is granted; null when the browser has no
+ * permissions API (the permission is then not optional there).
+ */
+export async function nativeMessagingGranted(): Promise<boolean | null> {
+  const perms = browser.permissions;
+  if (!perms || typeof perms.contains !== "function") return null;
+  try {
+    return await perms.contains({ permissions: ["nativeMessaging"] });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Requests `nativeMessaging`. Call it first thing in a click handler, before any await: Firefox
+ * only honours a permission request made synchronously inside the user gesture.
+ */
+export function requestNativeMessaging(): Promise<boolean> {
+  const perms = browser.permissions;
+  if (!perms || typeof perms.request !== "function") {
+    return Promise.resolve(hasNativeMessagingApi());
+  }
+  try {
+    return Promise.resolve(perms.request({ permissions: ["nativeMessaging"] })).catch(() => false);
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
+/**
  * Invokes `runtime.sendNativeMessage` exactly ONCE, supporting both Promise-returning
  * (WebExtension / Chrome MV3) and 3-argument callback-style runtimes.
  */

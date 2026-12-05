@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<resources>
+    <string name="liso_push_channel_name">Schvalování agentů</string>
+    <string name="liso_push_channel_description">AI agent žádá o přístup k vašemu trezoru.</string>
+    <string name="liso_push_notif_title">Liso</string>
+    <string name="liso_push_notif_body">AI agent žádá o přístup. Klepnutím zkontrolujte.</string>
+</resources>

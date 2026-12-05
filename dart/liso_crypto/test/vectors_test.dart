@@ -633,10 +633,7 @@ void main() {
           ),
           c['grant'],
         );
-        expect(
-          hex(vaultInviteV3Message(ctx(c), h(c['sealed']))),
-          c['message'],
-        );
+        expect(hex(vaultInviteV3Message(ctx(c), h(c['sealed']))), c['message']);
         expect(
           hex(
             signDetached(h(c['message']), h(c['inviter_identity_secret_key'])),
@@ -952,18 +949,21 @@ void main() {
 
   group('pqc.json', () {
     final v = load('pqc.json');
-    test('decodes keyset_v4 and bob_keyset_v4 with exact PQ keys and Liso ID', () {
-      for (final field in ['keyset_v4', 'bob_keyset_v4']) {
-        final kv = v[field] as J;
-        final ks = decodeAccountKeyset(h(kv['encoded']));
-        expect(hex(ks.pqSharingPublicKey), kv['pq_sharing_public_key']);
-        expect(hex(ks.pqIdentityPublicKey), kv['pq_identity_public_key']);
-        expect(
-          lisoId(ks.identityPublicKey, ks.pqIdentityPublicKey),
-          kv['liso_id'],
-        );
-      }
-    });
+    test(
+      'decodes keyset_v4 and bob_keyset_v4 with exact PQ keys and Liso ID',
+      () {
+        for (final field in ['keyset_v4', 'bob_keyset_v4']) {
+          final kv = v[field] as J;
+          final ks = decodeAccountKeyset(h(kv['encoded']));
+          expect(hex(ks.pqSharingPublicKey), kv['pq_sharing_public_key']);
+          expect(hex(ks.pqIdentityPublicKey), kv['pq_identity_public_key']);
+          expect(
+            lisoId(ks.identityPublicKey, ks.pqIdentityPublicKey),
+            kv['liso_id'],
+          );
+        }
+      },
+    );
     test('opens committed SealPQ vector', () {
       final s = v['seal_pq'] as J;
       final pt = openSealedBoxPq(
@@ -1092,5 +1092,209 @@ void main() {
         );
       });
     }
+  });
+
+  group('agent-approval.json', () {
+    final v = load('agent-approval.json');
+    AgentApprovalContext ctxOf(J c) => AgentApprovalContext(
+      accountId: uuidToBytes(c['account_id'] as String),
+      approvalId: uuidToBytes(c['approval_id'] as String),
+      requesterDeviceId: uuidToBytes(c['requester_device_id'] as String),
+      expiresAtMs: c['expires_at'] as int,
+    );
+    HybridSignature sigOf(J c) => HybridSignature(
+      ed25519: h(c['signature']),
+      mldsa65: h(c['pq_signature']),
+    );
+    AgentApprovalAnswerStatement st(J c) =>
+        AgentApprovalAnswerStatement.fromJson(c['statement'] as J);
+    final approver = v['approver'] as J;
+    final wrong = v['wrong_signer'] as J;
+    final r = v['request'] as J;
+
+    test('derives the approval key', () {
+      expect(hex(deriveAgentApprovalKey(h(v['amk']))), v['approval_key']);
+    });
+
+    test('seals and opens the request', () {
+      final ctx = ctxOf(r['context'] as J);
+      expect(hex(agentApprovalAad(ctx)), r['aad']);
+      final plaintext = encodeAgentApprovalRequest(r['json'] as J);
+      expect(fromUtf8(plaintext), r['plaintext_text']);
+      final sealed = sealAgentApprovalRequest(
+        approvalKey: h(v['approval_key']),
+        context: ctx,
+        plaintext: plaintext,
+        nonce: h(r['nonce']),
+      );
+      expect(hex(sealed.ciphertext), r['ciphertext']);
+      expect(hex(sealed.requestHash), r['request_hash']);
+      final opened = openAgentApprovalRequest(
+        approvalKey: h(v['approval_key']),
+        context: ctx,
+        nonce: h(r['nonce']),
+        ciphertext: h(r['ciphertext']),
+      );
+      expect(fromUtf8(opened.plaintext), r['plaintext_text']);
+      expect(opened.request, r['json']);
+      expect(hex(opened.requestHash), r['request_hash']);
+    });
+
+    for (final c in list(v, 'open_invalid')) {
+      test('open invalid: ${c['name']}', () {
+        expectError(
+          () => openAgentApprovalRequest(
+            approvalKey: h(c['approval_key']),
+            context: ctxOf(c['context'] as J),
+            nonce: h(c['nonce']),
+            ciphertext: h(c['ciphertext']),
+          ),
+          c['error'],
+        );
+      });
+    }
+
+    for (final c in list(v, 'seal_invalid')) {
+      test('seal invalid: ${c['name']}', () {
+        expectError(
+          () => sealAgentApprovalRequest(
+            approvalKey: h(v['approval_key']),
+            context: ctxOf(r['context'] as J),
+            plaintext: h(c['plaintext']),
+            nonce: h(r['nonce']),
+          ),
+          c['error'],
+        );
+      });
+    }
+
+    test('approver keys come from the seeds', () {
+      expect(
+        hex(signingKeyPairFromSeed(h(approver['ed25519_seed'])).publicKey),
+        approver['public_key'],
+      );
+      expect(
+        hex(mldsa65KeyPairFromSeed(h(approver['pq_seed'])).publicKey),
+        approver['pq_public_key'],
+      );
+    });
+
+    for (final c in list(v, 'answers')) {
+      test('answer: ${c['name']}', () {
+        final s = st(c);
+        final ed = signingKeyPairFromSeed(h(approver['ed25519_seed']));
+        final pq = mldsa65KeyPairFromSeed(h(approver['pq_seed']));
+        expect(
+          fromUtf8(agentApprovalAnswerSigningBytes(s)),
+          c['signing_string'],
+        );
+        final sig = signAgentApprovalAnswer(
+          s,
+          ed.secretKey,
+          pq.secretKey,
+          deterministic: true,
+        );
+        expect(hex(sig.ed25519), c['signature']);
+        expect(hex(sig.mldsa65), c['pq_signature']);
+        expect(
+          verifyAgentApprovalAnswer(
+            s,
+            sigOf(c),
+            h(approver['public_key']),
+            h(approver['pq_public_key']),
+          ),
+          isTrue,
+        );
+        expect(
+          verifyAgentApprovalAnswer(
+            s,
+            sigOf(c),
+            h(wrong['public_key']),
+            h(wrong['pq_public_key']),
+          ),
+          isFalse,
+        );
+        expect(
+          agentApprovalRequestHashMatches(s, h(r['request_hash'])),
+          isTrue,
+        );
+      });
+    }
+
+    final approve = list(v, 'answers').first;
+    for (final c in list(v, 'verify_invalid')) {
+      test('verify invalid: ${c['name']}', () {
+        expect(
+          verifyAgentApprovalAnswer(
+            st(c),
+            sigOf(approve),
+            h(approver['public_key']),
+            h(approver['pq_public_key']),
+          ),
+          c['valid'],
+        );
+      });
+    }
+
+    for (final c in list(v, 'statement_invalid')) {
+      test('statement invalid: ${c['name']}', () {
+        final s = st(c);
+        expectError(() => agentApprovalAnswerSigningBytes(s), c['error']);
+        expect(
+          verifyAgentApprovalAnswer(
+            s,
+            sigOf(approve),
+            h(approver['public_key']),
+            h(approver['pq_public_key']),
+          ),
+          isFalse,
+        );
+      });
+    }
+
+    final tvi = v['trust_verify_invalid'] as J;
+    for (final c in list(tvi, 'cases')) {
+      test('trust answer invalid: ${c['name']}', () {
+        expect(
+          verifyAgentApprovalAnswer(
+            st(c),
+            sigOf(tvi),
+            h(approver['public_key']),
+            h(approver['pq_public_key']),
+          ),
+          isFalse,
+        );
+      });
+    }
+
+    test('stored agent trust: key and MAC (SPEC §15.12)', () {
+      final t = v['trust'] as J;
+      expect(t['label'], agentTrustLabel);
+      final key = agentTrustKey(h(v['amk']));
+      expect(toHex(key), t['trust_key']);
+      final account = h(t['account_id']);
+      final mac = agentTrustMac(
+        key,
+        accountId: account,
+        profile: t['profile'] as String,
+        policyHash: t['policy_hash'] as String,
+        untilMs: t['until_ms'] as int,
+      );
+      expect(toHex(mac), t['mac']);
+      for (final c in list(t, 'invalid')) {
+        expect(
+          verifyAgentTrustMac(
+            key,
+            mac,
+            accountId: account,
+            profile: (c['profile'] ?? t['profile']) as String,
+            policyHash: (c['policy_hash'] ?? t['policy_hash']) as String,
+            untilMs: (c['until_ms'] ?? t['until_ms']) as int,
+          ),
+          isFalse,
+          reason: c['name'] as String,
+        );
+      }
+    });
   });
 }

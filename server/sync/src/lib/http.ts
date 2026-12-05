@@ -4,7 +4,7 @@ import type { z } from "zod";
 import type { Caller } from "../durable/account.ts";
 import type { Env } from "../env.ts";
 import type { Clock } from "../hooks/clock.ts";
-import type { PolicyHook, RateBucket } from "../hooks/policy.ts";
+import type { PolicyHook, RateBucket, ServerEventKind } from "../hooks/policy.ts";
 import { requireSecret, verifyAccessToken } from "./crypto.ts";
 import { fail } from "./errors.ts";
 import { rpcStub } from "./rpc.ts";
@@ -124,4 +124,27 @@ export function param(c: Ctx, name: string, schema: z.ZodType<string>): string {
   const r = schema.safeParse(v);
   if (!r.success) fail("validation_failed", `invalid ${name}`);
   return r.data;
+}
+
+/**
+ * Runs `task` after the response when the runtime offers `waitUntil` (Workers), else lets it run
+ * unawaited. Errors are swallowed: background work never fails the request.
+ */
+export function runInBackground(c: Ctx, task: () => Promise<unknown>): void {
+  const p = Promise.resolve()
+    .then(task)
+    .catch(() => undefined);
+  try {
+    c.executionCtx.waitUntil(p);
+  } catch {
+    // no execution context (some tests): the promise still runs
+  }
+}
+
+/** Tells the deployment's `PolicyHook.onEvent` (if any) that something happened. */
+export function emitServerEvent(c: Ctx, kind: ServerEventKind, accountId: string): void {
+  const policy = c.var.deps.policy;
+  if (!policy.onEvent) return;
+  const env = c.env;
+  runInBackground(c, () => policy.onEvent?.({ kind, accountId }, env) ?? Promise.resolve());
 }

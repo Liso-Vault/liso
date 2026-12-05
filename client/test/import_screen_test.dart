@@ -109,6 +109,15 @@ void main() {
       find.byKey(const Key('import.liso.import.nordpass-csv')),
       findsOneWidget,
     );
+    // Dashlane's five CSV importers read one zip and show as one tile.
+    expect(
+      find.byKey(const Key('import.liso.import.dashlane-csv')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('import.liso.import.dashlane-notes-csv')),
+      findsNothing,
+    );
     expect(
       find.byKey(const Key('import.liso.import.chrome-csv')),
       findsNothing,

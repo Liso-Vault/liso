@@ -1,5 +1,6 @@
-// @liso/contracts: wire contracts for the Liso v2 sync protocol (v1 wire). Apache-2.0.
+// @liso/contracts: wire contracts for the Liso sync protocol (v1 wire). Apache-2.0.
 export * from "./account.ts";
+export * from "./approvals.ts";
 export * from "./canonical.ts";
 export * from "./common.ts";
 export * from "./devices.ts";

@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:liso_crypto/liso_crypto.dart'
@@ -17,10 +15,14 @@ import '../../state/vault_repository.dart';
 import '../../ui/brand_logo.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/segmented.dart';
+import '../../ui/humane_time.dart' show formatCount;
 import '../../ui/snack.dart';
 import '../../ui/theme.dart' show softFill;
 import '../../ui/widgets.dart';
+import '../settings/settings_tiles.dart';
 import 'import_sources.dart';
+import 'import_errors.dart';
+import '../../ui/insets.dart';
 
 /// Pack-driven importers (Bitwarden, 1Password, Apple, Chrome, Firefox, LastPass, NordPass,
 /// KeePass, Dashlane, Proton Pass, CSV/JSON) and `.liso` backups. Shows counts before the
@@ -36,6 +38,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   String? _vaultId;
   ImportGroup _group = ImportGroup.managers;
 
+  /// True while an import runs (file pick, passphrase, decrypt and commit). Every row is
+  /// blocked meanwhile: a second tap would import the same file again as new items.
+  bool _busy = false;
+
   String _effectiveVaultId(Liso liso) {
     final vaults = ref.read(vaultsProvider);
     if (_vaultId != null && vaults.any((v) => v.$1.vaultId == _vaultId)) {
@@ -50,33 +56,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final targetVaultId = _effectiveVaultId(liso);
     final f = await pickFileBytes();
     if (f == null || !mounted) return;
-    // Detect binary KeePass .kdbx (magic 0x03 0xD9 0xA2 0x9A) and guide user to XML/CSV export.
-    if (f.bytes.length >= 4 &&
-        f.bytes[0] == 0x03 &&
-        f.bytes[1] == 0xD9 &&
-        f.bytes[2] == 0xA2 &&
-        f.bytes[3] == 0x9A) {
-      showSnack(
-        context,
-        t('import_keepass_kdbx_unsupported'),
-        kind: SnackKind.error,
-      );
-      return;
-    }
-    final text = utf8.decode(f.bytes, allowMalformed: true);
-    // Detect password-protected Bitwarden JSON export and guide user to unencrypted JSON.
-    final trimmedStart = text.trimLeft();
-    if (trimmedStart.startsWith('{') &&
-        trimmedStart.contains('"encrypted": true') &&
-        trimmedStart.contains('"encKeyValidation_DO_NOT_EDIT"')) {
-      showSnack(
-        context,
-        t('import_bitwarden_encrypted_unsupported'),
-        kind: SnackKind.error,
-      );
-      return;
-    }
-    if (importerId == null) {
+    // KeePass 2 XML and FIDO CXF are read by the exchange service (Detect Automatically only).
+    // Everything else, zips included (1Password .1pux, Proton Pass, Dashlane), goes to the
+    // pack importers below, which also refuse .kdbx and encrypted exports with a reason.
+    if (importerId == null && !isZip(f.bytes) && !isKdbx(f.bytes)) {
+      final text = decodeImportText(f.bytes);
       if (text.contains('<KeePassFile')) {
         final preview = liso.exchange.previewKeePassXml(text);
         if (!mounted) return;
@@ -86,8 +70,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           message: t(
             'import_preview',
             args: {
-              'items': '${preview.itemCount}',
-              'folders': '${preview.folderCount}',
+              'items': formatCount(preview.itemCount),
+              'folders': formatCount(preview.folderCount),
               'skipped': '0',
             },
           ),
@@ -102,7 +86,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           ref.read(vaultRevisionProvider.notifier).bump();
           showSnack(
             context,
-            t('imported_n', args: {'n': '${res.imported}'}),
+            t('imported_n', args: {'n': formatCount(res.imported)}),
             kind: SnackKind.success,
           );
         }
@@ -117,43 +101,52 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           message: t(
             'import_preview',
             args: {
-              'items': '${preview.itemCount}',
-              'folders': '${preview.folderCount}',
+              'items': formatCount(preview.itemCount),
+              'folders': formatCount(preview.folderCount),
               'skipped': '0',
             },
           ),
           confirmLabel: t('import'),
         );
         if (!ok || !mounted) return;
-        final res = await liso.exchange.importCxf(
-          text,
-          vaultId: targetVaultId,
-        );
+        final res = await liso.exchange.importCxf(text, vaultId: targetVaultId);
         if (mounted) {
           ref.read(vaultRevisionProvider.notifier).bump();
           showSnack(
             context,
-            t('imported_n', args: {'n': '${res.imported}'}),
+            t('imported_n', args: {'n': formatCount(res.imported)}),
             kind: SnackKind.success,
           );
         }
         return;
       }
     }
-    final id = importerId ?? liso.importers.detect(text);
-    if (id == null) {
-      showSnack(context, t('importer_not_detected'), kind: SnackKind.error);
+    final ImportPlan plan;
+    try {
+      plan = liso.importers.planFile(
+        f.bytes,
+        importerId: importerId,
+        vaultId: targetVaultId,
+      );
+    } on ImportFileException catch (e) {
+      if (mounted) {
+        showSnack(context, importFileErrorText(e), kind: SnackKind.error);
+      }
       return;
     }
-    final plan = liso.importers.plan(id, text, vaultId: targetVaultId);
+    if (!mounted) return;
+    if (plan.items.isEmpty) {
+      showSnack(context, t('import_nothing_found'), kind: SnackKind.error);
+      return;
+    }
     final ok = await confirmDialog(
       context,
       title: t('import_items'),
       message: t(
         'import_preview',
         args: {
-          'items': '${plan.items.length}',
-          'folders': '${plan.folders.length}',
+          'items': formatCount(plan.items.length),
+          'folders': formatCount(plan.folders.length),
           'skipped': '${plan.skipped}',
         },
       ),
@@ -165,7 +158,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       ref.read(vaultRevisionProvider.notifier).bump();
       showSnack(
         context,
-        t('imported_n', args: {'n': '$n'}),
+        t('imported_n', args: {'n': formatCount(n)}),
         kind: SnackKind.success,
       );
     }
@@ -198,7 +191,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       title: t('restore_backup'),
       message: t(
         'restore_backup_preview',
-        args: {'n': '${bundle.recordCount}'},
+        args: {'n': formatCount(bundle.recordCount)},
       ),
       confirmLabel: t('restore'),
     );
@@ -211,7 +204,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       ref.read(vaultRevisionProvider.notifier).bump();
       showSnack(
         context,
-        t('imported_n', args: {'n': '$n'}),
+        t('imported_n', args: {'n': formatCount(n)}),
         kind: SnackKind.success,
       );
     }
@@ -222,9 +215,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final liso = ref.watch(lisoOrNullProvider);
     if (liso == null || !liso.isUnlocked) return const Scaffold();
     final vaults = ref.watch(vaultsProvider);
+    // One tile per title: Dashlane's CSV importers share "Dashlane (CSV)" and read one zip.
+    final titles = <String>{};
     final sources = [
       for (final (id, title) in liso.importers.available)
-        ImportSource.from(id, title),
+        if (titles.add(title)) ImportSource.from(id, title),
     ];
     final groups = [
       for (final g in ImportGroup.values)
@@ -238,92 +233,96 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         if (s.group == group) s,
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(t('import_items'))),
+      appBar: SettingsAppBar(title: t('import_items')),
       body: PageBody(
         maxWidth: 960,
         child: LayoutBuilder(
           builder: (context, box) {
-            final w = box.maxWidth - 32;
-            final actionCols = w >= 600 ? 3 : 1;
+            final w = box.maxWidth - 40;
             final tileCols = (w / 180).floor().clamp(2, 5);
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: [
-                if (vaults.length > 1)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: DropdownButtonFormField<String>(
-                      initialValue:
-                          vaults.any((v) => v.$1.vaultId == _vaultId)
-                          ? _vaultId
-                          : vaults.first.$1.vaultId,
-                      decoration: InputDecoration(
-                        labelText: t('destination_vault'),
-                      ),
-                      items: [
-                        for (final (v, n) in vaults)
-                          DropdownMenuItem(value: v.vaultId, child: Text(n)),
-                      ],
-                      onChanged: (v) => setState(() => _vaultId = v),
-                    ),
-                  ),
-                _Grid(
-                  columns: actionCols,
-                  children: [
-                    _ActionCard(
-                      key: const Key('import.auto_detect'),
-                      icon: Symbols.auto_awesome_rounded,
-                      title: t('import_auto_detect'),
-                      subtitle: t('import_auto_detect_desc'),
-                      onTap: () => _guard(() => _importFrom(null)),
-                    ),
-                    _ActionCard(
-                      key: const Key('import.restore_backup'),
-                      icon: Symbols.restore_rounded,
-                      title: t('restore_backup'),
-                      subtitle: t('restore_backup_desc'),
-                      onTap: () => _guard(_importLiso),
-                    ),
-                    _ActionCard(
-                      key: const Key('import.migrate_v1'),
-                      icon: Symbols.history_rounded,
-                      title: t('migrate_from_v1'),
-                      subtitle: t('migrate_from_v1_desc'),
-                      onTap: () => context.go('/settings/migration'),
-                    ),
-                  ],
+            return AbsorbPointer(
+              absorbing: _busy,
+              child: ListView(
+                padding: EdgeInsets.only(
+                  bottom: bottomInset(context, extra: 40),
                 ),
-                if (sources.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 28, 4, 12),
-                    child: Text(
-                      t('importers'),
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  if (groups.length > 1)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Segmented<ImportGroup>(
-                        segments: {for (final g in groups) g: _groupLabel(g)},
-                        value: group,
-                        onChanged: (g) => setState(() => _group = g),
+                children: [
+                  if (_busy) const LinearProgressIndicator(),
+                  if (vaults.length > 1)
+                    SettingsBlock(
+                      top: 12,
+                      child: DropdownButtonFormField<String>(
+                        initialValue:
+                            vaults.any((v) => v.$1.vaultId == _vaultId)
+                            ? _vaultId
+                            : vaults.first.$1.vaultId,
+                        decoration: InputDecoration(
+                          labelText: t('destination_vault'),
+                        ),
+                        items: [
+                          for (final (v, n) in vaults)
+                            DropdownMenuItem(value: v.vaultId, child: Text(n)),
+                        ],
+                        onChanged: (v) => setState(() => _vaultId = v),
                       ),
                     ),
-                  _Grid(
-                    columns: tileCols,
+                  const SizedBox(height: 8),
+                  SettingsSection(
                     children: [
-                      for (final s in shown)
-                        _SourceTile(
-                          key: Key('import.${s.id}'),
-                          source: s,
-                          onTap: () => _guard(() => _importFrom(s.id)),
-                        ),
+                      SettingsRow(
+                        tileKey: const Key('import.auto_detect'),
+                        icon: Symbols.auto_awesome_rounded,
+                        title: t('import_auto_detect'),
+                        subtitle: t('import_auto_detect_desc'),
+                        showChevron: false,
+                        onTap: () => _guard(() => _importFrom(null)),
+                      ),
+                      SettingsRow(
+                        tileKey: const Key('import.restore_backup'),
+                        icon: Symbols.restore_rounded,
+                        title: t('restore_backup'),
+                        subtitle: t('restore_backup_desc'),
+                        badgeColor: SettingsAccent.emerald(context),
+                        showChevron: false,
+                        onTap: () => _guard(_importLiso),
+                      ),
+                      SettingsRow(
+                        tileKey: const Key('import.migrate_v1'),
+                        icon: Symbols.history_rounded,
+                        title: t('migrate_from_v1'),
+                        subtitle: t('migrate_from_v1_desc'),
+                        badgeColor: SettingsAccent.slate(context),
+                        onTap: () => context.go('/settings/migration'),
+                      ),
                     ],
                   ),
+                  if (sources.isNotEmpty) ...[
+                    SettingsSectionHeader(t('importers')),
+                    if (groups.length > 1)
+                      SettingsBlock(
+                        bottom: 8,
+                        child: Segmented<ImportGroup>(
+                          segments: {for (final g in groups) g: _groupLabel(g)},
+                          value: group,
+                          onChanged: (g) => setState(() => _group = g),
+                        ),
+                      ),
+                    SettingsBlock(
+                      child: _Grid(
+                        columns: tileCols,
+                        children: [
+                          for (final s in shown)
+                            _SourceTile(
+                              key: Key('import.${s.id}'),
+                              source: s,
+                              onTap: () => _guard(() => _importFrom(s.id)),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             );
           },
         ),
@@ -338,10 +337,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   };
 
   Future<void> _guard(Future<void> Function() f) async {
+    if (_busy) return;
+    setState(() => _busy = true);
     try {
       await f();
     } on Object catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 }
@@ -381,7 +384,7 @@ class _Grid extends StatelessWidget {
   }
 }
 
-/// Soft rounded surface with an ink ripple, shared by the action cards and source tiles.
+/// Soft rounded surface with an ink ripple for the source tiles.
 class _SoftTile extends StatelessWidget {
   const _SoftTile({required this.onTap, required this.child});
 
@@ -396,68 +399,6 @@ class _SoftTile extends StatelessWidget {
       borderRadius: radius,
       clipBehavior: Clip.antiAlias,
       child: InkWell(onTap: onTap, child: child),
-    );
-  }
-}
-
-class _ActionCard extends StatelessWidget {
-  const _ActionCard({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return _SoftTile(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: scheme.primary.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, size: 22, color: scheme.primary),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

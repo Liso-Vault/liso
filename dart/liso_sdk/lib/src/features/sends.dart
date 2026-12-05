@@ -209,6 +209,9 @@ class SendService {
       } on Object {
         throw const LisoSdkException('malformed send envelope');
       }
+      if (nonce.length != 24) {
+        throw const LisoSdkException('malformed send envelope');
+      }
       final hasPw = env['pw'] == true;
       Uint8List keyToUse = linkKey;
       if (hasPw) {
@@ -229,10 +232,19 @@ class SendService {
             memKib > _maxOpenArgon2MemKib ||
             iterations < 1 ||
             iterations > _maxOpenArgon2Iterations ||
-            parallelism < 1) {
+            parallelism != 1) {
+          // SPEC §16.3: p == 1.
           throw const LisoSdkException('unsupported send KDF parameters');
         }
-        final salt = cr.fromBase64Url(saltStr);
+        final Uint8List salt;
+        try {
+          salt = cr.fromBase64Url(saltStr);
+        } on Object {
+          throw const LisoSdkException('malformed send KDF parameters');
+        }
+        if (salt.length != 16) {
+          throw const LisoSdkException('malformed send KDF parameters');
+        }
         final params = cr.KdfParams(
           memKib: memKib,
           iterations: iterations,

@@ -318,6 +318,56 @@ export const AccountDeleteRequest = def(
 );
 export type AccountDeleteRequest = z.infer<typeof AccountDeleteRequest>;
 
+/**
+ * Signed by the identity keys with purpose `account_moved`: the account now lives on
+ * `to_server`. The old server keeps the notice, refuses further writes and keeps the notice
+ * after the account is deleted, so the account's other devices can follow (crypto-spec §15.10).
+ */
+export const AccountMovedStatement = def(
+  "AccountMovedStatement",
+  z.object({
+    challenge: B64Url,
+    account_id: AccountId,
+    to_server: z.string().url().max(2048),
+    moved_at: TimestampMs,
+  }),
+);
+export type AccountMovedStatement = z.infer<typeof AccountMovedStatement>;
+
+/** `POST /v1/account/moved`. */
+export const AccountMovedRequest = def(
+  "AccountMovedRequest",
+  z.object({
+    challenge: B64Url,
+    to_server: z.string().url().max(2048),
+    moved_at: TimestampMs,
+    signature: Ed25519Signature,
+    pq_signature: MlDsa65Signature,
+  }),
+);
+export type AccountMovedRequest = z.infer<typeof AccountMovedRequest>;
+
+/** The stored notice: the statement plus both identity signatures (verify with purpose `account_moved`). */
+export const AccountMovedNotice = def(
+  "AccountMovedNotice",
+  z.object({
+    challenge: B64Url,
+    account_id: AccountId,
+    to_server: z.string().url().max(2048),
+    moved_at: TimestampMs,
+    signature: Ed25519Signature,
+    pq_signature: MlDsa65Signature,
+  }),
+);
+export type AccountMovedNotice = z.infer<typeof AccountMovedNotice>;
+
+/** `GET`/`POST /v1/account/moved`; also the `details.notice` of `account_moved` errors. */
+export const AccountMovedResponse = def(
+  "AccountMovedResponse",
+  z.object({ moved: AccountMovedNotice.nullable() }),
+);
+export type AccountMovedResponse = z.infer<typeof AccountMovedResponse>;
+
 export const AccountDeleteResponse = def(
   "AccountDeleteResponse",
   z.object({

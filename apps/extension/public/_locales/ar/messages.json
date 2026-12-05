@@ -3,7 +3,7 @@
     "message": "إضافة مفتاح مرور"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "موافقة"
   },
   "actionBack": {
     "message": "رجوع"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "الإعدادات"
   },
+  "actionSetupAgain": {
+    "message": "الإعداد مرة أخرى"
+  },
   "actionSignIn": {
     "message": "تسجيل الدخول"
   },
   "actionSignOut": {
     "message": "تسجيل الخروج من هذا المتصفح"
   },
+  "actionSwitchBrowser": {
+    "message": "تبديل هذا المتصفح"
+  },
   "actionUnlock": {
     "message": "فتح القفل"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "فتح القفل باستخدام Liso Desktop"
   },
   "actionUnlockPasskey": {
     "message": "الفتح بمفتاح المرور"
@@ -147,10 +153,10 @@
     "message": "أدخل عنوان خادم صالحًا (https، أو http على localhost)."
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "Liso Desktop غير متاح. تأكد من تثبيت تطبيق سطح المكتب وتشغيله."
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "تعذّر فتح القفل باستخدام Liso Desktop. استخدم كلمة المرور الرئيسية بدلًا من ذلك."
   },
   "error_device_revoked": {
     "message": "تمت إزالة هذا المتصفح من حسابك."
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "Liso مقفل."
+  },
+  "error_move_failed": {
+    "message": "تعذّر تبديل هذا المتصفح. حاول مرة أخرى، أو أعد إعداده على الخادم الجديد."
   },
   "error_network": {
     "message": "تعذر الوصول إلى الخادم. تحقق من اتصالك."
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "غير موجود."
+  },
+  "error_not_moved": {
+    "message": "لم يتم نقل هذا الحساب."
   },
   "error_pairing_failed": {
     "message": "لم يكتمل الاقتران. ابدأ من جديد."
@@ -300,7 +312,7 @@
     "message": "رمز من 6 أرقام"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "استخدم Liso كمزوّد لمفاتيح المرور"
   },
   "labelRecoveryPhrase": {
     "message": "عبارة الاسترداد"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1 دقيقة",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "نقل أحد أجهزتك الأخرى هذا الحساب. بدّل هذا المتصفح لمواصلة المزامنة. تظل عناصرك وكلمة المرور الرئيسية وعبارة الاسترداد كما هي."
+  },
+  "movedByDevice": {
+    "message": "تم النقل من: $1"
+  },
+  "movedSwitching": {
+    "message": "جارٍ التبديل…"
+  },
+  "movedTitle": {
+    "message": "انتقلت خزنتك إلى Liso Cloud"
+  },
+  "movedTitleServer": {
+    "message": "انتقلت خزنتك إلى $1"
+  },
+  "movedUnlockFirst": {
+    "message": "انتقلت خزنتك إلى خادم آخر. افتح القفل لتبديل هذا المتصفح."
   },
   "neverSaveEmpty": {
     "message": "لا توجد مواقع."
@@ -394,10 +424,10 @@
     "message": "مفتاح مرور على هذا الجهاز"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "هل تريد حفظ مفتاح مرور جديد من Liso لـ $1؟"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "هل تريد تسجيل الدخول بمفتاح مرور Liso إلى $1؟"
   },
   "passkeyRoaming": {
     "message": "مفتاح أمان أو هاتف"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "أدخل كلمة المرور الرئيسية لفتح القفل."
   },
+  "unlockIntroPasswordless": {
+    "message": "افتح قفل Liso بمفتاح المرور الخاص بك أو بـ Liso Desktop."
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "ليس لهذه الخزنة كلمة مرور رئيسية بعد. افتح القفل باستخدام Liso Desktop، أو عيّن كلمة مرور رئيسية في Liso، أو سجّل الخروج واستعد بعبارة الاسترداد."
+  },
   "warnHomograph": {
     "message": "تنبيه: \"$1\" يستخدم أحرفًا مشابهة. لن يعبّئ Liso هنا تلقائيًا.",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "تنبيه: \"$1\" يشبه $2 لكنه موقع مختلف. قد يكون تصيّدًا.",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "الدعم"
+  },
+  "supportHint": {
+    "message": "هل تحتاج إلى مساعدة؟ راسل hello@lisovault.com أو زر موقع المساعدة. لا تشارك أبداً كلمة المرور الرئيسية أو عبارة الاسترداد."
+  },
+  "actionEmailSupport": {
+    "message": "مراسلة الدعم"
+  },
+  "actionHelpWebsite": {
+    "message": "موقع المساعدة"
+  },
+  "gift_section_plan": {
+    "message": "الخطة"
+  },
+  "gift_have_code": {
+    "message": "هل لديك رمز؟"
+  },
+  "gift_field_label": {
+    "message": "رمز الهدية"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX أو رابط هدية",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "جارٍ التحقق من الرمز…"
+  },
+  "gift_duration_month": {
+    "message": "شهر واحد"
+  },
+  "gift_duration_months": {
+    "message": "$1 أشهر",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "سنة واحدة"
+  },
+  "gift_duration_years": {
+    "message": "$1 سنوات",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 من Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 من Liso Families (أنت و5 أشخاص آخرون)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "استرداد",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "استرداد $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "تم استرداد الهدية. استمتع!"
+  },
+  "gift_result_until": {
+    "message": "$1 حتى $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. لك مدى الحياة."
+  },
+  "gift_also_subscribed": {
+    "message": "لديك أيضًا اشتراك مدفوع. قد ترغب في إلغائه حتى لا يتم تحصيل رسوم منك طوال مدة الهدية."
+  },
+  "gift_locked_hint": {
+    "message": "افتح قفل Liso لاسترداد هذا الرمز."
+  },
+  "gift_error_invalid": {
+    "message": "هذا الرمز غير صالح. تحقق منه وحاول مرة أخرى."
+  },
+  "gift_error_already_redeemed": {
+    "message": "استرد هذا الحساب رمز هدية بالفعل."
+  },
+  "gift_error_not_needed": {
+    "message": "خطتك الحالية تشمل هذه الهدية بالفعل، لذا لا يوجد ما يُضاف."
+  },
+  "gift_error_unavailable": {
+    "message": "رموز الهدايا غير متاحة حاليًا."
+  },
+  "gift_error_rate_limited": {
+    "message": "محاولات كثيرة جدًا. انتظر بعض الوقت وحاول مرة أخرى."
   }
 }

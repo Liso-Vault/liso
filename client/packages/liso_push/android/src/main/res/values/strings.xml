@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Generic text of the agent-approval notification (plan 2026-12-04 §4.3). Pushes carry no
+     content, so this never names an item or an agent. -->
+<resources>
+    <string name="liso_push_channel_name">Agent approvals</string>
+    <string name="liso_push_channel_description">An AI agent is asking for access to your vault.</string>
+    <string name="liso_push_notif_title">Liso</string>
+    <string name="liso_push_notif_body">An AI agent is asking for access. Tap to review.</string>
+</resources>

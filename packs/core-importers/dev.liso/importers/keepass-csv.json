@@ -1,10 +1,10 @@
 {
   "id": "liso.import.keepass-csv",
-  "version": 1,
+  "version": 2,
   "title": "KeePass / KeePassXC (CSV)",
   "source": "KeePassXC",
   "format": "csv",
-  "description": "KeePassXC's CSV export. Export KeePass 2 databases to CSV (or open them in KeePassXC) first; KDBX and XML are not read directly.",
+  "description": "KeePassXC's CSV export (the database's root group is dropped from folder names). KeePass 2 XML is read by Detect Automatically; KDBX files are not read.",
   "detect": {
     "columns": ["Group", "Title", "Username", "Password", "URL", "Notes"]
   },
@@ -18,12 +18,8 @@
         "from": "Group",
         "transforms": [
           {
-            "name": "stripPrefix",
-            "arg": "Root/"
-          },
-          {
-            "name": "stripPrefix",
-            "arg": "Root"
+            "name": "afterFirst",
+            "arg": "/"
           },
           "nullIfEmpty"
         ]

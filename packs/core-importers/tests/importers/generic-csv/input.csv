@@ -1,2 +1,4 @@
-Title,Login,Password,Website,Notes,Security Question
-Example Library,alice,generic-pass-1,library.example.org,Card at home,First pet: Rex
+Title,Login,Password,Website,Notes,Security Question,Tags
+Example Library,alice,generic-pass-1,library.example.org,Card at home,First pet: Rex,"books, local"
+Example Wiki,alice@example.com,"gen,""pass""",https://wiki.example.com,"Line 1
+Line 2",,

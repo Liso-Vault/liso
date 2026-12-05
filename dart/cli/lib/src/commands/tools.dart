@@ -208,7 +208,8 @@ class ImportCommand extends LisoCommand {
   @override
   String get name => 'import';
   @override
-  String get description => 'Import from another password manager (pack importers) or a .liso export.';
+  String get description =>
+      'Import from another password manager (pack importers; zip exports such as .1pux are read directly) or a .liso export.';
   @override
   String get invocation => 'liso import <format|auto|liso> <file|->';
 
@@ -246,18 +247,16 @@ class ImportCommand extends LisoCommand {
       out.result({'imported': n}, () => out.say('Restored $n record(s)'));
       return 0;
     }
-    final text = utf8.decode(bytes, allowMalformed: true);
-    String id;
-    if (format == 'auto') {
-      id = l.importers.detect(text) ?? (throw const CliException(ExitCodes.usage, 'format not recognized; name it explicitly'));
-    } else {
-      id = _resolveImporter(format);
+    // Zip exports (1Password .1pux, Proton Pass, Dashlane) are opened here, like in the app.
+    final chosen = format == 'auto' ? null : _resolveImporter(format);
+    final ImportPlan plan;
+    try {
+      plan = l.importers.planFile(Uint8List.fromList(bytes), importerId: chosen, vaultId: vaultId);
+    } on ImportFileException catch (e) {
+      final hint = e.error == ImportFileError.notDetected ? '; name the format (see `liso import --list-formats`)' : '';
+      throw CliException(ExitCodes.usage, 'cannot import: ${e.message}$hint');
     }
-    final imp = ctx.packs.importer(id)!;
-    if (imp['container'] != null) {
-      throw CliException(ExitCodes.usage, 'this format is a container: extract ${(imp['container']! as Map)['entry']} and import that file');
-    }
-    final plan = l.importers.plan(id, text, vaultId: vaultId);
+    final id = plan.importerIds.join(', ');
     for (final w in plan.warnings) {
       out.note('warning: ${sanitizeText(w)}');
     }
@@ -585,7 +584,7 @@ class RunCommand extends LisoCommand {
     final env = <String, String>{};
     final extraArgs = <String>[];
     if (recipe != null || fieldEnv.isNotEmpty || opt('item') != null) {
-      var candidates = l.items.list(vaultId: opt('vault') == null ? null : resolveVault(l, opt('vault')!));
+      var candidates = cliItems(l, vaultId: opt('vault') == null ? null : resolveVault(l, opt('vault')!));
       if (recipe != null) {
         candidates = [for (final c in candidates) if (c.item.template.templateId == recipe.templateId) c];
       }
@@ -665,7 +664,7 @@ class RunCommand extends LisoCommand {
 /// never a value.
 Future<Map<String, String>> resolveRefs(CliContext ctx, Liso l, Map<String, SecretRef> refs) async {
   if (refs.isEmpty) return const {};
-  final items = l.items.list();
+  final items = cliItems(l);
   final out = <String, String>{};
   bool? totpOk;
   for (final e in refs.entries) {

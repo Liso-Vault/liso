@@ -16,6 +16,7 @@ import '../../../ui/snack.dart';
 import '../../../ui/widgets.dart';
 import 'file_icons.dart';
 import 'preview_common.dart';
+import '../../../ui/edge_fade.dart';
 
 const int kArchiveEntryCap = 20000;
 
@@ -298,28 +299,30 @@ class _ArchiveViewState extends State<ArchiveView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    TextButton(
-                      onPressed: () => setState(() => _folder = ''),
-                      child: Text(widget.name.split('/').last),
-                    ),
-                    for (var i = 0; i < crumbs.length; i++) ...[
-                      Icon(
-                        Symbols.chevron_right_rounded,
-                        size: 16,
-                        color: scheme.onSurfaceVariant,
-                      ),
+              EdgeFade(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
                       TextButton(
-                        onPressed: () => setState(
-                          () => _folder = crumbs.sublist(0, i + 1).join('/'),
-                        ),
-                        child: Text(crumbs[i]),
+                        onPressed: () => setState(() => _folder = ''),
+                        child: Text(widget.name.split('/').last),
                       ),
+                      for (var i = 0; i < crumbs.length; i++) ...[
+                        Icon(
+                          Symbols.chevron_right_rounded,
+                          size: 16,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        TextButton(
+                          onPressed: () => setState(
+                            () => _folder = crumbs.sublist(0, i + 1).join('/'),
+                          ),
+                          child: Text(crumbs[i]),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
               if (!compact)

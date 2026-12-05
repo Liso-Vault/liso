@@ -1,6 +1,6 @@
 # Liso browser extension
 
-The Liso v2 password manager for Chrome (MV3), Firefox (MV3, 128+), and Safari (MV3, 15.4+). Built
+The Liso password manager for Chrome (MV3), Firefox (MV3, 128+), and Safari (MV3, 15.4+). Built
 with [WXT](https://wxt.dev) and TypeScript. Sync, crypto and records come from `@liso/sync-ts` and
 `@liso/crypto-ts` (libsodium) in this repo.
 

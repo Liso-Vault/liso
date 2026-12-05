@@ -13,6 +13,7 @@ const infoRecord = 'liso/v2/record';
 const infoFileWrap = 'liso/v2/file-wrap';
 const infoCipherTool = 'liso/v2/cipher-tool';
 const infoPasskeyKek = 'liso/v2/passkey-kek';
+const infoAgentApproval = 'liso/v2/agent-approval';
 
 /// Recovery KEK = HKDF-SHA256(seed, info "liso/v2/recovery-kek").
 Uint8List deriveRecoveryKek(Uint8List seed) {
@@ -58,6 +59,12 @@ Uint8List deriveFileWrapKey(Uint8List vaultKey) {
 Uint8List deriveCipherToolKey(Uint8List amk) {
   requireLength(amk, 32, 'amk');
   return hkdfSha256(amk, infoCipherTool);
+}
+
+/// Agent approval key = HKDF-SHA256(AMK, "liso/v2/agent-approval") (SPEC §2, §15.11).
+Uint8List deriveAgentApprovalKey(Uint8List amk) {
+  requireLength(amk, 32, 'amk');
+  return hkdfSha256(amk, infoAgentApproval);
 }
 
 /// Passkey KEK = HKDF-SHA256(prf_output, "liso/v2/passkey-kek") (SPEC §4.6).

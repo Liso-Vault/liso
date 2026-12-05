@@ -15,6 +15,7 @@ import '../../state/providers.dart';
 import '../../ui/adaptive_sheet.dart';
 import '../../ui/floating_tab_bar.dart';
 import '../../ui/snack.dart';
+import '../whats_new/whats_new_sheet.dart';
 import 'command_palette.dart';
 import 'sidebar.dart';
 
@@ -59,6 +60,54 @@ abstract final class ShellBranch {
 }
 
 const Set<String> _phoneTabRoots = {'/vault', '/otp', '/files'};
+
+/// Root path of each shell branch (see `router.dart`), indexed by [ShellBranch].
+const List<String> shellBranchRoots = [
+  '/vault',
+  '/otp',
+  '/files',
+  '/health',
+  '/settings',
+  '/generator',
+  '/cipher',
+  '/account',
+  '/agents',
+];
+
+/// "Tap the current tab again to go to the top": one scroll controller per shell branch for
+/// that branch's main list. A screen attaches [controllerFor] its branch to its main
+/// scrollable; tapping the selected tab (or sidebar entry) while the branch is at its root
+/// scrolls it to the top. The controllers live as long as the app, like the shell.
+abstract final class TabReselect {
+  static final Map<int, ScrollController> _controllers = {};
+
+  static ScrollController controllerFor(int branch) =>
+      _controllers.putIfAbsent(branch, ScrollController.new);
+
+  /// Whether a tap on [branch] is a reselect: it is the current branch and showing its root.
+  static bool isReselect(int branch, int currentBranch, String location) =>
+      branch == currentBranch &&
+      branch < shellBranchRoots.length &&
+      location == shellBranchRoots[branch];
+
+  /// Scrolls every list attached to [branch] to the top.
+  static void scrollToTop(int branch, {bool reduceMotion = false}) {
+    final c = _controllers[branch];
+    if (c == null) return;
+    for (final p in [...c.positions]) {
+      if (p.pixels <= p.minScrollExtent) continue;
+      if (reduceMotion) {
+        p.jumpTo(p.minScrollExtent);
+      } else {
+        p.animateTo(
+          p.minScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    }
+  }
+}
 
 /// True on phones, where the floating tab bar replaces the navigation rail.
 /// Width of the list column in list + detail screens (Vault, 2FA, Files) on wide screens.
@@ -114,8 +163,16 @@ class AdaptiveShell extends ConsumerWidget {
   /// The current path, to show the phone tab bar only on the tab screens themselves.
   final String location;
 
-  void _go(int i) =>
-      shell.goBranch(i, initialLocation: i == shell.currentIndex);
+  void _go(BuildContext context, int i) {
+    if (TabReselect.isReselect(i, shell.currentIndex, location)) {
+      TabReselect.scrollToTop(
+        i,
+        reduceMotion: MediaQuery.disableAnimationsOf(context),
+      );
+      return;
+    }
+    shell.goBranch(i, initialLocation: i == shell.currentIndex);
+  }
 
   void _onSyncEvent(BuildContext context, SyncEvent? e) {
     if (e is SyncUnverifiedEpochSigner) {
@@ -163,7 +220,14 @@ class AdaptiveShell extends ConsumerWidget {
         key(LogicalKeyboardKey.keyL): () => unawaited(liso.lock()),
         key(LogicalKeyboardKey.keyN): () => context.go('/vault/new'),
       },
-      child: Focus(autofocus: true, child: shell),
+      child: Focus(
+        autofocus: true,
+        // What's new after an update: once, over whichever tab is open.
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [shell, const WhatsNewHost()],
+        ),
+      ),
     );
     if (width < mediumBreakpoint) {
       if (shell.currentIndex < ShellBranch.phoneTabs) {
@@ -187,7 +251,7 @@ class AdaptiveShell extends ConsumerWidget {
         bottomNavigationBar: showBar
             ? FloatingTabBar(
                 currentIndex: shell.currentIndex,
-                onSelected: _go,
+                onSelected: (i) => _go(context, i),
                 destinations: [
                   for (var i = 0; i < ShellBranch.phoneTabs; i++)
                     FloatingTabDestination(

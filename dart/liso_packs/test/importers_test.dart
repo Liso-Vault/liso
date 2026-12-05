@@ -68,6 +68,10 @@ void main() {
         ['a', 'b'],
         ['x, y', 'say "hi"'],
       ]);
+      expect(ImporterEngine.parseCsv('a\r\n"one\r\ntwo"\r\n'), [
+        ['a'],
+        ['one\ntwo'],
+      ]);
       expect(
         () => ImporterEngine.parseCsv('a\n"open'),
         throwsA(isA<ImportFormatException>()),
@@ -113,7 +117,113 @@ void main() {
         ['a', 'b', 'c'],
       );
       expect(t(['https://www.Example.com/x'], ['host']), ['www.example.com']);
+      expect(
+        t(
+          ['Root/Email/Work', 'Root'],
+          [
+            {'name': 'afterFirst', 'arg': '/'},
+          ],
+        ),
+        ['Email/Work'],
+      );
       expect(() => t(['x'], ['eval']), throwsA(isA<ImportFormatException>()));
+    });
+    test('parent paths, filtered and sensitive custom fields, favorites', () {
+      final importer = {
+        'format': 'json',
+        'json': {'root': r'$.vaults[*].items[*]'},
+        'rules': [
+          {
+            'template': 'liso.login',
+            'title': {'from': 'name'},
+            'folder': {'from': '^.name'},
+            'favorite': {'from': 'fav'},
+            'fields': <String, Object?>{},
+            'customFields': {
+              'from': 'fields',
+              'name': 'k',
+              'value': 'v',
+              'when': {
+                'not': {
+                  'eq': {'path': 'k', 'value': 'skip'},
+                },
+              },
+              'sensitive': {
+                'eq': {'path': 't', 'value': 'hidden'},
+              },
+            },
+          },
+        ],
+      };
+      final r = const ImporterEngine().run(
+        importer,
+        jsonEncode({
+          'vaults': [
+            {
+              'name': 'Work',
+              'items': [
+                {
+                  'name': 'a',
+                  'fav': 3,
+                  'fields': [
+                    {'k': 'PIN', 'v': '1', 't': 'hidden'},
+                    {'k': 'skip', 'v': '2'},
+                    {
+                      'k': 'Email',
+                      'v': {'email_address': 'a@example.com', 'provider': null},
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      );
+      final item = r.items.single;
+      expect(item.folder, 'Work');
+      expect(item.favorite, isTrue);
+      expect(
+        [for (final c in item.customFields) c.toJson()],
+        [
+          {'name': 'PIN', 'value': '1', 'sensitive': true},
+          {'name': 'Email', 'value': 'a@example.com'},
+        ],
+      );
+    });
+    test('CSV cells holding JSON', () {
+      final r = const ImporterEngine().run(
+        {
+          'format': 'csv',
+          'rules': [
+            {
+              'template': 'liso.login',
+              'title': {'from': 'name'},
+              'fields': {
+                'website': {
+                  'concat': [
+                    {'from': 'url'},
+                    {'from': 'more[*]'},
+                  ],
+                  'sep': '\n',
+                },
+              },
+              'customFields': {
+                'from': 'cf[*]',
+                'name': 'label',
+                'value': 'value',
+              },
+              'unmapped': 'drop',
+            },
+          ],
+        },
+        'name,url,more,cf\nx,https://a.example.com,"[""https://b.example.com""]","[{""label"":""L"",""value"":""V""}]"\n',
+      );
+      final item = r.items.single;
+      expect(
+        item.fields['website'],
+        'https://a.example.com\nhttps://b.example.com',
+      );
+      expect(item.customFields.single.name, 'L');
     });
   });
 }

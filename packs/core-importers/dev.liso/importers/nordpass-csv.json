@@ -1,6 +1,6 @@
 {
   "id": "liso.import.nordpass-csv",
-  "version": 1,
+  "version": 2,
   "title": "NordPass (CSV)",
   "source": "NordPass",
   "format": "csv",
@@ -52,7 +52,18 @@
           "from": "note"
         }
       },
-      "unmapped": "drop"
+      "unmapped": "drop",
+      "customFields": {
+        "from": "custom_fields[*]",
+        "name": "label",
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "hidden"
+          }
+        }
+      }
     },
     {
       "when": {
@@ -89,7 +100,18 @@
           "from": "note"
         }
       },
-      "unmapped": "drop"
+      "unmapped": "drop",
+      "customFields": {
+        "from": "custom_fields[*]",
+        "name": "label",
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "hidden"
+          }
+        }
+      }
     },
     {
       "when": {
@@ -142,7 +164,18 @@
           "from": "note"
         }
       },
-      "unmapped": "drop"
+      "unmapped": "drop",
+      "customFields": {
+        "from": "custom_fields[*]",
+        "name": "label",
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "hidden"
+          }
+        }
+      }
     },
     {
       "template": "liso.login",
@@ -160,21 +193,32 @@
           "from": "password"
         },
         "website": {
-          "from": "url"
-        },
-        "note": {
           "concat": [
             {
-              "from": "note"
+              "from": "url"
             },
             {
-              "from": "additional_urls"
+              "from": "additional_urls[*]"
             }
           ],
           "sep": "\n"
+        },
+        "note": {
+          "from": "note"
         }
       },
-      "unmapped": "drop"
+      "unmapped": "drop",
+      "customFields": {
+        "from": "custom_fields[*]",
+        "name": "label",
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "hidden"
+          }
+        }
+      }
     }
   ]
 }

@@ -3,7 +3,7 @@
     "message": "Passkey toevoegen"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "Goedkeuren"
   },
   "actionBack": {
     "message": "Terug"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "Instellingen"
   },
+  "actionSetupAgain": {
+    "message": "Opnieuw instellen"
+  },
   "actionSignIn": {
     "message": "Inloggen"
   },
   "actionSignOut": {
     "message": "Uitloggen bij deze browser"
   },
+  "actionSwitchBrowser": {
+    "message": "Deze browser overzetten"
+  },
   "actionUnlock": {
     "message": "Ontgrendelen"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "Ontgrendelen met Liso Desktop"
   },
   "actionUnlockPasskey": {
     "message": "Ontgrendelen met passkey"
@@ -147,10 +153,10 @@
     "message": "Voer een geldig serveradres in (https, of http op localhost)."
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "Liso Desktop is niet beschikbaar. Zorg dat de desktop-app is geïnstalleerd en actief is."
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "Ontgrendelen met Liso Desktop is mislukt. Gebruik in plaats daarvan je hoofdwachtwoord."
   },
   "error_device_revoked": {
     "message": "Deze browser is van je account verwijderd."
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "Liso is vergrendeld."
+  },
+  "error_move_failed": {
+    "message": "Deze browser kon niet worden overgezet. Probeer het opnieuw, of stel hem opnieuw in op de nieuwe server."
   },
   "error_network": {
     "message": "Kan de server niet bereiken. Controleer je verbinding."
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "Niet gevonden."
+  },
+  "error_not_moved": {
+    "message": "Dit account is niet verplaatst."
   },
   "error_pairing_failed": {
     "message": "Koppelen is niet voltooid. Begin opnieuw."
@@ -300,7 +312,7 @@
     "message": "Code van 6 cijfers"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "Liso gebruiken als passkey-provider"
   },
   "labelRecoveryPhrase": {
     "message": "Herstelzin"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1 minuten",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "Een ander apparaat van je heeft dit account verplaatst. Zet deze browser over om te blijven synchroniseren. Je items, hoofdwachtwoord en herstelzin blijven hetzelfde."
+  },
+  "movedByDevice": {
+    "message": "Verplaatst vanaf: $1"
+  },
+  "movedSwitching": {
+    "message": "Overzetten…"
+  },
+  "movedTitle": {
+    "message": "Je kluis is verplaatst naar Liso Cloud"
+  },
+  "movedTitleServer": {
+    "message": "Je kluis is verplaatst naar $1"
+  },
+  "movedUnlockFirst": {
+    "message": "Je kluis is verplaatst naar een andere server. Ontgrendel om deze browser over te zetten."
   },
   "neverSaveEmpty": {
     "message": "Geen sites."
@@ -394,10 +424,10 @@
     "message": "Passkey op dit apparaat"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "Nieuwe Liso-passkey opslaan voor $1?"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "Inloggen met Liso-passkey voor $1?"
   },
   "passkeyRoaming": {
     "message": "Beveiligingssleutel of telefoon"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "Voer je hoofdwachtwoord in om te ontgrendelen."
   },
+  "unlockIntroPasswordless": {
+    "message": "Ontgrendel Liso met je passkey of Liso Desktop."
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "Deze kluis heeft nog geen hoofdwachtwoord. Ontgrendel met Liso Desktop, stel een hoofdwachtwoord in Liso in, of log uit en herstel met je herstelzin."
+  },
   "warnHomograph": {
     "message": "Let op: \"$1\" gebruikt tekens die op andere lijken. Liso vult hier niet automatisch in.",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "Let op: \"$1\" lijkt op $2, maar is een andere site. Het kan phishing zijn.",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "Ondersteuning"
+  },
+  "supportHint": {
+    "message": "Hulp nodig? Mail naar hello@lisovault.com of bezoek de hulpsite. Deel nooit je hoofdwachtwoord of herstelzin."
+  },
+  "actionEmailSupport": {
+    "message": "E-mail ondersteuning"
+  },
+  "actionHelpWebsite": {
+    "message": "Hulpwebsite"
+  },
+  "gift_section_plan": {
+    "message": "Abonnement"
+  },
+  "gift_have_code": {
+    "message": "Heb je een code?"
+  },
+  "gift_field_label": {
+    "message": "Cadeaucode"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX of een cadeaulink",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "Code controleren…"
+  },
+  "gift_duration_month": {
+    "message": "1 maand"
+  },
+  "gift_duration_months": {
+    "message": "$1 maanden",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 jaar"
+  },
+  "gift_duration_years": {
+    "message": "$1 jaar",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (jij en 5 anderen)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Inwisselen",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "$1 inwisselen",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "Cadeau ingewisseld. Veel plezier!"
+  },
+  "gift_result_until": {
+    "message": "$1 tot $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Voor altijd van jou."
+  },
+  "gift_also_subscribed": {
+    "message": "Je hebt ook een betaald abonnement. Misschien wil je dat opzeggen, zodat je niet betaalt zolang je cadeau loopt."
+  },
+  "gift_locked_hint": {
+    "message": "Ontgrendel Liso om deze code in te wisselen."
+  },
+  "gift_error_invalid": {
+    "message": "Die code is niet geldig. Controleer hem en probeer het opnieuw."
+  },
+  "gift_error_already_redeemed": {
+    "message": "Dit account heeft al een cadeaucode ingewisseld."
+  },
+  "gift_error_not_needed": {
+    "message": "Je huidige abonnement dekt dit cadeau al, dus er valt niets toe te voegen."
+  },
+  "gift_error_unavailable": {
+    "message": "Cadeaucodes zijn op dit moment niet beschikbaar."
+  },
+  "gift_error_rate_limited": {
+    "message": "Te veel pogingen. Wacht even en probeer het opnieuw."
   }
 }

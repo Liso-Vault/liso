@@ -1,2 +1,5 @@
 username,username2,username3,title,password,note,url,category,otpUrl
 alice@example.com,,,Example Travel,dash-pass-1,Frequent flyer,https://travel.example.com,Travel,
+,alice2,,Example Games,dash-pass-2,"Line 1
+Line 2",games.example.com,,otpauth://totp/Games:alice2?secret=JBSWY3DPEHPK3PXP&issuer=Games
+,,,,dash-pass-3,,https://untitled.example.com,,

@@ -1,7 +1,7 @@
 {
   "name": "@liso/contracts",
   "version": "0.1.0",
-  "description": "Liso v2 wire contracts: zod schemas for the sync server HTTP API, WebSocket messages, signed statements and decrypted record payloads (with 3-way merge).",
+  "description": "Liso wire contracts: zod schemas for the sync server HTTP API, WebSocket messages, signed statements and decrypted record payloads (with 3-way merge).",
   "license": "Apache-2.0",
   "type": "module",
   "main": "./src/index.ts",

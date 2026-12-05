@@ -1,4 +1,5 @@
 export * from "./aead.js";
+export * from "./approval.js";
 export * from "./argon2.js";
 export * from "./armored-signing.js";
 export * from "./bip39.js";

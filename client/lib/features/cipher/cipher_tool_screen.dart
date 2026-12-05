@@ -9,7 +9,10 @@ import '../../core/file_io.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../ui/snack.dart';
+import '../../ui/theme.dart' show softFill;
 import '../../ui/widgets.dart';
+import '../settings/settings_tiles.dart';
+import '../../ui/insets.dart';
 
 /// Cipher Tool v2 (LISO2T text / LISO2C files) with the account key or a passphrase; falls back
 /// to Liso 1.x output when a v1 recovery phrase is given.
@@ -98,127 +101,166 @@ class _CipherToolScreenState extends ConsumerState<CipherToolScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(t('encryption_tool')),
+    appBar: SettingsAppBar(
+      title: t('encryption_tool'),
       actions: [if (!isPhoneLayout(context)) const ShellActions()],
     ),
     body: PageBody(
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.only(bottom: bottomInset(context, extra: 40)),
         children: [
-          Text(t('cipher_tool_desc')),
-          const SizedBox(height: 12),
-          SwitchListTile(
-            title: Text(t('use_passphrase')),
-            subtitle: Text(t('use_passphrase_desc')),
+          SettingsNote(t('cipher_tool_desc'), top: 12),
+          SettingsSwitchRow(
+            icon: Symbols.password_rounded,
+            title: t('use_passphrase'),
+            subtitle: t('use_passphrase_desc'),
             value: _usePassphrase,
             onChanged: (v) => setState(() => _usePassphrase = v),
           ),
           if (_usePassphrase)
-            PasswordField(
-              controller: _passphrase,
-              label: t('passphrase'),
-              textInputAction: TextInputAction.next,
-            ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('cipher.input'),
-            controller: _input,
-            minLines: 4,
-            maxLines: 10,
-            keyboardType: TextInputType.multiline,
-            textCapitalization: TextCapitalization.sentences,
-            enableIMEPersonalizedLearning: false,
-            decoration: InputDecoration(labelText: t('text')),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: BusyButton(label: t('encrypt'), onPressed: _encryptText),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: BusyButton(
-                  label: t('decrypt'),
-                  onPressed: _decryptText,
-                  outlined: true,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: BusyButton(
-                  label: t('sign_message'),
-                  icon: Symbols.draw_rounded,
-                  onPressed: _signText,
-                  outlined: true,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: BusyButton(
-                  label: t('verify_signature'),
-                  icon: Symbols.verified_rounded,
-                  onPressed: _verifyText,
-                  outlined: true,
-                ),
-              ),
-            ],
-          ),
-          if (_output.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Card(
-              child: ListTile(
-                title: SelectableText(_output, key: const Key('cipher.output')),
-                trailing: CopyButton(value: _output),
+            SettingsBlock(
+              top: 4,
+              child: PasswordField(
+                controller: _passphrase,
+                label: t('passphrase'),
+                textInputAction: TextInputAction.next,
               ),
             ),
-          ],
-          SectionTitle(t('files')),
-          Row(
-            children: [
-              Expanded(
-                child: BusyButton(
-                  label: t('encrypt_file'),
-                  icon: Symbols.lock_rounded,
-                  onPressed: () => _file(true),
-                  outlined: true,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: BusyButton(
-                  label: t('decrypt_file'),
-                  icon: Symbols.lock_open_rounded,
-                  onPressed: () => _file(false),
-                  outlined: true,
-                ),
-              ),
-            ],
+          SettingsBlock(
+            top: 12,
+            child: TextField(
+              key: const Key('cipher.input'),
+              controller: _input,
+              minLines: 4,
+              maxLines: 10,
+              keyboardType: TextInputType.multiline,
+              textCapitalization: TextCapitalization.sentences,
+              enableIMEPersonalizedLearning: false,
+              decoration: InputDecoration(labelText: t('text')),
+            ),
           ),
-          ExpansionTile(
-            title: Text(t('liso_v1_output')),
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: TextField(
-                  controller: _v1,
-                  minLines: 2,
-                  maxLines: 3,
-                  keyboardType: TextInputType.multiline,
-                  textCapitalization: TextCapitalization.none,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  enableIMEPersonalizedLearning: false,
-                  style: const TextStyle(fontFamily: 'monospace'),
-                  decoration: InputDecoration(
-                    labelText: t('v1_recovery_phrase'),
-                    helperText: t('v1_recovery_phrase_help'),
+          SettingsBlock(
+            top: 4,
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: BusyButton(
+                        label: t('encrypt'),
+                        onPressed: _encryptText,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: BusyButton(
+                        label: t('decrypt'),
+                        onPressed: _decryptText,
+                        outlined: true,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: BusyButton(
+                        label: t('sign_message'),
+                        icon: Symbols.draw_rounded,
+                        onPressed: _signText,
+                        outlined: true,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: BusyButton(
+                        label: t('verify_signature'),
+                        icon: Symbols.verified_rounded,
+                        onPressed: _verifyText,
+                        outlined: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (_output.isNotEmpty)
+            SettingsBlock(
+              top: 8,
+              child: Material(
+                color: softFill(Theme.of(context).colorScheme),
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+                  title: SelectableText(
+                    _output,
+                    key: const Key('cipher.output'),
                   ),
+                  trailing: CopyButton(value: _output),
+                ),
+              ),
+            ),
+          SettingsSectionHeader(t('files')),
+          SettingsBlock(
+            top: 4,
+            child: Row(
+              children: [
+                Expanded(
+                  child: BusyButton(
+                    label: t('encrypt_file'),
+                    icon: Symbols.lock_rounded,
+                    onPressed: () => _file(true),
+                    outlined: true,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: BusyButton(
+                    label: t('decrypt_file'),
+                    icon: Symbols.lock_open_rounded,
+                    onPressed: () => _file(false),
+                    outlined: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 4,
+            ),
+            childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            leading: SettingsIconBadge(
+              icon: Symbols.history_rounded,
+              color: SettingsAccent.slate(context),
+            ),
+            title: Text(
+              t('liso_v1_output'),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.15,
+              ),
+            ),
+            children: [
+              TextField(
+                controller: _v1,
+                minLines: 2,
+                maxLines: 3,
+                keyboardType: TextInputType.multiline,
+                textCapitalization: TextCapitalization.none,
+                autocorrect: false,
+                enableSuggestions: false,
+                enableIMEPersonalizedLearning: false,
+                style: const TextStyle(fontFamily: 'monospace'),
+                decoration: InputDecoration(
+                  labelText: t('v1_recovery_phrase'),
+                  helperText: t('v1_recovery_phrase_help'),
                 ),
               ),
             ],

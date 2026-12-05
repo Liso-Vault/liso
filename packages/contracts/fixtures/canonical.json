@@ -38,6 +38,32 @@
     "expected": "liso/v2/sig/vault_invite\n{\"created_at\":1764662400000,\"invitee_account_id\":\"0193a5b2-9999-7d3f-8a4b-1c2d3e4f5a6c\",\"inviter_account_id\":\"0193a5b2-7c1e-7d3f-8a4b-1c2d3e4f5a6b\",\"role\":\"editor\",\"sealed_vault_keys\":{\"1\":\"a\",\"10\":\"c\",\"2\":\"b\"},\"vault_id\":\"0193a5b3-0000-7abc-8def-0123456789ab\"}"
   },
   {
+    "purpose": "account_moved",
+    "statement": {
+      "challenge": "Y2hhbGxlbmdl",
+      "account_id": "0193a5b2-7c1e-7d3f-8a4b-1c2d3e4f5a6b",
+      "to_server": "https://api.lisovault.com",
+      "moved_at": 1764662400000
+    },
+    "expected": "liso/v2/sig/account_moved\n{\"account_id\":\"0193a5b2-7c1e-7d3f-8a4b-1c2d3e4f5a6b\",\"challenge\":\"Y2hhbGxlbmdl\",\"moved_at\":1764662400000,\"to_server\":\"https://api.lisovault.com\"}"
+  },
+  {
+    "purpose": "agent_approval",
+    "statement": {
+      "v": 1,
+      "account_id": "0193a5b2-7c1e-7d3f-8a4b-1c2d3e4f5a6b",
+      "approval_id": "0193a5b7-4444-7abc-8def-0123456789ab",
+      "request_hash": "GDdWdZSz0vEQL05tjKvK6QgnRmWEo8LhAB8-XXybutk",
+      "requester_device_id": "5f0c6a1e-2b3d-4c5e-9f60-718293a4b5c6",
+      "approver_device_id": "5f0c6a1e-2b3d-4c5e-9f60-718293a4b5c7",
+      "decision": "approve",
+      "grant_seconds": 900,
+      "pause_seconds": 0,
+      "decided_at": 1764662407000
+    },
+    "expected": "liso/v2/sig/agent_approval\n{\"account_id\":\"0193a5b2-7c1e-7d3f-8a4b-1c2d3e4f5a6b\",\"approval_id\":\"0193a5b7-4444-7abc-8def-0123456789ab\",\"approver_device_id\":\"5f0c6a1e-2b3d-4c5e-9f60-718293a4b5c7\",\"decided_at\":1764662407000,\"decision\":\"approve\",\"grant_seconds\":900,\"pause_seconds\":0,\"request_hash\":\"GDdWdZSz0vEQL05tjKvK6QgnRmWEo8LhAB8-XXybutk\",\"requester_device_id\":\"5f0c6a1e-2b3d-4c5e-9f60-718293a4b5c6\",\"v\":1}"
+  },
+  {
     "purpose": "pairing_code",
     "statement": {
       "z": [

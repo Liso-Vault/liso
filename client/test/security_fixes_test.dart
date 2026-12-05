@@ -1,16 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Web checkout billing (release blocker: no MockBilling in official desktop/web builds) and the
 // clipboard auto-clear on resume and lock (L3).
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:liso/app/app.dart';
 import 'package:liso/app/config.dart';
 import 'package:liso/core/secure_platform.dart';
 import 'package:liso/features/cloud/billing.dart';
 import 'package:liso_sdk/liso_sdk.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'helpers.dart';
 
 http.Response _json(int status, Object body) => http.Response(
   jsonEncode(body),
@@ -180,6 +186,136 @@ void main() {
       await c.onLock();
       expect(clip, '');
       c.dispose();
+    });
+  });
+
+  group('BackgroundLockSuppressor', () {
+    test('ref-counts nested calls and restores on error', () async {
+      expect(BackgroundLockSuppressor.isSuppressed, isFalse);
+      await BackgroundLockSuppressor.run(() async {
+        expect(BackgroundLockSuppressor.isSuppressed, isTrue);
+        await BackgroundLockSuppressor.run(() async {
+          expect(BackgroundLockSuppressor.isSuppressed, isTrue);
+        });
+        expect(BackgroundLockSuppressor.isSuppressed, isTrue);
+      });
+      expect(BackgroundLockSuppressor.isSuppressed, isFalse);
+
+      await expectLater(
+        BackgroundLockSuppressor.run<void>(() async {
+          expect(BackgroundLockSuppressor.isSuppressed, isTrue);
+          throw StateError('boom');
+        }),
+        throwsStateError,
+      );
+      expect(BackgroundLockSuppressor.isSuppressed, isFalse);
+    });
+
+    testWidgets(
+      'SecurityLayer does not lock on pause while an OS sheet is open, '
+      'and locks normally once it closes',
+      (tester) async {
+        final prefs = await testPrefs({
+          'lock_on_background': true,
+          'auto_lock_seconds': 0,
+        });
+        late Liso liso;
+        await tester.runAsync(() async {
+          liso = await openTestLiso();
+          await liso.createAccount(password: testPassword);
+        });
+        expect(liso.isUnlocked, isTrue);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: testOverrides(prefs: prefs, opener: (_) async => liso),
+            child: const MaterialApp(
+              home: SecurityLayer(child: SizedBox.shrink()),
+            ),
+          ),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+        expect(liso.isUnlocked, isTrue);
+
+        // Simulate opening a system file picker: the host pauses, then resumes.
+        final pickerDone = Completer<void>();
+        final suppressed = BackgroundLockSuppressor.run(
+          () => pickerDone.future,
+        );
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump();
+        expect(liso.isUnlocked, isTrue);
+
+        pickerDone.complete();
+        await suppressed;
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pump();
+        expect(liso.isUnlocked, isTrue);
+
+        // Leaving the app normally still locks immediately.
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+        expect(liso.isUnlocked, isFalse);
+
+        // Unmount before test end so ProviderScope cleanly disposes liso.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+      },
+    );
+
+    testWidgets('SecurityLayer covers the app on losing focus while locked', (
+      tester,
+    ) async {
+      final prefs = await testPrefs({'auto_lock_seconds': 0});
+      late Liso liso;
+      await tester.runAsync(() async {
+        liso = await openTestLiso();
+        await liso.createAccount(password: testPassword);
+        await liso.lock();
+      });
+      expect(liso.isUnlocked, isFalse);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: testOverrides(prefs: prefs, opener: (_) async => liso),
+          child: const MaterialApp(
+            home: SecurityLayer(child: SizedBox.shrink()),
+          ),
+        ),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+      expect(find.byType(BackdropFilter), findsNothing);
+
+      // An OS biometric prompt (or switching windows) takes focus from the unlock screen.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(find.byType(BackdropFilter), findsOneWidget);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(find.byType(BackdropFilter), findsNothing);
+
+      // Let the autofill sync started on resume finish before unmounting.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
     });
   });
 }

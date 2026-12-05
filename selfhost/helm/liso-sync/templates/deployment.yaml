@@ -56,6 +56,16 @@ spec:
                   name: {{ .Values.secrets.existingSecret | default (printf "%s-secret" (include "liso-sync.fullname" .)) }}
                   key: SETUP_CODE
                   optional: true
+            {{- if .Values.config.pushRelayUrl }}
+            - name: PUSH_RELAY_URL
+              value: {{ .Values.config.pushRelayUrl | quote }}
+            - name: PUSH_RELAY_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret | default (printf "%s-secret" (include "liso-sync.fullname" .)) }}
+                  key: PUSH_RELAY_KEY
+                  optional: true
+            {{- end }}
           livenessProbe:
             httpGet:
               path: /v1/meta

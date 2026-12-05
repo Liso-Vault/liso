@@ -20,6 +20,7 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		B63449226E9E1E52C80BECF9 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E87EAE83ACA0527F20630FD1 /* Foundation.framework */; };
 		D4EF1114B6E82E99006938C7 /* CredentialProviderViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3A22A29B7C189EFAB26A46 /* CredentialProviderViewController.swift */; };
+		4C15A0E32F0A7B3D00D1E5A1 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 4C15A0E22F0A7B3D00D1E5A1 /* Localizable.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -87,6 +88,40 @@
 		AC32478EE5ED97056B8CE701 /* LisoAutoFillPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LisoAutoFillPlugin.swift; sourceTree = "<group>"; };
 		E7750A397D0CF1EA884682F0 /* AutoFillExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AutoFillExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		E87EAE83ACA0527F20630FD1 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		4C15A0E12F0A7B3D00D1E5A1 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		5C7B5665284207BC8B39DEF6 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
+		19149146BD7593099E262D77 /* ca */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ca; path = ca.lproj/Localizable.strings; sourceTree = "<group>"; };
+		56A1F9D1603CC88D1F96BB29 /* cs */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = cs; path = cs.lproj/Localizable.strings; sourceTree = "<group>"; };
+		B2E0F999F51F6D646EFD9F91 /* da */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = da; path = da.lproj/Localizable.strings; sourceTree = "<group>"; };
+		437D994877ACB8CADD6275B7 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
+		0ED2189FCCC6F35A8C4F0208 /* el */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = el; path = el.lproj/Localizable.strings; sourceTree = "<group>"; };
+		05C071FC251E18BA3D7135B6 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
+		B2D211C310E0DE998A612D9A /* es-419 */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es-419; path = es-419.lproj/Localizable.strings; sourceTree = "<group>"; };
+		0556D3080AEFC4A27554AFBC /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = fi.lproj/Localizable.strings; sourceTree = "<group>"; };
+		6D92C701FFB576F544CECF48 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		E322418B13942C3695837979 /* he */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = he; path = he.lproj/Localizable.strings; sourceTree = "<group>"; };
+		050BDC68AFCEB860740D4637 /* hr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hr; path = hr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		7848FD73A73BE97B469F84FF /* hu */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hu; path = hu.lproj/Localizable.strings; sourceTree = "<group>"; };
+		28265FD605884EF55F868CA4 /* id */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = id; path = id.lproj/Localizable.strings; sourceTree = "<group>"; };
+		D7053A58D6CB844FDEC67BF8 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/Localizable.strings; sourceTree = "<group>"; };
+		58E7CE91032DE1B80354DBE0 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
+		4239E9F4F63D2D4DE3623E83 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
+		CFABEA5D751F9066D5A1551D /* ms */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ms; path = ms.lproj/Localizable.strings; sourceTree = "<group>"; };
+		4680CC132106993751FB9808 /* nb */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nb; path = nb.lproj/Localizable.strings; sourceTree = "<group>"; };
+		3ECA4DB21011B0EF9CFDC652 /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nl; path = nl.lproj/Localizable.strings; sourceTree = "<group>"; };
+		9F8997D6915AFD22E02B74A8 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/Localizable.strings; sourceTree = "<group>"; };
+		66639C2ED923AF879706C10C /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt-BR; path = pt-BR.lproj/Localizable.strings; sourceTree = "<group>"; };
+		0E50492CD00CA0E121F73BD2 /* pt-PT */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt-PT; path = pt-PT.lproj/Localizable.strings; sourceTree = "<group>"; };
+		CFE2B6BFCC27B76BDFB96E70 /* ro */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ro; path = ro.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A863561400F8BE36143A5CC5 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
+		1BC269CA390D123A1E82AB66 /* sk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sk; path = sk.lproj/Localizable.strings; sourceTree = "<group>"; };
+		DB3A6F78165ADFBA445C96BB /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/Localizable.strings; sourceTree = "<group>"; };
+		521C2D256F58982E9C536114 /* th */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = th; path = th.lproj/Localizable.strings; sourceTree = "<group>"; };
+		2BDB1A7A86FD969DDC71C1D0 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		8ABC8478AE2BA2FE9931B2E6 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = uk; path = uk.lproj/Localizable.strings; sourceTree = "<group>"; };
+		F95A4C33CC09AE4990F36572 /* vi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = vi; path = vi.lproj/Localizable.strings; sourceTree = "<group>"; };
+		557B0A1CDBF6921750B52FD1 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = zh-Hans; path = zh-Hans.lproj/Localizable.strings; sourceTree = "<group>"; };
+		336F6C0E12BC40E53AA0C3E1 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = zh-Hant; path = zh-Hant.lproj/Localizable.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -165,6 +200,7 @@
 		97C146F01CF9000F007C117D /* Runner */ = {
 			isa = PBXGroup;
 			children = (
+				4C15A0E22F0A7B3D00D1E5A1 /* Localizable.strings */,
 				97C146FA1CF9000F007C117D /* Main.storyboard */,
 				97C146FD1CF9000F007C117D /* Assets.xcassets */,
 				97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */,
@@ -284,6 +320,39 @@
 			knownRegions = (
 				en,
 				Base,
+				ar,
+				ca,
+				cs,
+				da,
+				de,
+				el,
+				es,
+				"es-419",
+				fi,
+				fr,
+				he,
+				hr,
+				hu,
+				id,
+				it,
+				ja,
+				ko,
+				ms,
+				nb,
+				nl,
+				pl,
+				"pt-BR",
+				"pt-PT",
+				ro,
+				ru,
+				sk,
+				sv,
+				th,
+				tr,
+				uk,
+				vi,
+				"zh-Hans",
+				"zh-Hant",
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
 			packageReferences = (
@@ -319,6 +388,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4C15A0E32F0A7B3D00D1E5A1 /* Localizable.strings in Resources */,
 				97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */,
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
@@ -423,6 +493,47 @@
 			name = LaunchScreen.storyboard;
 			sourceTree = "<group>";
 		};
+		4C15A0E22F0A7B3D00D1E5A1 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				4C15A0E12F0A7B3D00D1E5A1 /* en */,
+				5C7B5665284207BC8B39DEF6 /* ar */,
+				19149146BD7593099E262D77 /* ca */,
+				56A1F9D1603CC88D1F96BB29 /* cs */,
+				B2E0F999F51F6D646EFD9F91 /* da */,
+				437D994877ACB8CADD6275B7 /* de */,
+				0ED2189FCCC6F35A8C4F0208 /* el */,
+				05C071FC251E18BA3D7135B6 /* es */,
+				B2D211C310E0DE998A612D9A /* es-419 */,
+				0556D3080AEFC4A27554AFBC /* fi */,
+				6D92C701FFB576F544CECF48 /* fr */,
+				E322418B13942C3695837979 /* he */,
+				050BDC68AFCEB860740D4637 /* hr */,
+				7848FD73A73BE97B469F84FF /* hu */,
+				28265FD605884EF55F868CA4 /* id */,
+				D7053A58D6CB844FDEC67BF8 /* it */,
+				58E7CE91032DE1B80354DBE0 /* ja */,
+				4239E9F4F63D2D4DE3623E83 /* ko */,
+				CFABEA5D751F9066D5A1551D /* ms */,
+				4680CC132106993751FB9808 /* nb */,
+				3ECA4DB21011B0EF9CFDC652 /* nl */,
+				9F8997D6915AFD22E02B74A8 /* pl */,
+				66639C2ED923AF879706C10C /* pt-BR */,
+				0E50492CD00CA0E121F73BD2 /* pt-PT */,
+				CFE2B6BFCC27B76BDFB96E70 /* ro */,
+				A863561400F8BE36143A5CC5 /* ru */,
+				1BC269CA390D123A1E82AB66 /* sk */,
+				DB3A6F78165ADFBA445C96BB /* sv */,
+				521C2D256F58982E9C536114 /* th */,
+				2BDB1A7A86FD969DDC71C1D0 /* tr */,
+				8ABC8478AE2BA2FE9931B2E6 /* uk */,
+				F95A4C33CC09AE4990F36572 /* vi */,
+				557B0A1CDBF6921750B52FD1 /* zh-Hans */,
+				336F6C0E12BC40E53AA0C3E1 /* zh-Hant */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
@@ -486,6 +597,8 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = V8V5US964Z;
 				ENABLE_BITCODE = NO;
@@ -496,6 +609,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.liso.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "Liso Dev";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				VERSIONING_SYSTEM = "apple-generic";
@@ -555,7 +669,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = AutoFillExtension/AutoFillExtension.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Distribution";
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				DEVELOPMENT_TEAM = V8V5US964Z;
 				FLUTTER_BUILD_NAME = 2.0.0;
@@ -565,7 +679,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.liso.app.AutoFillExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "Liso AutoFill AppStore";
+				PROVISIONING_PROFILE_SPECIFIER = "Liso AutoFill Dev";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -745,7 +859,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Distribution";
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = V8V5US964Z;
@@ -757,7 +871,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.liso.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "Liso AppStore";
+				PROVISIONING_PROFILE_SPECIFIER = "Liso Dev";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				VERSIONING_SYSTEM = "apple-generic";
@@ -770,7 +884,8 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = AutoFillExtension/AutoFillExtension.entitlements;
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
 				DEVELOPMENT_TEAM = V8V5US964Z;
 				FLUTTER_BUILD_NAME = 2.0.0;
 				FLUTTER_BUILD_NUMBER = 71;
@@ -779,6 +894,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.liso.app.AutoFillExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "Liso AutoFill Dev";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;

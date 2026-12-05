@@ -79,6 +79,24 @@ abstract final class SecurePlatform {
   }
 }
 
+/// Temporarily suppresses lock-on-background while an in-app OS sheet (file picker, print
+/// dialog, biometric/passkey prompt, store purchase sheet) takes focus and pauses the host
+/// activity on mobile. Nested calls are ref-counted; inactivity auto-lock still applies.
+abstract final class BackgroundLockSuppressor {
+  static int _depth = 0;
+
+  static bool get isSuppressed => _depth > 0;
+
+  static Future<T> run<T>(Future<T> Function() action) async {
+    _depth++;
+    try {
+      return await action();
+    } finally {
+      _depth--;
+    }
+  }
+}
+
 /// Clipboard with auto-clear (PLAN §5.7, L3): clears after [seconds] only if the clipboard still
 /// holds what Liso put there, plus on app resume (when the deadline passed while suspended) and
 /// on lock.

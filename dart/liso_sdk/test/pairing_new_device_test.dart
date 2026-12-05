@@ -79,75 +79,78 @@ void main() {
     connector: (u) => defaultWebSocketConnector(u),
   );
 
+  test('goes waitingForApprover → approverJoined (the status the code field keys on)', () async {
+    relay.onMessage = (m, r) {
+      if (m['type'] == 'hello_new') {
+        r.send({'type': 'hello_ok', 'role': 'new', 'expires_at': 0});
+        r.send({'type': 'approver_joined'});
+      }
+    };
+    final s = await start();
+    final seen = <PairingStatus>[];
+    final sub = s.statusChanges.listen(seen.add);
+    await eventually(() => s.status == PairingStatus.approverJoined);
+    expect(seen, [
+      PairingStatus.waitingForApprover,
+      PairingStatus.approverJoined,
+    ]);
+    // `waitingForCode` is the approver's status; the new device never reaches it.
+    expect(seen, isNot(contains(PairingStatus.waitingForCode)));
+    await sub.cancel();
+    final done = expectLater(s.done, throwsA(isA<LisoStateException>()));
+    await s.cancel();
+    await done;
+  });
+
   test(
-    'goes waitingForApprover → approverJoined (the status the code field keys on)',
+    'a code verdict resolves submitCode and keeps the session open',
     () async {
       relay.onMessage = (m, r) {
         if (m['type'] == 'hello_new') {
           r.send({'type': 'hello_ok', 'role': 'new', 'expires_at': 0});
           r.send({'type': 'approver_joined'});
         }
+        if (m['type'] == 'code_proof') {
+          r.send({'type': 'code_verdict', 'ok': false, 'attempts_left': 2});
+        }
       };
       final s = await start();
-      final seen = <PairingStatus>[];
-      final sub = s.statusChanges.listen(seen.add);
       await eventually(() => s.status == PairingStatus.approverJoined);
-      expect(seen, [
-        PairingStatus.waitingForApprover,
-        PairingStatus.approverJoined,
-      ]);
-      // `waitingForCode` is the approver's status; the new device never reaches it.
-      expect(seen, isNot(contains(PairingStatus.waitingForCode)));
-      await sub.cancel();
+      expect(await s.submitCode('123456'), isFalse);
+      expect(s.attemptsLeft, 2);
+      expect(s.status, PairingStatus.codeRejected);
       final done = expectLater(s.done, throwsA(isA<LisoStateException>()));
       await s.cancel();
       await done;
     },
   );
 
-  test('a code verdict resolves submitCode and keeps the session open', () async {
-    relay.onMessage = (m, r) {
-      if (m['type'] == 'hello_new') {
-        r.send({'type': 'hello_ok', 'role': 'new', 'expires_at': 0});
-        r.send({'type': 'approver_joined'});
-      }
-      if (m['type'] == 'code_proof') {
-        r.send({'type': 'code_verdict', 'ok': false, 'attempts_left': 2});
-      }
-    };
-    final s = await start();
-    await eventually(() => s.status == PairingStatus.approverJoined);
-    expect(await s.submitCode('123456'), isFalse);
-    expect(s.attemptsLeft, 2);
-    expect(s.status, PairingStatus.codeRejected);
-    final done = expectLater(s.done, throwsA(isA<LisoStateException>()));
-    await s.cancel();
-    await done;
-  });
-
-  test('a relay error for the proof fails submitCode instead of hanging', () async {
-    relay.onMessage = (m, r) {
-      if (m['type'] == 'hello_new') {
-        r.send({'type': 'hello_ok', 'role': 'new', 'expires_at': 0});
-      }
-      if (m['type'] == 'code_proof') {
-        r.send({
-          'type': 'error',
-          'code': 'conflict',
-          'message': 'no approver connected',
-        });
-      }
-    };
-    final s = await start();
-    await eventually(() => s.status == PairingStatus.waitingForApprover);
-    await expectLater(
-      s.submitCode('123456').timeout(const Duration(seconds: 5)),
-      throwsA(isA<LisoApiException>()),
-    );
-    // Not fatal: the user can retry once the approver connects.
-    expect(s.status, PairingStatus.waitingForApprover);
-    final done = expectLater(s.done, throwsA(isA<LisoStateException>()));
-    await s.cancel();
-    await done;
-  });
+  test(
+    'a relay error for the proof fails submitCode instead of hanging',
+    () async {
+      relay.onMessage = (m, r) {
+        if (m['type'] == 'hello_new') {
+          r.send({'type': 'hello_ok', 'role': 'new', 'expires_at': 0});
+        }
+        if (m['type'] == 'code_proof') {
+          r.send({
+            'type': 'error',
+            'code': 'conflict',
+            'message': 'no approver connected',
+          });
+        }
+      };
+      final s = await start();
+      await eventually(() => s.status == PairingStatus.waitingForApprover);
+      await expectLater(
+        s.submitCode('123456').timeout(const Duration(seconds: 5)),
+        throwsA(isA<LisoApiException>()),
+      );
+      // Not fatal: the user can retry once the approver connects.
+      expect(s.status, PairingStatus.waitingForApprover);
+      final done = expectLater(s.done, throwsA(isA<LisoStateException>()));
+      await s.cancel();
+      await done;
+    },
+  );
 }

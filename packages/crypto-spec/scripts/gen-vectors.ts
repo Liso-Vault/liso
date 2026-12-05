@@ -1967,6 +1967,16 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
     code,
     mac: b64(L.hmacSha256(L.utf8(code), sigBytes("pairing_code", transcript))),
   }));
+  const joinKey = det("wire/pairing-join-key", 32);
+  const offerQr = {
+    v: 2,
+    mode: "offer",
+    pairing_id: pairingId,
+    join_key: b64(joinKey),
+    server_url: "https://sync.example.com",
+  };
+  const joinMacMessage = sigBytes("pairing_join", transcript);
+  const joinMac = b64(L.hmacSha256(joinKey, joinMacMessage));
   const account = {
     account_id: accountIdText,
     liso_id: lisoWire,
@@ -2061,6 +2071,11 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
         transcript,
         mac_message: L.fromUtf8(sigBytes("pairing_code", transcript)),
         codes,
+        join_key: b64(joinKey),
+        offer_qr: offerQr,
+        offer_qr_text: canon(offerQr),
+        join_mac_message: L.fromUtf8(joinMacMessage),
+        join_mac: joinMac,
         grant: {
           json: grantObj,
           plaintext: grantText,
@@ -2772,6 +2787,295 @@ const fileId = L.uuidToBytes("0192f7a8-6000-7000-8000-0000000000f1");
       keyset_pq_invalid: keysetPqInvalid,
       invite_v3_invalid: invite3Invalid,
       armored_v2_invalid: armoredV2Invalid,
+    },
+  );
+}
+
+// ------------------------------------------------------------------ agent approvals (SPEC §15.11)
+{
+  const accountIdText = "0192f7a8-3c4d-7e5f-8a9b-0c1d2e3f4a5b";
+  const approvalIdText = "0192f7a8-a000-7000-8000-0000000000a1";
+  const requesterText = "0192f7a8-d000-7000-8000-0000000000c1";
+  const approverText = "0192f7a8-d000-7000-8000-0000000000d2";
+  const otherText = "0192f7a8-d000-7000-8000-0000000000e3";
+  const requestedAt = 1764662400000;
+  const expiresAt = requestedAt + 120000;
+  const amk = det("approval/amk", 32);
+  const approvalKey = L.deriveAgentApprovalKey(amk);
+  const ctx: L.AgentApprovalContext = {
+    accountId: L.uuidToBytes(accountIdText),
+    approvalId: L.uuidToBytes(approvalIdText),
+    requesterDeviceId: L.uuidToBytes(requesterText),
+    expiresAtMs: expiresAt,
+  };
+  const ctxJson = (c: L.AgentApprovalContext) => ({
+    account_id: L.uuidFromBytes(c.accountId),
+    approval_id: L.uuidFromBytes(c.approvalId),
+    requester_device_id: L.uuidFromBytes(c.requesterDeviceId),
+    expires_at: Number(c.expiresAtMs),
+  });
+  const request = {
+    v: 1,
+    action: "read",
+    tool: "get_field",
+    profile: "claude-code",
+    client: { name: "Claude Code", version: "2.1.0" },
+    item: {
+      id: "0192f7a8-1000-7000-8000-0000000000b1",
+      title: "GitHub",
+      vault_id: "0192f7a8-2000-7000-8000-0000000000b2",
+      vault: "Personal",
+    },
+    field: "password",
+    reason: 'Deploy the "site" — needs the token',
+    requested_at: requestedAt,
+    expires_at: expiresAt,
+    nonce_b64: L.toBase64Url(det("approval/request-nonce", 16)),
+    requester: { device_id: requesterText, hostname: "work-mac.local" },
+    grantable: true,
+    max_grant_seconds: 900,
+  };
+  const plaintext = L.encodeAgentApprovalRequest(request);
+  const nonce = det("approval/nonce", 24);
+  const sealed = L.sealAgentApprovalRequest({ ...ctx, approvalKey, plaintext, nonce });
+  const opened = L.openAgentApprovalRequest({
+    ...ctx,
+    approvalKey,
+    nonce,
+    ciphertext: sealed.ciphertext,
+  });
+  assert(hex(opened.plaintext) === hex(plaintext), "approval request opens");
+  assert(hex(sealed.requestHash) === hex(L.sha256(plaintext)), "request hash");
+
+  const rawSeal = (obj: unknown, c: L.AgentApprovalContext = ctx) =>
+    L.aeadEncrypt(approvalKey, nonce, L.utf8(JSON.stringify(obj)), L.agentApprovalAad(c));
+  const openInvalid = [
+    { name: "wrong key", key: det("approval/wrong-key", 32) },
+    { name: "account_id edited", ctx: { ...ctx, accountId: L.uuidToBytes(otherText) } },
+    { name: "approval_id edited", ctx: { ...ctx, approvalId: L.uuidToBytes(otherText) } },
+    {
+      name: "requester_device_id edited",
+      ctx: { ...ctx, requesterDeviceId: L.uuidToBytes(otherText) },
+    },
+    { name: "expires_at edited", ctx: { ...ctx, expiresAtMs: expiresAt + 1 } },
+    { name: "bit flip", ciphertext: flip(sealed.ciphertext, 5) },
+    { name: "tag flip", ciphertext: flip(sealed.ciphertext, -1) },
+    { name: "short nonce", nonce: nonce.subarray(0, 23) },
+    { name: "short ciphertext", ciphertext: sealed.ciphertext.subarray(0, 15) },
+    { name: "oversize ciphertext", ciphertext: pattern(8193) },
+    { name: "plaintext v 2", ciphertext: rawSeal({ ...request, v: 2 }) },
+    { name: "plaintext not an object", ciphertext: rawSeal([1]) },
+    {
+      name: "plaintext expires_at differs from AAD",
+      ciphertext: rawSeal({ ...request, expires_at: expiresAt - 1 }),
+    },
+    {
+      name: "plaintext requester differs from AAD",
+      ciphertext: rawSeal({ ...request, requester: { device_id: otherText, hostname: "x" } }),
+    },
+    {
+      name: "plaintext not JSON",
+      ciphertext: L.aeadEncrypt(approvalKey, nonce, L.utf8("{"), L.agentApprovalAad(ctx)),
+    },
+  ].map((c) => {
+    const key = c.key ?? approvalKey;
+    const cc = c.ctx ?? ctx;
+    const n = c.nonce ?? nonce;
+    const ct = c.ciphertext ?? sealed.ciphertext;
+    return {
+      name: c.name,
+      approval_key: hex(key),
+      context: ctxJson(cc),
+      nonce: hex(n),
+      ciphertext: hex(ct),
+      error: errorOf(() =>
+        L.openAgentApprovalRequest({ ...cc, approvalKey: key, nonce: n, ciphertext: ct }),
+      ),
+    };
+  });
+  const sealInvalid = [
+    { name: "plaintext too large", plaintext: pattern(8177) },
+    { name: "plaintext v 2", plaintext: L.utf8(JSON.stringify({ ...request, v: 2 })) },
+    {
+      name: "plaintext expires_at differs from AAD",
+      plaintext: L.utf8(JSON.stringify({ ...request, expires_at: 1 })),
+    },
+  ].map((c) => ({
+    name: c.name,
+    plaintext: hex(c.plaintext),
+    error: errorOf(() =>
+      L.sealAgentApprovalRequest({ ...ctx, approvalKey, plaintext: c.plaintext, nonce }),
+    ),
+  }));
+
+  // Answers, signed by the approver device keys.
+  const ed = L.signingKeyPairFromSeed(det("approval/device-ed-seed", 32));
+  const pq = L.mldsa65KeyPairFromSeed(det("approval/device-pq-seed", 32));
+  const otherEd = L.signingKeyPairFromSeed(det("approval/other-ed-seed", 32));
+  const otherPq = L.mldsa65KeyPairFromSeed(det("approval/other-pq-seed", 32));
+  const base: L.AgentApprovalAnswerStatement = {
+    v: 1,
+    account_id: accountIdText,
+    approval_id: approvalIdText,
+    request_hash: L.toBase64Url(sealed.requestHash),
+    requester_device_id: requesterText,
+    approver_device_id: approverText,
+    decision: "approve",
+    grant_seconds: 900,
+    pause_seconds: 0,
+    decided_at: requestedAt + 7000,
+  };
+  const answer = (name: string, s: L.AgentApprovalAnswerStatement) => {
+    const sig = L.signAgentApprovalAnswer(s, ed.secretKey, pq.secretKey, { deterministic: true });
+    assert(L.verifyAgentApprovalAnswer(s, sig, ed.publicKey, pq.publicKey), `${name} verifies`);
+    return {
+      name,
+      statement: s,
+      signing_string: L.fromUtf8(L.agentApprovalAnswerSigningBytes(s)),
+      signature: hex(sig.ed25519),
+      pq_signature: hex(sig.mldsa65),
+    };
+  };
+  const answers = [
+    answer("approve, allow for 15 min", base),
+    answer("deny and pause 1 hour", {
+      ...base,
+      decision: "deny",
+      grant_seconds: 0,
+      pause_seconds: 3600,
+    }),
+    answer("approve and trust this agent for 8 hours", {
+      ...base,
+      grant_seconds: 0,
+      trust_seconds: 28800,
+    }),
+  ];
+  const trustBase: L.AgentApprovalAnswerStatement = { ...base, grant_seconds: 0, trust_seconds: 28800 };
+  const trustSig = L.signAgentApprovalAnswer(trustBase, ed.secretKey, pq.secretKey, {
+    deterministic: true,
+  });
+  const approveSig = L.signAgentApprovalAnswer(base, ed.secretKey, pq.secretKey, {
+    deterministic: true,
+  });
+  const otherHash = L.toBase64Url(L.sha256(L.utf8("other")));
+  const edits: [string, Partial<L.AgentApprovalAnswerStatement>][] = [
+    ["account_id changed", { account_id: otherText }],
+    ["approval_id changed", { approval_id: otherText }],
+    ["request_hash changed", { request_hash: otherHash }],
+    ["requester_device_id changed", { requester_device_id: otherText }],
+    ["approver_device_id changed", { approver_device_id: otherText }],
+    ["decision changed", { decision: "deny", grant_seconds: 0 }],
+    ["grant_seconds changed", { grant_seconds: 901 }],
+    ["decided_at changed", { decided_at: requestedAt + 7001 }],
+  ];
+  const verifyInvalid = edits.map(([name, e]) => {
+    const s = { ...base, ...e };
+    assert(!L.verifyAgentApprovalAnswer(s, approveSig, ed.publicKey, pq.publicKey), name);
+    return { name, statement: s, valid: false };
+  });
+  // Changing or dropping trust_seconds breaks the trust answer's signature.
+  const trustVerifyInvalid = (
+    [
+      ["trust_seconds changed", { ...trustBase, trust_seconds: 86400 }],
+      ["trust_seconds removed", { ...trustBase, trust_seconds: undefined }],
+    ] as [string, L.AgentApprovalAnswerStatement][]
+  ).map(([name, s]) => {
+    const clean = JSON.parse(JSON.stringify(s)) as L.AgentApprovalAnswerStatement;
+    assert(!L.verifyAgentApprovalAnswer(clean, trustSig, ed.publicKey, pq.publicKey), name);
+    return { name, statement: clean, valid: false };
+  });
+  const wrongSigner = {
+    public_key: hex(otherEd.publicKey),
+    pq_public_key: hex(otherPq.publicKey),
+  };
+  assert(
+    !L.verifyAgentApprovalAnswer(base, approveSig, otherEd.publicKey, otherPq.publicKey),
+    "wrong signer",
+  );
+  const ruleBreaks: [string, Partial<L.AgentApprovalAnswerStatement>][] = [
+    ["v 2", { v: 2 as 1 }],
+    ["uppercase account_id", { account_id: accountIdText.toUpperCase() }],
+    ["request_hash 31 bytes", { request_hash: L.toBase64Url(new Uint8Array(31)) }],
+    ["decision maybe", { decision: "maybe" as "approve" }],
+    ["grant_seconds over 28800", { grant_seconds: 28801 }],
+    ["grant_seconds negative", { grant_seconds: -1 }],
+    ["pause_seconds on approve", { pause_seconds: 60 }],
+    ["grant_seconds on deny", { decision: "deny", grant_seconds: 60 }],
+    ["pause_seconds over 86400", { decision: "deny", grant_seconds: 0, pause_seconds: 86401 }],
+    ["trust_seconds over 86400", { grant_seconds: 0, trust_seconds: 86401 }],
+    ["trust_seconds with grant_seconds", { trust_seconds: 3600 }],
+    [
+      "trust_seconds on deny",
+      { decision: "deny", grant_seconds: 0, trust_seconds: 3600 },
+    ],
+  ];
+  const statementInvalid = ruleBreaks.map(([name, e]) => {
+    const s = { ...base, ...e };
+    return { name, statement: s, error: errorOf(() => L.agentApprovalAnswerSigningBytes(s)) };
+  });
+
+  files["agent-approval.json"] = doc(
+    "agent-approval",
+    "Agent approvals: approval key, request AEAD and request hash, signed answers (SPEC §15.11).",
+    {
+      amk: hex(amk),
+      approval_key: hex(approvalKey),
+      request: {
+        context: ctxJson(ctx),
+        aad: hex(L.agentApprovalAad(ctx)),
+        json: request,
+        plaintext_text: L.fromUtf8(plaintext),
+        nonce: hex(nonce),
+        ciphertext: hex(sealed.ciphertext),
+        request_hash: hex(sealed.requestHash),
+        request_hash_b64url: L.toBase64Url(sealed.requestHash),
+      },
+      open_invalid: openInvalid,
+      seal_invalid: sealInvalid,
+      approver: {
+        ed25519_seed: hex(ed.seed),
+        public_key: hex(ed.publicKey),
+        pq_seed: hex(pq.seed),
+        pq_public_key: hex(pq.publicKey),
+      },
+      answers,
+      verify_invalid: verifyInvalid,
+      wrong_signer: wrongSigner,
+      statement_invalid: statementInvalid,
+      trust_verify_invalid: {
+        signature: hex(trustSig.ed25519),
+        pq_signature: hex(trustSig.mldsa65),
+        cases: trustVerifyInvalid,
+      },
+      trust: (() => {
+        const trustKey = L.agentTrustKey(amk);
+        const input = {
+          accountId: ctx.accountId,
+          profile: "agent",
+          policyHash: "Zq3cX0b1Yp9Lr2Tw",
+          untilMs: requestedAt + 28800 * 1000,
+        };
+        const mac = L.agentTrustMac(trustKey, input);
+        assert(L.verifyAgentTrustMac(trustKey, mac, input), "trust mac verifies");
+        assert(
+          !L.verifyAgentTrustMac(trustKey, mac, { ...input, untilMs: input.untilMs + 1 }),
+          "trust mac binds until",
+        );
+        return {
+          label: L.AGENT_TRUST_LABEL,
+          trust_key: hex(trustKey),
+          account_id: hex(input.accountId),
+          profile: input.profile,
+          policy_hash: input.policyHash,
+          until_ms: input.untilMs,
+          mac: hex(mac),
+          invalid: [
+            { name: "until_ms changed", until_ms: input.untilMs + 1 },
+            { name: "profile changed", profile: "agent2" },
+            { name: "policy_hash changed", policy_hash: "Zq3cX0b1Yp9Lr2Tx" },
+          ],
+        };
+      })(),
     },
   );
 }

@@ -21,6 +21,8 @@ config:
   minClientVersion: "2.0.0"
   corsOrigins: ""
   rateLimits: "on"
+  # Optional Liso push relay base URL (e.g. https://api.lisovault.com); needs secrets.pushRelayKey.
+  pushRelayUrl: ""
 
 secrets:
   # Provide an existing Kubernetes Secret name containing TOKEN_SECRET and optional SETUP_CODE
@@ -29,6 +31,8 @@ secrets:
   # Used only when existingSecret is empty. Pass via --set or an external secret manager.
   tokenSecret: ""
   setupCode: ""
+  # Optional push relay installation key (or key PUSH_RELAY_KEY in existingSecret).
+  pushRelayKey: ""
 
 persistence:
   enabled: true

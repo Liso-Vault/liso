@@ -3,7 +3,7 @@
     "message": "הוסף מפתח גישה"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "אשר"
   },
   "actionBack": {
     "message": "חזרה"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "הגדרות"
   },
+  "actionSetupAgain": {
+    "message": "הגדרה מחדש"
+  },
   "actionSignIn": {
     "message": "התחבר"
   },
   "actionSignOut": {
     "message": "התנתק מהדפדפן הזה"
   },
+  "actionSwitchBrowser": {
+    "message": "החלף את הדפדפן הזה"
+  },
   "actionUnlock": {
     "message": "בטל נעילה"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "בטל נעילה באמצעות Liso Desktop"
   },
   "actionUnlockPasskey": {
     "message": "בטל נעילה באמצעות מפתח גישה"
@@ -147,10 +153,10 @@
     "message": "הזן כתובת שרת תקינה (https, או http ב-localhost)."
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "Liso Desktop אינו זמין. ודא שאפליקציית שולחן העבודה מותקנת ופועלת."
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "לא ניתן היה לבטל את הנעילה באמצעות Liso Desktop. השתמש במקום זאת בסיסמה הראשית."
   },
   "error_device_revoked": {
     "message": "הדפדפן הזה הוסר מהחשבון שלך."
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "Liso נעולה."
+  },
+  "error_move_failed": {
+    "message": "לא ניתן היה להחליף את הדפדפן הזה. נסה שוב, או הגדר אותו מחדש בשרת החדש."
   },
   "error_network": {
     "message": "לא ניתן להגיע לשרת. בדוק את החיבור."
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "לא נמצא."
+  },
+  "error_not_moved": {
+    "message": "החשבון הזה לא הועבר."
   },
   "error_pairing_failed": {
     "message": "הצימוד לא הושלם. התחל מחדש."
@@ -300,7 +312,7 @@
     "message": "קוד בן 6 ספרות"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "השתמש ב-Liso כספק מפתחות גישה"
   },
   "labelRecoveryPhrase": {
     "message": "ביטוי שחזור"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1 דקות",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "מכשיר אחר שלך העביר את החשבון הזה. החלף את הדפדפן הזה כדי להמשיך בסנכרון. הפריטים, הסיסמה הראשית וביטוי השחזור שלך נשארים כפי שהיו."
+  },
+  "movedByDevice": {
+    "message": "הועבר מ: $1"
+  },
+  "movedSwitching": {
+    "message": "מחליף…"
+  },
+  "movedTitle": {
+    "message": "הכספת שלך הועברה אל Liso Cloud"
+  },
+  "movedTitleServer": {
+    "message": "הכספת שלך הועברה אל $1"
+  },
+  "movedUnlockFirst": {
+    "message": "הכספת שלך הועברה לשרת אחר. בטל את הנעילה כדי להחליף את הדפדפן הזה."
   },
   "neverSaveEmpty": {
     "message": "אין אתרים."
@@ -394,10 +424,10 @@
     "message": "מפתח גישה במכשיר זה"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "לשמור מפתח גישה חדש של Liso עבור $1?"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "להתחבר עם מפתח גישה של Liso עבור $1?"
   },
   "passkeyRoaming": {
     "message": "מפתח אבטחה או טלפון"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "הזן את הסיסמה הראשית כדי לבטל את הנעילה."
   },
+  "unlockIntroPasswordless": {
+    "message": "בטל נעילה של Liso באמצעות מפתח הגישה שלך או Liso Desktop."
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "לכספת הזו אין עדיין סיסמה ראשית. בטל נעילה באמצעות Liso Desktop, הגדר סיסמה ראשית ב-Liso, או התנתק ושחזר באמצעות ביטוי השחזור שלך."
+  },
   "warnHomograph": {
     "message": "זהירות: \"$1\" משתמש בתווים דומי מראה. Liso לא תמלא כאן אוטומטית.",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "זהירות: \"$1\" דומה ל-$2 אך הוא אתר אחר. ייתכן שזה פישינג.",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "תמיכה"
+  },
+  "supportHint": {
+    "message": "צריכים עזרה? שלחו אימייל ל-hello@lisovault.com או בקרו באתר העזרה. לעולם אל תשתפו את סיסמת המאסטר או משפט השחזור."
+  },
+  "actionEmailSupport": {
+    "message": "שליחת אימייל לתמיכה"
+  },
+  "actionHelpWebsite": {
+    "message": "אתר העזרה"
+  },
+  "gift_section_plan": {
+    "message": "תוכנית"
+  },
+  "gift_have_code": {
+    "message": "יש לך קוד?"
+  },
+  "gift_field_label": {
+    "message": "קוד מתנה"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX או קישור למתנה",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "בודק את הקוד…"
+  },
+  "gift_duration_month": {
+    "message": "חודש אחד"
+  },
+  "gift_duration_months": {
+    "message": "$1 חודשים",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "שנה אחת"
+  },
+  "gift_duration_years": {
+    "message": "$1 שנים",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "$1 של Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "$1 של Liso Families (אתה ועוד 5 אנשים)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "מימוש",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "מימוש $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "המתנה מומשה. תיהנה!"
+  },
+  "gift_result_until": {
+    "message": "$1 עד $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. שלך לכל החיים."
+  },
+  "gift_also_subscribed": {
+    "message": "יש לך גם מינוי בתשלום. כדאי לשקול לבטל אותו כדי שלא תחויב בזמן שהמתנה בתוקף."
+  },
+  "gift_locked_hint": {
+    "message": "בטל את הנעילה של Liso כדי לממש את הקוד הזה."
+  },
+  "gift_error_invalid": {
+    "message": "הקוד הזה אינו תקף. בדוק אותו ונסה שוב."
+  },
+  "gift_error_already_redeemed": {
+    "message": "בחשבון הזה כבר מומש קוד מתנה."
+  },
+  "gift_error_not_needed": {
+    "message": "התוכנית הנוכחית שלך כבר כוללת את המתנה הזו, כך שאין מה להוסיף."
+  },
+  "gift_error_unavailable": {
+    "message": "קודי מתנה אינם זמינים כרגע."
+  },
+  "gift_error_rate_limited": {
+    "message": "יותר מדי ניסיונות. המתן זמן מה ונסה שוב."
   }
 }

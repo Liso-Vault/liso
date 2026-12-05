@@ -17,5 +17,23 @@
       "website": "https://intranet.example.net/",
       "note": "VPN only"
     }
+  },
+  {
+    "template": "liso.login",
+    "title": "example.org",
+    "fields": {
+      "password": "chrome,pass\"3",
+      "website": "https://example.org/",
+      "note": "multi\nline note"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "com.example.app",
+    "fields": {
+      "username": "alice",
+      "password": "chrome-pass-4",
+      "website": "android://AAAAexamplehash@com.example.app/"
+    }
   }
 ]

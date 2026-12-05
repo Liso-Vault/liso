@@ -228,11 +228,31 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
       cancelTapped()
       return
     }
+    if identity.relyingPartyIdentifier
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .lowercased() == "lisovault.com"
+    {
+      failRequest()
+      return
+    }
     if !passkeyReq.supportedAlgorithms.isEmpty
       && !passkeyReq.supportedAlgorithms.contains(.ES256)
     {
       failRequest()
       return
+    }
+    // WebAuthn excludeCredentials: the site already has one of these passkeys for this account.
+    if #available(iOS 18.0, *), !passkeyReq.excludedCredentials.isNilOrEmpty {
+      let rp = identity.relyingPartyIdentifier
+        .trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+      let have = Set(loadPasskeys().filter { $0.rpId.lowercased() == rp }.map(\.credentialId))
+      if passkeyReq.excludedCredentials?.contains(where: { have.contains($0.credentialID) }) == true {
+        extensionContext.cancelRequest(
+          withError: NSError(
+            domain: ASExtensionErrorDomain,
+            code: ASExtensionError.matchedExcludedCredential.rawValue))
+        return
+      }
     }
     authenticateThen { [weak self] ok, uv in
       guard let self = self else { return }
@@ -634,8 +654,15 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         DispatchQueue.main.async { completion(success, success) }
       }
     } else {
-      // Simulator or device without passcode set: allow operation, but UV is false.
-      completion(true, false)
+      // No passcode / login password: anyone holding the device could fill passwords or use
+      // passkeys, so refuse instead of skipping verification.
+      extensionContext.cancelRequest(
+        withError: NSError(
+          domain: ASExtensionErrorDomain, code: ASExtensionError.failed.rawValue,
+          userInfo: [
+            NSLocalizedDescriptionKey:
+              "Set a device passcode to use Liso passwords and passkeys"
+          ]))
     }
   }
 
@@ -666,4 +693,8 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     }
     return false
   }
+}
+
+private extension Optional where Wrapped: Collection {
+  var isNilOrEmpty: Bool { self?.isEmpty ?? true }
 }

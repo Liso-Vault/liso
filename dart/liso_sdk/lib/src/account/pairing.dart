@@ -23,6 +23,14 @@ Uint8List pairingCodeMac(String code, PairingCodeTranscript transcript) =>
       signingBytes(SignaturePurpose.pairingCode, transcript.toJson()),
     );
 
+/// HMAC-SHA256(key = joinKey, msg = signingBytes("pairing_join", transcript)), the proof
+/// the new device sends in approver-initiated (`offer`) pairing (SPEC §15.7).
+Uint8List pairingJoinMac(Uint8List joinKey, PairingCodeTranscript transcript) =>
+    cr.hmacSha256(
+      joinKey,
+      signingBytes(SignaturePurpose.pairingJoin, transcript.toJson()),
+    );
+
 /// A uniformly random 6-digit code.
 String newPairingCode() {
   for (;;) {
@@ -63,11 +71,44 @@ PairingQr decodePairingQr(String text) {
   return qr;
 }
 
+/// Encodes the approver-initiated offer QR payload (canonical JSON of [PairingOfferQr]).
+String encodePairingOfferQr(PairingOfferQr qr) => canonicalJson(qr.toJson());
+
+PairingOfferQr decodePairingOfferQr(String text) {
+  final Object? j;
+  try {
+    j = jsonDecode(text);
+  } on FormatException {
+    throw const LisoSecurityException('not a Liso pairing code');
+  }
+  if (j is! Map<String, Object?>) {
+    throw const LisoSecurityException('not a Liso pairing code');
+  }
+  final PairingOfferQr qr;
+  try {
+    qr = PairingOfferQr.fromJson(j);
+  } on Object {
+    throw const LisoSecurityException('unsupported or malformed pairing code');
+  }
+  final Uint8List key;
+  try {
+    key = unb64(qr.joinKey);
+  } on cr.LisoCryptoException {
+    throw const LisoSecurityException('malformed pairing join key');
+  }
+  if (key.length != 32) {
+    throw const LisoSecurityException('unsupported or malformed pairing code');
+  }
+  return qr;
+}
+
 enum PairingStatus {
   connecting,
   waitingForApprover,
+  waitingForPeer,
   approverJoined,
   waitingForCode,
+  waitingForConfirmation,
   codeRejected,
   verified,
   completed,
@@ -556,5 +597,339 @@ class PairingApproverSession extends _PairingChannel {
       cr.wipe(pt);
       grant.dispose();
     }
+  }
+}
+
+/// Approver-initiated (`offer`) pairing, approver side (SPEC §15.7): shows [qr] for a new
+/// device to scan, verifies the joining device's `join_mac` against `join_key`, waits for the
+/// user to call [approve], and sends the X-Wing-sealed v2 grant.
+class PairingOfferSession extends _PairingChannel {
+  PairingOfferSession._(
+    super.api,
+    super.connector, {
+    required this.liso,
+    required this.qr,
+    required this.expiresAt,
+    required Uint8List joinKey,
+    // A private field can't be a named initializing formal.
+    // ignore: prefer_initializing_formals
+  }) : _joinKey = joinKey;
+
+  static Future<PairingOfferSession> start({
+    required Liso liso,
+    required ApiClient api,
+    required SessionManager session,
+    WebSocketConnector? connector,
+  }) async {
+    final joinKey = cr.randomBytes(32);
+    final PairingOfferResponse res;
+    try {
+      res = await api.offerPairing();
+    } on Object {
+      cr.wipe(joinKey);
+      rethrow;
+    }
+    final qr = PairingOfferQr(
+      pairingId: res.pairingId,
+      joinKey: b64(joinKey),
+      serverUrl: api.serverUrl.toString(),
+    );
+    final s = PairingOfferSession._(
+      api,
+      connector,
+      liso: liso,
+      qr: qr,
+      expiresAt: res.expiresAt,
+      joinKey: joinKey,
+    );
+    try {
+      final token = await session.token();
+      await s._open(res.pairingId, PairingHelloApprover(token: token));
+    } on Object {
+      cr.wipe(joinKey);
+      rethrow;
+    }
+    return s;
+  }
+
+  final Liso liso;
+  final PairingOfferQr qr;
+  final int expiresAt;
+  final Uint8List _joinKey;
+  final Completer<PairingPeerInfo> _peer = Completer<PairingPeerInfo>();
+  Uint8List? _peerEphPub;
+  bool _approved = false;
+  bool _granted = false;
+
+  /// Text to render as the QR code.
+  String get qrText => encodePairingOfferQr(qr);
+
+  /// Platform, name and server-observed location of the joining device.
+  Future<PairingPeerInfo> get peer => _peer.future;
+
+  void _abort(Object error) {
+    _send(const PairingCancel());
+    _fail(error);
+  }
+
+  /// Explicitly approves the joining device after verifying its details.
+  void approve() {
+    if (_peerEphPub == null || _approved || _granted) return;
+    _approved = true;
+    _send(const PairingCodeResult(ok: true));
+  }
+
+  @override
+  Future<void> _handle(PairingServerMessage m) async {
+    switch (m) {
+      case PairingHelloOk():
+        if (_peerEphPub == null) _set(PairingStatus.waitingForPeer);
+      case PairingPeerInfo():
+        if (_peerEphPub != null) return;
+        Uint8List? ephPub;
+        Uint8List? gotMac;
+        try {
+          ephPub = unb64(m.ephPub);
+          if (m.joinMac != null) gotMac = unb64(m.joinMac!);
+        } on Object {
+          ephPub = null;
+          gotMac = null;
+        }
+        var matches = false;
+        if (m.pairingId == qr.pairingId &&
+            m.kem == KemAlgorithm.xwing &&
+            ephPub != null &&
+            ephPub.length == cr.xwingPublicKeyBytes &&
+            gotMac != null &&
+            gotMac.length == 32) {
+          final expected = pairingJoinMac(
+            _joinKey,
+            PairingCodeTranscript(
+              pairingId: qr.pairingId,
+              kem: KemAlgorithm.xwing,
+              ephPubHash: b64(cr.sha256(ephPub)),
+              platform: m.platform,
+            ),
+          );
+          matches = cr.bytesEqual(gotMac, expected);
+        }
+        if (!matches) {
+          _abort(
+            const LisoSecurityException(
+              'pairing peer does not match the QR code',
+            ),
+          );
+          return;
+        }
+        _peerEphPub = ephPub;
+        if (!_peer.isCompleted) _peer.complete(m);
+        _set(PairingStatus.waitingForConfirmation);
+      case PairingCodeVerdict(:final ok):
+        if (!ok || !_approved) {
+          _abort(
+            const LisoSecurityException(
+              'server pairing verdict does not match this device',
+            ),
+          );
+          return;
+        }
+        _set(PairingStatus.verified);
+        if (!_granted) {
+          _granted = true;
+          _sendGrant();
+        }
+      case PairingClosed(:final reason):
+        if (reason == PairingCloseReason.completed) {
+          cr.wipe(_joinKey);
+          _complete();
+        } else {
+          _onClosed(m);
+        }
+      case PairingError(:final code, :final message):
+        _fail(
+          LisoApiException(
+            status: 0,
+            code: code,
+            wireCode: code.wire,
+            message: message,
+          ),
+        );
+      default:
+        break;
+    }
+  }
+
+  @override
+  void _fail(Object error) {
+    cr.wipe(_joinKey);
+    super._fail(error);
+  }
+
+  void _sendGrant() {
+    final acc = liso.account!;
+    final ephPub = _peerEphPub!;
+    final grant = PairingGrantPayload(
+      pairingId: qr.pairingId,
+      accountId: acc.accountId,
+      amk: Uint8List.fromList(liso.keys.amk),
+      account: acc.info,
+    );
+    final pt = grant.encode();
+    try {
+      _send(
+        PairingGrant(
+          sealedValue: b64(
+            cr.sealBoxPq(
+              pt,
+              ephPub,
+              contextAd: pairingGrantContextAd(qr.pairingId),
+            ),
+          ),
+        ),
+      );
+    } finally {
+      cr.wipe(pt);
+      grant.dispose();
+    }
+  }
+}
+
+/// Approver-initiated (`offer`) pairing, new-device side (SPEC §15.7): scans the approver's
+/// [PairingOfferQr], sends `hello_join` with its X-Wing ephemeral public key authenticated by
+/// `join_mac`, and completes enrollment once the approver taps Approve.
+class PairingJoinOfferSession extends _PairingChannel {
+  PairingJoinOfferSession._(
+    super.api,
+    super.connector, {
+    required this.liso,
+    required this.qr,
+    required this._ephPublic,
+    required this._ephSecret,
+  });
+
+  static Future<PairingJoinOfferSession> join({
+    required Liso liso,
+    required ApiClient api,
+    required PairingOfferQr qr,
+    required DevicePlatform platform,
+    String? deviceName,
+    WebSocketConnector? connector,
+  }) async {
+    final Uint8List joinKey;
+    try {
+      joinKey = unb64(qr.joinKey);
+    } on cr.LisoCryptoException {
+      throw const LisoSecurityException('malformed pairing join key');
+    }
+    if (joinKey.length != 32) {
+      cr.wipe(joinKey);
+      throw const LisoSecurityException('malformed pairing join key');
+    }
+    final eph = cr.generateXWingKeyPair();
+    cr.wipe(eph.seed);
+    final String joinMac;
+    try {
+      joinMac = b64(
+        pairingJoinMac(
+          joinKey,
+          PairingCodeTranscript(
+            pairingId: qr.pairingId,
+            kem: KemAlgorithm.xwing,
+            ephPubHash: b64(cr.sha256(eph.publicKey)),
+            platform: platform,
+          ),
+        ),
+      );
+    } finally {
+      cr.wipe(joinKey);
+    }
+    final s = PairingJoinOfferSession._(
+      api,
+      connector,
+      liso: liso,
+      qr: qr,
+      ephPublic: eph.publicKey,
+      ephSecret: eph.secretKey,
+    );
+    await s._open(
+      qr.pairingId,
+      PairingHelloJoin(
+        kem: KemAlgorithm.xwing,
+        ephPub: b64(eph.publicKey),
+        platform: platform,
+        deviceName: deviceName,
+        joinMac: joinMac,
+      ),
+    );
+    return s;
+  }
+
+  final Liso liso;
+  final PairingOfferQr qr;
+  final Uint8List _ephPublic;
+  final Uint8List _ephSecret;
+
+  @override
+  Future<void> _handle(PairingServerMessage m) async {
+    switch (m) {
+      case PairingHelloOk():
+        _set(PairingStatus.waitingForApprover);
+      case PairingApproverJoined():
+        _set(PairingStatus.waitingForConfirmation);
+      case PairingCodeVerdict(:final ok):
+        if (ok) _set(PairingStatus.verified);
+      case PairingGrant(:final sealedValue):
+        final PairingGrantPayload grant;
+        try {
+          final opened = cr.openSealedBoxPq(
+            unb64(sealedValue),
+            _ephPublic,
+            _ephSecret,
+            contextAd: pairingGrantContextAd(qr.pairingId),
+          );
+          try {
+            grant = PairingGrantPayload.decode(
+              opened,
+              expectedPairingId: qr.pairingId,
+            );
+          } finally {
+            cr.wipe(opened);
+          }
+        } on cr.LisoCryptoException {
+          cr.wipe(_ephSecret);
+          throw const LisoSecurityException('pairing grant does not open');
+        }
+        if (grant.pairingId != qr.pairingId) {
+          grant.dispose();
+          cr.wipe(_ephSecret);
+          throw const LisoSecurityException('pairing grant id mismatch');
+        }
+        try {
+          await liso.completePairing(grant);
+        } finally {
+          grant.dispose();
+          cr.wipe(_ephSecret);
+        }
+        _complete();
+      case PairingClosed():
+        _onClosed(m);
+      case PairingError(:final code, :final message):
+        _fail(
+          LisoApiException(
+            status: 0,
+            code: code,
+            wireCode: code.wire,
+            message: message,
+          ),
+        );
+      default:
+        break;
+    }
+  }
+
+  @override
+  void _fail(Object error) {
+    cr.wipe(_ephSecret);
+    super._fail(error);
   }
 }

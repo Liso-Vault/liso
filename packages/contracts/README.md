@@ -1,6 +1,6 @@
 # @liso/contracts
 
-The Liso 2 wire contracts: zod schemas for the sync server's HTTP API and WebSocket messages,
+The Liso wire contracts: zod schemas for the sync server's HTTP API and WebSocket messages,
 signed statements (canonical signing bytes), error codes, and the decrypted record payloads with
 their three-way merge.
 

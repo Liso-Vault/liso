@@ -1,4 +1,7 @@
 folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp
 Social,1,login,Example Social,"Two lines
-of notes",,0,"https://social.example.com,https://m.social.example.com",alice,correct-horse-1,JBSWY3DPEHPK3PXP
-,,note,Door codes,Front door: 4321,,0,,,,
+of notes","Recovery: alpha-bravo",0,"https://social.example.com,https://m.social.example.com",alice,correct-horse-1,JBSWY3DPEHPK3PXP
+,,login,Example Shop,,,0,https://shop.example.com,alice@example.com,"pa,ss""word",
+Work/Servers,,note,Server notes,"ssh root@host.example.com
+port 2222",,1,,,,
+Ünïcode,,login,Café ☕,,,0,androidapp://com.example.cafe,café-user,café-pass,otpauth://totp/Cafe:alice?secret=JBSWY3DPEHPK3PXP&issuer=Cafe

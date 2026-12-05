@@ -1,6 +1,6 @@
 # @liso/crypto-spec
 
-The byte-level specification of Liso v2 cryptography and the shared test vectors that every
+The byte-level specification of Liso cryptography and the shared test vectors that every
 implementation must pass.
 
 - [`SPEC.md`](SPEC.md): BIP-39 recovery phrase, HKDF derivations, Argon2id password KEK, key wrap

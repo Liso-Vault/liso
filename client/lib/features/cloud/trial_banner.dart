@@ -6,14 +6,18 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
+import 'billing.dart';
 import 'cloud_plan.dart';
+import 'gifts.dart' show giftDaysLeft;
+import 'upsell.dart' show upsellLastShownPref, upsellShownToday;
 
 /// Device pref holding the day (`yyyy-mm-dd`) the banner was last dismissed.
 const String trialBannerPref = 'cloud_trial_banner_dismissed';
 
 /// A gentle note at the top of the vault list when the Liso Cloud trial has three days or
 /// fewer left: the account then moves to Liso Cloud Free (it never loses access). Only shown
-/// when the server reports a trial; dismissing hides it for the day.
+/// when the server reports a trial; dismissing hides it for the day, and it stays hidden on a
+/// day a trial sheet was shown (PLAN §10.2 pacing).
 class TrialEndingBanner extends ConsumerStatefulWidget {
   const TrialEndingBanner({super.key});
 
@@ -31,12 +35,24 @@ class _TrialEndingBannerState extends ConsumerState<TrialEndingBanner> {
   @override
   Widget build(BuildContext context) {
     final info = ref.watch(cloudPlanProvider).value;
+    final billing = ref.watch(billingStatusProvider).value;
     final prefs = ref.watch(prefsProvider);
-    final days = info?.trialDaysLeft(DateTime.now());
+    // A gift in its last 7 days (§7.4): the only reminder, since Liso has no email or push.
+    final giftDays = billing?.willRenew == true
+        ? null
+        : giftDaysLeft(info, DateTime.now());
+    final trialDays = billing?.active == true
+        ? null
+        : info?.trialDaysLeft(DateTime.now());
+    final days = giftDays ?? trialDays;
     final show =
         days != null &&
-        days <= 3 &&
-        prefs.viewPref(trialBannerPref, '') != _today();
+        (giftDays != null || days <= 3) &&
+        prefs.viewPref(trialBannerPref, '') != _today() &&
+        !upsellShownToday(
+          prefs.viewPref(upsellLastShownPref, ''),
+          DateTime.now(),
+        );
     final theme = Theme.of(context);
     final c = theme.colorScheme;
     final reduce = MediaQuery.disableAnimationsOf(context);
@@ -49,7 +65,7 @@ class _TrialEndingBannerState extends ConsumerState<TrialEndingBanner> {
           : Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
               child: Material(
-                key: const Key('trial_banner'),
+                key: Key(giftDays != null ? 'gift_banner' : 'trial_banner'),
                 color: c.primary.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(20),
                 child: InkWell(
@@ -77,19 +93,34 @@ class _TrialEndingBannerState extends ConsumerState<TrialEndingBanner> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                tp('trial_banner_title', days),
+                                giftDays != null
+                                    ? tp(
+                                        info?.plan == 'families'
+                                            ? 'gift_banner_title_families'
+                                            : 'gift_banner_title',
+                                        giftDays,
+                                      )
+                                    : tp('trial_banner_title', days),
                                 style: theme.textTheme.titleSmall,
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                t('trial_banner_body_free'),
+                                t(
+                                  giftDays != null
+                                      ? 'gift_banner_body'
+                                      : 'trial_banner_body_free',
+                                ),
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: c.onSurfaceVariant,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                t('see_plans'),
+                                t(
+                                  giftDays != null
+                                      ? 'gift_keep_premium'
+                                      : 'see_plans',
+                                ),
                                 style: theme.textTheme.labelLarge?.copyWith(
                                   color: c.primary,
                                 ),

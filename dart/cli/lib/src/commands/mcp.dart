@@ -45,12 +45,14 @@ class McpCommand extends LisoCommand {
   String get description => 'Run the stdio MCP server for AI agents, or manage profiles, agent tokens and the audit log.';
   @override
   String get invocation => 'liso mcp [--profile <name>] [--token-file <path>] [--approve-for <duration>] [--http [--port N]]\n'
+      '       liso mcp connect [--client <name|auto>]\n'
       '       liso mcp setup --client claude-code|claude-desktop|cursor|codex|vscode|windsurf [--write]\n'
       '       liso mcp doctor [--client <name>]\n'
-      '       liso mcp profile add|list|show|remove ...\n'
+      '       liso mcp profile add|set|list|show|remove ...\n'
       '       liso mcp token create|list|revoke ...\n'
       '       liso mcp link-app [--rotate] [--print]\n'
-      '       liso mcp audit verify|tail';
+      '       liso mcp audit verify|tail\n'
+      '       liso mcp trust list | revoke [<profile> | --all]';
 
   static const Duration defaultTokenTtl = Duration(days: 30);
   static const Duration maxTokenTtl = Duration(days: 365);
@@ -64,6 +66,8 @@ class McpCommand extends LisoCommand {
         'token' => _token(rest.sublist(1)),
         'link-app' => _linkApp(rest.sublist(1)),
         'audit' => _audit(rest.sublist(1)),
+        'trust' => _trust(rest.sublist(1)),
+        'connect' => mcpConnect(this, rest.sublist(1)),
         'setup' => mcpSetup(this, rest.sublist(1)),
         'doctor' => mcpDoctor(this, rest.sublist(1)),
         _ => usageException('unknown mcp subcommand ${rest.first}'),
@@ -97,6 +101,9 @@ class McpCommand extends LisoCommand {
       profile: profile,
       audit: AuditLog(ctx.paths.auditLog),
       approvers: rt.approvers,
+      remoteApprover: rt.remote,
+      pauses: rt.pauses,
+      trusts: rt.trusts,
       packs: ctx.packs,
       approveFor: rt.approveFor,
       elicitation: profile.elicitation && !http,
@@ -155,7 +162,7 @@ class McpCommand extends LisoCommand {
   // ---------------------------------------------------------------- profiles
 
   Future<int> _profile(List<String> args) async {
-    if (args.isEmpty) usageException('expected profile add|list|show|remove');
+    if (args.isEmpty) usageException('expected profile add|set|list|show|remove');
     final cfg = ctx.config;
     switch (args.first) {
       case 'add':
@@ -177,6 +184,9 @@ class McpCommand extends LisoCommand {
           ..addFlag('elicitation', defaultsTo: false, negatable: false,
               help: 'Also accept approvals through MCP elicitation (the MCP client draws and answers that form).')
           ..addOption('approve-for-max', help: 'Allow `liso mcp --approve-for` up to this long (max 8h).', valueHelp: 'DURATION')
+          ..addOption('remote-approve', allowed: RemoteApproveScope.values.map((v) => v.wire), defaultsTo: 'writes',
+              help: 'Which requests your other devices may approve (they race the local approvers): none, reads, '
+                  'writes (reads and changes; the default) or all.')
           ..addOption('token-ttl', help: 'Lifetime of the agent token printed when a session is unlocked (default 30d).', valueHelp: 'DURATION')
           ..addFlag('no-token', negatable: false, help: 'Do not create an agent token.')
           ..addFlag('force', negatable: false, help: 'Replace an existing profile (its agent tokens stop working).');
@@ -229,6 +239,7 @@ class McpCommand extends LisoCommand {
           createdAt: DateTime.now().millisecondsSinceEpoch,
           elicitation: r['elicitation'] as bool,
           approveForMaxSeconds: approveMax?.inSeconds,
+          remoteApprove: RemoteApproveScope.parse(r['remote-approve'] as String),
         );
         if (prof.approval == ApprovalMode.none) {
           ctx.io.err.writeln('warning: --approval none is trusted mode: the agent reads and changes everything in this '
@@ -258,10 +269,34 @@ class McpCommand extends LisoCommand {
           }
         });
         return 0;
+      case 'set':
+        final p = ArgParser()
+          ..addOption('remote-approve', allowed: RemoteApproveScope.values.map((v) => v.wire),
+              help: 'Which requests your other devices may approve: none, reads, writes or all.');
+        ArgResults r;
+        try {
+          r = p.parse(args.sublist(1));
+        } on FormatException catch (e) {
+          usageException(e.message);
+        }
+        if (r.rest.length != 1) usageException('liso mcp profile set <name> --remote-approve none|reads|writes|all\n${p.usage}');
+        final name = r.rest.single;
+        final remote = r['remote-approve'] as String? ?? usageException('nothing to set (pass --remote-approve)');
+        final cur = cfg.profiles[name] ??
+            (name == McpProfile.defaultProfile.name ? McpProfile.defaultProfile : null) ??
+            (throw CliException(ExitCodes.notFound, 'no profile "$name"'));
+        final prof = cur.withRemoteApprove(RemoteApproveScope.parse(remote));
+        cfg.profiles[name] = prof;
+        cfg.save(ctx.paths);
+        out.result({...prof.toDisplayJson(), ...prof.toJson()}, () {
+          out.say('Profile "$name": remote approval ${_remoteText(prof.remoteApprove)}.');
+          out.say('Agent tokens keep working; restart running `liso mcp` servers to apply it.');
+        });
+        return 0;
       case 'list':
         final rows = [for (final e in cfg.profiles.values) {...e.toDisplayJson(), ...e.toJson(), 'approval': e.approval.wire}];
         out.result(rows, () => out.table(
-          ['NAME', 'VAULTS', 'FOLDERS', 'TAGS', 'PERMISSIONS', 'APPROVAL', 'TTL', 'ELICITATION'],
+          ['NAME', 'VAULTS', 'FOLDERS', 'TAGS', 'PERMISSIONS', 'APPROVAL', 'REMOTE', 'TTL', 'ELICITATION'],
           [
             for (final r in rows)
               [
@@ -271,6 +306,7 @@ class McpCommand extends LisoCommand {
                 (r['tags']! as List).join(','),
                 (r['permissions']! as List).join('+'),
                 '${r['approval']}',
+                '${r['remote_approve']}',
                 r['ttl_seconds'] == null ? '' : '${r['ttl_seconds']}s',
                 r['elicitation'] == true ? 'yes' : 'no',
               ],
@@ -286,6 +322,7 @@ class McpCommand extends LisoCommand {
               'folders ${prof.folders.isEmpty ? 'any' : prof.folders.join(', ')}; tags ${prof.tags.isEmpty ? 'any' : prof.tags.join(', ')}');
           out.say('  permissions: ${prof.permissions.isEmpty ? '(list only)' : prof.permissions.join(', ')}');
           out.say('  approval:    ${prof.approval.wire}');
+          out.say('  remote:      ${_remoteText(prof.remoteApprove)}');
           if (prof.fileDir != null) out.say('  file dir:    ${prof.fileDir}');
           if (prof.ttlSeconds != null) out.say('  ttl:         ${prof.ttlSeconds}s');
           if (prof.approveForMaxSeconds != null) out.say('  approve-for: up to ${prof.approveForMaxSeconds}s');
@@ -301,8 +338,15 @@ class McpCommand extends LisoCommand {
             () => out.say('Removed profile "${args[1]}"${n == 0 ? '' : ' and revoked $n agent token(s)'}'));
         return 0;
     }
-    usageException('expected profile add|list|show|remove');
+    usageException('expected profile add|set|list|show|remove');
   }
+
+  static String _remoteText(RemoteApproveScope s) => switch (s) {
+    RemoteApproveScope.none => 'off (local approvers only)',
+    RemoteApproveScope.reads => 'reads (your devices may approve secret reads)',
+    RemoteApproveScope.writes => 'writes (your devices may approve reads and changes)',
+    RemoteApproveScope.all => 'all (your devices may approve every request)',
+  };
 
   Duration _tokenTtl(Duration? d) {
     final ttl = d ?? defaultTokenTtl;
@@ -429,6 +473,49 @@ class McpCommand extends LisoCommand {
   }
 
   // ---------------------------------------------------------------- audit
+
+  /// `liso mcp trust list | revoke [<profile> | --all]`: "Trust this agent" grants (SPEC §15.12).
+  /// Revoking needs no unlock (it only removes trust); running `liso mcp` servers stop honoring
+  /// the trust from their next request that reads the file (a new process) or at once after a
+  /// restart of the AI app.
+  Future<int> _trust(List<String> args) async {
+    final reg = AgentRegistry(ctx.paths.agents);
+    final sub = args.isEmpty ? 'list' : args.first;
+    switch (sub) {
+      case 'list':
+        final all = listAgentTrusts(reg);
+        out.result(
+          {
+            'trusts': [
+              for (final e in all.entries)
+                {'profile': e.key, 'until': e.value.until.millisecondsSinceEpoch, 'by': e.value.by},
+            ],
+          },
+          () {
+            if (all.isEmpty) {
+              out.say('No agent is trusted right now.');
+              return;
+            }
+            for (final e in all.entries) {
+              out.say('Profile "${e.key}" trusted until ${e.value.until.toLocal()} (by ${sanitizeText(e.value.by, max: 60)})');
+            }
+          },
+        );
+        return 0;
+      case 'revoke':
+        final rest = args.sublist(1);
+        final all = rest.contains('--all');
+        final names = rest.where((a) => a != '--all').toList();
+        if (all == names.isNotEmpty) usageException('liso mcp trust revoke <profile> | --all');
+        final n = revokeAgentTrust(reg, all ? null : names.single);
+        out.result(
+          {'revoked': n},
+          () => out.say(n == 0 ? 'Nothing to revoke.' : 'Revoked trust for ${all ? '$n profile(s)' : 'profile "${names.single}"'}.'),
+        );
+        return 0;
+    }
+    usageException('liso mcp trust list | revoke [<profile> | --all]');
+  }
 
   Future<int> _audit(List<String> args) async {
     if (args.isEmpty) usageException('expected audit verify|tail');

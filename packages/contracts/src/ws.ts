@@ -1,5 +1,15 @@
 import { z } from "zod";
-import { AccountId, Counter, DeviceId, Epoch, TimestampMs, VaultId, VaultRole } from "./common.ts";
+import { AgentApprovalOutcome } from "./approvals.ts";
+import {
+  AccountId,
+  Counter,
+  DeviceId,
+  Epoch,
+  TimestampMs,
+  Uuid,
+  VaultId,
+  VaultRole,
+} from "./common.ts";
 import { ErrorCode } from "./errors.ts";
 import { def } from "./registry.ts";
 import { VaultInvite, VaultKind, VaultRecord } from "./vaults.ts";
@@ -121,6 +131,31 @@ export const InviteEvent = def(
   z.object({ type: z.literal("invite"), invite: VaultInvite }),
 );
 
+/**
+ * An agent approval request is waiting (crypto-spec §15.11). Sent to devices registered for
+ * approvals; the device fetches `GET /v1/approvals/:approval_id` and decrypts it after unlock.
+ */
+export const ApprovalRequestedEvent = def(
+  "ApprovalRequestedEvent",
+  z.object({
+    type: z.literal("approval_requested"),
+    approval_id: Uuid,
+    expires_at: TimestampMs,
+    requester_device_id: DeviceId,
+  }),
+);
+
+/** An approval request closed: dismiss its sheet or notification. */
+export const ApprovalClosedEvent = def(
+  "ApprovalClosedEvent",
+  z.object({
+    type: z.literal("approval_closed"),
+    approval_id: Uuid,
+    outcome: AgentApprovalOutcome,
+    approver_device_id: DeviceId.nullable(),
+  }),
+);
+
 export const WsServerMessage = def(
   "WsServerMessage",
   z.discriminatedUnion("type", [
@@ -132,6 +167,8 @@ export const WsServerMessage = def(
     DeviceRevokedEvent,
     AccountUpdatedEvent,
     InviteEvent,
+    ApprovalRequestedEvent,
+    ApprovalClosedEvent,
   ]),
 );
 export type WsServerMessage = z.infer<typeof WsServerMessage>;
@@ -142,4 +179,6 @@ export type AccountEvent =
   | z.infer<typeof MembershipChangedEvent>
   | z.infer<typeof DeviceRevokedEvent>
   | z.infer<typeof AccountUpdatedEvent>
-  | z.infer<typeof InviteEvent>;
+  | z.infer<typeof InviteEvent>
+  | z.infer<typeof ApprovalRequestedEvent>
+  | z.infer<typeof ApprovalClosedEvent>;

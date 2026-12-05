@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<resources>
+    <string name="liso_push_channel_name">Agentengenehmigungen</string>
+    <string name="liso_push_channel_description">Ein KI-Agent bittet um Zugriff auf Ihren Tresor.</string>
+    <string name="liso_push_notif_title">Liso</string>
+    <string name="liso_push_notif_body">Ein KI-Agent bittet um Zugriff. Zum Prüfen tippen.</string>
+</resources>

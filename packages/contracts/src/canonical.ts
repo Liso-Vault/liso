@@ -21,8 +21,11 @@ export const SIGNATURE_PURPOSES = [
   "account_delete",
   "recovery_rotate",
   "pairing_code",
+  "pairing_join",
   "key_binding",
   "key_binding_pq",
+  "account_moved",
+  "agent_approval",
 ] as const;
 export type SignaturePurpose = (typeof SIGNATURE_PURPOSES)[number];
 

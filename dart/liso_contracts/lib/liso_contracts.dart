@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-/// Liso v2 sync wire contracts and decrypted record payloads.
+/// Liso sync wire contracts and decrypted record payloads.
 ///
 /// Models, protocol constants and decoders are generated from `packages/contracts`
 /// (`pnpm --filter @liso/contracts gen`). Hand-written and checked against shared fixtures:

@@ -885,17 +885,21 @@ the engine must produce (`expected.json`); `dart test` in `dart/liso_packs` chec
 
 Column layouts follow each product's documented export as of late 2026. Formats drift, so
 when an export changes, add the new columns as `from` alternatives rather than replacing the old ones.
-KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
+KeePass KDBX is not read (KeePass 2 XML is read by the app's built-in reader, not a pack importer).
+
+Zip exports declare `container` (1Password `export.data`, Proton Pass `data.json`, Dashlane's five
+CSVs). The SDK opens the zip and runs every importer from the same `source` whose entry it holds.
+Fixtures use only made-up example.com data.
 ''',
     r'''dev.liso/importers/apple-passwords-csv.json''': r'''{
   "id": "liso.import.apple-passwords-csv",
-  "version": 1,
+  "version": 2,
   "title": "Apple Passwords (CSV)",
   "source": "Apple Passwords",
   "format": "csv",
   "description": "The CSV that Apple Passwords and Safari export.",
   "detect": {
-    "columns": ["Title", "URL", "Username", "Password", "Notes", "OTPAuth"]
+    "columns": ["Title", "URL", "Username", "Password", "OTPAuth"]
   },
   "rules": [
     {
@@ -911,7 +915,8 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
           "from": "Password"
         },
         "website": {
-          "from": "URL"
+          "from": "URL",
+          "transforms": ["httpsIfMissing"]
         },
         "totp": {
           "from": "OTPAuth"
@@ -927,21 +932,13 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
 ''',
     r'''dev.liso/importers/bitwarden-csv.json''': r'''{
   "id": "liso.import.bitwarden-csv",
-  "version": 1,
+  "version": 2,
   "title": "Bitwarden (CSV)",
   "source": "Bitwarden",
   "format": "csv",
-  "description": "Bitwarden's CSV export (logins and secure notes; cards and identities need the JSON export).",
+  "description": "Bitwarden's CSV export, personal or organization (logins and secure notes; cards, identities and SSH keys need the JSON export).",
   "detect": {
-    "columns": [
-      "folder",
-      "favorite",
-      "type",
-      "name",
-      "login_uri",
-      "login_username",
-      "login_password"
-    ]
+    "columns": ["type", "name", "login_uri", "login_username", "login_password"]
   },
   "rules": [
     {
@@ -956,7 +953,7 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         "from": "name"
       },
       "folder": {
-        "from": "folder"
+        "from": ["folder", "collections"]
       },
       "favorite": {
         "from": "favorite",
@@ -983,7 +980,7 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         "from": "name"
       },
       "folder": {
-        "from": "folder"
+        "from": ["folder", "collections"]
       },
       "favorite": {
         "from": "favorite",
@@ -1002,8 +999,7 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
             {
               "name": "split",
               "arg": ","
-            },
-            "first"
+            }
           ]
         },
         "totp": {
@@ -1028,11 +1024,11 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
 ''',
     r'''dev.liso/importers/bitwarden-json.json''': r'''{
   "id": "liso.import.bitwarden-json",
-  "version": 1,
+  "version": 2,
   "title": "Bitwarden (JSON)",
   "source": "Bitwarden",
   "format": "json",
-  "description": "Bitwarden's unencrypted JSON export: logins, notes, cards, identities and SSH keys.",
+  "description": "Bitwarden's unencrypted JSON export (personal or organization): logins, notes, cards, identities and SSH keys. Passkeys and attachments are not included in the export.",
   "json": {
     "root": "$.items[*]"
   },
@@ -1056,8 +1052,7 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
           "from": "login.password"
         },
         "website": {
-          "from": "login.uris[*].uri",
-          "transforms": ["first"]
+          "from": "login.uris[*].uri"
         },
         "totp": {
           "from": "login.totp"
@@ -1070,12 +1065,25 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         "from": "name"
       },
       "folder": {
-        "lookup": {
-          "from": "folderId",
-          "in": "$.folders[*]",
-          "key": "id",
-          "value": "name"
-        }
+        "concat": [
+          {
+            "lookup": {
+              "from": "folderId",
+              "in": "$.folders[*]",
+              "key": "id",
+              "value": "name"
+            }
+          },
+          {
+            "lookup": {
+              "from": "collectionIds[0]",
+              "in": "$.collections[*]",
+              "key": "id",
+              "value": "name"
+            }
+          }
+        ],
+        "sep": "/"
       },
       "favorite": {
         "from": "favorite",
@@ -1084,7 +1092,21 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       "customFields": {
         "from": "fields",
         "name": "name",
-        "value": "value"
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "1"
+          }
+        }
+      },
+      "createdAt": {
+        "from": "creationDate",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "revisionDate",
+        "transforms": ["isoDate"]
       }
     },
     {
@@ -1104,12 +1126,25 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         "from": "name"
       },
       "folder": {
-        "lookup": {
-          "from": "folderId",
-          "in": "$.folders[*]",
-          "key": "id",
-          "value": "name"
-        }
+        "concat": [
+          {
+            "lookup": {
+              "from": "folderId",
+              "in": "$.folders[*]",
+              "key": "id",
+              "value": "name"
+            }
+          },
+          {
+            "lookup": {
+              "from": "collectionIds[0]",
+              "in": "$.collections[*]",
+              "key": "id",
+              "value": "name"
+            }
+          }
+        ],
+        "sep": "/"
       },
       "favorite": {
         "from": "favorite",
@@ -1118,7 +1153,21 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       "customFields": {
         "from": "fields",
         "name": "name",
-        "value": "value"
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "1"
+          }
+        }
+      },
+      "createdAt": {
+        "from": "creationDate",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "revisionDate",
+        "transforms": ["isoDate"]
       }
     },
     {
@@ -1163,12 +1212,25 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         "from": "name"
       },
       "folder": {
-        "lookup": {
-          "from": "folderId",
-          "in": "$.folders[*]",
-          "key": "id",
-          "value": "name"
-        }
+        "concat": [
+          {
+            "lookup": {
+              "from": "folderId",
+              "in": "$.folders[*]",
+              "key": "id",
+              "value": "name"
+            }
+          },
+          {
+            "lookup": {
+              "from": "collectionIds[0]",
+              "in": "$.collections[*]",
+              "key": "id",
+              "value": "name"
+            }
+          }
+        ],
+        "sep": "/"
       },
       "favorite": {
         "from": "favorite",
@@ -1177,7 +1239,21 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       "customFields": {
         "from": "fields",
         "name": "name",
-        "value": "value"
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "1"
+          }
+        }
+      },
+      "createdAt": {
+        "from": "creationDate",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "revisionDate",
+        "transforms": ["isoDate"]
       }
     },
     {
@@ -1253,12 +1329,25 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         "from": "name"
       },
       "folder": {
-        "lookup": {
-          "from": "folderId",
-          "in": "$.folders[*]",
-          "key": "id",
-          "value": "name"
-        }
+        "concat": [
+          {
+            "lookup": {
+              "from": "folderId",
+              "in": "$.folders[*]",
+              "key": "id",
+              "value": "name"
+            }
+          },
+          {
+            "lookup": {
+              "from": "collectionIds[0]",
+              "in": "$.collections[*]",
+              "key": "id",
+              "value": "name"
+            }
+          }
+        ],
+        "sep": "/"
       },
       "favorite": {
         "from": "favorite",
@@ -1267,7 +1356,21 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       "customFields": {
         "from": "fields",
         "name": "name",
-        "value": "value"
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "1"
+          }
+        }
+      },
+      "createdAt": {
+        "from": "creationDate",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "revisionDate",
+        "transforms": ["isoDate"]
       }
     },
     {
@@ -1296,12 +1399,25 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         "from": "name"
       },
       "folder": {
-        "lookup": {
-          "from": "folderId",
-          "in": "$.folders[*]",
-          "key": "id",
-          "value": "name"
-        }
+        "concat": [
+          {
+            "lookup": {
+              "from": "folderId",
+              "in": "$.folders[*]",
+              "key": "id",
+              "value": "name"
+            }
+          },
+          {
+            "lookup": {
+              "from": "collectionIds[0]",
+              "in": "$.collections[*]",
+              "key": "id",
+              "value": "name"
+            }
+          }
+        ],
+        "sep": "/"
       },
       "favorite": {
         "from": "favorite",
@@ -1310,7 +1426,21 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       "customFields": {
         "from": "fields",
         "name": "name",
-        "value": "value"
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "1"
+          }
+        }
+      },
+      "createdAt": {
+        "from": "creationDate",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "revisionDate",
+        "transforms": ["isoDate"]
       }
     }
   ]
@@ -1354,25 +1484,20 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
 ''',
     r'''dev.liso/importers/dashlane-csv.json''': r'''{
   "id": "liso.import.dashlane-csv",
-  "version": 1,
+  "version": 2,
   "title": "Dashlane (CSV)",
   "source": "Dashlane",
   "format": "csv",
+  "container": {
+    "type": "zip",
+    "entry": "credentials.csv"
+  },
   "csv": {
     "caseInsensitive": true
   },
-  "description": "credentials.csv from Dashlane's CSV export (one file per item type; this reads logins).",
+  "description": "credentials.csv from Dashlane's CSV export (logins). Pick the export .zip to import logins, notes, payments, IDs and personal info together.",
   "detect": {
-    "columns": [
-      "username",
-      "username2",
-      "username3",
-      "title",
-      "password",
-      "note",
-      "url",
-      "category"
-    ]
+    "columns": ["username", "username2", "title", "password", "note", "url"]
   },
   "rules": [
     {
@@ -1391,7 +1516,8 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
           "from": "password"
         },
         "website": {
-          "from": "url"
+          "from": "url",
+          "transforms": ["httpsIfMissing"]
         },
         "totp": {
           "from": ["otpUrl", "otpSecret"]
@@ -1405,9 +1531,355 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
   ]
 }
 ''',
+    r'''dev.liso/importers/dashlane-ids-csv.json''': r'''{
+  "id": "liso.import.dashlane-ids-csv",
+  "version": 1,
+  "title": "Dashlane (CSV)",
+  "source": "Dashlane",
+  "format": "csv",
+  "container": {
+    "type": "zip",
+    "entry": "ids.csv"
+  },
+  "csv": {
+    "caseInsensitive": true
+  },
+  "description": "ids.csv from Dashlane's CSV export (passports, licences, ID cards and other ID numbers).",
+  "detect": {
+    "columns": ["type", "number", "name", "issue_date", "expiration_date", "place_of_issue"]
+  },
+  "rules": [
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "passport"
+        }
+      },
+      "template": "liso.document",
+      "title": {
+        "from": ["name", "number"]
+      },
+      "fields": {
+        "document_type": {
+          "const": "passport"
+        },
+        "number": {
+          "from": "number"
+        },
+        "full_name": {
+          "from": "name"
+        },
+        "issued_by": {
+          "from": ["place_of_issue", "state"]
+        },
+        "issued_on": {
+          "from": "issue_date"
+        },
+        "expiration_date": {
+          "from": "expiration_date"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "license"
+        }
+      },
+      "template": "liso.document",
+      "title": {
+        "from": ["name", "number"]
+      },
+      "fields": {
+        "document_type": {
+          "const": "drivers_license"
+        },
+        "number": {
+          "from": "number"
+        },
+        "full_name": {
+          "from": "name"
+        },
+        "issued_by": {
+          "from": ["place_of_issue", "state"]
+        },
+        "issued_on": {
+          "from": "issue_date"
+        },
+        "expiration_date": {
+          "from": "expiration_date"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "card"
+        }
+      },
+      "template": "liso.document",
+      "title": {
+        "from": ["name", "number"]
+      },
+      "fields": {
+        "document_type": {
+          "const": "id_card"
+        },
+        "number": {
+          "from": "number"
+        },
+        "full_name": {
+          "from": "name"
+        },
+        "issued_by": {
+          "from": ["place_of_issue", "state"]
+        },
+        "issued_on": {
+          "from": "issue_date"
+        },
+        "expiration_date": {
+          "from": "expiration_date"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "template": "liso.document",
+      "title": {
+        "from": ["name", "number"]
+      },
+      "fields": {
+        "document_type": {
+          "const": "other"
+        },
+        "number": {
+          "from": "number"
+        },
+        "full_name": {
+          "from": "name"
+        },
+        "issued_by": {
+          "from": ["place_of_issue", "state"]
+        },
+        "issued_on": {
+          "from": "issue_date"
+        },
+        "expiration_date": {
+          "from": "expiration_date"
+        }
+      },
+      "unmapped": "drop"
+    }
+  ]
+}
+''',
+    r'''dev.liso/importers/dashlane-notes-csv.json''': r'''{
+  "id": "liso.import.dashlane-notes-csv",
+  "version": 1,
+  "title": "Dashlane (CSV)",
+  "source": "Dashlane",
+  "format": "csv",
+  "container": {
+    "type": "zip",
+    "entry": "securenotes.csv"
+  },
+  "csv": {
+    "caseInsensitive": true
+  },
+  "description": "securenotes.csv from Dashlane's CSV export (secure notes).",
+  "detect": {
+    "columns": ["title", "note"]
+  },
+  "rules": [
+    {
+      "template": "liso.secure-note",
+      "title": {
+        "from": "title"
+      },
+      "folder": {
+        "from": "category"
+      },
+      "fields": {
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "drop"
+    }
+  ]
+}
+''',
+    r'''dev.liso/importers/dashlane-payments-csv.json''': r'''{
+  "id": "liso.import.dashlane-payments-csv",
+  "version": 1,
+  "title": "Dashlane (CSV)",
+  "source": "Dashlane",
+  "format": "csv",
+  "container": {
+    "type": "zip",
+    "entry": "payments.csv"
+  },
+  "csv": {
+    "caseInsensitive": true
+  },
+  "description": "payments.csv from Dashlane's CSV export (cards; bank accounts become notes with their details as fields).",
+  "detect": {
+    "columns": [
+      "type",
+      "account_name",
+      "account_holder",
+      "cc_number",
+      "code",
+      "expiration_month",
+      "expiration_year"
+    ]
+  },
+  "rules": [
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "payment_card"
+        }
+      },
+      "template": "liso.card",
+      "title": {
+        "from": ["account_name", "issuing_bank"]
+      },
+      "fields": {
+        "cardholder": {
+          "from": "account_holder"
+        },
+        "number": {
+          "from": "cc_number"
+        },
+        "cvc": {
+          "from": "code"
+        },
+        "expiry": {
+          "concat": [
+            {
+              "from": "expiration_month"
+            },
+            {
+              "from": "expiration_year"
+            }
+          ],
+          "sep": "/",
+          "transforms": ["monthYear"]
+        },
+        "issuer": {
+          "from": "issuing_bank"
+        },
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "template": "liso.secure-note",
+      "title": {
+        "from": ["account_name", "issuing_bank"]
+      },
+      "fields": {
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "customFields"
+    }
+  ]
+}
+''',
+    r'''dev.liso/importers/dashlane-personal-csv.json''': r'''{
+  "id": "liso.import.dashlane-personal-csv",
+  "version": 1,
+  "title": "Dashlane (CSV)",
+  "source": "Dashlane",
+  "format": "csv",
+  "container": {
+    "type": "zip",
+    "entry": "personalInfo.csv"
+  },
+  "csv": {
+    "caseInsensitive": true
+  },
+  "description": "personalInfo.csv from Dashlane's CSV export (names, emails, phone numbers and addresses).",
+  "detect": {
+    "columns": ["type", "first_name", "last_name", "email", "phone_number", "address", "item_name"]
+  },
+  "rules": [
+    {
+      "template": "liso.identity",
+      "title": {
+        "from": ["item_name", "first_name", "email", "phone_number", "address"]
+      },
+      "fields": {
+        "first_name": {
+          "from": "first_name"
+        },
+        "middle_name": {
+          "from": "middle_name"
+        },
+        "last_name": {
+          "from": "last_name"
+        },
+        "birth_date": {
+          "from": "date_of_birth"
+        },
+        "email": {
+          "from": "email"
+        },
+        "phone": {
+          "from": "phone_number"
+        },
+        "address": {
+          "concat": [
+            {
+              "from": "address"
+            },
+            {
+              "from": "address_building"
+            },
+            {
+              "from": "address_apartment"
+            },
+            {
+              "from": "city"
+            },
+            {
+              "from": "state"
+            },
+            {
+              "from": "zip"
+            },
+            {
+              "from": "country"
+            }
+          ],
+          "sep": ", "
+        },
+        "job_title": {
+          "from": "job_title"
+        },
+        "username": {
+          "from": "login"
+        }
+      },
+      "unmapped": "drop"
+    }
+  ]
+}
+''',
     r'''dev.liso/importers/firefox-csv.json''': r'''{
   "id": "liso.import.firefox-csv",
-  "version": 1,
+  "version": 2,
   "title": "Firefox (CSV)",
   "source": "Mozilla Firefox",
   "format": "csv",
@@ -1416,6 +1888,20 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
     "columns": ["url", "username", "password", "httpRealm", "formActionOrigin", "guid"]
   },
   "rules": [
+    {
+      "when": {
+        "startsWith": {
+          "path": "url",
+          "value": "chrome://"
+        }
+      },
+      "template": "liso.login",
+      "title": {
+        "from": "url"
+      },
+      "fields": {},
+      "skip": true
+    },
     {
       "template": "liso.login",
       "title": {
@@ -1448,7 +1934,7 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
 ''',
     r'''dev.liso/importers/generic-csv.json''': r'''{
   "id": "liso.import.generic-csv",
-  "version": 1,
+  "version": 2,
   "title": "Generic CSV",
   "source": "Any CSV",
   "format": "csv",
@@ -1463,7 +1949,7 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
     {
       "template": "liso.login",
       "title": {
-        "from": ["title", "name", "url", "website"]
+        "from": ["title", "name", "account", "url", "website", "web site"]
       },
       "folder": {
         "from": ["folder", "group", "grouping", "vault", "category"]
@@ -1483,20 +1969,20 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       },
       "fields": {
         "username": {
-          "from": ["username", "user", "login", "email"]
+          "from": ["username", "user", "user name", "login", "login name", "email"]
         },
         "password": {
           "from": ["password", "pass"]
         },
         "website": {
-          "from": ["url", "website", "uri", "login_uri"],
+          "from": ["url", "website", "web site", "uri", "login_uri"],
           "transforms": ["httpsIfMissing"]
         },
         "totp": {
           "from": ["totp", "otp", "otpauth", "2fa"]
         },
         "note": {
-          "from": ["notes", "note", "comments", "extra"]
+          "from": ["notes", "note", "comments", "comment", "extra"]
         }
       }
     }
@@ -1505,11 +1991,11 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
 ''',
     r'''dev.liso/importers/keepass-csv.json''': r'''{
   "id": "liso.import.keepass-csv",
-  "version": 1,
+  "version": 2,
   "title": "KeePass / KeePassXC (CSV)",
   "source": "KeePassXC",
   "format": "csv",
-  "description": "KeePassXC's CSV export. Export KeePass 2 databases to CSV (or open them in KeePassXC) first; KDBX and XML are not read directly.",
+  "description": "KeePassXC's CSV export (the database's root group is dropped from folder names). KeePass 2 XML is read by Detect Automatically; KDBX files are not read.",
   "detect": {
     "columns": ["Group", "Title", "Username", "Password", "URL", "Notes"]
   },
@@ -1523,12 +2009,8 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         "from": "Group",
         "transforms": [
           {
-            "name": "stripPrefix",
-            "arg": "Root/"
-          },
-          {
-            "name": "stripPrefix",
-            "arg": "Root"
+            "name": "afterFirst",
+            "arg": "/"
           },
           "nullIfEmpty"
         ]
@@ -1565,11 +2047,11 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
 ''',
     r'''dev.liso/importers/lastpass-csv.json''': r'''{
   "id": "liso.import.lastpass-csv",
-  "version": 1,
+  "version": 2,
   "title": "LastPass (CSV)",
   "source": "LastPass",
   "format": "csv",
-  "description": "LastPass's CSV export. Secure notes (url http://sn) become notes.",
+  "description": "LastPass's CSV export. Secure notes (url http://sn) become notes; entries without a site (url http://) get no URL.",
   "detect": {
     "columns": ["url", "username", "password", "extra", "name", "grouping", "fav"]
   },
@@ -1593,6 +2075,40 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         "transforms": ["boolean"]
       },
       "fields": {
+        "note": {
+          "from": "extra"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "url",
+          "value": "http://"
+        }
+      },
+      "template": "liso.login",
+      "title": {
+        "from": "name"
+      },
+      "folder": {
+        "from": "grouping"
+      },
+      "favorite": {
+        "from": "fav",
+        "transforms": ["boolean"]
+      },
+      "fields": {
+        "username": {
+          "from": "username"
+        },
+        "password": {
+          "from": "password"
+        },
+        "totp": {
+          "from": "totp"
+        },
         "note": {
           "from": "extra"
         }
@@ -1635,7 +2151,7 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
 ''',
     r'''dev.liso/importers/nordpass-csv.json''': r'''{
   "id": "liso.import.nordpass-csv",
-  "version": 1,
+  "version": 2,
   "title": "NordPass (CSV)",
   "source": "NordPass",
   "format": "csv",
@@ -1687,7 +2203,18 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
           "from": "note"
         }
       },
-      "unmapped": "drop"
+      "unmapped": "drop",
+      "customFields": {
+        "from": "custom_fields[*]",
+        "name": "label",
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "hidden"
+          }
+        }
+      }
     },
     {
       "when": {
@@ -1724,7 +2251,18 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
           "from": "note"
         }
       },
-      "unmapped": "drop"
+      "unmapped": "drop",
+      "customFields": {
+        "from": "custom_fields[*]",
+        "name": "label",
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "hidden"
+          }
+        }
+      }
     },
     {
       "when": {
@@ -1777,7 +2315,18 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
           "from": "note"
         }
       },
-      "unmapped": "drop"
+      "unmapped": "drop",
+      "customFields": {
+        "from": "custom_fields[*]",
+        "name": "label",
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "hidden"
+          }
+        }
+      }
     },
     {
       "template": "liso.login",
@@ -1795,28 +2344,39 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
           "from": "password"
         },
         "website": {
-          "from": "url"
-        },
-        "note": {
           "concat": [
             {
-              "from": "note"
+              "from": "url"
             },
             {
-              "from": "additional_urls"
+              "from": "additional_urls[*]"
             }
           ],
           "sep": "\n"
+        },
+        "note": {
+          "from": "note"
         }
       },
-      "unmapped": "drop"
+      "unmapped": "drop",
+      "customFields": {
+        "from": "custom_fields[*]",
+        "name": "label",
+        "value": "value",
+        "sensitive": {
+          "eq": {
+            "path": "type",
+            "value": "hidden"
+          }
+        }
+      }
     }
   ]
 }
 ''',
     r'''dev.liso/importers/onepassword-1pux.json''': r'''{
   "id": "liso.import.onepassword-1pux",
-  "version": 1,
+  "version": 2,
   "title": "1Password (1PUX)",
   "source": "1Password",
   "format": "json",
@@ -1824,7 +2384,7 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
     "type": "zip",
     "entry": "export.data"
   },
-  "description": "1Password's 1PUX export. The app unzips it and reads export.data.",
+  "description": "1Password's 1PUX export (all accounts and vaults; vault names become folders). Liso opens the .1pux and reads export.data. Trashed items and file attachments are not imported; fields with no matching template field become custom fields.",
   "json": {
     "root": "$.accounts[*].vaults[*].items[*]"
   },
@@ -1832,6 +2392,20 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
     "paths": ["$.accounts[0].vaults"]
   },
   "rules": [
+    {
+      "when": {
+        "eq": {
+          "path": "trashed",
+          "value": "true"
+        }
+      },
+      "template": "liso.secure-note",
+      "title": {
+        "from": "overview.title"
+      },
+      "fields": {},
+      "skip": true
+    },
     {
       "when": {
         "eq": {
@@ -1843,8 +2417,14 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       "title": {
         "from": "overview.title"
       },
+      "folder": {
+        "from": "^.attrs.name"
+      },
       "tags": {
         "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
       },
       "createdAt": {
         "from": "createdAt",
@@ -1856,13 +2436,16 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       },
       "fields": {
         "username": {
-          "from": "details.loginFields[?designation=username].value"
+          "from": "details.loginFields[?designation=username].value",
+          "transforms": ["first"]
         },
         "password": {
-          "from": "details.loginFields[?designation=password].value"
+          "from": "details.loginFields[?designation=password].value",
+          "transforms": ["first"]
         },
         "website": {
-          "from": "overview.url"
+          "from": ["overview.urls[*].url", "overview.url"],
+          "transforms": ["httpsIfMissing"]
         },
         "totp": {
           "from": "details.sections[*].fields[*].value.totp",
@@ -1870,6 +2453,23 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         },
         "note": {
           "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
         }
       }
     },
@@ -1884,8 +2484,14 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       "title": {
         "from": "overview.title"
       },
+      "folder": {
+        "from": "^.attrs.name"
+      },
       "tags": {
         "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
       },
       "createdAt": {
         "from": "createdAt",
@@ -1900,10 +2506,28 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
           "from": "details.password"
         },
         "website": {
-          "from": "overview.url"
+          "from": ["overview.urls[*].url", "overview.url"],
+          "transforms": ["httpsIfMissing"]
         },
         "note": {
           "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
         }
       }
     },
@@ -1918,8 +2542,14 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       "title": {
         "from": "overview.title"
       },
+      "folder": {
+        "from": "^.attrs.name"
+      },
       "tags": {
         "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
       },
       "createdAt": {
         "from": "createdAt",
@@ -1946,8 +2576,56 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
           "from": "details.sections[*].fields[?id=cvv].value.concealed",
           "transforms": ["first"]
         },
+        "brand": {
+          "from": "details.sections[*].fields[?id=type].value.creditCardType",
+          "transforms": ["first"]
+        },
+        "pin": {
+          "from": "details.sections[*].fields[?id=pin].value.concealed",
+          "transforms": ["first"]
+        },
+        "issuer": {
+          "from": "details.sections[*].fields[?id=bank].value.string",
+          "transforms": ["first"]
+        },
+        "phone": {
+          "from": "details.sections[*].fields[?id=phoneTollFree].value.phone",
+          "transforms": ["first"]
+        },
         "note": {
           "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              },
+              {
+                "in": {
+                  "path": "id",
+                  "values": [
+                    "cardholder",
+                    "ccnum",
+                    "expiry",
+                    "cvv",
+                    "type",
+                    "pin",
+                    "bank",
+                    "phoneTollFree"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
         }
       }
     },
@@ -1962,8 +2640,14 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       "title": {
         "from": "overview.title"
       },
+      "folder": {
+        "from": "^.attrs.name"
+      },
       "tags": {
         "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
       },
       "createdAt": {
         "from": "createdAt",
@@ -1976,6 +2660,769 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       "fields": {
         "note": {
           "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
+        }
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "categoryUuid",
+          "value": "004"
+        }
+      },
+      "template": "liso.identity",
+      "title": {
+        "from": "overview.title"
+      },
+      "folder": {
+        "from": "^.attrs.name"
+      },
+      "tags": {
+        "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
+      },
+      "createdAt": {
+        "from": "createdAt",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "updatedAt",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "first_name": {
+          "from": "details.sections[*].fields[?id=firstname].value.string",
+          "transforms": ["first"]
+        },
+        "middle_name": {
+          "from": "details.sections[*].fields[?id=initial].value.string",
+          "transforms": ["first"]
+        },
+        "last_name": {
+          "from": "details.sections[*].fields[?id=lastname].value.string",
+          "transforms": ["first"]
+        },
+        "birth_date": {
+          "from": "details.sections[*].fields[?id=birthdate].value.date",
+          "transforms": ["first", "isoDate"]
+        },
+        "company": {
+          "from": "details.sections[*].fields[?id=company].value.string",
+          "transforms": ["first"]
+        },
+        "job_title": {
+          "from": "details.sections[*].fields[?id=jobtitle].value.string",
+          "transforms": ["first"]
+        },
+        "email": {
+          "from": [
+            "details.sections[*].fields[?id=email].value.email.email_address",
+            "details.sections[*].fields[?id=email].value.email"
+          ],
+          "transforms": ["first"]
+        },
+        "phone": {
+          "from": [
+            "details.sections[*].fields[?id=defphone].value.phone",
+            "details.sections[*].fields[?id=cellphone].value.phone"
+          ],
+          "transforms": ["first"]
+        },
+        "address": {
+          "concat": [
+            {
+              "from": "details.sections[*].fields[?id=address].value.address.street",
+              "transforms": ["first"]
+            },
+            {
+              "from": "details.sections[*].fields[?id=address].value.address.city",
+              "transforms": ["first"]
+            },
+            {
+              "from": "details.sections[*].fields[?id=address].value.address.state",
+              "transforms": ["first"]
+            },
+            {
+              "from": "details.sections[*].fields[?id=address].value.address.zip",
+              "transforms": ["first"]
+            },
+            {
+              "from": "details.sections[*].fields[?id=address].value.address.country",
+              "transforms": ["first"]
+            }
+          ],
+          "sep": ", "
+        },
+        "username": {
+          "from": "details.sections[*].fields[?id=username].value.string",
+          "transforms": ["first"]
+        },
+        "note": {
+          "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              },
+              {
+                "in": {
+                  "path": "id",
+                  "values": [
+                    "firstname",
+                    "initial",
+                    "lastname",
+                    "birthdate",
+                    "company",
+                    "jobtitle",
+                    "email",
+                    "defphone",
+                    "address",
+                    "username"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
+        }
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "categoryUuid",
+          "value": "100"
+        }
+      },
+      "template": "liso.software-license",
+      "title": {
+        "from": "overview.title"
+      },
+      "folder": {
+        "from": "^.attrs.name"
+      },
+      "tags": {
+        "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
+      },
+      "createdAt": {
+        "from": "createdAt",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "updatedAt",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "product": {
+          "from": "overview.title"
+        },
+        "version": {
+          "from": "details.sections[*].fields[?id=product_version].value.string",
+          "transforms": ["first"]
+        },
+        "license_key": {
+          "from": [
+            "details.sections[*].fields[?id=reg_code].value.string",
+            "details.sections[*].fields[?id=reg_code].value.concealed"
+          ],
+          "transforms": ["first"]
+        },
+        "licensed_to": {
+          "from": "details.sections[*].fields[?id=reg_name].value.string",
+          "transforms": ["first"]
+        },
+        "registered_email": {
+          "from": [
+            "details.sections[*].fields[?id=reg_email].value.email.email_address",
+            "details.sections[*].fields[?id=reg_email].value.email"
+          ],
+          "transforms": ["first"]
+        },
+        "publisher": {
+          "from": "details.sections[*].fields[?id=publisher_name].value.string",
+          "transforms": ["first"]
+        },
+        "download_page": {
+          "from": [
+            "details.sections[*].fields[?id=download_link].value.url",
+            "details.sections[*].fields[?id=publisher_website].value.url",
+            "details.sections[*].fields[?id=download_link].value.string",
+            "details.sections[*].fields[?id=publisher_website].value.string"
+          ],
+          "transforms": ["first"]
+        },
+        "purchase_date": {
+          "from": "details.sections[*].fields[?id=order_date].value.date",
+          "transforms": ["first", "isoDate"]
+        },
+        "order_number": {
+          "from": "details.sections[*].fields[?id=order_number].value.string",
+          "transforms": ["first"]
+        },
+        "note": {
+          "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              },
+              {
+                "in": {
+                  "path": "id",
+                  "values": [
+                    "product_version",
+                    "reg_code",
+                    "reg_name",
+                    "reg_email",
+                    "publisher_name",
+                    "download_link",
+                    "publisher_website",
+                    "order_date",
+                    "order_number"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
+        }
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "categoryUuid",
+          "value": "102"
+        }
+      },
+      "template": "liso.database",
+      "title": {
+        "from": "overview.title"
+      },
+      "folder": {
+        "from": "^.attrs.name"
+      },
+      "tags": {
+        "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
+      },
+      "createdAt": {
+        "from": "createdAt",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "updatedAt",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "type": {
+          "from": "details.sections[*].fields[?id=database_type].value.menu",
+          "transforms": ["first"]
+        },
+        "host": {
+          "from": "details.sections[*].fields[?id=hostname].value.string",
+          "transforms": ["first"]
+        },
+        "port": {
+          "from": "details.sections[*].fields[?id=port].value.string",
+          "transforms": ["first"]
+        },
+        "database": {
+          "from": "details.sections[*].fields[?id=database].value.string",
+          "transforms": ["first"]
+        },
+        "username": {
+          "from": "details.sections[*].fields[?id=username].value.string",
+          "transforms": ["first"]
+        },
+        "password": {
+          "from": "details.sections[*].fields[?id=password].value.concealed",
+          "transforms": ["first"]
+        },
+        "note": {
+          "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              },
+              {
+                "in": {
+                  "path": "id",
+                  "values": [
+                    "database_type",
+                    "hostname",
+                    "port",
+                    "database",
+                    "username",
+                    "password"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
+        }
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "categoryUuid",
+          "value": "103"
+        }
+      },
+      "template": "liso.document",
+      "title": {
+        "from": "overview.title"
+      },
+      "folder": {
+        "from": "^.attrs.name"
+      },
+      "tags": {
+        "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
+      },
+      "createdAt": {
+        "from": "createdAt",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "updatedAt",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "document_type": {
+          "const": "drivers_license"
+        },
+        "number": {
+          "from": "details.sections[*].fields[?id=number].value.string",
+          "transforms": ["first"]
+        },
+        "full_name": {
+          "from": "details.sections[*].fields[?id=fullname].value.string",
+          "transforms": ["first"]
+        },
+        "note": {
+          "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              },
+              {
+                "in": {
+                  "path": "id",
+                  "values": ["number", "fullname"]
+                }
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
+        }
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "categoryUuid",
+          "value": "106"
+        }
+      },
+      "template": "liso.document",
+      "title": {
+        "from": "overview.title"
+      },
+      "folder": {
+        "from": "^.attrs.name"
+      },
+      "tags": {
+        "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
+      },
+      "createdAt": {
+        "from": "createdAt",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "updatedAt",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "document_type": {
+          "const": "passport"
+        },
+        "number": {
+          "from": "details.sections[*].fields[?id=number].value.string",
+          "transforms": ["first"]
+        },
+        "full_name": {
+          "from": "details.sections[*].fields[?id=fullname].value.string",
+          "transforms": ["first"]
+        },
+        "issued_by": {
+          "from": [
+            "details.sections[*].fields[?id=issuing_authority].value.string",
+            "details.sections[*].fields[?id=issuing_country].value.string"
+          ],
+          "transforms": ["first"]
+        },
+        "issued_on": {
+          "from": "details.sections[*].fields[?id=issue_date].value.date",
+          "transforms": ["first", "isoDate"]
+        },
+        "expiration_date": {
+          "from": "details.sections[*].fields[?id=expiry_date].value.date",
+          "transforms": ["first", "isoDate"]
+        },
+        "note": {
+          "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              },
+              {
+                "in": {
+                  "path": "id",
+                  "values": ["number", "fullname", "issuing_authority", "issue_date", "expiry_date"]
+                }
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
+        }
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "categoryUuid",
+          "value": "109"
+        }
+      },
+      "template": "liso.wifi",
+      "title": {
+        "from": "overview.title"
+      },
+      "folder": {
+        "from": "^.attrs.name"
+      },
+      "tags": {
+        "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
+      },
+      "createdAt": {
+        "from": "createdAt",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "updatedAt",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "ssid": {
+          "from": "details.sections[*].fields[?id=network_name].value.string",
+          "transforms": ["first"]
+        },
+        "password": {
+          "from": "details.sections[*].fields[?id=wireless_password].value.concealed",
+          "transforms": ["first"]
+        },
+        "security": {
+          "from": "details.sections[*].fields[?id=wireless_security].value.menu",
+          "transforms": ["first"]
+        },
+        "router_admin_url": {
+          "from": "details.sections[*].fields[?id=server].value.string",
+          "transforms": ["first"]
+        },
+        "router_password": {
+          "from": "details.sections[*].fields[?id=password].value.concealed",
+          "transforms": ["first"]
+        },
+        "note": {
+          "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              },
+              {
+                "in": {
+                  "path": "id",
+                  "values": [
+                    "network_name",
+                    "wireless_password",
+                    "wireless_security",
+                    "server",
+                    "password"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
+        }
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "categoryUuid",
+          "value": "110"
+        }
+      },
+      "template": "liso.server",
+      "title": {
+        "from": "overview.title"
+      },
+      "folder": {
+        "from": "^.attrs.name"
+      },
+      "tags": {
+        "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
+      },
+      "createdAt": {
+        "from": "createdAt",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "updatedAt",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "hostname": {
+          "from": "details.sections[*].fields[?id=url].value.string",
+          "transforms": ["first"]
+        },
+        "username": {
+          "from": "details.sections[*].fields[?id=username].value.string",
+          "transforms": ["first"]
+        },
+        "password": {
+          "from": "details.sections[*].fields[?id=password].value.concealed",
+          "transforms": ["first"]
+        },
+        "admin_url": {
+          "from": [
+            "details.sections[*].fields[?id=admin_console_url].value.string",
+            "details.sections[*].fields[?id=admin_console_url].value.url"
+          ],
+          "transforms": ["first", "httpsIfMissing"]
+        },
+        "admin_username": {
+          "from": "details.sections[*].fields[?id=admin_console_username].value.string",
+          "transforms": ["first"]
+        },
+        "admin_password": {
+          "from": "details.sections[*].fields[?id=admin_console_password].value.concealed",
+          "transforms": ["first"]
+        },
+        "provider": {
+          "from": "details.sections[?name=hosting_provider_details].fields[?id=name].value.string",
+          "transforms": ["first"]
+        },
+        "note": {
+          "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              },
+              {
+                "in": {
+                  "path": "id",
+                  "values": [
+                    "url",
+                    "username",
+                    "password",
+                    "admin_console_url",
+                    "admin_console_username",
+                    "admin_console_password",
+                    "name"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
+        }
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "categoryUuid",
+          "value": "112"
+        }
+      },
+      "template": "liso.api-credential",
+      "title": {
+        "from": "overview.title"
+      },
+      "folder": {
+        "from": "^.attrs.name"
+      },
+      "tags": {
+        "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
+      },
+      "createdAt": {
+        "from": "createdAt",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "updatedAt",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "service": {
+          "from": "overview.title"
+        },
+        "key_id": {
+          "from": "details.sections[*].fields[?id=username].value.string",
+          "transforms": ["first"]
+        },
+        "secret": {
+          "from": "details.sections[*].fields[?id=credential].value.concealed",
+          "transforms": ["first"]
+        },
+        "type": {
+          "from": "details.sections[*].fields[?id=type].value.menu",
+          "transforms": ["first"]
+        },
+        "base_url": {
+          "from": "details.sections[*].fields[?id=hostname].value.string",
+          "transforms": ["first", "httpsIfMissing"]
+        },
+        "expiration_date": {
+          "from": "details.sections[*].fields[?id=expires].value.date",
+          "transforms": ["first", "isoDate"]
+        },
+        "note": {
+          "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              },
+              {
+                "in": {
+                  "path": "id",
+                  "values": ["username", "credential", "type", "hostname", "expires"]
+                }
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
         }
       }
     },
@@ -1990,8 +3437,14 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       "title": {
         "from": "overview.title"
       },
+      "folder": {
+        "from": "^.attrs.name"
+      },
       "tags": {
         "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
       },
       "createdAt": {
         "from": "createdAt",
@@ -2006,8 +3459,112 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
           "from": "details.sections[*].fields[?id=private_key].value.sshKey.privateKey",
           "transforms": ["first"]
         },
+        "public_key": {
+          "from": "details.sections[*].fields[?id=private_key].value.sshKey.metadata.publicKey",
+          "transforms": ["first"]
+        },
+        "fingerprint": {
+          "from": "details.sections[*].fields[?id=private_key].value.sshKey.metadata.fingerprint",
+          "transforms": ["first"]
+        },
+        "key_type": {
+          "from": "details.sections[*].fields[?id=private_key].value.sshKey.metadata.keyType",
+          "transforms": ["first"]
+        },
         "note": {
           "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              },
+              {
+                "in": {
+                  "path": "id",
+                  "values": ["private_key"]
+                }
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
+        }
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "categoryUuid",
+          "value": "115"
+        }
+      },
+      "template": "liso.crypto-wallet",
+      "title": {
+        "from": "overview.title"
+      },
+      "folder": {
+        "from": "^.attrs.name"
+      },
+      "tags": {
+        "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
+      },
+      "createdAt": {
+        "from": "createdAt",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "updatedAt",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "seed": {
+          "from": "details.sections[*].fields[?id=recoveryPhrase].value.concealed",
+          "transforms": ["first"]
+        },
+        "passphrase": {
+          "from": "details.sections[*].fields[?id=password].value.concealed",
+          "transforms": ["first"]
+        },
+        "address": {
+          "from": "details.sections[*].fields[?id=walletAddress].value.string",
+          "transforms": ["first"]
+        },
+        "note": {
+          "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              },
+              {
+                "in": {
+                  "path": "id",
+                  "values": ["recoveryPhrase", "password", "walletAddress"]
+                }
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
         }
       }
     },
@@ -2016,8 +3573,14 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       "title": {
         "from": "overview.title"
       },
+      "folder": {
+        "from": "^.attrs.name"
+      },
       "tags": {
         "from": "overview.tags[*]"
+      },
+      "favorite": {
+        "from": "favIndex"
       },
       "createdAt": {
         "from": "createdAt",
@@ -2030,6 +3593,23 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       "fields": {
         "note": {
           "from": "details.notesPlain"
+        }
+      },
+      "customFields": {
+        "from": "details.sections[*].fields[*]",
+        "name": "title",
+        "value": "value.*",
+        "when": {
+          "not": {
+            "or": [
+              {
+                "exists": "value.totp"
+              }
+            ]
+          }
+        },
+        "sensitive": {
+          "exists": "value.concealed"
         }
       }
     }
@@ -2102,11 +3682,11 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
 ''',
     r'''dev.liso/importers/protonpass-csv.json''': r'''{
   "id": "liso.import.protonpass-csv",
-  "version": 1,
+  "version": 2,
   "title": "Proton Pass (CSV)",
   "source": "Proton Pass",
   "format": "csv",
-  "description": "Proton Pass's CSV export.",
+  "description": "Proton Pass's CSV export: logins, aliases and notes (cards and identities need the JSON export).",
   "detect": {
     "columns": ["type", "name", "url", "email", "username", "password", "note", "totp", "vault"]
   },
@@ -2149,12 +3729,46 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
             {
               "name": "split",
               "arg": ","
-            },
-            "first"
+            }
           ]
         },
         "totp": {
           "from": "totp"
+        },
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "alias"
+        }
+      },
+      "template": "liso.login",
+      "title": {
+        "from": ["name", "email"]
+      },
+      "folder": {
+        "from": "vault"
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "username": {
+          "from": ["email", "username"]
+        },
+        "email": {
+          "from": "email"
         },
         "note": {
           "from": "note"
@@ -2190,11 +3804,15 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
 ''',
     r'''dev.liso/importers/protonpass-json.json''': r'''{
   "id": "liso.import.protonpass-json",
-  "version": 1,
+  "version": 2,
   "title": "Proton Pass (JSON)",
   "source": "Proton Pass",
   "format": "json",
-  "description": "Proton Pass's unencrypted JSON export (from the ZIP). Vault names are not kept.",
+  "container": {
+    "type": "zip",
+    "entry": "data.json"
+  },
+  "description": "Proton Pass's unencrypted export: Liso opens the .zip and reads data.json (vault names become folders). Logins, aliases, cards, identities, Wi-Fi, SSH keys and notes; trashed items are skipped. PGP-encrypted exports are not read.",
   "json": {
     "root": "$.vaults.*.items[*]"
   },
@@ -2203,8 +3821,32 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
   },
   "rules": [
     {
+      "when": {
+        "eq": {
+          "path": "state",
+          "value": "2"
+        }
+      },
+      "template": "liso.secure-note",
       "title": {
         "from": "data.metadata.name"
+      },
+      "fields": {},
+      "skip": true
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "data.type",
+          "value": "login"
+        }
+      },
+      "template": "liso.login",
+      "title": {
+        "from": "data.metadata.name"
+      },
+      "folder": {
+        "from": "^.name"
       },
       "favorite": {
         "from": "pinned",
@@ -2218,18 +3860,6 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         "from": "modifyTime",
         "transforms": ["isoDate"]
       },
-      "customFields": {
-        "from": "data.extraFields",
-        "name": "fieldName",
-        "value": "data.content"
-      },
-      "when": {
-        "eq": {
-          "path": "data.type",
-          "value": "login"
-        }
-      },
-      "template": "liso.login",
       "fields": {
         "username": {
           "from": ["data.content.itemUsername", "data.content.username", "data.content.itemEmail"]
@@ -2241,8 +3871,7 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
           "from": "data.content.password"
         },
         "website": {
-          "from": "data.content.urls[*]",
-          "transforms": ["first"]
+          "from": "data.content.urls[*]"
         },
         "totp": {
           "from": "data.content.totpUri"
@@ -2250,11 +3879,32 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         "note": {
           "from": "data.metadata.note"
         }
+      },
+      "customFields": {
+        "from": "data.extraFields",
+        "name": "fieldName",
+        "value": "data.content",
+        "sensitive": {
+          "in": {
+            "path": "type",
+            "values": ["hidden", "totp"]
+          }
+        }
       }
     },
     {
+      "when": {
+        "eq": {
+          "path": "data.type",
+          "value": "alias"
+        }
+      },
+      "template": "liso.login",
       "title": {
         "from": "data.metadata.name"
+      },
+      "folder": {
+        "from": "^.name"
       },
       "favorite": {
         "from": "pinned",
@@ -2268,11 +3918,30 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         "from": "modifyTime",
         "transforms": ["isoDate"]
       },
+      "fields": {
+        "username": {
+          "from": ["aliasEmail", "data.content.aliasEmail"]
+        },
+        "email": {
+          "from": ["aliasEmail", "data.content.aliasEmail"]
+        },
+        "note": {
+          "from": "data.metadata.note"
+        }
+      },
       "customFields": {
         "from": "data.extraFields",
         "name": "fieldName",
-        "value": "data.content"
-      },
+        "value": "data.content",
+        "sensitive": {
+          "in": {
+            "path": "type",
+            "values": ["hidden", "totp"]
+          }
+        }
+      }
+    },
+    {
       "when": {
         "eq": {
           "path": "data.type",
@@ -2280,6 +3949,24 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         }
       },
       "template": "liso.card",
+      "title": {
+        "from": "data.metadata.name"
+      },
+      "folder": {
+        "from": "^.name"
+      },
+      "favorite": {
+        "from": "pinned",
+        "transforms": ["boolean"]
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
       "fields": {
         "cardholder": {
           "from": "data.content.cardholderName"
@@ -2300,11 +3987,32 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         "note": {
           "from": "data.metadata.note"
         }
+      },
+      "customFields": {
+        "from": "data.extraFields",
+        "name": "fieldName",
+        "value": "data.content",
+        "sensitive": {
+          "in": {
+            "path": "type",
+            "values": ["hidden", "totp"]
+          }
+        }
       }
     },
     {
+      "when": {
+        "eq": {
+          "path": "data.type",
+          "value": "identity"
+        }
+      },
+      "template": "liso.identity",
       "title": {
         "from": "data.metadata.name"
+      },
+      "folder": {
+        "from": "^.name"
       },
       "favorite": {
         "from": "pinned",
@@ -2318,15 +4026,211 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
         "from": "modifyTime",
         "transforms": ["isoDate"]
       },
+      "fields": {
+        "first_name": {
+          "from": ["data.content.firstName", "data.content.fullName"]
+        },
+        "middle_name": {
+          "from": "data.content.middleName"
+        },
+        "last_name": {
+          "from": "data.content.lastName"
+        },
+        "birth_date": {
+          "from": "data.content.birthdate"
+        },
+        "email": {
+          "from": "data.content.email"
+        },
+        "phone": {
+          "from": "data.content.phoneNumber"
+        },
+        "address": {
+          "concat": [
+            {
+              "from": "data.content.streetAddress"
+            },
+            {
+              "from": "data.content.floor"
+            },
+            {
+              "from": "data.content.city"
+            },
+            {
+              "from": "data.content.stateOrProvince"
+            },
+            {
+              "from": "data.content.zipOrPostalCode"
+            },
+            {
+              "from": "data.content.countryOrRegion"
+            }
+          ],
+          "sep": ", "
+        },
+        "company": {
+          "from": "data.content.company"
+        },
+        "job_title": {
+          "from": "data.content.jobTitle"
+        },
+        "passport_number": {
+          "from": "data.content.passportNumber"
+        },
+        "license_number": {
+          "from": "data.content.licenseNumber"
+        },
+        "national_id": {
+          "from": "data.content.socialSecurityNumber"
+        },
+        "note": {
+          "from": "data.metadata.note"
+        }
+      },
       "customFields": {
         "from": "data.extraFields",
         "name": "fieldName",
-        "value": "data.content"
+        "value": "data.content",
+        "sensitive": {
+          "in": {
+            "path": "type",
+            "values": ["hidden", "totp"]
+          }
+        }
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "data.type",
+          "value": "wifi"
+        }
       },
+      "template": "liso.wifi",
+      "title": {
+        "from": "data.metadata.name"
+      },
+      "folder": {
+        "from": "^.name"
+      },
+      "favorite": {
+        "from": "pinned",
+        "transforms": ["boolean"]
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "ssid": {
+          "from": "data.content.ssid"
+        },
+        "password": {
+          "from": "data.content.password"
+        },
+        "note": {
+          "from": "data.metadata.note"
+        }
+      },
+      "customFields": {
+        "from": "data.extraFields",
+        "name": "fieldName",
+        "value": "data.content",
+        "sensitive": {
+          "in": {
+            "path": "type",
+            "values": ["hidden", "totp"]
+          }
+        }
+      }
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "data.type",
+          "value": "sshKey"
+        }
+      },
+      "template": "liso.ssh-key",
+      "title": {
+        "from": "data.metadata.name"
+      },
+      "folder": {
+        "from": "^.name"
+      },
+      "favorite": {
+        "from": "pinned",
+        "transforms": ["boolean"]
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "private_key": {
+          "from": "data.content.privateKey"
+        },
+        "public_key": {
+          "from": "data.content.publicKey"
+        },
+        "note": {
+          "from": "data.metadata.note"
+        }
+      },
+      "customFields": {
+        "from": "data.extraFields",
+        "name": "fieldName",
+        "value": "data.content",
+        "sensitive": {
+          "in": {
+            "path": "type",
+            "values": ["hidden", "totp"]
+          }
+        }
+      }
+    },
+    {
       "template": "liso.secure-note",
+      "title": {
+        "from": "data.metadata.name"
+      },
+      "folder": {
+        "from": "^.name"
+      },
+      "favorite": {
+        "from": "pinned",
+        "transforms": ["boolean"]
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
       "fields": {
         "note": {
           "from": "data.metadata.note"
+        }
+      },
+      "customFields": {
+        "from": "data.extraFields",
+        "name": "fieldName",
+        "value": "data.content",
+        "sensitive": {
+          "in": {
+            "path": "type",
+            "values": ["hidden", "totp"]
+          }
         }
       }
     }
@@ -2341,7 +4245,7 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
   "summary": "Bring your passwords from another manager or browser.",
   "icon": "download",
   "kinds": {
-    "importers": 14
+    "importers": 18
   },
   "requires": ["dev.liso.core-vault"],
   "highlights": [
@@ -2382,12 +4286,29 @@ KeePass KDBX/XML is not read: export to CSV from KeePassXC first.
       "website": "https://news.example.com/",
       "totp": "otpauth://totp/news.example.com:alice?secret=GEZDGNBVGY3TQOJQ&issuer=news.example.com"
     }
+  },
+  {
+    "template": "liso.login",
+    "title": "shop.example.com (alice@example.com)",
+    "fields": {
+      "username": "alice@example.com",
+      "password": "pa,ss\"word",
+      "website": "https://shop.example.com/account",
+      "note": "Line one\nLine two — ü"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Example App",
+    "fields": {
+      "username": "alice",
+      "password": "apple-pass-3",
+      "website": "https://example.com"
+    }
   }
 ]
 ''',
-    r'''tests/importers/apple-passwords-csv/input.csv''': r'''Title,URL,Username,Password,Notes,OTPAuth
-news.example.com (alice),https://news.example.com/,alice,apple-pass-1,,otpauth://totp/news.example.com:alice?secret=GEZDGNBVGY3TQOJQ&issuer=news.example.com
-''',
+    r'''tests/importers/apple-passwords-csv/input.csv''': "Title,URL,Username,Password,Notes,OTPAuth\r\nnews.example.com (alice),https://news.example.com/,alice,apple-pass-1,,otpauth://totp/news.example.com:alice?secret=GEZDGNBVGY3TQOJQ&issuer=news.example.com\r\nshop.example.com (alice@example.com),https://shop.example.com/account,alice@example.com,\"pa,ss\"\"word\",\"Line one\r\nLine two — ü\",\r\nExample App,example.com,alice,apple-pass-3,,\r\n",
     r'''tests/importers/bitwarden-csv/expected.json''': r'''[
   {
     "template": "liso.login",
@@ -2397,46 +4318,78 @@ news.example.com (alice),https://news.example.com/,alice,apple-pass-1,,otpauth:/
     "fields": {
       "username": "alice",
       "password": "correct-horse-1",
-      "website": "https://social.example.com",
+      "website": "https://social.example.com\nhttps://m.social.example.com",
       "totp": "JBSWY3DPEHPK3PXP",
-      "note": "Two lines\nof notes"
+      "note": "Two lines\nof notes\n\nRecovery: alpha-bravo"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Example Shop",
+    "fields": {
+      "username": "alice@example.com",
+      "password": "pa,ss\"word",
+      "website": "https://shop.example.com"
     }
   },
   {
     "template": "liso.secure-note",
-    "title": "Door codes",
+    "title": "Server notes",
+    "folder": "Work/Servers",
     "fields": {
-      "note": "Front door: 4321"
+      "note": "ssh root@host.example.com\nport 2222"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Café ☕",
+    "folder": "Ünïcode",
+    "fields": {
+      "username": "café-user",
+      "password": "café-pass",
+      "website": "androidapp://com.example.cafe",
+      "totp": "otpauth://totp/Cafe:alice?secret=JBSWY3DPEHPK3PXP&issuer=Cafe"
     }
   }
 ]
 ''',
-    r'''tests/importers/bitwarden-csv/input.csv''': r'''folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp
-Social,1,login,Example Social,"Two lines
-of notes",,0,"https://social.example.com,https://m.social.example.com",alice,correct-horse-1,JBSWY3DPEHPK3PXP
-,,note,Door codes,Front door: 4321,,0,,,,
-''',
+    r'''tests/importers/bitwarden-csv/input.csv''': "folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp\r\nSocial,1,login,Example Social,\"Two lines\r\nof notes\",\"Recovery: alpha-bravo\",0,\"https://social.example.com,https://m.social.example.com\",alice,correct-horse-1,JBSWY3DPEHPK3PXP\r\n,,login,Example Shop,,,0,https://shop.example.com,alice@example.com,\"pa,ss\"\"word\",\r\nWork/Servers,,note,Server notes,\"ssh root@host.example.com\r\nport 2222\",,1,,,,\r\nÜnïcode,,login,Café ☕,,,0,androidapp://com.example.cafe,café-user,café-pass,otpauth://totp/Cafe:alice?secret=JBSWY3DPEHPK3PXP&issuer=Cafe\r\n",
     r'''tests/importers/bitwarden-json/expected.json''': r'''[
   {
     "template": "liso.login",
     "title": "Example Mail",
     "folder": "Work",
     "favorite": true,
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-06-01T12:30:00.000Z",
     "fields": {
       "username": "alice@example.com",
       "password": "battery-staple-2",
-      "website": "https://mail.example.com"
+      "website": "https://mail.example.com\nhttps://example.com",
+      "totp": "otpauth://totp/Mail:alice?secret=JBSWY3DPEHPK3PXP&issuer=Mail",
+      "note": "Main inbox\nsecond line"
     },
     "customFields": [
       {
         "name": "Recovery email",
         "value": "backup@example.org"
+      },
+      {
+        "name": "Backup PIN",
+        "value": "2468",
+        "sensitive": true
+      },
+      {
+        "name": "Has 2FA",
+        "value": "true"
       }
     ]
   },
   {
     "template": "liso.card",
     "title": "Visa",
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-06-01T12:30:00.000Z",
     "fields": {
       "cardholder": "Alice Example",
       "number": "4111111111111111",
@@ -2447,8 +4400,23 @@ of notes",,0,"https://social.example.com,https://m.social.example.com",alice,cor
     }
   },
   {
+    "template": "liso.card",
+    "title": "Diners",
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-06-01T12:30:00.000Z",
+    "fields": {
+      "cardholder": "Alice Example",
+      "number": "30569309025904",
+      "expiry": "12/2030",
+      "cvc": "999",
+      "brand": "diners club"
+    }
+  },
+  {
     "template": "liso.identity",
     "title": "Me",
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-06-01T12:30:00.000Z",
     "fields": {
       "first_name": "Alice",
       "last_name": "Example",
@@ -2456,15 +4424,39 @@ of notes",,0,"https://social.example.com,https://m.social.example.com",alice,cor
       "phone": "+1 555 0100",
       "company": "Example Co",
       "username": "alice",
+      "passport_number": "X1234567",
       "address": "1 Main St, Springfield, IL, 62701, US"
     }
   },
   {
     "template": "liso.secure-note",
-    "title": "Wifi notes",
-    "folder": "Work",
+    "title": "Recovery codes",
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-06-01T12:30:00.000Z",
     "fields": {
-      "note": "Guest network: Example-Guest"
+      "note": "aaaa-bbbb\ncccc-dddd"
+    }
+  },
+  {
+    "template": "liso.ssh-key",
+    "title": "Deploy key",
+    "folder": "Work/Servers",
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-06-01T12:30:00.000Z",
+    "fields": {
+      "private_key": "-----BEGIN OPENSSH PRIVATE KEY-----\nexample-not-a-real-key\n-----END OPENSSH PRIVATE KEY-----",
+      "public_key": "ssh-ed25519 AAAAexample deploy@example.com",
+      "fingerprint": "SHA256:examplefingerprint"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Café ☕ (no folder)",
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-06-01T12:30:00.000Z",
+    "fields": {
+      "username": "café",
+      "password": "pässwörd"
     }
   }
 ]
@@ -2475,47 +4467,85 @@ of notes",,0,"https://social.example.com,https://m.social.example.com",alice,cor
     {
       "id": "f1",
       "name": "Work"
+    },
+    {
+      "id": "f2",
+      "name": "Work/Servers"
     }
   ],
   "items": [
     {
+      "passwordHistory": null,
+      "revisionDate": "2024-06-01T12:30:00.000Z",
+      "creationDate": "2024-01-15T10:00:00.000Z",
+      "deletedDate": null,
       "id": "i1",
+      "organizationId": null,
       "folderId": "f1",
       "type": 1,
       "reprompt": 0,
       "name": "Example Mail",
-      "notes": null,
+      "notes": "Main inbox\nsecond line",
       "favorite": true,
       "fields": [
         {
           "name": "Recovery email",
           "value": "backup@example.org",
-          "type": 0
+          "type": 0,
+          "linkedId": null
+        },
+        {
+          "name": "Backup PIN",
+          "value": "2468",
+          "type": 1,
+          "linkedId": null
+        },
+        {
+          "name": "Has 2FA",
+          "value": "true",
+          "type": 2,
+          "linkedId": null
+        },
+        {
+          "name": "Username link",
+          "value": null,
+          "type": 3,
+          "linkedId": 100
         }
       ],
+      "collectionIds": null,
       "login": {
+        "fido2Credentials": [],
         "uris": [
           {
             "match": null,
             "uri": "https://mail.example.com"
           },
           {
-            "match": null,
+            "match": 3,
             "uri": "https://example.com"
           }
         ],
         "username": "alice@example.com",
         "password": "battery-staple-2",
-        "totp": null
+        "totp": "otpauth://totp/Mail:alice?secret=JBSWY3DPEHPK3PXP&issuer=Mail"
       }
     },
     {
+      "passwordHistory": null,
+      "revisionDate": "2024-06-01T12:30:00.000Z",
+      "creationDate": "2024-01-15T10:00:00.000Z",
+      "deletedDate": null,
       "id": "i2",
+      "organizationId": null,
       "folderId": null,
       "type": 3,
+      "reprompt": 0,
       "name": "Visa",
       "notes": "Travel card",
       "favorite": false,
+      "fields": [],
+      "collectionIds": null,
       "card": {
         "cardholderName": "Alice Example",
         "brand": "Visa",
@@ -2526,12 +4556,46 @@ of notes",,0,"https://social.example.com,https://m.social.example.com",alice,cor
       }
     },
     {
+      "passwordHistory": null,
+      "revisionDate": "2024-06-01T12:30:00.000Z",
+      "creationDate": "2024-01-15T10:00:00.000Z",
+      "deletedDate": null,
+      "id": "i2b",
+      "organizationId": null,
+      "folderId": null,
+      "type": 3,
+      "reprompt": 0,
+      "name": "Diners",
+      "notes": null,
+      "favorite": false,
+      "fields": [],
+      "collectionIds": null,
+      "card": {
+        "cardholderName": "Alice Example",
+        "brand": "Diners Club",
+        "number": "30569309025904",
+        "expMonth": "12",
+        "expYear": "2030",
+        "code": "999"
+      }
+    },
+    {
+      "passwordHistory": null,
+      "revisionDate": "2024-06-01T12:30:00.000Z",
+      "creationDate": "2024-01-15T10:00:00.000Z",
+      "deletedDate": null,
       "id": "i3",
+      "organizationId": null,
       "folderId": null,
       "type": 4,
+      "reprompt": 0,
       "name": "Me",
+      "notes": null,
       "favorite": false,
+      "fields": [],
+      "collectionIds": null,
       "identity": {
+        "title": "Ms",
         "firstName": "Alice",
         "middleName": null,
         "lastName": "Example",
@@ -2547,19 +4611,70 @@ of notes",,0,"https://social.example.com,https://m.social.example.com",alice,cor
         "phone": "+1 555 0100",
         "ssn": null,
         "username": "alice",
-        "passportNumber": null,
+        "passportNumber": "X1234567",
         "licenseNumber": null
       }
     },
     {
+      "passwordHistory": null,
+      "revisionDate": "2024-06-01T12:30:00.000Z",
+      "creationDate": "2024-01-15T10:00:00.000Z",
+      "deletedDate": null,
       "id": "i4",
-      "folderId": "f1",
+      "organizationId": null,
+      "folderId": null,
       "type": 2,
-      "name": "Wifi notes",
-      "notes": "Guest network: Example-Guest",
+      "reprompt": 0,
+      "name": "Recovery codes",
+      "notes": "aaaa-bbbb\ncccc-dddd",
       "favorite": false,
+      "fields": [],
+      "collectionIds": null,
       "secureNote": {
         "type": 0
+      }
+    },
+    {
+      "passwordHistory": null,
+      "revisionDate": "2024-06-01T12:30:00.000Z",
+      "creationDate": "2024-01-15T10:00:00.000Z",
+      "deletedDate": null,
+      "id": "i5",
+      "organizationId": null,
+      "folderId": "f2",
+      "type": 5,
+      "reprompt": 0,
+      "name": "Deploy key",
+      "notes": null,
+      "favorite": false,
+      "fields": [],
+      "collectionIds": null,
+      "sshKey": {
+        "privateKey": "-----BEGIN OPENSSH PRIVATE KEY-----\nexample-not-a-real-key\n-----END OPENSSH PRIVATE KEY-----",
+        "publicKey": "ssh-ed25519 AAAAexample deploy@example.com",
+        "keyFingerprint": "SHA256:examplefingerprint"
+      }
+    },
+    {
+      "passwordHistory": null,
+      "revisionDate": "2024-06-01T12:30:00.000Z",
+      "creationDate": "2024-01-15T10:00:00.000Z",
+      "deletedDate": null,
+      "id": "i6",
+      "organizationId": null,
+      "folderId": null,
+      "type": 1,
+      "reprompt": 0,
+      "name": "Café ☕ (no folder)",
+      "notes": null,
+      "favorite": false,
+      "fields": [],
+      "collectionIds": null,
+      "login": {
+        "uris": null,
+        "username": "café",
+        "password": "pässwörd",
+        "totp": null
       }
     }
   ]
@@ -2584,12 +4699,33 @@ of notes",,0,"https://social.example.com,https://m.social.example.com",alice,cor
       "website": "https://intranet.example.net/",
       "note": "VPN only"
     }
+  },
+  {
+    "template": "liso.login",
+    "title": "example.org",
+    "fields": {
+      "password": "chrome,pass\"3",
+      "website": "https://example.org/",
+      "note": "multi\nline note"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "com.example.app",
+    "fields": {
+      "username": "alice",
+      "password": "chrome-pass-4",
+      "website": "android://AAAAexamplehash@com.example.app/"
+    }
   }
 ]
 ''',
     r'''tests/importers/chrome-csv/input.csv''': r'''name,url,username,password,note
 accounts.example.com,https://accounts.example.com/login,alice@example.com,chrome-pass-1,
 ,https://intranet.example.net/,alice,chrome-pass-2,VPN only
+example.org,https://example.org/,,"chrome,pass""3","multi
+line note"
+com.example.app,android://AAAAexamplehash@com.example.app/,alice,chrome-pass-4,
 ''',
     r'''tests/importers/dashlane-csv/expected.json''': r'''[
   {
@@ -2602,11 +4738,200 @@ accounts.example.com,https://accounts.example.com/login,alice@example.com,chrome
       "website": "https://travel.example.com",
       "note": "Frequent flyer"
     }
+  },
+  {
+    "template": "liso.login",
+    "title": "Example Games",
+    "fields": {
+      "username": "alice2",
+      "password": "dash-pass-2",
+      "website": "https://games.example.com",
+      "totp": "otpauth://totp/Games:alice2?secret=JBSWY3DPEHPK3PXP&issuer=Games",
+      "note": "Line 1\nLine 2"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "https://untitled.example.com",
+    "fields": {
+      "password": "dash-pass-3",
+      "website": "https://untitled.example.com"
+    }
   }
 ]
 ''',
     r'''tests/importers/dashlane-csv/input.csv''': r'''username,username2,username3,title,password,note,url,category,otpUrl
 alice@example.com,,,Example Travel,dash-pass-1,Frequent flyer,https://travel.example.com,Travel,
+,alice2,,Example Games,dash-pass-2,"Line 1
+Line 2",games.example.com,,otpauth://totp/Games:alice2?secret=JBSWY3DPEHPK3PXP&issuer=Games
+,,,,dash-pass-3,,https://untitled.example.com,,
+''',
+    r'''tests/importers/dashlane-ids-csv/expected.json''': r'''[
+  {
+    "template": "liso.document",
+    "title": "Alice Example",
+    "fields": {
+      "document_type": "passport",
+      "number": "X1234567",
+      "full_name": "Alice Example",
+      "issued_by": "Exampleland",
+      "issued_on": "2020-01-01",
+      "expiration_date": "2030-01-01"
+    }
+  },
+  {
+    "template": "liso.document",
+    "title": "Alice Example",
+    "fields": {
+      "document_type": "drivers_license",
+      "number": "D-555-0101",
+      "full_name": "Alice Example",
+      "issued_by": "IL",
+      "issued_on": "2021-05-01",
+      "expiration_date": "2031-05-01"
+    }
+  },
+  {
+    "template": "liso.document",
+    "title": "Alice Example",
+    "fields": {
+      "document_type": "id_card",
+      "number": "ID-777",
+      "full_name": "Alice Example",
+      "issued_by": "Springfield",
+      "issued_on": "2019-03-01",
+      "expiration_date": "2029-03-01"
+    }
+  },
+  {
+    "template": "liso.document",
+    "title": "Alice Example",
+    "fields": {
+      "document_type": "other",
+      "number": "000-00-0000",
+      "full_name": "Alice Example"
+    }
+  }
+]
+''',
+    r'''tests/importers/dashlane-ids-csv/input.csv''': r'''type,number,name,issue_date,expiration_date,place_of_issue,state
+passport,X1234567,Alice Example,2020-01-01,2030-01-01,Exampleland,
+license,D-555-0101,Alice Example,2021-05-01,2031-05-01,,IL
+card,ID-777,Alice Example,2019-03-01,2029-03-01,Springfield,
+social_security,000-00-0000,Alice Example,,,,
+''',
+    r'''tests/importers/dashlane-notes-csv/expected.json''': r'''[
+  {
+    "template": "liso.secure-note",
+    "title": "Gate code",
+    "fields": {
+      "note": "Front: 1234\nBack: 5678"
+    }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Wi-Fi",
+    "fields": {
+      "note": "SSID \"Example\""
+    }
+  }
+]
+''',
+    r'''tests/importers/dashlane-notes-csv/input.csv''': r'''title,note
+Gate code,"Front: 1234
+Back: 5678"
+Wi-Fi,"SSID ""Example"""
+''',
+    r'''tests/importers/dashlane-payments-csv/expected.json''': r'''[
+  {
+    "template": "liso.card",
+    "title": "Example Visa",
+    "fields": {
+      "cardholder": "Alice Example",
+      "number": "4111111111111111",
+      "cvc": "123",
+      "expiry": "07/2029",
+      "issuer": "Example Bank"
+    }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Checking",
+    "fields": {},
+    "customFields": [
+      {
+        "name": "type",
+        "value": "bank"
+      },
+      {
+        "name": "account_holder",
+        "value": "Alice Example"
+      },
+      {
+        "name": "routing_number",
+        "value": "011000015"
+      },
+      {
+        "name": "account_number",
+        "value": "000123456789"
+      },
+      {
+        "name": "country",
+        "value": "US"
+      },
+      {
+        "name": "issuing_bank",
+        "value": "Example Credit Union"
+      }
+    ]
+  }
+]
+''',
+    r'''tests/importers/dashlane-payments-csv/input.csv''': r'''type,account_name,account_holder,cc_number,code,expiration_month,expiration_year,routing_number,account_number,country,issuing_bank
+payment_card,Example Visa,Alice Example,4111111111111111,123,7,2029,,,US,Example Bank
+bank,Checking,Alice Example,,,,,011000015,000123456789,US,Example Credit Union
+''',
+    r'''tests/importers/dashlane-personal-csv/expected.json''': r'''[
+  {
+    "template": "liso.identity",
+    "title": "Alice",
+    "fields": {
+      "first_name": "Alice",
+      "middle_name": "B",
+      "last_name": "Example",
+      "birth_date": "1990-01-01",
+      "job_title": "Engineer",
+      "username": "alice_ex"
+    }
+  },
+  {
+    "template": "liso.identity",
+    "title": "Personal email",
+    "fields": {
+      "email": "alice@example.com"
+    }
+  },
+  {
+    "template": "liso.identity",
+    "title": "Mobile",
+    "fields": {
+      "phone": "+1 555 0101"
+    }
+  },
+  {
+    "template": "liso.identity",
+    "title": "Home",
+    "fields": {
+      "address": "1 Example Way, 4B, Springfield, IL, 12345, US"
+    }
+  }
+]
+''',
+    r'''tests/importers/dashlane-personal-csv/input.csv''': r'''type,title,first_name,middle_name,last_name,login,date_of_birth,place_of_birth,email,email_type,item_name,phone_number,address,country,state,city,zip,address_recipient,address_building,address_apartment,address_floor,address_door_code,job_title,url
+name,MS,Alice,B,Example,alice_ex,1990-01-01,Springfield,,,,,,,,,,,,,,,Engineer,
+email,,,,,,,,alice@example.com,PERSO,Personal email,,,,,,,,,,,,,
+number,,,,,,,,,,Mobile,+1 555 0101,,,,,,,,,,,,
+address,,,,,,,,,,Home,,1 Example Way,US,IL,Springfield,12345,Alice Example,,4B,,,,
 ''',
     r'''tests/importers/firefox-csv/expected.json''': r'''[
   {
@@ -2619,16 +4944,28 @@ alice@example.com,,,Example Travel,dash-pass-1,Frequent flyer,https://travel.exa
       "password": "fox-pass-1",
       "website": "https://www.example.com"
     }
+  },
+  {
+    "template": "liso.login",
+    "title": "auth.example.net",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "fields": {
+      "password": "fox \"pass\" 2",
+      "website": "https://auth.example.net"
+    }
   }
 ]
 ''',
-    r'''tests/importers/firefox-csv/input.csv''': r'''"url","username","password","httpRealm","formActionOrigin","guid","timeCreated","timeLastUsed","timePasswordChanged"
-"https://www.example.com","alice","fox-pass-1",,"https://www.example.com","{0b8f2a5e-1111-2222-3333-444455556666}","1700000000000","1710000000000","1705000000000"
-''',
+    r'''tests/importers/firefox-csv/input.csv''': "\"url\",\"username\",\"password\",\"httpRealm\",\"formActionOrigin\",\"guid\",\"timeCreated\",\"timeLastUsed\",\"timePasswordChanged\"\r\n\"https://www.example.com\",\"alice\",\"fox-pass-1\",,\"https://www.example.com\",\"{0b8f2a5e-1111-2222-3333-444455556666}\",\"1700000000000\",\"1710000000000\",\"1705000000000\"\r\n\"https://auth.example.net\",\"\",\"fox \"\"pass\"\" 2\",\"Example Realm\",,\"{0b8f2a5e-1111-2222-3333-444455556667}\",\"1700000000000\",\"1700000000000\",\"1700000000000\"\r\n\"chrome://FirefoxAccounts\",\"alice-sync-id\",\"sync-key\",,,\"{0b8f2a5e-1111-2222-3333-444455556668}\",\"1700000000000\",\"1700000000000\",\"1700000000000\"\r\n",
     r'''tests/importers/generic-csv/expected.json''': r'''[
   {
     "template": "liso.login",
     "title": "Example Library",
+    "tags": [
+      "books",
+      "local"
+    ],
     "fields": {
       "username": "alice",
       "password": "generic-pass-1",
@@ -2641,11 +4978,23 @@ alice@example.com,,,Example Travel,dash-pass-1,Frequent flyer,https://travel.exa
         "value": "First pet: Rex"
       }
     ]
+  },
+  {
+    "template": "liso.login",
+    "title": "Example Wiki",
+    "fields": {
+      "username": "alice@example.com",
+      "password": "gen,\"pass\"",
+      "website": "https://wiki.example.com",
+      "note": "Line 1\nLine 2"
+    }
   }
 ]
 ''',
-    r'''tests/importers/generic-csv/input.csv''': r'''Title,Login,Password,Website,Notes,Security Question
-Example Library,alice,generic-pass-1,library.example.org,Card at home,First pet: Rex
+    r'''tests/importers/generic-csv/input.csv''': r'''Title,Login,Password,Website,Notes,Security Question,Tags
+Example Library,alice,generic-pass-1,library.example.org,Card at home,First pet: Rex,"books, local"
+Example Wiki,alice@example.com,"gen,""pass""",https://wiki.example.com,"Line 1
+Line 2",,
 ''',
     r'''tests/importers/keepass-csv/expected.json''': r'''[
   {
@@ -2672,12 +5021,27 @@ Example Library,alice,generic-pass-1,library.example.org,Card at home,First pet:
       "website": "http://192.168.1.1",
       "note": "Living room"
     }
+  },
+  {
+    "template": "liso.login",
+    "title": "Example Bank",
+    "folder": "Banking/Cards",
+    "createdAt": "2023-01-15T08:30:00.000Z",
+    "updatedAt": "2024-03-01T10:00:00.000Z",
+    "fields": {
+      "username": "alice",
+      "password": "kp \"pass\" 3",
+      "website": "https://bank.example.com",
+      "note": "Line 1\nLine 2"
+    }
   }
 ]
 ''',
     r'''tests/importers/keepass-csv/input.csv''': r'''"Group","Title","Username","Password","URL","Notes","TOTP","Icon","Last Modified","Created"
 "Root/Internet","Example Git","alice","kp-pass-1","https://git.example.com","","otpauth://totp/git:alice?secret=JBSWY3DPEHPK3PXP","1","2024-03-01T10:00:00Z","2023-01-15T08:30:00Z"
 "Root","Router","admin","kp-pass-2","http://192.168.1.1","Living room","","0","2024-03-01T10:00:00Z","2023-01-15T08:30:00Z"
+"Passwords/Banking/Cards","Example Bank","alice","kp ""pass"" 3","https://bank.example.com","Line 1
+Line 2","","0","2024-03-01T10:00:00Z","2023-01-15T08:30:00Z"
 ''',
     r'''tests/importers/lastpass-csv/expected.json''': r'''[
   {
@@ -2698,6 +5062,22 @@ Example Library,alice,generic-pass-1,library.example.org,Card at home,First pet:
     "fields": {
       "note": "NoteType:Server\nHostname:10.0.0.2"
     }
+  },
+  {
+    "template": "liso.login",
+    "title": "Example Mail",
+    "folder": "Email\\Personal",
+    "fields": {
+      "username": "alice@example.com",
+      "password": "lp,\"pass\"",
+      "website": "https://mail.example.com",
+      "totp": "JBSWY3DPEHPK3PXP"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Empty URL entry",
+    "fields": {}
   }
 ]
 ''',
@@ -2705,6 +5085,8 @@ Example Library,alice,generic-pass-1,library.example.org,Card at home,First pet:
 https://bank.example.com,alice,lp-pass-1,,Branch 12,Example Bank,Finance,1
 http://sn,,,,"NoteType:Server
 Hostname:10.0.0.2",Home server,,0
+https://mail.example.com,alice@example.com,"lp,""pass""",JBSWY3DPEHPK3PXP,,Example Mail,Email\Personal,0
+http://,,,,,Empty URL entry,,0
 ''',
     r'''tests/importers/nordpass-csv/expected.json''': r'''[
   {
@@ -2714,8 +5096,20 @@ Hostname:10.0.0.2",Home server,,0
     "fields": {
       "username": "alice",
       "password": "nord-pass-1",
-      "website": "https://crm.example.com"
-    }
+      "website": "https://crm.example.com\nhttps://crm2.example.com\nhttps://m.crm.example.com",
+      "note": "Shared with team\nRotate quarterly"
+    },
+    "customFields": [
+      {
+        "name": "Recovery code",
+        "value": "rc-1234",
+        "sensitive": true
+      },
+      {
+        "name": "Account ID",
+        "value": "ACC-99"
+      }
+    ]
   },
   {
     "template": "liso.card",
@@ -2727,57 +5121,438 @@ Hostname:10.0.0.2",Home server,,0
       "pin": "1234",
       "expiry": "09/2028"
     }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Gate",
+    "folder": "Work",
+    "fields": {
+      "note": "Code 4242"
+    }
+  },
+  {
+    "template": "liso.identity",
+    "title": "Me",
+    "fields": {
+      "first_name": "Alice Example",
+      "email": "alice@example.com",
+      "phone": "+1 555 0100",
+      "address": "1 Example Way, Apt 4, Springfield, IL, 12345, US"
+    }
   }
 ]
 ''',
     r'''tests/importers/nordpass-csv/input.csv''': r'''name,url,additional_urls,username,password,note,cardholdername,cardnumber,cvc,pin,expirydate,zipcode,folder,full_name,phone_number,email,address1,address2,city,country,state,type,custom_fields
 Work,,,,,,,,,,,,,,,,,,,,,folder,
-Example CRM,https://crm.example.com,,alice,nord-pass-1,,,,,,,,Work,,,,,,,,,password,
-Debit,,,,,,Alice Example,4000056655665556,999,1234,09/28,,,,,,,,,,,credit_card,
+Example CRM,https://crm.example.com,"[""https://crm2.example.com"",""https://m.crm.example.com""]",alice,nord-pass-1,"Shared with team
+Rotate quarterly",,,,,,,Work,,,,,,,,,password,"[{""label"":""Recovery code"",""type"":""hidden"",""value"":""rc-1234""},{""label"":""Account ID"",""type"":""text"",""value"":""ACC-99""}]"
+Debit,,,,,,Alice Example,4000056655665556,999,1234,09/28,12345,,,,,,,,,,credit_card,
+Gate,,,,,Code 4242,,,,,,,Work,,,,,,,,,note,
+Me,,,,,,,,,,,12345,,Alice Example,+1 555 0100,alice@example.com,1 Example Way,Apt 4,Springfield,US,IL,identity,
 ''',
     r'''tests/importers/onepassword-1pux/expected.json''': r'''[
   {
     "template": "liso.login",
-    "title": "Example Shop",
-    "tags": ["shopping", "personal"],
+    "title": "Example Mail",
+    "folder": "Personal",
+    "tags": [
+      "Email",
+      "Personal/Core"
+    ],
+    "favorite": true,
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "username": "alice@example.com",
+      "password": "Corr3ct-H0rse!",
+      "website": "https://mail.example.com/login\nhttps://webmail.example.com",
+      "totp": "otpauth://totp/Example%20Mail:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example%20Mail",
+      "note": "Main inbox.\nRecovery codes are in the safe — ünïcode ok."
+    },
+    "customFields": [
+      {
+        "name": "Security question",
+        "value": "First school"
+      },
+      {
+        "name": "Security answer",
+        "value": "Hillside Elementary",
+        "sensitive": true
+      },
+      {
+        "name": "Recovery site",
+        "value": "https://recover.example.com"
+      }
+    ]
+  },
+  {
+    "template": "liso.login",
+    "title": "Old Forum",
+    "folder": "Personal",
     "createdAt": "2023-11-14T22:13:20.000Z",
     "updatedAt": "2024-03-09T16:00:00.000Z",
     "fields": {
       "username": "alice",
-      "password": "tr0ub4dor-3",
-      "website": "https://shop.example.com",
-      "totp": "otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&issuer=Example",
-      "note": "Main account"
+      "password": "forum-pass",
+      "website": "https://forum.example.org"
     }
   },
   {
     "template": "liso.card",
-    "title": "Mastercard",
+    "title": "Example Visa",
+    "folder": "Personal",
+    "tags": [
+      "Finance"
+    ],
     "createdAt": "2023-11-14T22:13:20.000Z",
-    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
     "fields": {
       "cardholder": "Alice Example",
-      "number": "5555555555554444",
-      "expiry": "12/2030",
-      "cvc": "321"
-    }
+      "number": "4111111111111111",
+      "expiry": "12/2029",
+      "cvc": "123",
+      "brand": "visa",
+      "pin": "4321",
+      "issuer": "Example Bank",
+      "phone": "+1 800 555 0100",
+      "note": "Travel card"
+    },
+    "customFields": [
+      {
+        "name": "valid from",
+        "value": "202312"
+      },
+      {
+        "name": "credit limit",
+        "value": "5000"
+      }
+    ]
   },
   {
     "template": "liso.secure-note",
-    "title": "Gym locker",
+    "title": "Wi-Fi at Grandma's",
+    "folder": "Personal",
+    "favorite": true,
     "createdAt": "2023-11-14T22:13:20.000Z",
-    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
     "fields": {
-      "note": "Locker 42"
+      "note": "Network: Grandma-Net\nPassword: example-wifi-123\n\n\"Quoted\" text, commas, and emoji 🎉"
+    }
+  },
+  {
+    "template": "liso.identity",
+    "title": "Alice Example",
+    "folder": "Personal",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "first_name": "Alice",
+      "middle_name": "B",
+      "last_name": "Example",
+      "birth_date": "1990-01-01T00:00:00.000Z",
+      "company": "Example Corp",
+      "job_title": "Staff Engineer",
+      "email": "alice@example.com",
+      "phone": "+1 555 0100",
+      "address": "1 Example Way, Springfield, IL, 12345, us",
+      "username": "alice_ex"
+    },
+    "customFields": [
+      {
+        "name": "sex",
+        "value": "female"
+      },
+      {
+        "name": "occupation",
+        "value": "Engineer"
+      },
+      {
+        "name": "department",
+        "value": "R&D"
+      },
+      {
+        "name": "mobile",
+        "value": "+1 555 0101"
+      }
+    ]
+  },
+  {
+    "template": "liso.login",
+    "title": "Router admin password",
+    "folder": "Personal",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "password": "r0uter-Adm1n",
+      "website": "http://192.168.1.1",
+      "note": "Living room router"
     }
   },
   {
     "template": "liso.secure-note",
+    "title": "Lease scan",
+    "folder": "Personal",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "note": "Signed copy"
+    }
+  },
+  {
+    "template": "liso.ssh-key",
+    "title": "Deploy key",
+    "folder": "Personal",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "private_key": "-----BEGIN OPENSSH PRIVATE KEY-----\nexample-not-a-real-key\n-----END OPENSSH PRIVATE KEY-----\n",
+      "public_key": "ssh-ed25519 AAAAexample deploy@example.com",
+      "fingerprint": "SHA256:examplefingerprint",
+      "key_type": "ed25519",
+      "note": "CI deploy"
+    }
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Example Credit Union",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {},
+    "customFields": [
+      {
+        "name": "bank name",
+        "value": "Example Credit Union"
+      },
+      {
+        "name": "name on account",
+        "value": "Alice Example"
+      },
+      {
+        "name": "type",
+        "value": "checking"
+      },
+      {
+        "name": "routing number",
+        "value": "011000015"
+      },
+      {
+        "name": "account number",
+        "value": "000123456789"
+      },
+      {
+        "name": "SWIFT",
+        "value": "EXAMUS33"
+      },
+      {
+        "name": "PIN",
+        "value": "9876",
+        "sensitive": true
+      }
+    ]
+  },
+  {
+    "template": "liso.software-license",
+    "title": "Example Editor Pro",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "product": "Example Editor Pro",
+      "version": "5.2",
+      "license_key": "EXMP-1234-ABCD-5678",
+      "licensed_to": "Alice Example",
+      "registered_email": "alice@example.com",
+      "publisher": "Example Software",
+      "download_page": "https://software.example.com/download",
+      "purchase_date": "2023-01-01T00:00:00.000Z",
+      "order_number": "ORD-0001"
+    }
+  },
+  {
+    "template": "liso.database",
+    "title": "Prod Postgres",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "type": "postgresql",
+      "host": "db.example.com",
+      "port": "5432",
+      "database": "app",
+      "username": "app_user",
+      "password": "db-pass-1"
+    },
+    "customFields": [
+      {
+        "name": "alias",
+        "value": "primary"
+      },
+      {
+        "name": "connection options",
+        "value": "sslmode=require"
+      }
+    ]
+  },
+  {
+    "template": "liso.wifi",
+    "title": "Home Wi-Fi",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "ssid": "Example-Home",
+      "password": "wifi-pass-1",
+      "security": "wpa2p",
+      "router_admin_url": "192.168.1.1",
+      "router_password": "admin-pass-1"
+    },
+    "customFields": [
+      {
+        "name": "base station name",
+        "value": "Home Router"
+      }
+    ]
+  },
+  {
+    "template": "liso.server",
+    "title": "Web server",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "hostname": "web1.example.com",
+      "username": "root",
+      "password": "srv-pass-1",
+      "admin_url": "https://panel.example.com",
+      "admin_username": "admin",
+      "admin_password": "panel-pass-1",
+      "provider": "Example Hosting"
+    },
+    "customFields": [
+      {
+        "name": "website",
+        "value": "https://hosting.example.com"
+      }
+    ]
+  },
+  {
+    "template": "liso.api-credential",
+    "title": "Example API",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "service": "Example API",
+      "key_id": "svc-bot",
+      "secret": "example-api-credential-value",
+      "type": "bearer",
+      "base_url": "https://api.example.com",
+      "expiration_date": "2030-01-01T00:00:00.000Z"
+    }
+  },
+  {
+    "template": "liso.document",
     "title": "Passport",
+    "folder": "Work",
     "createdAt": "2023-11-14T22:13:20.000Z",
-    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
     "fields": {
-      "note": "Renew in 2031"
+      "document_type": "passport",
+      "number": "X1234567",
+      "full_name": "Alice B Example",
+      "issued_by": "Example Passport Office",
+      "issued_on": "2020-01-01T00:00:00.000Z",
+      "expiration_date": "2030-01-01T00:00:00.000Z"
+    },
+    "customFields": [
+      {
+        "name": "type",
+        "value": "P"
+      },
+      {
+        "name": "issuing country",
+        "value": "Exampleland"
+      }
+    ]
+  },
+  {
+    "template": "liso.document",
+    "title": "Driver License",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "document_type": "drivers_license",
+      "number": "D-555-0101",
+      "full_name": "Alice Example"
+    },
+    "customFields": [
+      {
+        "name": "license class",
+        "value": "B"
+      },
+      {
+        "name": "state",
+        "value": "IL"
+      },
+      {
+        "name": "expiry date",
+        "value": "203001"
+      }
+    ]
+  },
+  {
+    "template": "liso.secure-note",
+    "title": "Example Gym",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "note": "Front desk"
+    },
+    "customFields": [
+      {
+        "name": "group",
+        "value": "Example Gym"
+      },
+      {
+        "name": "member name",
+        "value": "Alice"
+      },
+      {
+        "name": "member ID",
+        "value": "GYM-42"
+      },
+      {
+        "name": "PIN",
+        "value": "0000",
+        "sensitive": true
+      }
+    ]
+  },
+  {
+    "template": "liso.crypto-wallet",
+    "title": "Example Wallet",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "seed": "abandon ability able about above absent absorb abstract absurd abuse access accident",
+      "passphrase": "wallet-pass",
+      "address": "0x0000000000000000000000000000000000000001"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Streaming",
+    "folder": "Shared",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-03-09T16:00:00.000Z",
+    "fields": {
+      "username": "family@example.com",
+      "password": "stream-pass",
+      "website": "https://tv.example.com"
     }
   }
 ]
@@ -2787,18 +5562,24 @@ Debit,,,,,,Alice Example,4000056655665556,999,1234,09/28,,,,,,,,,,,credit_card,
     {
       "attrs": {
         "accountName": "Alice",
-        "name": "Alice",
-        "email": "alice@example.com"
+        "name": "Alice Example",
+        "avatar": "",
+        "email": "alice@example.com",
+        "uuid": "ACCOUNTUUID1",
+        "domain": "https://my.1password.com/"
       },
       "vaults": [
         {
           "attrs": {
-            "uuid": "v1",
-            "name": "Personal"
+            "uuid": "vaultpersonal",
+            "desc": "",
+            "avatar": "",
+            "name": "Personal",
+            "type": "P"
           },
           "items": [
             {
-              "uuid": "a1",
+              "uuid": "lgn1",
               "favIndex": 1,
               "createdAt": 1700000000,
               "updatedAt": 1710000000,
@@ -2807,19 +5588,28 @@ Debit,,,,,,Alice Example,4000056655665556,999,1234,09/28,,,,,,,,,,,credit_card,
               "details": {
                 "loginFields": [
                   {
-                    "value": "alice",
-                    "name": "username",
-                    "fieldType": "T",
+                    "value": "alice@example.com",
+                    "id": "",
+                    "name": "email",
+                    "fieldType": "E",
                     "designation": "username"
                   },
                   {
-                    "value": "tr0ub4dor-3",
+                    "value": "Corr3ct-H0rse!",
+                    "id": "",
                     "name": "password",
                     "fieldType": "P",
                     "designation": "password"
+                  },
+                  {
+                    "value": "✓",
+                    "id": "",
+                    "name": "remember",
+                    "fieldType": "C",
+                    "designation": ""
                   }
                 ],
-                "notesPlain": "Main account",
+                "notesPlain": "Main inbox.\nRecovery codes are in the safe — ünïcode ok.",
                 "sections": [
                   {
                     "title": "",
@@ -2827,31 +5617,196 @@ Debit,,,,,,Alice Example,4000056655665556,999,1234,09/28,,,,,,,,,,,credit_card,
                     "fields": [
                       {
                         "title": "one-time password",
-                        "id": "TOTP_1",
+                        "id": "TOTP_6d2f",
                         "value": {
-                          "totp": "otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&issuer=Example"
+                          "totp": "otpauth://totp/Example%20Mail:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example%20Mail"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
                         }
                       }
-                    ]
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Recovery",
+                    "name": "Section_q1",
+                    "fields": [
+                      {
+                        "title": "Security question",
+                        "id": "q1",
+                        "value": {
+                          "string": "First school"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "Security answer",
+                        "id": "a1",
+                        "value": {
+                          "concealed": "Hillside Elementary"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "Recovery site",
+                        "id": "u1",
+                        "value": {
+                          "url": "https://recover.example.com"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": [
+                  {
+                    "value": "old-pass-1",
+                    "time": 1690000000
                   }
                 ]
               },
               "overview": {
-                "title": "Example Shop",
-                "url": "https://shop.example.com",
-                "tags": ["shopping", "personal"]
+                "subtitle": "alice@example.com",
+                "title": "Example Mail",
+                "url": "https://mail.example.com/login",
+                "ps": 92,
+                "pbe": 86.4,
+                "pgrng": true,
+                "watchtowerExclusions": null,
+                "urls": [
+                  {
+                    "label": "",
+                    "url": "https://mail.example.com/login"
+                  },
+                  {
+                    "label": "webmail",
+                    "url": "https://webmail.example.com"
+                  }
+                ],
+                "tags": [
+                  "Email",
+                  "Personal/Core"
+                ]
               }
             },
             {
-              "uuid": "a2",
+              "uuid": "lgn2",
               "favIndex": 0,
               "createdAt": 1700000000,
-              "updatedAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "archived",
+              "categoryUuid": "001",
+              "details": {
+                "loginFields": [
+                  {
+                    "value": "alice",
+                    "id": "username",
+                    "name": "username",
+                    "fieldType": "T",
+                    "designation": "username"
+                  },
+                  {
+                    "value": "forum-pass",
+                    "id": "password",
+                    "name": "password",
+                    "fieldType": "P",
+                    "designation": "password"
+                  }
+                ],
+                "notesPlain": "",
+                "sections": [],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Old Forum",
+                "url": "forum.example.org",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null,
+                "urls": [
+                  {
+                    "label": "",
+                    "url": "forum.example.org"
+                  }
+                ]
+              }
+            },
+            {
+              "uuid": "lgn3",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "001",
+              "details": {
+                "loginFields": [
+                  {
+                    "value": "bob",
+                    "designation": "username",
+                    "name": "username",
+                    "fieldType": "T",
+                    "id": ""
+                  }
+                ],
+                "notesPlain": "",
+                "sections": [],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Deleted Login",
+                "url": "https://deleted.example.com",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              },
+              "trashed": true
+            },
+            {
+              "uuid": "crd1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
               "state": "active",
               "categoryUuid": "002",
               "details": {
                 "loginFields": [],
-                "notesPlain": "",
+                "notesPlain": "Travel card",
                 "sections": [
                   {
                     "title": "",
@@ -2862,71 +5817,2080 @@ Debit,,,,,,Alice Example,4000056655665556,999,1234,09/28,,,,,,,,,,,credit_card,
                         "id": "cardholder",
                         "value": {
                           "string": "Alice Example"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "type",
+                        "id": "type",
+                        "value": {
+                          "creditCardType": "visa"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
                         }
                       },
                       {
                         "title": "number",
                         "id": "ccnum",
                         "value": {
-                          "creditCardNumber": "5555555555554444"
+                          "creditCardNumber": "4111111111111111"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
                         }
                       },
                       {
                         "title": "verification number",
                         "id": "cvv",
                         "value": {
-                          "concealed": "321"
+                          "concealed": "123"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
                         }
                       },
                       {
                         "title": "expiry date",
                         "id": "expiry",
                         "value": {
-                          "monthYear": 203012
+                          "monthYear": 202912
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "valid from",
+                        "id": "validFrom",
+                        "value": {
+                          "monthYear": 202312
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
                         }
                       }
-                    ]
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Contact Information",
+                    "name": "contactInfo",
+                    "fields": [
+                      {
+                        "title": "issuing bank",
+                        "id": "bank",
+                        "value": {
+                          "string": "Example Bank"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "phone (toll free)",
+                        "id": "phoneTollFree",
+                        "value": {
+                          "phone": "+1 800 555 0100"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "phone (local)",
+                        "id": "phoneLocal",
+                        "value": {
+                          "phone": ""
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Additional Details",
+                    "name": "details",
+                    "fields": [
+                      {
+                        "title": "PIN",
+                        "id": "pin",
+                        "value": {
+                          "concealed": "4321"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "credit limit",
+                        "id": "creditLimit",
+                        "value": {
+                          "string": "5000"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
                   }
-                ]
+                ],
+                "passwordHistory": []
               },
               "overview": {
-                "title": "Mastercard",
-                "tags": []
+                "subtitle": "4111 **** 1111",
+                "title": "Example Visa",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null,
+                "tags": [
+                  "Finance"
+                ]
               }
             },
             {
-              "uuid": "a3",
-              "favIndex": 0,
+              "uuid": "nte1",
+              "favIndex": 3,
               "createdAt": 1700000000,
-              "updatedAt": 1700000000,
+              "updatedAt": 1710000000,
               "state": "active",
               "categoryUuid": "003",
               "details": {
                 "loginFields": [],
-                "notesPlain": "Locker 42",
-                "sections": []
+                "notesPlain": "Network: Grandma-Net\nPassword: example-wifi-123\n\n\"Quoted\" text, commas, and emoji 🎉",
+                "sections": [],
+                "passwordHistory": []
               },
               "overview": {
-                "title": "Gym locker"
+                "subtitle": "",
+                "title": "Wi-Fi at Grandma's",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null,
+                "tags": []
               }
             },
             {
-              "uuid": "a4",
+              "uuid": "idn1",
               "favIndex": 0,
               "createdAt": 1700000000,
-              "updatedAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "004",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "Identification",
+                    "name": "name",
+                    "fields": [
+                      {
+                        "title": "first name",
+                        "id": "firstname",
+                        "value": {
+                          "string": "Alice"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "initial",
+                        "id": "initial",
+                        "value": {
+                          "string": "B"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "last name",
+                        "id": "lastname",
+                        "value": {
+                          "string": "Example"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "sex",
+                        "id": "sex",
+                        "value": {
+                          "menu": "female"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "birth date",
+                        "id": "birthdate",
+                        "value": {
+                          "date": 631152000
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "occupation",
+                        "id": "occupation",
+                        "value": {
+                          "string": "Engineer"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "company",
+                        "id": "company",
+                        "value": {
+                          "string": "Example Corp"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "department",
+                        "id": "department",
+                        "value": {
+                          "string": "R&D"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "job title",
+                        "id": "jobtitle",
+                        "value": {
+                          "string": "Staff Engineer"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Address",
+                    "name": "address",
+                    "fields": [
+                      {
+                        "title": "address",
+                        "id": "address",
+                        "value": {
+                          "address": {
+                            "street": "1 Example Way",
+                            "city": "Springfield",
+                            "country": "us",
+                            "zip": "12345",
+                            "state": "IL"
+                          }
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "default phone",
+                        "id": "defphone",
+                        "value": {
+                          "phone": "+1 555 0100"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "mobile",
+                        "id": "cellphone",
+                        "value": {
+                          "phone": "+1 555 0101"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Internet Details",
+                    "name": "internet",
+                    "fields": [
+                      {
+                        "title": "username",
+                        "id": "username",
+                        "value": {
+                          "string": "alice_ex"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "email",
+                        "id": "email",
+                        "value": {
+                          "email": {
+                            "email_address": "alice@example.com",
+                            "provider": null
+                          }
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "Alice Example",
+                "title": "Alice Example",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "pwd1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "005",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "Living room router",
+                "sections": [],
+                "passwordHistory": [],
+                "password": "r0uter-Adm1n"
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Router admin password",
+                "url": "http://192.168.1.1",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "doc1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "006",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "Signed copy",
+                "sections": [],
+                "passwordHistory": [],
+                "documentAttributes": {
+                  "fileName": "lease.pdf",
+                  "documentId": "docid1",
+                  "decryptedSize": 20480
+                }
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Lease scan",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "ssh1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "114",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "CI deploy",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "private key",
+                        "id": "private_key",
+                        "value": {
+                          "sshKey": {
+                            "privateKey": "-----BEGIN OPENSSH PRIVATE KEY-----\nexample-not-a-real-key\n-----END OPENSSH PRIVATE KEY-----\n",
+                            "metadata": {
+                              "privateKey": "-----BEGIN OPENSSH PRIVATE KEY-----\nexample-not-a-real-key\n-----END OPENSSH PRIVATE KEY-----\n",
+                              "publicKey": "ssh-ed25519 AAAAexample deploy@example.com",
+                              "fingerprint": "SHA256:examplefingerprint",
+                              "keyType": "ed25519"
+                            }
+                          }
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "SHA256:examplefingerprint",
+                "title": "Deploy key",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "uuid": "vaultwork",
+            "desc": "Work things",
+            "avatar": "",
+            "name": "Work",
+            "type": "U"
+          },
+          "items": [
+            {
+              "uuid": "bnk1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "101",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "bank name",
+                        "id": "bankName",
+                        "value": {
+                          "string": "Example Credit Union"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "name on account",
+                        "id": "owner",
+                        "value": {
+                          "string": "Alice Example"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "type",
+                        "id": "accountType",
+                        "value": {
+                          "menu": "checking"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "routing number",
+                        "id": "routingNo",
+                        "value": {
+                          "string": "011000015"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "account number",
+                        "id": "accountNo",
+                        "value": {
+                          "string": "000123456789"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "SWIFT",
+                        "id": "swift",
+                        "value": {
+                          "string": "EXAMUS33"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "IBAN",
+                        "id": "iban",
+                        "value": {
+                          "string": ""
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "PIN",
+                        "id": "telephonePin",
+                        "value": {
+                          "concealed": "9876"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Example Credit Union",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "lic1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "100",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "version",
+                        "id": "product_version",
+                        "value": {
+                          "string": "5.2"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "license key",
+                        "id": "reg_code",
+                        "value": {
+                          "string": "EXMP-1234-ABCD-5678"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Customer",
+                    "name": "customer",
+                    "fields": [
+                      {
+                        "title": "licensed to",
+                        "id": "reg_name",
+                        "value": {
+                          "string": "Alice Example"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "registered email",
+                        "id": "reg_email",
+                        "value": {
+                          "email": {
+                            "email_address": "alice@example.com",
+                            "provider": null
+                          }
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "company",
+                        "id": "company",
+                        "value": {
+                          "string": ""
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Publisher",
+                    "name": "publisher",
+                    "fields": [
+                      {
+                        "title": "publisher",
+                        "id": "publisher_name",
+                        "value": {
+                          "string": "Example Software"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "website",
+                        "id": "publisher_website",
+                        "value": {
+                          "url": "https://software.example.com/download"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Order",
+                    "name": "order",
+                    "fields": [
+                      {
+                        "title": "purchase date",
+                        "id": "order_date",
+                        "value": {
+                          "date": 1672531200
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "order number",
+                        "id": "order_number",
+                        "value": {
+                          "string": "ORD-0001"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Example Editor Pro",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "dbs1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "102",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "type",
+                        "id": "database_type",
+                        "value": {
+                          "menu": "postgresql"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "server",
+                        "id": "hostname",
+                        "value": {
+                          "string": "db.example.com"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "port",
+                        "id": "port",
+                        "value": {
+                          "string": "5432"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "database",
+                        "id": "database",
+                        "value": {
+                          "string": "app"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "username",
+                        "id": "username",
+                        "value": {
+                          "string": "app_user"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "password",
+                        "id": "password",
+                        "value": {
+                          "concealed": "db-pass-1"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "SID",
+                        "id": "sid",
+                        "value": {
+                          "string": ""
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "alias",
+                        "id": "alias",
+                        "value": {
+                          "string": "primary"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "connection options",
+                        "id": "options",
+                        "value": {
+                          "string": "sslmode=require"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Prod Postgres",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "wif1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "109",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "base station name",
+                        "id": "name",
+                        "value": {
+                          "string": "Home Router"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "base station password",
+                        "id": "password",
+                        "value": {
+                          "concealed": "admin-pass-1"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "server / IP address",
+                        "id": "server",
+                        "value": {
+                          "string": "192.168.1.1"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "network name",
+                        "id": "network_name",
+                        "value": {
+                          "string": "Example-Home"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "wireless security",
+                        "id": "wireless_security",
+                        "value": {
+                          "menu": "wpa2p"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "wireless network password",
+                        "id": "wireless_password",
+                        "value": {
+                          "concealed": "wifi-pass-1"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Home Wi-Fi",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "srv1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "110",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "URL",
+                        "id": "url",
+                        "value": {
+                          "string": "web1.example.com"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "username",
+                        "id": "username",
+                        "value": {
+                          "string": "root"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "password",
+                        "id": "password",
+                        "value": {
+                          "concealed": "srv-pass-1"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Admin Console",
+                    "name": "admin_console",
+                    "fields": [
+                      {
+                        "title": "admin console URL",
+                        "id": "admin_console_url",
+                        "value": {
+                          "string": "https://panel.example.com"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "admin console username",
+                        "id": "admin_console_username",
+                        "value": {
+                          "string": "admin"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "console password",
+                        "id": "admin_console_password",
+                        "value": {
+                          "concealed": "panel-pass-1"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  },
+                  {
+                    "title": "Hosting Provider",
+                    "name": "hosting_provider_details",
+                    "fields": [
+                      {
+                        "title": "name",
+                        "id": "name",
+                        "value": {
+                          "string": "Example Hosting"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "website",
+                        "id": "website",
+                        "value": {
+                          "string": "https://hosting.example.com"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Web server",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "api1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "112",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "username",
+                        "id": "username",
+                        "value": {
+                          "string": "svc-bot"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "credential",
+                        "id": "credential",
+                        "value": {
+                          "concealed": "example-api-credential-value"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "type",
+                        "id": "type",
+                        "value": {
+                          "menu": "bearer"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "host name",
+                        "id": "hostname",
+                        "value": {
+                          "string": "https://api.example.com"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "expires",
+                        "id": "expires",
+                        "value": {
+                          "date": 1893456000
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Example API",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "psp1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
               "state": "active",
               "categoryUuid": "106",
               "details": {
                 "loginFields": [],
-                "notesPlain": "Renew in 2031",
-                "sections": []
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "type",
+                        "id": "type",
+                        "value": {
+                          "string": "P"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "issuing country",
+                        "id": "issuing_country",
+                        "value": {
+                          "string": "Exampleland"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "number",
+                        "id": "number",
+                        "value": {
+                          "string": "X1234567"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "full name",
+                        "id": "fullname",
+                        "value": {
+                          "string": "Alice B Example"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "issuing authority",
+                        "id": "issuing_authority",
+                        "value": {
+                          "string": "Example Passport Office"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "issued on",
+                        "id": "issue_date",
+                        "value": {
+                          "date": 1577836800
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "expiry date",
+                        "id": "expiry_date",
+                        "value": {
+                          "date": 1893456000
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
               },
               "overview": {
-                "title": "Passport"
+                "subtitle": "",
+                "title": "Passport",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "drv1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "103",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "full name",
+                        "id": "fullname",
+                        "value": {
+                          "string": "Alice Example"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "number",
+                        "id": "number",
+                        "value": {
+                          "string": "D-555-0101"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "license class",
+                        "id": "class",
+                        "value": {
+                          "string": "B"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "state",
+                        "id": "state",
+                        "value": {
+                          "string": "IL"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "expiry date",
+                        "id": "expiry_date",
+                        "value": {
+                          "monthYear": 203001
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Driver License",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "mem1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "105",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "Front desk",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "group",
+                        "id": "org_name",
+                        "value": {
+                          "string": "Example Gym"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "member name",
+                        "id": "member_name",
+                        "value": {
+                          "string": "Alice"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "member ID",
+                        "id": "membership_no",
+                        "value": {
+                          "string": "GYM-42"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "PIN",
+                        "id": "pin",
+                        "value": {
+                          "concealed": "0000"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Example Gym",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
+              }
+            },
+            {
+              "uuid": "cw1",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "115",
+              "details": {
+                "loginFields": [],
+                "notesPlain": "",
+                "sections": [
+                  {
+                    "title": "",
+                    "name": "",
+                    "fields": [
+                      {
+                        "title": "recovery phrase",
+                        "id": "recoveryPhrase",
+                        "value": {
+                          "concealed": "abandon ability able about above absent absorb abstract absurd abuse access accident"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "password",
+                        "id": "password",
+                        "value": {
+                          "concealed": "wallet-pass"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": true,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      },
+                      {
+                        "title": "wallet address",
+                        "id": "walletAddress",
+                        "value": {
+                          "string": "0x0000000000000000000000000000000000000001"
+                        },
+                        "indexAtSource": 0,
+                        "guarded": false,
+                        "multiline": false,
+                        "dontGenerate": false,
+                        "inputTraits": {
+                          "keyboard": "default",
+                          "correction": "default",
+                          "capitalization": "default"
+                        }
+                      }
+                    ],
+                    "hideAddAnotherField": false
+                  }
+                ],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Example Wallet",
+                "url": "",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "attrs": {
+        "accountName": "Example Family",
+        "name": "Alice Example",
+        "avatar": "",
+        "email": "alice@example.com",
+        "uuid": "ACCOUNTUUID2",
+        "domain": "https://examplefamily.1password.com/"
+      },
+      "vaults": [
+        {
+          "attrs": {
+            "uuid": "vaultshared",
+            "desc": "",
+            "avatar": "",
+            "name": "Shared",
+            "type": "E"
+          },
+          "items": [
+            {
+              "uuid": "lgn4",
+              "favIndex": 0,
+              "createdAt": 1700000000,
+              "updatedAt": 1710000000,
+              "state": "active",
+              "categoryUuid": "001",
+              "details": {
+                "loginFields": [
+                  {
+                    "value": "family@example.com",
+                    "id": "",
+                    "name": "email",
+                    "fieldType": "E",
+                    "designation": "username"
+                  },
+                  {
+                    "value": "stream-pass",
+                    "id": "",
+                    "name": "password",
+                    "fieldType": "P",
+                    "designation": "password"
+                  }
+                ],
+                "notesPlain": "",
+                "sections": [],
+                "passwordHistory": []
+              },
+              "overview": {
+                "subtitle": "",
+                "title": "Streaming",
+                "url": "https://tv.example.com",
+                "ps": 0,
+                "pbe": 0.0,
+                "pgrng": false,
+                "watchtowerExclusions": null,
+                "urls": [
+                  {
+                    "label": "",
+                    "url": "https://tv.example.com"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "uuid": "vaultempty",
+            "desc": "",
+            "avatar": "",
+            "name": "Empty",
+            "type": "U"
+          },
+          "items": []
         }
       ]
     }
@@ -2937,7 +7901,10 @@ Debit,,,,,,Alice Example,4000056655665556,999,1234,09/28,,,,,,,,,,,credit_card,
   {
     "template": "liso.login",
     "title": "Example Forum",
-    "tags": ["social", "forums"],
+    "tags": [
+      "social",
+      "forums"
+    ],
     "favorite": true,
     "fields": {
       "username": "alice",
@@ -2945,11 +7912,24 @@ Debit,,,,,,Alice Example,4000056655665556,999,1234,09/28,,,,,,,,,,,credit_card,
       "website": "https://forum.example.com",
       "note": "Signed up in 2019"
     }
+  },
+  {
+    "template": "liso.login",
+    "title": "Example Bank",
+    "fields": {
+      "username": "alice@example.com",
+      "password": "b@nk,\"pass\"",
+      "website": "https://bank.example.com",
+      "totp": "otpauth://totp/Bank:alice?secret=JBSWY3DPEHPK3PXP&issuer=Bank",
+      "note": "Line 1\nLine 2"
+    }
   }
 ]
 ''',
     r'''tests/importers/onepassword-csv/input.csv''': r'''Title,Url,Username,Password,OTPAuth,Favorite,Archived,Tags,Notes
 Example Forum,https://forum.example.com,alice,pa55-word-forum,,true,false,"social,forums",Signed up in 2019
+Example Bank,https://bank.example.com,alice@example.com,"b@nk,""pass""",otpauth://totp/Bank:alice?secret=JBSWY3DPEHPK3PXP&issuer=Bank,false,true,,"Line 1
+Line 2"
 ''',
     r'''tests/importers/protonpass-csv/expected.json''': r'''[
   {
@@ -2962,7 +7942,8 @@ Example Forum,https://forum.example.com,alice,pa55-word-forum,,true,false,"socia
       "username": "alice@example.com",
       "email": "alice@example.com",
       "password": "proton-pass-1",
-      "website": "https://cloud.example.com"
+      "website": "https://cloud.example.com\nhttps://app.cloud.example.com",
+      "totp": "otpauth://totp/Cloud:alice?secret=JBSWY3DPEHPK3PXP&issuer=Cloud"
     }
   },
   {
@@ -2974,42 +7955,80 @@ Example Forum,https://forum.example.com,alice,pa55-word-forum,,true,false,"socia
     "fields": {
       "note": "Code 0420"
     }
+  },
+  {
+    "template": "liso.login",
+    "title": "newsletter alias",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "fields": {
+      "username": "shop.xyz123@passmail.net",
+      "email": "shop.xyz123@passmail.net",
+      "note": "For shop newsletters"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Example Git",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "fields": {
+      "username": "alice",
+      "password": "proton,\"pass\"",
+      "website": "https://git.example.com",
+      "note": "multi\nline"
+    }
   }
 ]
 ''',
     r'''tests/importers/protonpass-csv/input.csv''': r'''type,name,url,email,username,password,note,totp,createTime,modifyTime,vault
-login,Example Cloud,https://cloud.example.com,alice@example.com,,proton-pass-1,,,1700000000,1705000000,Personal
+login,Example Cloud,"https://cloud.example.com,https://app.cloud.example.com",alice@example.com,,proton-pass-1,,otpauth://totp/Cloud:alice?secret=JBSWY3DPEHPK3PXP&issuer=Cloud,1700000000,1705000000,Personal
 note,Bike lock,,,,,Code 0420,,1700000000,1700000000,Personal
+alias,newsletter alias,,shop.xyz123@passmail.net,,,For shop newsletters,,1700000000,1700000000,Work
+login,Example Git,https://git.example.com,,alice,"proton,""pass""","multi
+line",,1700000000,1700000000,Work
 ''',
     r'''tests/importers/protonpass-json/expected.json''': r'''[
   {
     "template": "liso.login",
     "title": "Example Docs",
+    "folder": "Personal",
     "favorite": true,
     "createdAt": "2023-11-14T22:13:20.000Z",
-    "updatedAt": "2023-11-20T17:06:40.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
     "fields": {
       "username": "alice@example.com",
       "email": "alice@example.com",
       "password": "pp-pass-1",
-      "website": "https://docs.example.com"
+      "website": "https://docs.example.com\nhttps://drive.example.com",
+      "totp": "otpauth://totp/Docs:alice?secret=JBSWY3DPEHPK3PXP&issuer=Docs",
+      "note": "Line 1\nLine 2"
     },
     "customFields": [
       {
         "name": "Security answer",
-        "value": "blue"
+        "value": "blue",
+        "sensitive": true
+      },
+      {
+        "name": "Account no",
+        "value": "ACC-1"
       }
     ]
   },
   {
     "template": "liso.card",
     "title": "Prepaid",
+    "folder": "Personal",
     "createdAt": "2023-11-14T22:13:20.000Z",
-    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
     "fields": {
       "cardholder": "Alice Example",
       "number": "6011111111111117",
       "cvc": "456",
+      "pin": "1111",
       "expiry": "03/2027",
       "note": "Gift card"
     }
@@ -3017,31 +8036,86 @@ note,Bike lock,,,,,Code 0420,,1700000000,1700000000,Personal
   {
     "template": "liso.secure-note",
     "title": "Thoughts",
+    "folder": "Personal",
     "createdAt": "2023-11-14T22:13:20.000Z",
-    "updatedAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
     "fields": {
       "note": "Plain note"
+    }
+  },
+  {
+    "template": "liso.login",
+    "title": "Shopping alias",
+    "folder": "Personal",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
+    "fields": {
+      "username": "shop.xyz123@passmail.net",
+      "email": "shop.xyz123@passmail.net",
+      "note": "Newsletters"
+    }
+  },
+  {
+    "template": "liso.identity",
+    "title": "Alice (work)",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
+    "fields": {
+      "first_name": "Alice",
+      "last_name": "Example",
+      "email": "alice@work.example.com",
+      "phone": "+1 555 0102",
+      "address": "2 Office Rd, 5, Metropolis, NY, 54321, US",
+      "company": "Example Corp",
+      "job_title": "Engineer"
+    }
+  },
+  {
+    "template": "liso.wifi",
+    "title": "Office Wi-Fi",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
+    "fields": {
+      "ssid": "Example-Office",
+      "password": "office-wifi-1"
+    }
+  },
+  {
+    "template": "liso.ssh-key",
+    "title": "Build key",
+    "folder": "Work",
+    "createdAt": "2023-11-14T22:13:20.000Z",
+    "updatedAt": "2024-01-11T19:06:40.000Z",
+    "fields": {
+      "private_key": "-----BEGIN OPENSSH PRIVATE KEY-----\nexample-not-a-real-key\n-----END OPENSSH PRIVATE KEY-----",
+      "public_key": "ssh-ed25519 AAAAexample build@example.com"
     }
   }
 ]
 ''',
     r'''tests/importers/protonpass-json/input.json''': r'''{
-  "version": "1.21.0",
-  "userId": "u1",
+  "version": "1.25.2",
+  "userId": "user-example",
   "encrypted": false,
   "vaults": {
-    "vaultA": {
+    "shareA==": {
       "name": "Personal",
-      "description": "",
+      "description": "Personal vault",
+      "display": {
+        "icon": "icon-heart",
+        "color": "color3"
+      },
       "items": [
         {
           "itemId": "p1",
-          "shareId": "vaultA",
+          "shareId": "shareA==",
           "data": {
             "metadata": {
               "name": "Example Docs",
-              "note": "",
-              "itemUuid": "x1"
+              "note": "Line 1\nLine 2",
+              "itemUuid": "u-p1"
             },
             "extraFields": [
               {
@@ -3050,32 +8124,44 @@ note,Bike lock,,,,,Code 0420,,1700000000,1700000000,Personal
                 "data": {
                   "content": "blue"
                 }
+              },
+              {
+                "fieldName": "Account no",
+                "type": "text",
+                "data": {
+                  "content": "ACC-1"
+                }
               }
             ],
             "type": "login",
             "content": {
               "itemEmail": "alice@example.com",
               "password": "pp-pass-1",
-              "urls": ["https://docs.example.com"],
-              "totpUri": "",
+              "urls": [
+                "https://docs.example.com",
+                "https://drive.example.com"
+              ],
+              "totpUri": "otpauth://totp/Docs:alice?secret=JBSWY3DPEHPK3PXP&issuer=Docs",
+              "passkeys": [],
               "itemUsername": ""
             }
           },
           "state": 1,
           "aliasEmail": null,
-          "contentFormatVersion": 1,
+          "contentFormatVersion": 6,
           "createTime": 1700000000,
-          "modifyTime": 1700500000,
-          "pinned": true
+          "modifyTime": 1705000000,
+          "pinned": true,
+          "shareCount": 0
         },
         {
           "itemId": "p2",
-          "shareId": "vaultA",
+          "shareId": "shareA==",
           "data": {
             "metadata": {
               "name": "Prepaid",
               "note": "Gift card",
-              "itemUuid": "x2"
+              "itemUuid": "u-p2"
             },
             "extraFields": [],
             "type": "creditCard",
@@ -3085,31 +8171,205 @@ note,Bike lock,,,,,Code 0420,,1700000000,1700000000,Personal
               "number": "6011111111111117",
               "verificationCode": "456",
               "expirationDate": "2027-03",
-              "pin": ""
+              "pin": "1111"
             }
           },
           "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
           "createTime": 1700000000,
-          "modifyTime": 1700000000,
-          "pinned": false
+          "modifyTime": 1705000000,
+          "pinned": false,
+          "shareCount": 0
         },
         {
           "itemId": "p3",
-          "shareId": "vaultA",
+          "shareId": "shareA==",
           "data": {
             "metadata": {
               "name": "Thoughts",
               "note": "Plain note",
-              "itemUuid": "x3"
+              "itemUuid": "u-p3"
             },
             "extraFields": [],
             "type": "note",
             "content": {}
           },
           "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
           "createTime": 1700000000,
-          "modifyTime": 1700000000,
-          "pinned": false
+          "modifyTime": 1705000000,
+          "pinned": false,
+          "shareCount": 0
+        },
+        {
+          "itemId": "p4",
+          "shareId": "shareA==",
+          "data": {
+            "metadata": {
+              "name": "Shopping alias",
+              "note": "Newsletters",
+              "itemUuid": "u-p4"
+            },
+            "extraFields": [],
+            "type": "alias",
+            "content": {}
+          },
+          "state": 1,
+          "aliasEmail": "shop.xyz123@passmail.net",
+          "contentFormatVersion": 6,
+          "createTime": 1700000000,
+          "modifyTime": 1705000000,
+          "pinned": false,
+          "shareCount": 0
+        },
+        {
+          "itemId": "p5",
+          "shareId": "shareA==",
+          "data": {
+            "metadata": {
+              "name": "Old login",
+              "note": "",
+              "itemUuid": "u-p5"
+            },
+            "extraFields": [],
+            "type": "login",
+            "content": {
+              "itemEmail": "",
+              "password": "gone",
+              "urls": [],
+              "totpUri": "",
+              "passkeys": [],
+              "itemUsername": "old"
+            }
+          },
+          "state": 2,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
+          "createTime": 1700000000,
+          "modifyTime": 1705000000,
+          "pinned": false,
+          "shareCount": 0
+        }
+      ]
+    },
+    "shareB==": {
+      "name": "Work",
+      "description": "",
+      "display": {
+        "icon": "icon-briefcase",
+        "color": "color1"
+      },
+      "items": [
+        {
+          "itemId": "p6",
+          "shareId": "shareB==",
+          "data": {
+            "metadata": {
+              "name": "Alice (work)",
+              "note": "",
+              "itemUuid": "u-p6"
+            },
+            "extraFields": [],
+            "type": "identity",
+            "content": {
+              "fullName": "Alice Example",
+              "email": "alice@work.example.com",
+              "phoneNumber": "+1 555 0102",
+              "firstName": "Alice",
+              "middleName": "",
+              "lastName": "Example",
+              "birthdate": "",
+              "gender": "",
+              "extraPersonalDetails": [],
+              "organization": "Example Corp",
+              "streetAddress": "2 Office Rd",
+              "zipOrPostalCode": "54321",
+              "city": "Metropolis",
+              "stateOrProvince": "NY",
+              "countryOrRegion": "US",
+              "floor": "5",
+              "county": "",
+              "extraAddressDetails": [],
+              "socialSecurityNumber": "",
+              "passportNumber": "",
+              "licenseNumber": "",
+              "website": "",
+              "xHandle": "",
+              "secondPhoneNumber": "",
+              "linkedin": "",
+              "reddit": "",
+              "facebook": "",
+              "yahoo": "",
+              "instagram": "",
+              "extraContactDetails": [],
+              "company": "Example Corp",
+              "jobTitle": "Engineer",
+              "personalWebsite": "",
+              "workPhoneNumber": "",
+              "workEmail": "",
+              "extraWorkDetails": [],
+              "extraSections": []
+            }
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
+          "createTime": 1700000000,
+          "modifyTime": 1705000000,
+          "pinned": false,
+          "shareCount": 0
+        },
+        {
+          "itemId": "p7",
+          "shareId": "shareB==",
+          "data": {
+            "metadata": {
+              "name": "Office Wi-Fi",
+              "note": "",
+              "itemUuid": "u-p7"
+            },
+            "extraFields": [],
+            "type": "wifi",
+            "content": {
+              "ssid": "Example-Office",
+              "password": "office-wifi-1",
+              "security": 2
+            }
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
+          "createTime": 1700000000,
+          "modifyTime": 1705000000,
+          "pinned": false,
+          "shareCount": 0
+        },
+        {
+          "itemId": "p8",
+          "shareId": "shareB==",
+          "data": {
+            "metadata": {
+              "name": "Build key",
+              "note": "",
+              "itemUuid": "u-p8"
+            },
+            "extraFields": [],
+            "type": "sshKey",
+            "content": {
+              "privateKey": "-----BEGIN OPENSSH PRIVATE KEY-----\nexample-not-a-real-key\n-----END OPENSSH PRIVATE KEY-----",
+              "publicKey": "ssh-ed25519 AAAAexample build@example.com",
+              "sections": []
+            }
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
+          "createTime": 1700000000,
+          "modifyTime": 1705000000,
+          "pinned": false,
+          "shareCount": 0
         }
       ]
     }

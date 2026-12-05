@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<resources>
+    <string name="liso_push_channel_name">エージェントの承認</string>
+    <string name="liso_push_channel_description">AIエージェントが金庫へのアクセスを求めています。</string>
+    <string name="liso_push_notif_title">Liso</string>
+    <string name="liso_push_notif_body">AIエージェントがアクセスを求めています。タップして確認してください。</string>
+</resources>

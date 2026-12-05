@@ -10,9 +10,17 @@
 # the app at their own self-hosted sync server on any domain, every https/wss origin. Plain
 # http:/ws:, data: and blob: stay blocked. Listing the known hosts would add nothing while
 # https: is allowed, so they are not repeated.
+# The intro film (Settings → Watch the Intro Film): its config (lisovault.com/app/film.json) is
+# covered by connect-src https:; the video and its poster come from media.lisovault.com only
+# (media-src, img-src). Under COEP require-corp the browser loads that cross-origin video only
+# when its responses carry `Cross-Origin-Resource-Policy: cross-origin` (video_player's <video>
+# has no crossorigin attribute); the poster is fetched with CORS (Access-Control-Allow-Origin).
 # Cross-origin isolation (COOP same-origin + COEP require-corp) gives SharedArrayBuffer for
 # multithreaded skwasm and OPFS SQLite. Sync-server fetches are CORS requests, which COEP allows.
 # Permissions-Policy: camera for QR scanning, WebAuthn (passkeys) for this origin only.
+# worker-src 'self' covers push_sw.js, the Web Push service worker for agent approvals
+# (packages/liso_push). It is served from the root so its scope is the whole app, falls under the
+# no-cache rule below so updates apply on the next load, and has no fetch handler (no caching).
 #
 # Caching: build outputs keep stable names (deferred imports rule out --web-content-hash), so
 # they revalidate on every load (no-cache + ETag, 304), including index.html,
@@ -23,9 +31,14 @@
 # rewrite responses. Cloudflare's edge once injected its Web Analytics beacon into index.html;
 # that is off in the zone, and no-transform keeps any edge feature (beacons, Rocket Loader,
 # email obfuscation, minification) from ever adding scripts to the app. Liso does no tracking.
+# Those edge features only touch HTML, so no-transform stays on the catch-all rule (index.html
+# and every SPA deep link) but is dropped for the build's wasm, JS, JSON and asset files below.
+# Cloudflare never compresses a no-transform response: with it, main.dart.wasm (7.5 MB) and
+# skwasm.wasm (3.6 MB) reached phones uncompressed. Without it they go out Brotli/gzip-encoded
+# (about a quarter of the size), which is most of the web app's start-up time on mobile.
 
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: wss:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://media.lisovault.com; font-src 'self' data:; connect-src 'self' https: wss:; media-src 'self' blob: https://media.lisovault.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
   Cross-Origin-Resource-Policy: same-origin
@@ -35,6 +48,47 @@
   Permissions-Policy: camera=(self), clipboard-read=(self), clipboard-write=(self), publickey-credentials-get=(self), publickey-credentials-create=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cache-Control: no-cache, no-transform
+
+# Build outputs: revalidate every load like the catch-all, but compressible at the edge.
+/main.dart*
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/canvaskit/*
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/assets/*
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/flutter.js
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/flutter_bootstrap.js
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/flutter_service_worker.js
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/boot.js
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/push_sw.js
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/version.json
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/manifest.json
+  ! Cache-Control
+  Cache-Control: no-cache
 
 /sodium-sumo-*
   ! Cache-Control

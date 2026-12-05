@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Multi-stage Node 24 / workerd container for the Liso v2 zero-knowledge sync server.
+# Multi-stage Node 24 / workerd container for the Liso zero-knowledge sync server.
 # Build from the repository root:
 #   docker build -f selfhost/docker/Dockerfile -t liso-sync:latest .
 
@@ -93,7 +93,7 @@ write_var() {
   printf '%s="%s"\n' "${name}" "${escaped}" >> "${VARS_FILE}"
 }
 
-for var in TOKEN_SECRET SETUP_CODE REGISTRATION_MODE MIN_CLIENT_VERSION CORS_ORIGINS RATE_LIMITS STALE_UPLOAD_SECONDS; do
+for var in TOKEN_SECRET SETUP_CODE REGISTRATION_MODE MIN_CLIENT_VERSION CORS_ORIGINS RATE_LIMITS STALE_UPLOAD_SECONDS PUSH_RELAY_URL PUSH_RELAY_KEY PUSH_RELAY_PROVIDERS; do
   write_var "${var}"
 done
 

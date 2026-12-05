@@ -236,6 +236,34 @@ void main() {
       final devices = await a1.devices.list();
       expect(devices.where((d) => !d.revoked), hasLength(3));
       expect(devices.every((d) => d.verified), isTrue);
+      expect(devices.every((d) => d.pqVerified), isTrue);
+      expect(
+        devices.firstWhere((d) => d.isThisDevice).online,
+        isTrue,
+        reason: 'device 1 has its socket open',
+      );
+
+      // Device 3 reports its details; device 1 reads them from the encrypted vault.
+      expect(
+        await a3.devices.publishDetails(
+          const DeviceDetails(
+            model: 'MacBook Pro',
+            os: 'macOS',
+            osVersion: '15.2',
+          ),
+        ),
+        isTrue,
+      );
+      await a3.syncNow();
+      await eventually(
+        () => a1.devices.detailsOf(a3.deviceId)?.model == 'MacBook Pro',
+        reason: 'device details on device 1',
+      );
+      final d3 = (await a1.devices.list()).firstWhere(
+        (d) => d.info.deviceId == a3.deviceId,
+      );
+      expect(d3.details?.addedVia, DeviceAddedVia.pairing);
+      expect(d3.details?.osLabel, 'macOS 15.2');
     });
 
     test('pairing code proof is bound to the transcript', () async {

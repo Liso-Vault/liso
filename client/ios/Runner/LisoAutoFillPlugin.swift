@@ -63,8 +63,12 @@ final class LisoAutoFillPlugin: NSObject, FlutterPlugin {
           result(nil)
         }
       }
-    case "consumePendingSaves":
-      result(consumePendingSaves())
+    case "peekPendingSaves":
+      result(peekPendingSaves())
+    case "ackPendingSaves":
+      let args = call.arguments as? [String: Any]
+      ackPendingSaves(Set((args?["ids"] as? [String]) ?? []))
+      result(nil)
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -82,7 +86,18 @@ final class LisoAutoFillPlugin: NSObject, FlutterPlugin {
     if let data = try? JSONSerialization.data(withJSONObject: creds, options: []) {
       writeKeychain(data, account: Self.keychainAccount)
     }
-    if let pkData = try? JSONSerialization.data(withJSONObject: passkeys, options: []) {
+    // Passkeys the extension created that the vault has not imported yet stay usable for sign-in.
+    var allPasskeys = passkeys
+    let synced = Set(passkeys.compactMap { $0["credentialId"] as? String })
+    for entry in readArray(account: Self.pendingPasskeyAccount) {
+      guard let credId = entry["credentialId"] as? String, !credId.isEmpty,
+        !synced.contains(credId)
+      else { continue }
+      var active = entry
+      active.removeValue(forKey: "kind")
+      allPasskeys.append(active)
+    }
+    if let pkData = try? JSONSerialization.data(withJSONObject: allPasskeys, options: []) {
       writeKeychain(pkData, account: Self.passkeyAccount)
     }
 
@@ -111,7 +126,7 @@ final class LisoAutoFillPlugin: NSObject, FlutterPlugin {
       }
       if #available(iOS 17.0, *) {
         var allIdentities: [ASCredentialIdentity] = identities
-        for pk in passkeys {
+        for pk in allPasskeys {
           let id = pk["id"] as? String ?? ""
           let rpId = pk["rpId"] as? String ?? ""
           let userName = pk["userName"] as? String ?? ""
@@ -160,32 +175,51 @@ final class LisoAutoFillPlugin: NSObject, FlutterPlugin {
     }
   }
 
-  private func consumePendingSaves() -> [[String: Any]] {
+  private func readArray(account: String) -> [[String: Any]] {
+    guard let data = readKeychain(account: account),
+      let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
+    else { return [] }
+    return arr
+  }
+
+  /// Saves queued by older builds carry no id; derive a stable one from their contents.
+  private static func pendingId(_ entry: [String: Any]) -> String {
+    if let id = entry["id"] as? String, !id.isEmpty { return id }
+    let created = (entry["createdAtMs"] as? NSNumber)?.int64Value ?? 0
+    let user = entry["username"] as? String ?? ""
+    let cred = entry["credentialId"] as? String ?? ""
+    return "legacy:\(created):\(user):\(cred)"
+  }
+
+  /// Returns pending saves without removing them. Dart removes each with `ackPendingSaves`
+  /// once it is in the vault (or dismissed), so a failed vault write never loses a passkey.
+  private func peekPendingSaves() -> [[String: Any]] {
     var combined: [[String: Any]] = []
-
-    if let data = readKeychain(account: Self.pendingSavesAccount),
-      let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
-    {
-      for var entry in arr {
-        if entry["kind"] == nil {
-          entry["kind"] = "password"
-        }
-        combined.append(entry)
-      }
-      deleteKeychain(account: Self.pendingSavesAccount)
+    for var entry in readArray(account: Self.pendingSavesAccount) {
+      if entry["kind"] == nil { entry["kind"] = "password" }
+      entry["id"] = Self.pendingId(entry)
+      combined.append(entry)
     }
-
-    if let data = readKeychain(account: Self.pendingPasskeyAccount),
-      let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
-    {
-      for var entry in arr {
-        entry["kind"] = "passkey"
-        combined.append(entry)
-      }
-      deleteKeychain(account: Self.pendingPasskeyAccount)
+    for var entry in readArray(account: Self.pendingPasskeyAccount) {
+      entry["kind"] = "passkey"
+      entry["id"] = Self.pendingId(entry)
+      combined.append(entry)
     }
-
     return combined
+  }
+
+  private func ackPendingSaves(_ ids: Set<String>) {
+    guard !ids.isEmpty else { return }
+    for account in [Self.pendingSavesAccount, Self.pendingPasskeyAccount] {
+      let current = readArray(account: account)
+      let kept = current.filter { !ids.contains(Self.pendingId($0)) }
+      guard kept.count != current.count else { continue }
+      if kept.isEmpty {
+        deleteKeychain(account: account)
+      } else if let data = try? JSONSerialization.data(withJSONObject: kept, options: []) {
+        writeKeychain(data, account: account)
+      }
+    }
   }
 
   private static let resolvedAccessGroup: String? = {

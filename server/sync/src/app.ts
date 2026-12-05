@@ -10,6 +10,8 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { type Clock, systemClock } from "./hooks/clock.ts";
 import { type PolicyHook, UnrestrictedSelfHostPolicy } from "./hooks/policy.ts";
+import type { PushHookFactory } from "./hooks/push.ts";
+import { defaultPushHook } from "./hooks/push-relay.ts";
 import {
   compareVersions,
   corsOrigins,
@@ -17,9 +19,12 @@ import {
   registrationMode,
   SERVER_VERSION,
 } from "./lib/config.ts";
+import { requireSecret, verifyAccessToken } from "./lib/crypto.ts";
 import { ApiError, toApiError } from "./lib/errors.ts";
-import type { AppEnv } from "./lib/http.ts";
+import { type AppEnv, accountStub } from "./lib/http.ts";
+import { failMoved } from "./lib/moved.ts";
 import { registerAccountRoutes } from "./routes/account.ts";
+import { registerApprovalRoutes } from "./routes/approvals.ts";
 import { adminAccountId, registerAuthRoutes } from "./routes/auth.ts";
 import { registerEmergencyRoutes } from "./routes/emergency.ts";
 import { registerFileRoutes } from "./routes/files.ts";
@@ -28,9 +33,24 @@ import { registerSendViewerRoutes } from "./routes/send-viewer.ts";
 import { registerSendRoutes } from "./routes/sends.ts";
 import { registerVaultRoutes } from "./routes/vaults.ts";
 
+/** Write routes refused for a moved account. */
+const MOVED_GUARDED = [
+  "/v1/vaults",
+  "/v1/sends",
+  "/v1/emergency",
+  "/v1/registration-invites",
+  "/v1/account/bundle",
+];
+
 export interface SyncAppOptions {
   policy?: PolicyHook;
   clock?: Clock;
+  /**
+   * Push providers reported by `GET /v1/meta` (approvals plan A11). Pass the same factory the
+   * deployment's `AccountDO` subclass returns from `pushHook()`. Default: the Liso push relay
+   * when PUSH_RELAY_URL and PUSH_RELAY_KEY are set, else live sockets only.
+   */
+  push?: PushHookFactory;
 }
 
 function errorJson(err: ApiError): ErrorResponse {
@@ -45,6 +65,7 @@ export function createSyncApp(options: SyncAppOptions = {}): Hono<AppEnv> {
     policy: options.policy ?? new UnrestrictedSelfHostPolicy(),
     clock: options.clock ?? systemClock,
   };
+  const push = options.push ?? defaultPushHook;
   const app = new Hono<AppEnv>();
 
   app.onError((err, c) => {
@@ -103,6 +124,38 @@ export function createSyncApp(options: SyncAppOptions = {}): Hono<AppEnv> {
     })(c, next);
   });
 
+  // A moved account is read-only here (crypto-spec §15.10): sessions issued after the move
+  // carry the `m` claim, and writes from them get 409 `account_moved` with the notice.
+  app.use("*", async (c, next) => {
+    const m = c.req.method;
+    if (
+      (m === "POST" || m === "PUT" || m === "DELETE") &&
+      MOVED_GUARDED.some((p) => c.req.path.startsWith(p))
+    ) {
+      const bearer = /^Bearer\s+(\S+)$/i.exec(c.req.header("Authorization") ?? "")?.[1];
+      if (bearer && c.env.TOKEN_SECRET) {
+        let moved = false;
+        let accountId = "";
+        try {
+          const claims = await verifyAccessToken(
+            requireSecret(c.env.TOKEN_SECRET),
+            bearer,
+            deps.clock.now(),
+          );
+          moved = claims.m === 1;
+          accountId = claims.a;
+        } catch {
+          // the route reports bad tokens itself
+        }
+        if (moved) {
+          const notice = await accountStub(c.env, accountId).movedNotice();
+          if (notice) failMoved(notice);
+        }
+      }
+    }
+    await next();
+  });
+
   app.get("/", (c) => c.text("liso-sync"));
 
   app.get("/v1/meta", async (c) => {
@@ -128,6 +181,10 @@ export function createSyncApp(options: SyncAppOptions = {}): Hono<AppEnv> {
         max_record_bytes: LIMITS.maxRecordCiphertextBytes,
         file_part_bytes: LIMITS.filePartBytes,
         max_mutations_per_batch: LIMITS.maxMutationsPerBatch,
+        moved_notice: true,
+        agent_approvals: true,
+        agent_trust: true,
+        push: push(c.env).providers(),
       },
       time: deps.clock.now(),
     };
@@ -136,6 +193,7 @@ export function createSyncApp(options: SyncAppOptions = {}): Hono<AppEnv> {
 
   registerAuthRoutes(app);
   registerAccountRoutes(app);
+  registerApprovalRoutes(app);
   registerVaultRoutes(app);
   registerFileRoutes(app);
   registerEmergencyRoutes(app);

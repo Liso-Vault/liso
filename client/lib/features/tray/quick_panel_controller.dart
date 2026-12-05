@@ -29,6 +29,7 @@ class QuickPanelState {
     this.shortcut = '',
     this.shortcutResult,
     this.passwordAuth = false,
+    this.mainShown = 0,
   });
 
   /// The window currently is the quick panel.
@@ -43,6 +44,10 @@ class QuickPanelState {
   final ShortcutResult? shortcutResult;
   final bool passwordAuth;
 
+  /// Bumps whenever the main window comes to the front (Open Liso, open an item, the tray
+  /// menu), so screens that wait for the user to look at it (unlock prompts) can start then.
+  final int mainShown;
+
   QuickPanelState copyWith({
     bool? visible,
     int? session,
@@ -52,6 +57,7 @@ class QuickPanelState {
     String? shortcut,
     ShortcutResult? shortcutResult,
     bool? passwordAuth,
+    int? mainShown,
   }) => QuickPanelState(
     visible: visible ?? this.visible,
     session: session ?? this.session,
@@ -61,6 +67,7 @@ class QuickPanelState {
     shortcut: shortcut ?? this.shortcut,
     shortcutResult: shortcutResult ?? this.shortcutResult,
     passwordAuth: passwordAuth ?? this.passwordAuth,
+    mainShown: mainShown ?? this.mainShown,
   );
 }
 
@@ -78,6 +85,7 @@ class QuickPanelController extends Notifier<QuickPanelState> {
   bool _started = false;
   int _hold = 0;
   bool _mainWasVisible = false;
+  bool _mainWasFocused = false;
   Rect? _savedBounds;
   DateTime? _shownAt;
   DateTime? _blurHiddenAt;
@@ -181,7 +189,7 @@ class QuickPanelController extends Notifier<QuickPanelState> {
           return;
         }
         _blurHiddenAt = now();
-        unawaited(hide());
+        unawaited(hide(fromBlur: true));
       case WindowCloseIntercepted():
         if (state.visible) {
           unawaited(hide());
@@ -204,6 +212,9 @@ class QuickPanelController extends Notifier<QuickPanelState> {
   Future<void> show() async {
     if (!_supported || state.visible) return;
     _mainWasVisible = _bridge.windowVisible;
+    // Liso itself was in front (the shortcut pressed in the main window): it stays in front
+    // after a copy. Otherwise the app the user came from gets the keyboard back.
+    _mainWasFocused = _mainWasVisible && _bridge.windowFocused;
     _savedBounds = _bridge.windowBounds;
     final tray = _bridge.trayIconBounds;
     final rect = quickPanelRect(
@@ -218,35 +229,53 @@ class QuickPanelController extends Notifier<QuickPanelState> {
   }
 
   /// Hides the panel. The panel's widgets are disposed with it: search text, selection and
-  /// anything shown are gone. The window returns to what it was ([showMain] forces the main
-  /// window).
-  Future<void> hide({bool showMain = false}) async {
+  /// anything shown are gone. The window returns to what it was, and the keyboard to the app
+  /// the user came from, so a copied value can be pasted right away: a copy never brings the
+  /// main window forward. [showMain] brings it to the front; [fromBlur] means the user
+  /// clicked elsewhere, so the focus stays there.
+  Future<void> hide({bool showMain = false, bool fromBlur = false}) async {
     if (!state.visible) return;
-    state = state.copyWith(visible: false);
-    await _bridge.exitQuickMode(
-      restoreBounds: _savedBounds,
-      showWindow: showMain || _mainWasVisible || !_canHide,
+    final to = showMain || (_mainWasFocused && !fromBlur)
+        ? PanelExit.front
+        : (_mainWasVisible || !_canHide)
+        ? PanelExit.background
+        : PanelExit.hide;
+    state = state.copyWith(
+      visible: false,
+      mainShown: to == PanelExit.front ? state.mainShown + 1 : null,
     );
+    await _bridge.exitQuickMode(restoreBounds: _savedBounds, to: to);
   }
 
-  /// Keeps the panel open while [action] runs (a Touch ID or passkey prompt takes focus).
+  /// Keeps the panel open while [action] runs (a Touch ID or passkey prompt takes focus), then
+  /// gives the panel the keyboard back so typing and the click-outside-to-close work again.
   Future<T> holdOpen<T>(Future<T> Function() action) async {
     _hold++;
     try {
       return await action();
     } finally {
       _hold--;
+      if (_hold == 0 && state.visible) unawaited(_bridge.focusWindow());
     }
   }
 
-  /// Shows the main window, at [location] when given.
+  /// Shows the main window, at [location] when given. The route changes first, so the window
+  /// appears on it rather than on the previous screen.
   Future<void> openMain({String? location}) async {
+    if (location != null) ref.read(routerProvider).go(location);
     if (state.visible) {
       await hide(showMain: true);
     } else {
+      state = state.copyWith(mainShown: state.mainShown + 1);
       await _bridge.showMainWindow();
     }
-    if (location != null) ref.read(routerProvider).go(location);
+  }
+
+  /// Locks and closes the panel (its Lock button): the next open asks to unlock, instead of an
+  /// unlock prompt popping up right after the user chose to lock.
+  Future<void> lockAndHide() async {
+    await lock();
+    await hide();
   }
 
   Future<void> lock() async {

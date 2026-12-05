@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<resources>
+    <string name="liso_push_channel_name">Aprobări pentru agenți</string>
+    <string name="liso_push_channel_description">Un agent AI cere acces la seiful tău.</string>
+    <string name="liso_push_notif_title">Liso</string>
+    <string name="liso_push_notif_body">Un agent AI cere acces. Atinge pentru a verifica.</string>
+</resources>

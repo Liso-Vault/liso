@@ -1,10 +1,10 @@
 {
   "id": "liso.import.protonpass-csv",
-  "version": 1,
+  "version": 2,
   "title": "Proton Pass (CSV)",
   "source": "Proton Pass",
   "format": "csv",
-  "description": "Proton Pass's CSV export.",
+  "description": "Proton Pass's CSV export: logins, aliases and notes (cards and identities need the JSON export).",
   "detect": {
     "columns": ["type", "name", "url", "email", "username", "password", "note", "totp", "vault"]
   },
@@ -47,12 +47,46 @@
             {
               "name": "split",
               "arg": ","
-            },
-            "first"
+            }
           ]
         },
         "totp": {
           "from": "totp"
+        },
+        "note": {
+          "from": "note"
+        }
+      },
+      "unmapped": "drop"
+    },
+    {
+      "when": {
+        "eq": {
+          "path": "type",
+          "value": "alias"
+        }
+      },
+      "template": "liso.login",
+      "title": {
+        "from": ["name", "email"]
+      },
+      "folder": {
+        "from": "vault"
+      },
+      "createdAt": {
+        "from": "createTime",
+        "transforms": ["isoDate"]
+      },
+      "updatedAt": {
+        "from": "modifyTime",
+        "transforms": ["isoDate"]
+      },
+      "fields": {
+        "username": {
+          "from": ["email", "username"]
+        },
+        "email": {
+          "from": "email"
         },
         "note": {
           "from": "note"

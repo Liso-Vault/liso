@@ -12,18 +12,27 @@
   <meta name="description" content="Liso Web App: open-source, zero-knowledge, local-first password manager and encrypted file vault built on XChaCha20-Poly1305 and Argon2id via libsodium WASM.">
   <meta name="robots" content="index, follow">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#141414">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
 
   <!-- Open Graph & social metadata -->
+  <link rel="canonical" href="https://app.lisovault.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Liso">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://app.lisovault.com/">
   <meta property="og:title" content="Liso Web App — Zero-Knowledge Password Manager &amp; Encrypted File Vault">
   <meta property="og:description" content="Client-side encrypted password manager, 2FA authenticator, and encrypted file vault in your browser. Zero tracking, no email sign-in, Liso Cloud or self-hosted sync.">
-  <meta property="og:image" content="https://lisovault.com/opengraph.jpg">
+  <meta property="og:image" content="https://app.lisovault.com/opengraph.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Liso Web App — Zero-knowledge password manager, 2FA authenticator, and encrypted file vault in your browser">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Liso Web App — Zero-Knowledge Password Manager &amp; Encrypted File Vault">
   <meta name="twitter:description" content="Client-side encrypted password manager, 2FA authenticator, and encrypted file vault in your browser. Zero tracking and no email sign-in.">
-  <meta name="twitter:image" content="https://lisovault.com/opengraph.jpg">
+  <meta name="twitter:image" content="https://app.lisovault.com/opengraph.png">
+  <meta name="twitter:image:alt" content="Liso Web App — Zero-knowledge password manager, 2FA authenticator, and encrypted file vault in your browser">
 
   <!-- Discovery links -->
   <link rel="describedby" type="text/markdown" href="https://lisovault.com/llms.txt">
@@ -31,12 +40,15 @@
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Liso">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <!-- Preload the splash logo so it paints on the very first frame. -->
+  <link rel="preload" href="icons/Icon-192.png" as="image" fetchpriority="high">
 
   <title>Liso Web App — Zero-Knowledge Password Manager &amp; Encrypted File Vault</title>
   <link rel="manifest" href="manifest.json">
@@ -49,7 +61,7 @@
     "applicationCategory": "SecurityApplication",
     "operatingSystem": "Web (Chrome, Edge, Firefox, Safari 18.2+)",
     "browserRequirements": "Requires JavaScript and WebAssembly",
-    "softwareVersion": "2.0",
+    "softwareVersion": "2.1",
     "url": "https://app.lisovault.com/",
     "isAccessibleForFree": true,
     "description": "Open-source, zero-knowledge password manager and encrypted file vault running client-side libsodium encryption in your browser.",
@@ -65,24 +77,306 @@
     ]
   }
   </script>
+
+  <!-- Launch screen until Flutter draws its first frame. The 88px rounded logo sits at the exact
+       same centred box Flutter's SplashScreen draws (LisoLogo(size: 88)), so the hand-off is
+       seamless. Below it, boot.js shows real download progress, slow/offline hints, Reload on
+       trouble, and the app version from version.json. -->
+  <style>
+    :root {
+      --boot-bg: #FFFFFF;
+      --boot-ink: #141414;
+      --boot-muted: #5A615E;
+      --boot-track: rgba(20, 20, 20, 0.08);
+      --boot-accent: #00A465;
+      --boot-accent-end: #00C982;
+      --boot-on-accent: #FFFFFF;
+      --boot-ring: rgba(0, 164, 101, 0.35);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --boot-bg: #141414;
+        --boot-ink: #F2F4F3;
+        --boot-muted: #9DA6A2;
+        --boot-track: rgba(242, 244, 243, 0.12);
+        --boot-accent: #02F297;
+        --boot-accent-end: #00FFD5;
+        --boot-on-accent: #141414;
+        --boot-ring: rgba(2, 242, 151, 0.38);
+      }
+    }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--boot-bg);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #splash {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      isolation: isolate;
+      font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--boot-ink);
+      -webkit-font-smoothing: antialiased;
+    }
+    #splash-logo {
+      display: block;
+      width: 88px;
+      height: 88px;
+      border-radius: 22%;
+      animation: liso-splash 2.6s ease-in-out infinite;
+    }
+    @keyframes liso-splash {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.03); }
+    }
+    #boot {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: calc(50% + 68px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+    }
+    #splash.is-loading #boot {
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.3s ease;
+    }
+    #boot-text {
+      margin: 0;
+      color: var(--boot-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    #boot-bar {
+      position: relative;
+      width: 168px;
+      height: 4px;
+      margin-top: 12px;
+      border-radius: 2px;
+      background: var(--boot-track);
+      overflow: hidden;
+    }
+    #boot-fill {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--boot-accent), var(--boot-accent-end));
+      transform-origin: left center;
+      transform: scaleX(0.02);
+      transition: transform 0.35s ease-out;
+    }
+    #boot-bar.is-indeterminate #boot-fill {
+      width: 40%;
+      transform: none;
+      transition: none;
+      animation: liso-boot-stripe 1.3s ease-in-out infinite;
+    }
+    @keyframes liso-boot-stripe {
+      0% { left: -40%; }
+      100% { left: 100%; }
+    }
+    #boot-hint {
+      margin: 10px 0 0;
+      max-width: 300px;
+      font-size: 13px;
+      color: var(--boot-muted);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      min-height: 1.45em;
+    }
+    #boot-hint.is-on {
+      opacity: 1;
+    }
+    #boot-help {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      max-width: 320px;
+      margin-top: 4px;
+    }
+    #boot-help.is-on {
+      display: flex;
+      animation: liso-boot-in 0.3s ease-out;
+    }
+    @keyframes liso-boot-in {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: none; }
+    }
+    #boot-title {
+      margin: 8px 0 4px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--boot-ink);
+    }
+    #boot-body {
+      margin: 0;
+      color: var(--boot-muted);
+    }
+    .boot-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .boot-actions button {
+      font: inherit;
+      font-weight: 600;
+      min-height: 40px;
+      padding: 0 20px;
+      border-radius: 20px;
+      border: 0;
+      cursor: pointer;
+    }
+    .boot-actions button:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--boot-ring);
+    }
+    #boot-reload {
+      background: var(--boot-accent);
+      color: var(--boot-on-accent);
+    }
+    #boot-clear {
+      background: transparent;
+      color: var(--boot-accent);
+    }
+    #boot-code {
+      margin: 14px 0 0;
+      font-size: 12px;
+      color: var(--boot-muted);
+      opacity: 0.8;
+      user-select: text;
+      -webkit-user-select: text;
+      word-break: break-word;
+    }
+    #splash.is-help, #splash.is-failed {
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 24px 16px;
+      box-sizing: border-box;
+    }
+    #splash.is-help #boot, #splash.is-failed #boot {
+      position: static;
+      margin-top: 16px;
+    }
+    #splash.is-failed #splash-logo {
+      animation: none;
+      opacity: 0.55;
+      filter: grayscale(0.4);
+    }
+    #splash.is-failed #boot-text,
+    #splash.is-failed #boot-bar,
+    #splash.is-failed #boot-hint {
+      display: none;
+    }
+    /* Version and build number (from version.json, filled in by boot.js), small at the bottom. */
+    #boot-version {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      margin: 0;
+      text-align: center;
+      font-size: 12px;
+      color: var(--boot-muted);
+      opacity: 0.7;
+      font-variant-numeric: tabular-nums;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    #boot-version:empty {
+      display: none;
+    }
+    #splash.is-help #boot-version, #splash.is-failed #boot-version {
+      position: static;
+      margin-top: 16px;
+    }
+    .boot-noscript {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: calc(50% + 68px);
+      max-width: 440px;
+      margin: 0 auto;
+      text-align: center;
+      color: var(--boot-muted);
+    }
+    .boot-noscript h1 {
+      font-size: 16px;
+      color: var(--boot-ink);
+      margin: 0 0 8px;
+    }
+    .boot-noscript a {
+      color: var(--boot-accent);
+    }
+    @media (max-height: 480px) {
+      #splash.is-help #splash-logo, #splash.is-failed #splash-logo {
+        width: 64px;
+        height: 64px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #splash-logo { animation: none; }
+      #boot-fill { transition: none; }
+      #boot-bar.is-indeterminate #boot-fill {
+        animation: none;
+        left: 0;
+        width: 100%;
+        opacity: 0.4;
+      }
+    }
+  </style>
 </head>
 <body>
-  <noscript>
-    <main>
-      <h1>Liso Web App — Zero-Knowledge Password Manager &amp; Encrypted File Vault</h1>
-      <p>
-        Liso encrypts your passwords, 2FA codes, notes, and files directly in your browser using
-        XChaCha20-Poly1305 and Argon2id via libsodium WebAssembly. JavaScript and WebAssembly are
-        required to run the web vault.
-      </p>
-      <p>
-        Learn more at <a href="https://lisovault.com/">lisovault.com</a>, review
-        <a href="https://lisovault.com/pricing">pricing</a>, read the
-        <a href="https://lisovault.com/cryptography">Vault v2 cryptography architecture</a>, or
-        inspect the open-source code on <a href="https://github.com/Liso-Vault/liso">GitHub</a>.
-      </p>
-    </main>
-  </noscript>
+  <div id="splash">
+    <img id="splash-logo" src="icons/Icon-192.png" alt="" width="88" height="88" fetchpriority="high">
+    <div id="boot">
+      <p id="boot-text">Loading Liso…</p>
+      <div id="boot-bar" class="is-indeterminate" role="progressbar" aria-label="Loading Liso" aria-valuemin="0" aria-valuemax="100"><div id="boot-fill"></div></div>
+      <p id="boot-hint" aria-live="polite"></p>
+      <div id="boot-help" role="alert">
+        <p id="boot-title"></p>
+        <p id="boot-body"></p>
+        <div class="boot-actions">
+          <button id="boot-reload" type="button">Reload</button>
+          <button id="boot-clear" type="button">Reload without cache</button>
+        </div>
+        <p id="boot-code"></p>
+      </div>
+    </div>
+    <p id="boot-version"></p>
+    <noscript>
+      <main class="boot-noscript">
+        <h1>Liso Web App — Zero-Knowledge Password Manager &amp; Encrypted File Vault</h1>
+        <p>
+          Liso encrypts your passwords, 2FA codes, notes, and files directly in your browser using
+          XChaCha20-Poly1305 and Argon2id via libsodium WebAssembly. JavaScript and WebAssembly are
+          required to run the web vault.
+        </p>
+        <p>
+          Learn more at <a href="https://lisovault.com/">lisovault.com</a>, review
+          <a href="https://lisovault.com/pricing">pricing</a>, read the
+          <a href="https://lisovault.com/cryptography">Vault v2 cryptography architecture</a>, or
+          inspect the open-source code on <a href="https://github.com/Liso-Vault/liso">GitHub</a>.
+        </p>
+      </main>
+    </noscript>
+  </div>
+  <!-- Loading progress, deep-link hash normalization, version display, and first-frame hand-off.
+       Loaded before flutter_bootstrap.js so it observes every startup download. External file (no
+       inline JS) so web/_headers' strict CSP (script-src 'self' 'wasm-unsafe-eval') holds. -->
+  <script src="boot.js"></script>
   <!--
     libsodium.js (Sumo build, ISC, pinned and hash-checked by tool/fetch_web_assets.sh).
     The sodium package waits for it, so it can load in parallel with the Dart code.

@@ -3,7 +3,7 @@
     "message": "パスキーを追加"
   },
   "actionApprove": {
-    "message": "Approve"
+    "message": "承認"
   },
   "actionBack": {
     "message": "戻る"
@@ -77,17 +77,23 @@
   "actionSettings": {
     "message": "設定"
   },
+  "actionSetupAgain": {
+    "message": "再設定する"
+  },
   "actionSignIn": {
     "message": "サインイン"
   },
   "actionSignOut": {
     "message": "このブラウザからサインアウト"
   },
+  "actionSwitchBrowser": {
+    "message": "このブラウザを切り替える"
+  },
   "actionUnlock": {
     "message": "ロック解除"
   },
   "actionUnlockDesktop": {
-    "message": "Unlock with Liso Desktop"
+    "message": "Liso Desktopでロック解除"
   },
   "actionUnlockPasskey": {
     "message": "パスキーでロック解除"
@@ -147,10 +153,10 @@
     "message": "有効なサーバーアドレスを入力してください（https、またはlocalhostのhttp）。"
   },
   "error_desktop_unavailable": {
-    "message": "Liso Desktop is not available. Make sure the desktop app is installed and running."
+    "message": "Liso Desktopを利用できません。デスクトップアプリがインストールされ、実行中であることを確認してください。"
   },
   "error_desktop_unlock_failed": {
-    "message": "Could not unlock with Liso Desktop. Use your master password instead."
+    "message": "Liso Desktopでロック解除できませんでした。代わりにマスターパスワードを使用してください。"
   },
   "error_device_revoked": {
     "message": "このブラウザはアカウントから削除されました。"
@@ -163,6 +169,9 @@
   },
   "error_locked": {
     "message": "Lisoがロックされています。"
+  },
+  "error_move_failed": {
+    "message": "このブラウザを切り替えられませんでした。もう一度お試しいただくか、新しいサーバーで再設定してください。"
   },
   "error_network": {
     "message": "サーバーに接続できません。接続を確認してください。"
@@ -184,6 +193,9 @@
   },
   "error_not_found": {
     "message": "見つかりません。"
+  },
+  "error_not_moved": {
+    "message": "このアカウントは移行されていません。"
   },
   "error_pairing_failed": {
     "message": "ペアリングが完了しませんでした。最初からやり直してください。"
@@ -300,7 +312,7 @@
     "message": "6桁のコード"
   },
   "labelPasskeyProvider": {
-    "message": "Use Liso as passkey provider"
+    "message": "Lisoをパスキープロバイダとして使用"
   },
   "labelRecoveryPhrase": {
     "message": "リカバリーフレーズ"
@@ -338,6 +350,24 @@
   "minutesN": {
     "message": "$1分",
     "description": "$1 a number"
+  },
+  "movedBody": {
+    "message": "お使いの別のデバイスがこのアカウントを移行しました。同期を続けるには、このブラウザを切り替えてください。アイテム、マスターパスワード、リカバリーフレーズは変わりません。"
+  },
+  "movedByDevice": {
+    "message": "移行元: $1"
+  },
+  "movedSwitching": {
+    "message": "切り替え中…"
+  },
+  "movedTitle": {
+    "message": "金庫がLiso Cloudに移行されました"
+  },
+  "movedTitleServer": {
+    "message": "金庫が$1に移行されました"
+  },
+  "movedUnlockFirst": {
+    "message": "金庫が別のサーバーに移行されました。このブラウザを切り替えるには、ロックを解除してください。"
   },
   "neverSaveEmpty": {
     "message": "サイトなし。"
@@ -394,10 +424,10 @@
     "message": "このデバイスのパスキー"
   },
   "passkeyPromptCreate": {
-    "message": "Save new Liso Passkey for $1?"
+    "message": "$1用の新しいLisoパスキーを保存しますか？"
   },
   "passkeyPromptGet": {
-    "message": "Sign in with Liso Passkey for $1?"
+    "message": "$1にLisoパスキーでサインインしますか？"
   },
   "passkeyRoaming": {
     "message": "セキュリティキーまたはスマートフォン"
@@ -552,6 +582,12 @@
   "unlockIntro": {
     "message": "ロックを解除するには、マスターパスワードを入力してください。"
   },
+  "unlockIntroPasswordless": {
+    "message": "パスキーまたはLiso DesktopでLisoのロックを解除します。"
+  },
+  "unlockPasswordlessNoMethod": {
+    "message": "この金庫にはまだマスターパスワードがありません。Liso Desktopでロック解除するか、Lisoでマスターパスワードを設定するか、サインアウトしてリカバリーフレーズで復元してください。"
+  },
   "warnHomograph": {
     "message": "ご注意：「$1」には紛らわしい文字が使われています。Lisoはここでは自動入力しません。",
     "description": "$1 host"
@@ -566,5 +602,106 @@
   "warnLookalike": {
     "message": "ご注意：「$1」は$2に似ていますが、別のサイトです。フィッシングの可能性があります。",
     "description": "$1 host, $2 known site"
+  },
+  "sectionSupport": {
+    "message": "サポート"
+  },
+  "supportHint": {
+    "message": "お困りですか？hello@lisovault.com にメールするか、ヘルプサイトをご覧ください。マスターパスワードやリカバリーフレーズは絶対に共有しないでください。"
+  },
+  "actionEmailSupport": {
+    "message": "サポートにメール"
+  },
+  "actionHelpWebsite": {
+    "message": "ヘルプサイト"
+  },
+  "gift_section_plan": {
+    "message": "プラン"
+  },
+  "gift_have_code": {
+    "message": "コードをお持ちですか？"
+  },
+  "gift_field_label": {
+    "message": "ギフトコード"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX またはギフトリンク",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_checking": {
+    "message": "コードを確認中…"
+  },
+  "gift_duration_month": {
+    "message": "1か月"
+  },
+  "gift_duration_months": {
+    "message": "$1か月",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1年"
+  },
+  "gift_duration_years": {
+    "message": "$1年",
+    "description": "$1 a number of years"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_preview_premium": {
+    "message": "Liso Premium $1分",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_families": {
+    "message": "Liso Families $1分（あなたとほか5人）",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "引き換える",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "$1を引き換える",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_title": {
+    "message": "ギフトを引き換えました。お楽しみください！"
+  },
+  "gift_result_until": {
+    "message": "$1（$2まで）",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime。ずっとあなたのものです。"
+  },
+  "gift_also_subscribed": {
+    "message": "有料のサブスクリプションもご契約中です。ギフトの期間中に請求されないよう、解約をご検討ください。"
+  },
+  "gift_locked_hint": {
+    "message": "このコードを引き換えるには、Lisoのロックを解除してください。"
+  },
+  "gift_error_invalid": {
+    "message": "このコードは無効です。確認してもう一度お試しください。"
+  },
+  "gift_error_already_redeemed": {
+    "message": "このアカウントはすでにギフトコードを引き換えています。"
+  },
+  "gift_error_not_needed": {
+    "message": "現在のプランにこのギフトの内容がすでに含まれているため、追加されるものはありません。"
+  },
+  "gift_error_unavailable": {
+    "message": "ギフトコードは現在ご利用いただけません。"
+  },
+  "gift_error_rate_limited": {
+    "message": "試行回数が多すぎます。しばらくしてからもう一度お試しください。"
   }
 }

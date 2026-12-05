@@ -33,7 +33,7 @@ class LisoAutofillService : AutofillService() {
             return
         }
         val parsed = AssistStructureParser.parse(latest)
-        if (!parsed.hasFields) {
+        if (!parsed.hasFields || parsed.packageName == packageName) {
             callback.onSuccess(null)
             return
         }
@@ -95,6 +95,10 @@ class LisoAutofillService : AutofillService() {
             return
         }
         val parsed = AssistStructureParser.parse(latest)
+        if (parsed.packageName == packageName) {
+            callback.onSuccess()
+            return
+        }
         val user = parsed.usernameValue.orEmpty().trim()
         val pass = parsed.passwordValue.orEmpty()
         if (user.isNotEmpty() || pass.isNotEmpty()) {

@@ -1,6 +1,6 @@
 name: liso_sdk
 description: >-
-  Liso v2 vault engine shared by the Flutter app and the liso CLI: API client, account flows,
+  Liso vault engine shared by the Flutter app and the liso CLI: API client, account flows,
   local-first encrypted store, sync engine, and vault features (items, OTP, generator, health,
   sharing, files, Cipher Tool, exports, importers, v1 migration). Pure Dart, no Flutter imports.
 version: 0.1.0
@@ -12,6 +12,7 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  archive: ^4.7.1
   crypto: ^3.0.8
   http: ^1.6.0
   liso_contracts: any

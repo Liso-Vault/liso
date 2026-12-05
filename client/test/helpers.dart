@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:liso/app/config.dart';
 import 'package:liso/core/packs_loader.dart';
 import 'package:liso/core/prefs.dart';
+import 'package:liso/features/film/film_service.dart';
 import 'package:liso/state/providers.dart';
 import 'package:liso_contracts/liso_contracts.dart';
 import 'package:liso_packs/liso_packs.dart';
@@ -71,6 +72,10 @@ Future<Liso> openTestLiso({
 Future<AppPrefs> testPrefs([Map<String, Object> values = const {}]) async {
   SharedPreferences.setMockInitialValues({
     'server_mode': ServerMode.localOnly.name,
+    // One-time UI that would cover or move the screen in every app test; the tests for them
+    // set their own values.
+    'whats_new_seen': '9999.0.0',
+    'swipe_hint_shown': true,
     ...values,
   });
   return AppPrefs.load();
@@ -93,6 +98,8 @@ List<Override> testOverrides({
     appConfigProvider.overrideWithValue(config),
     prefsProvider.overrideWithValue(prefs),
     packsProvider.overrideWithValue(bundledPacks()),
+    // No network in tests: film.json is never fetched (the bundled copy is used).
+    filmConfigFetchProvider.overrideWithValue((_) async => null),
     lisoOpenerProvider.overrideWithValue(
       opener ??
           (serverUrl) => openTestLiso(
