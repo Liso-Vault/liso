@@ -121,7 +121,8 @@ if [[ -z "$version" ]]; then
   # Field order in the API response is tag_name, ..., prerelease.
   version=$(fetch_stdout "https://api.github.com/repos/$REPO/releases?per_page=100" | awk '
     /"tag_name":/ { tag = $0; sub(/.*"tag_name":[[:space:]]*"/, "", tag); sub(/".*/, "", tag) }
-    /"prerelease":[[:space:]]*false/ { if (tag ~ /^cli-v/) { sub(/^cli-v/, "", tag); print tag; exit } }
+    # No early exit: closing the pipe makes curl print "Failure writing output" (error 56).
+    /"prerelease":[[:space:]]*false/ { if (!found && tag ~ /^cli-v/) { sub(/^cli-v/, "", tag); print tag; found = 1 } }
     /"prerelease":[[:space:]]*true/ { tag = "" }
   ') || true
   [[ -n "$version" ]] || die "could not find a cli-v* release; pass --version"
