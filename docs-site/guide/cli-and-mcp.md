@@ -89,7 +89,7 @@ Both scripts check, in this order:
 2. **The archive's SHA-256** against its line in `SHA256SUMS`.
 3. **The archive's paths**: nothing may point outside its own top folder.
 4. **The platform signature**: the macOS code signature, or the Windows Authenticode signature of
-   `liso.exe` and every DLL.
+   `liso.exe` and every DLL (Windows builds are unsigned for now: a warning, not a failure).
 
 ::: warning Install cosign for a real authenticity check
 Without `cosign`, steps 2 to 4 only prove the download is intact, not that it came from the Liso
@@ -130,13 +130,16 @@ spctl -a -vvv -t install bin/liso      # accepted, source=Notarized Developer ID
 The only entitlement is `com.apple.security.cs.allow-unsigned-executable-memory`, which Dart's
 compiled runtime needs.
 
-**Windows** builds are Authenticode-signed with an RFC 3161 timestamp, for `liso.exe` and every DLL:
+**Windows** builds are not Authenticode-signed yet, so SmartScreen may warn; the Sigstore
+signature, `SHA256SUMS` and the build attestation still prove where the files came from, and
+`install.ps1` warns about unsigned files. Once a release is signed (RFC 3161 timestamp, `liso.exe`
+and every DLL), check it with:
 
 ```powershell
 Get-ChildItem bin\liso.exe, lib\*.dll | Get-AuthenticodeSignature | Format-List Path, Status, SignerCertificate, TimeStamperCertificate
 ```
 
-`Status` must be `Valid`. **Linux** archives have no OS-level signature; use the Sigstore and
+`Status` must then be `Valid` (`NotSigned` on an unsigned release). **Linux** archives have no OS-level signature; use the Sigstore and
 attestation checks.
 :::
 

@@ -47,7 +47,7 @@ Both scripts check, in order: the Sigstore signature of `SHA256SUMS` (only when
 [`cosign`](https://docs.sigstore.dev/cosign/system_config/installation/) is installed; pass
 `--require-cosign` / `-RequireCosign` to insist on it), the archive's SHA-256, that the archive
 has no paths outside its folder, and the platform signature (macOS code signature, Windows
-Authenticode). Without cosign the checksum only proves the download is intact, not that it came
+Authenticode when the release is signed; Windows builds are unsigned for now). Without cosign the checksum only proves the download is intact, not that it came
 from this repository. `--verify-only` / `-VerifyOnly` stops before installing.
 
 `liso --version` prints the version and the commit it was built from, e.g. `0.1.0 (1a2b3c4d5e6f)`.
@@ -96,14 +96,17 @@ The only entitlement is `com.apple.security.cs.allow-unsigned-executable-memory`
 runtime maps its compiled code as executable memory, and the hardened runtime stops the process
 without it. (`codesign -d --entitlements - bin/liso` shows it.)
 
-Windows builds are Authenticode-signed through Azure Artifact Signing, with an RFC 3161
-timestamp, for `liso.exe` and every DLL:
+Windows builds are not Authenticode-signed yet (releases so far say UNSIGNED for Windows), so
+SmartScreen may warn; rely on the Sigstore signature, `SHA256SUMS` and the build attestation.
+`install.ps1` warns about unsigned files and stops on any other non-`Valid` status. Once a release
+is signed (Azure Artifact Signing, with an RFC 3161 timestamp, for `liso.exe` and every DLL),
+check it with:
 
 ```powershell
 Get-ChildItem bin\liso.exe, lib\*.dll | Get-AuthenticodeSignature | Format-List Path, Status, SignerCertificate, TimeStamperCertificate
 ```
 
-`Status` must be `Valid`. Linux archives have no OS-level signature; use the Sigstore and
+`Status` must then be `Valid` (`NotSigned` on an unsigned release). Linux archives have no OS-level signature; use the Sigstore and
 attestation checks. A release whose notes say **UNSIGNED** for a platform was built before code
 signing was set up (or from a fork); its checksums and Sigstore signatures still apply.
 

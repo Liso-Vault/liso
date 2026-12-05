@@ -159,7 +159,7 @@ export default defineConfig({
         "@id": `${SITE_URL}/#organization`,
         name: "Stackwares",
         url: `${SITE_URL}/`,
-        sameAs: ["https://github.com/Liso-Vault/liso", "https://github.com/Liso-Vault"],
+        sameAs: ["https://github.com/Liso-Vault/liso", "https://github.com/Liso-Vault", "https://www.youtube.com/@lisovault"],
       },
       {
         "@type": "WebSite",
@@ -428,6 +428,7 @@ ${sections}
     },
     socialLinks: [
       { icon: "github", link: "https://github.com/Liso-Vault/liso", ariaLabel: "Liso on GitHub" },
+      { icon: "youtube", link: "https://www.youtube.com/@lisovault", ariaLabel: "Liso on YouTube" },
     ],
     footer: {
       message:
