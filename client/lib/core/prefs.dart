@@ -167,7 +167,7 @@ class AppPrefs {
   int get filmConfigFetchedAt => _p.getInt('film_config_fetched_at') ?? 0;
   set filmConfigFetchedAt(int v) => _p.setInt('film_config_fetched_at', v);
 
-  /// The empty vault's "Watch the tour" card was dismissed or the film was played.
+  /// The empty vault's "Watch the tour" card was closed with ✕.
   bool get filmTourDone => _p.getBool('film_tour_done') ?? false;
   set filmTourDone(bool v) => _p.setBool('film_tour_done', v);
 

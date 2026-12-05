@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The intro film's two entry points: a dismissible card in the empty vault (new users) and a
+// The intro film's two entry points: a card in the empty vault (new users, closed only by ✕) and a
 // permanent row in Settings. Both are hidden when film.json says `enabled: false`, and both
 // only show after unlock (never on the lock screen or during setup).
 import 'dart:async';
@@ -25,8 +25,8 @@ void _refreshSoon(WidgetRef ref) {
   });
 }
 
-/// "Watch the 1:42 tour" under the empty vault's Add Item button. It goes for good once the film
-/// played or the user closed the card.
+/// "Watch the 1:42 tour" under the empty vault's Add Item button. It stays after the film plays
+/// (so it can be rewatched) and goes for good only when the user closes it with ✕.
 class FilmTourCard extends ConsumerStatefulWidget {
   const FilmTourCard({super.key});
 
@@ -49,8 +49,8 @@ class _FilmTourCardState extends ConsumerState<FilmTourCard> {
   }
 
   Future<void> _open() async {
-    // Only a film that got going takes the card away; a failed start (offline) leaves it.
-    if (await showFilm(context, ref)) _finish();
+    // Watching never takes the card away; only the ✕ does.
+    await showFilm(context, ref);
   }
 
   @override

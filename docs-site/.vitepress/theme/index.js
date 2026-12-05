@@ -22,8 +22,23 @@ function classifyDocsOutbound(href) {
   if (host === "play.google.com") return { kind: "download_click", platform: "google_play" };
   if (host === "chromewebstore.google.com") return { kind: "download_click", platform: "chrome" };
   if (host === "addons.mozilla.org") return { kind: "download_click", platform: "firefox" };
-  if (host === "github.com" && /^\/liso-vault\/liso\/releases/i.test(u.pathname)) {
-    return { kind: "download_click", platform: "github" };
+  if (host === "deploy.workers.cloudflare.com") {
+    return { kind: "selfhost_click", platform: "cloudflare" };
+  }
+  if (host === "raw.githubusercontent.com" && /\/agent-kit\/.*skill/i.test(u.pathname)) {
+    return { kind: "skill_download", platform: "agent_skill" };
+  }
+  if (host === "github.com" && /^\/liso-vault\//i.test(u.pathname)) {
+    const path = u.pathname.toLowerCase();
+    if (/^\/liso-vault\/liso\/releases/.test(path)) {
+      return { kind: "download_click", platform: "github" };
+    }
+    if (/^\/liso-vault\/liso\/(tree|blob)\/[^/]+\/(selfhost|server\/sync)/.test(path)) {
+      return { kind: "selfhost_click", platform: "github" };
+    }
+    // Edit-this-page links are contributors, not visitors.
+    if (/^\/liso-vault\/liso\/edit\//.test(path)) return null;
+    return { kind: "github_click", platform: "repo" };
   }
   return null;
 }

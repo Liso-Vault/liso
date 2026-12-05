@@ -841,26 +841,28 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      id-token: write # npm provenance
+      id-token: write # npm trusted publishing (OIDC) and provenance
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
+      # Trusted publishing needs npm 11.5.1+ (Node 22 ships npm 10).
+      - name: Update npm
+        run: npm install -g npm@11.15.0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-files
           path: files
+      # Each @liso-vault package trusts this workflow in the `release` environment (npm trusted
+      # publishing), so npm exchanges the job's OIDC token and needs no secret. NPM_TOKEN is only
+      # a fallback while a package has no trusted publisher; delete it once all six do.
       - name: Assemble and publish multi-platform npm packages
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          if [[ -z "$NODE_AUTH_TOKEN" ]]; then
-            echo "NPM_TOKEN not set; skipping npm publish."
-            exit 0
-          fi
           node dart/cli/npm/scripts/build-platform-packages.mjs \
             --version "$VERSION" \
             --dist files/dist \

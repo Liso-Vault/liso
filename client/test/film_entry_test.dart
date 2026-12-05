@@ -73,6 +73,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('empty vault: opening the film keeps the card; only ✕ hides it', (
+    tester,
+  ) async {
+    final c = await open(tester);
+    await tapKey(tester, 'film.tour_open');
+    await settle(tester, rounds: 6);
+    expect(find.byKey(const Key('film.player')), findsOneWidget);
+    await tapKey(tester, 'film.close');
+    await settle(tester, rounds: 4);
+    expect(find.byKey(const Key('film.tour_card')), findsOneWidget);
+    expect(c.read(prefsProvider).filmTourDone, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('empty vault: no card once done', (tester) async {
     await open(tester, prefs: {'film_tour_done': true});
     expect(find.byKey(const Key('vault.empty_add')), findsOneWidget);
