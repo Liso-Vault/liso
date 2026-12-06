@@ -1763,6 +1763,8 @@
   "unlock_with_pin": "בטל נעילה באמצעות PIN",
   "unlock_with_pin_desc": "השתמש ב-PIN בן 6 עד 12 ספרות במכשיר זה. הסיסמה הראשית עדיין נדרשת כל 14 ימים ואחרי 5 PIN שגויים.",
   "unlock_with_screen_lock": "בטל נעילה באמצעות נעילת מסך",
+  "unlock_with_windows_hello": "ביטול נעילה עם Windows Hello",
+  "unlock_with_windows_hello_desc": "השתמשו בפנים, בטביעת האצבע או בקוד ה-PIN של Windows Hello. עדיין יש צורך בסיסמה הראשית כל 14 יום.",
   "unlock_your_vault": "בטל את נעילת הכספת",
   "unprotect": "הסר הגנה",
   "untitled": "ללא כותרת",

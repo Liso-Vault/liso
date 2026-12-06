@@ -6,7 +6,9 @@ import 'package:biometric_storage/biometric_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:liso_crypto/liso_crypto.dart' as cr;
 import 'package:liso_sdk/liso_sdk.dart';
+import 'package:liso_windows_hello/liso_windows_hello.dart';
 
 import 'secure_platform.dart';
 import 'web/web_key_vault_stub.dart'
@@ -17,8 +19,12 @@ import 'web/web_key_vault_stub.dart'
 /// - Plain secrets (the device key seed): Keychain / Android Keystore via flutter_secure_storage.
 /// - Biometric KEK: biometric_storage, which binds the item to hardware crypto and the current
 ///   biometric set (iOS/macOS `kSecAccessControlBiometryCurrentSet`; Android Keystore key with
-///   user authentication and a `BiometricPrompt` CryptoObject). Windows, Linux and the web
-///   report no biometric support, so they unlock with the password only.
+///   user authentication and a `BiometricPrompt` CryptoObject). Linux and the web report no
+///   biometric support, so they unlock with the password only.
+/// - Windows: Windows Hello (SPEC §4.7). A TPM-backed Windows Hello KeyCredential signs a stored
+///   challenge; the signature opens the item that holds the biometric KEK. Windows Hello always
+///   accepts its PIN too, so Windows reports device-credential support only, and the SDK applies
+///   the device-passcode rules (the master password every 14 days).
 /// - Device passcode ("screen lock", opt-in): a separate biometric_storage item whose access
 ///   control also accepts the device passcode (iOS/macOS `.userPresence`; Android Keystore key
 ///   with `AUTH_DEVICE_CREDENTIAL | AUTH_BIOMETRIC_STRONG` and a short validity window, which
@@ -67,6 +73,8 @@ class PlatformKeyStore implements SecureKeyStore {
   static bool get _biometricPlatform =>
       !kIsWeb && (Platform.isIOS || Platform.isAndroid || Platform.isMacOS);
 
+  static bool get _windowsHello => !kIsWeb && Platform.isWindows;
+
   @override
   Future<void> write(String key, Uint8List value) => kIsWeb
       ? WebKeyVault.instance.write(key, value)
@@ -97,6 +105,7 @@ class PlatformKeyStore implements SecureKeyStore {
 
   @override
   Future<bool> get supportsDeviceCredential async {
+    if (_windowsHello) return LisoWindowsHello.isAvailable();
     if (!_biometricPlatform) return false;
     try {
       return await BiometricStorage().canAuthenticate(
@@ -144,6 +153,7 @@ class PlatformKeyStore implements SecureKeyStore {
     Uint8List value, {
     bool allowDeviceCredential = false,
   }) async {
+    if (_windowsHello) return WindowsHelloItems.write(key, value);
     if (!_biometricPlatform) {
       throw UnsupportedError('no biometric storage on this platform');
     }
@@ -161,6 +171,7 @@ class PlatformKeyStore implements SecureKeyStore {
     String? reason,
     bool allowDeviceCredential = false,
   }) async {
+    if (_windowsHello) return WindowsHelloItems.read(key);
     if (!_biometricPlatform) return null;
     try {
       final v = await BackgroundLockSuppressor.run(
@@ -189,6 +200,7 @@ class PlatformKeyStore implements SecureKeyStore {
     String key, {
     bool allowDeviceCredential = false,
   }) async {
+    if (_windowsHello) return WindowsHelloItems.delete(key);
     if (!_biometricPlatform) return;
     try {
       await (await _file(
@@ -198,5 +210,84 @@ class PlatformKeyStore implements SecureKeyStore {
     } on Object {
       // nothing stored
     }
+  }
+}
+
+/// Windows Hello items (SPEC §4.7): the item sits in the secure store under `<key>.whello`, and
+/// the KeyCredential that opens it is named after the key.
+@visibleForTesting
+abstract final class WindowsHelloItems {
+  static String _itemKey(String key) => '$key.whello';
+  static String _credential(String key) => 'Liso $key';
+
+  static const FlutterSecureStorage _store = FlutterSecureStorage();
+
+  /// Creates a fresh KeyCredential and challenge, then stores [secret] wrapped under the
+  /// signature. Two Windows Hello prompts: one to create the key, one to sign.
+  static Future<void> write(String key, Uint8List secret) async {
+    final name = _credential(key);
+    await BackgroundLockSuppressor.run(() async {
+      await LisoWindowsHello.create(name);
+      try {
+        final challenge = cr.randomBytes(cr.windowsHelloChallengeLength);
+        final signature = await LisoWindowsHello.sign(name, challenge);
+        try {
+          final item = cr.createWindowsHelloItem(
+            signature: signature,
+            challenge: challenge,
+            secret: secret,
+          );
+          await _store.write(key: _itemKey(key), value: base64Encode(item));
+        } finally {
+          cr.wipe(signature);
+        }
+      } on Object {
+        await LisoWindowsHello.delete(name); // cancelled at the second prompt
+        rethrow;
+      }
+    });
+  }
+
+  /// Null when there is no item, the user cancelled, or Windows Hello was reset (the item and
+  /// its KeyCredential are then deleted).
+  static Future<Uint8List?> read(String key) async {
+    final stored = await _store.read(key: _itemKey(key));
+    if (stored == null) return null;
+    final Uint8List item;
+    try {
+      item = base64Decode(stored);
+    } on FormatException {
+      await delete(key);
+      return null;
+    }
+    final Uint8List signature;
+    try {
+      signature = await BackgroundLockSuppressor.run(
+        () => LisoWindowsHello.sign(
+          _credential(key),
+          cr.parseWindowsHelloItem(item).challenge,
+        ),
+      );
+    } on WindowsHelloException catch (e) {
+      if (e.status == WindowsHelloStatus.notFound) await delete(key);
+      if (e.status == WindowsHelloStatus.error) rethrow;
+      return null; // cancelled or locked: the user can retry
+    } on cr.LisoCryptoException {
+      await delete(key);
+      return null;
+    }
+    try {
+      return cr.openWindowsHelloItem(signature: signature, item: item);
+    } on cr.LisoCryptoException {
+      await delete(key);
+      return null;
+    } finally {
+      cr.wipe(signature);
+    }
+  }
+
+  static Future<void> delete(String key) async {
+    await _store.delete(key: _itemKey(key));
+    await LisoWindowsHello.delete(_credential(key));
   }
 }

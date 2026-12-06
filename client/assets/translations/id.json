@@ -1668,6 +1668,8 @@
   "unlock_with_pin": "Buka kunci dengan PIN",
   "unlock_with_pin_desc": "Gunakan PIN 6 hingga 12 angka di perangkat ini. Kata sandi utama tetap diperlukan setiap 14 hari dan setelah 5 kali salah memasukkan PIN.",
   "unlock_with_screen_lock": "Buka kunci dengan kunci layar",
+  "unlock_with_windows_hello": "Buka dengan Windows Hello",
+  "unlock_with_windows_hello_desc": "Gunakan wajah, sidik jari, atau PIN Windows Hello Anda. Kata sandi utama tetap diperlukan setiap 14 hari.",
   "unlock_your_vault": "Buka kunci brankas Anda",
   "unprotect": "Hapus Perlindungan",
   "untitled": "Tanpa Judul",

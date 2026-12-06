@@ -35,11 +35,17 @@
     "message": "Логін",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "Написати в підтримку"
+  },
   "actionFill": {
     "message": "Заповнити"
   },
   "actionFillAnyway": {
     "message": "Усе одно заповнити"
+  },
+  "actionHelpWebsite": {
+    "message": "Сайт допомоги"
   },
   "actionHide": {
     "message": "Сховати"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Менеджер паролів і сейф"
+  },
   "generatorHint": {
     "message": "Використовує ваші налаштування генератора з Liso."
+  },
+  "gift_also_subscribed": {
+    "message": "У вас також є платна підписка. Можливо, варто її скасувати, щоб з вас не стягували плату, поки діє подарунок."
+  },
+  "gift_checking": {
+    "message": "Перевірка коду…"
+  },
+  "gift_duration_month": {
+    "message": "1 місяць"
+  },
+  "gift_duration_months": {
+    "message": "$1 міс.",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 рік"
+  },
+  "gift_duration_years": {
+    "message": "$1 роки",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "Цей обліковий запис уже активував подарунковий код."
+  },
+  "gift_error_invalid": {
+    "message": "Цей код недійсний. Перевірте його й спробуйте ще раз."
+  },
+  "gift_error_not_needed": {
+    "message": "Ваш поточний план уже охоплює цей подарунок, тож додавати нічого."
+  },
+  "gift_error_rate_limited": {
+    "message": "Забагато спроб. Зачекайте трохи й спробуйте ще раз."
+  },
+  "gift_error_unavailable": {
+    "message": "Подарункові коди зараз недоступні."
+  },
+  "gift_field_label": {
+    "message": "Подарунковий код"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX або подарункове посилання",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Маєте код?"
+  },
+  "gift_locked_hint": {
+    "message": "Розблокуйте Liso, щоб активувати цей код."
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Довічний",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (ви та ще 5 людей)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Активувати",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Активувати: $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Назавжди ваш."
+  },
+  "gift_result_title": {
+    "message": "Подарунок активовано. Насолоджуйтеся!"
+  },
+  "gift_result_until": {
+    "message": "$1 до $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "План"
   },
   "inlineLocked": {
     "message": "Liso заблоковано."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Пропозиції"
   },
+  "sectionSupport": {
+    "message": "Підтримка"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "Ці елементи належать до пов'язаного сайту. Liso заповнює їх лише після вашого підтвердження."
+  },
+  "supportHint": {
+    "message": "Потрібна допомога? Напишіть на hello@lisovault.com або відвідайте сайт допомоги. Ніколи не передавайте майстер-пароль чи фразу відновлення."
   },
   "syncLive": {
     "message": "Синхронізація наживо ввімкнена"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Обережно: «$1» схожий на $2, але це інший сайт. Це може бути фішинг.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Підтримка"
-  },
-  "supportHint": {
-    "message": "Потрібна допомога? Напишіть на hello@lisovault.com або відвідайте сайт допомоги. Ніколи не передавайте майстер-пароль чи фразу відновлення."
-  },
-  "actionEmailSupport": {
-    "message": "Написати в підтримку"
-  },
-  "actionHelpWebsite": {
-    "message": "Сайт допомоги"
-  },
-  "gift_section_plan": {
-    "message": "План"
-  },
-  "gift_have_code": {
-    "message": "Маєте код?"
-  },
-  "gift_field_label": {
-    "message": "Подарунковий код"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX або подарункове посилання",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Перевірка коду…"
-  },
-  "gift_duration_month": {
-    "message": "1 місяць"
-  },
-  "gift_duration_months": {
-    "message": "$1 міс.",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 рік"
-  },
-  "gift_duration_years": {
-    "message": "$1 роки",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Довічний",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 Liso Families (ви та ще 5 людей)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Активувати",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "Активувати: $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Подарунок активовано. Насолоджуйтеся!"
-  },
-  "gift_result_until": {
-    "message": "$1 до $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Назавжди ваш."
-  },
-  "gift_also_subscribed": {
-    "message": "У вас також є платна підписка. Можливо, варто її скасувати, щоб з вас не стягували плату, поки діє подарунок."
-  },
-  "gift_locked_hint": {
-    "message": "Розблокуйте Liso, щоб активувати цей код."
-  },
-  "gift_error_invalid": {
-    "message": "Цей код недійсний. Перевірте його й спробуйте ще раз."
-  },
-  "gift_error_already_redeemed": {
-    "message": "Цей обліковий запис уже активував подарунковий код."
-  },
-  "gift_error_not_needed": {
-    "message": "Ваш поточний план уже охоплює цей подарунок, тож додавати нічого."
-  },
-  "gift_error_unavailable": {
-    "message": "Подарункові коди зараз недоступні."
-  },
-  "gift_error_rate_limited": {
-    "message": "Забагато спроб. Зачекайте трохи й спробуйте ще раз."
   }
 }

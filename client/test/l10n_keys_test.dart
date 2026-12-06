@@ -103,7 +103,10 @@ void main() {
     final files = Directory('assets/translations')
         .listSync()
         .whereType<File>()
-        .where((f) => f.path.endsWith('.json') && !f.path.endsWith('/en.json'));
+        .where(
+          (f) =>
+              f.path.endsWith('.json') && f.uri.pathSegments.last != 'en.json',
+        );
     for (final f in files) {
       final other = _load(f.path);
       expect(

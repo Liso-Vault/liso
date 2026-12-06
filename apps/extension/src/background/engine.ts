@@ -91,6 +91,15 @@ import {
   type UnlockBeginData,
 } from "../lib/passkeys.ts";
 import {
+  isValidPin,
+  PIN_BACKOFF_MS,
+  PIN_MAX_ATTEMPTS,
+  PinKeyStore,
+  type PinStatusData,
+  unwrapAmkWithPin,
+  wrapAmkWithPin,
+} from "../lib/pin.ts";
+import {
   AUTOLOCK_ALARM,
   CATCHUP_ALARM,
   KeepAlive,
@@ -174,6 +183,8 @@ const GIFT_AVAILABILITY_TTL_MS = 6 * 60 * 60_000;
 const PENDING_SAVE_TTL_MS = 3 * 60_000;
 /** A passkey enrolment started with the master password (storage.session, memory-only). */
 const PASSKEY_ENROLL_KEY = "liso.passkeyEnroll";
+const GEN_HISTORY_KEY = "liso.gen.history";
+const GEN_HISTORY_MAX = 10;
 
 interface PendingEnroll {
   v: 1;
@@ -237,6 +248,7 @@ function movedView(v: LisoVault): NonNullable<StatusData["moved"]> | null {
 export class BackgroundEngine {
   private vault: LisoVault | null = null;
   private readonly sessions = new SessionKeyStore();
+  private readonly pins = new PinKeyStore();
   private readonly passkeys: PasskeyStore;
   readonly clipboard: ClipboardService;
   readonly packs: PackRegistry;
@@ -765,6 +777,7 @@ export class BackgroundEngine {
     this.lastActivity = this.now();
     await this.scheduleAutoLock(this.lastActivity);
     this.applyRealtime();
+    void this.updateBadge();
   }
 
   async lock(): Promise<void> {
@@ -774,7 +787,9 @@ export class BackgroundEngine {
     await browser.alarms.clear(AUTOLOCK_ALARM);
     await browser.storage.session.remove(PENDING_SAVE_KEY);
     await browser.storage.session.remove(PASSKEY_ENROLL_KEY);
+    await browser.storage.session.remove(GEN_HISTORY_KEY).catch(() => undefined);
     this.keepAlive.set(this.pairing !== null);
+    void this.updateBadge();
     this.broadcast({ type: "bg.changed" });
   }
 
@@ -826,7 +841,272 @@ export class BackgroundEngine {
     this.premium = null;
     await this.lock();
     await this.wipePasskeys();
+    await this.pins.clear();
     await this.current.signOut();
+  }
+
+  // ------------------------------------------------------------------------------- PIN unlock
+
+  async pinStatus(): Promise<PinStatusData> {
+    const v = this.current;
+    const accountId = v.accountId;
+    if (!v.isEnrolled || !accountId) {
+      return {
+        enabled: false,
+        persistAcrossRestart: false,
+        attemptsLeft: PIN_MAX_ATTEMPTS,
+        passwordFresh: false,
+        retryAfterMs: 0,
+      };
+    }
+    const blob = await this.pins.load(accountId);
+    const fresh =
+      !this.hasPasswordSlot(v) ||
+      passwordFresh(await this.passkeys.lastPasswordAt(accountId), this.now());
+    if (!blob) {
+      return {
+        enabled: false,
+        persistAcrossRestart: false,
+        attemptsLeft: PIN_MAX_ATTEMPTS,
+        passwordFresh: fresh,
+        retryAfterMs: 0,
+      };
+    }
+    return {
+      enabled: true,
+      persistAcrossRestart: blob.persistAcrossRestart,
+      attemptsLeft: Math.max(0, PIN_MAX_ATTEMPTS - blob.attempts),
+      passwordFresh: fresh,
+      retryAfterMs: Math.max(0, blob.nextAttemptAt - this.now()),
+    };
+  }
+
+  async pinSet(pin: string, persistAcrossRestart: boolean): Promise<PinStatusData> {
+    const v = this.requireUnlocked();
+    const accountId = v.accountId;
+    if (!accountId) throw new EngineError("not_enrolled");
+    if (!isValidPin(pin)) throw new EngineError("bad_pin");
+    const amk = v.exportAmk();
+    try {
+      const blob = await wrapAmkWithPin(accountId, amk, pin, {
+        persistAcrossRestart,
+        now: this.now(),
+      });
+      await this.pins.save(blob);
+    } finally {
+      amk.fill(0);
+    }
+    await this.activity();
+    this.broadcast({ type: "bg.changed" });
+    return this.pinStatus();
+  }
+
+  async pinRemove(): Promise<PinStatusData> {
+    this.requireUnlocked();
+    await this.pins.clear();
+    await this.activity();
+    this.broadcast({ type: "bg.changed" });
+    return this.pinStatus();
+  }
+
+  async pinUnlock(pin: string): Promise<StatusData> {
+    const v = this.current;
+    const accountId = v.accountId;
+    if (!v.isEnrolled || !accountId) throw new EngineError("not_enrolled");
+    if (v.isUnlocked) return this.status();
+    const blob = await this.pins.load(accountId);
+    if (!blob) throw new EngineError("pin_not_set");
+    const now = this.now();
+    if (
+      this.hasPasswordSlot(v) &&
+      !passwordFresh(await this.passkeys.lastPasswordAt(accountId), now)
+    ) {
+      throw new EngineError("pin_expired");
+    }
+    if (blob.nextAttemptAt > now) throw new EngineError("rate_limited");
+    let amk: Uint8Array;
+    try {
+      amk = await unwrapAmkWithPin(blob, pin);
+    } catch {
+      const attempts = blob.attempts + 1;
+      if (attempts >= PIN_MAX_ATTEMPTS) {
+        // Hard lockout: wipe the PIN-wrapped key immediately and force Master Password.
+        await this.pins.clear();
+        this.broadcast({ type: "bg.changed" });
+        throw new EngineError("pin_locked_out");
+      }
+      const delay = PIN_BACKOFF_MS[attempts] ?? 5_000;
+      await this.pins.save({ ...blob, attempts, nextAttemptAt: now + delay });
+      throw new EngineError("wrong_pin");
+    }
+    try {
+      await v.unlockWithAmk(amk);
+    } catch {
+      amk.fill(0);
+      throw new EngineError("unlock_failed");
+    }
+    if (blob.attempts > 0 || blob.nextAttemptAt > 0) {
+      await this.pins.save({ ...blob, attempts: 0, nextAttemptAt: 0 });
+    }
+    await this.afterUnlock();
+    void this.catchUp("manual");
+    void this.refreshPlan();
+    return this.status();
+  }
+
+  // ------------------------------------------------------------------------------- Vault CRUD & badge
+
+  listVaults(): { id: string; name: string; personal: boolean }[] {
+    const v = this.requireUnlocked();
+    const out: { id: string; name: string; personal: boolean }[] = [];
+    for (const info of v.list()) {
+      if (info.payload?.type === "vault_meta") {
+        const meta = info.payload as { name?: string };
+        out.push({ id: info.vaultId, name: meta.name || info.vaultId, personal: false });
+      }
+    }
+    if (!out.length) {
+      const seen = new Set<string>();
+      for (const it of v.items()) {
+        if (!seen.has(it.vaultId)) {
+          seen.add(it.vaultId);
+          out.push({ id: it.vaultId, name: "Personal", personal: out.length === 0 });
+        }
+      }
+    }
+    return out;
+  }
+
+  async createItem(req: {
+    vaultId?: string;
+    kind: "login" | "card" | "identity" | "note";
+    title: string;
+    fields: Record<string, string>;
+    urls?: string[];
+    notes?: string;
+    favorite?: boolean;
+  }): Promise<{ vaultId: string; recordId: string }> {
+    const v = this.requireUnlocked();
+    const vaultId =
+      req.vaultId ||
+      (await v.personalVaultId()) ||
+      (() => {
+        throw new EngineError("no_vault");
+      })();
+    const tplMap = {
+      login: "liso.login",
+      card: "liso.card",
+      identity: "liso.identity",
+      note: "liso.note",
+    } as const;
+    const tplId = tplMap[req.kind];
+    const template = this.packs.template(tplId) ?? this.packs.template("liso.login");
+    const ref = this.packs.templateRef(tplId) ?? this.packs.templateRef("liso.login");
+    if (!template || !ref) throw new EngineError("not_found");
+    const firstUrl = req.urls?.find((u) => u.trim());
+    const item = buildItemFromTemplate({
+      template,
+      templateRef: ref,
+      values: req.fields,
+      ...(firstUrl ? { url: firstUrl } : {}),
+      title: req.title.trim() || "Untitled",
+    });
+    if (req.urls && req.urls.length > 1) {
+      item.urls = req.urls
+        .map((u) => u.trim())
+        .filter(Boolean)
+        .map((url) => ({ url, match: "domain" as const }));
+    }
+    if (req.notes !== undefined) item.notes = req.notes;
+    if (req.favorite !== undefined) item.favorite = req.favorite;
+    const recordId = await v.put(vaultId, item);
+    await this.activity();
+    void this.updateBadge();
+    this.broadcast({ type: "bg.changed" });
+    return { vaultId, recordId };
+  }
+
+  async updateItem(req: {
+    vaultId: string;
+    recordId: string;
+    title: string;
+    fields: Record<string, string>;
+    urls?: string[];
+    notes?: string;
+    favorite?: boolean;
+  }): Promise<{ vaultId: string; recordId: string }> {
+    const v = this.requireUnlocked();
+    const existing = this.entry(req.vaultId, req.recordId);
+    const next: ItemRecord = structuredClone(existing.payload);
+    next.title = req.title.trim() || next.title;
+    if (req.notes !== undefined) next.notes = req.notes;
+    if (req.favorite !== undefined) next.favorite = req.favorite;
+    if (req.urls !== undefined) {
+      next.urls = req.urls
+        .map((u) => u.trim())
+        .filter(Boolean)
+        .map((url) => ({ url, match: "domain" as const }));
+    }
+    for (const f of next.fields) {
+      if (f.id in req.fields && "value" in f && f.type !== "passkey") {
+        const val = req.fields[f.id] ?? "";
+        if (f.type === "totp") {
+          if (val.trim()) (f as { value: unknown }).value = { secret: val.trim() };
+        } else {
+          (f as { value: string }).value = val;
+        }
+      }
+    }
+    const recordId = await v.put(req.vaultId, next);
+    await this.activity();
+    void this.updateBadge();
+    this.broadcast({ type: "bg.changed" });
+    return { vaultId: req.vaultId, recordId };
+  }
+
+  async deleteItem(vaultId: string, recordId: string): Promise<void> {
+    const v = this.requireUnlocked();
+    this.entry(vaultId, recordId);
+    await v.delete(vaultId, recordId);
+    await this.activity();
+    void this.updateBadge();
+    this.broadcast({ type: "bg.changed" });
+  }
+
+  async toggleFavorite(vaultId: string, recordId: string): Promise<boolean> {
+    const v = this.requireUnlocked();
+    const existing = this.entry(vaultId, recordId);
+    const next: ItemRecord = structuredClone(existing.payload);
+    next.favorite = !next.favorite;
+    await v.put(vaultId, next);
+    await this.activity();
+    this.broadcast({ type: "bg.changed" });
+    return next.favorite;
+  }
+
+  async updateBadge(tabId?: number, tabUrl?: string): Promise<void> {
+    const action = browser.action as unknown as {
+      setBadgeText?: (o: { text: string; tabId?: number }) => Promise<void>;
+      setBadgeBackgroundColor?: (o: { color: string; tabId?: number }) => Promise<void>;
+    };
+    if (!action?.setBadgeText) return;
+    try {
+      if (!this.vault?.isUnlocked) {
+        await action.setBadgeText({ text: "", ...(tabId !== undefined ? { tabId } : {}) });
+        return;
+      }
+      const url = tabUrl ?? (await this.activeTabUrl());
+      const m = url ? this.siteMatches(url) : null;
+      const count = m?.matches.length ?? 0;
+      await action.setBadgeBackgroundColor?.({
+        color: "#00A465",
+        ...(tabId !== undefined ? { tabId } : {}),
+      });
+      await action.setBadgeText({
+        text: count > 0 ? String(Math.min(count, 99)) : "",
+        ...(tabId !== undefined ? { tabId } : {}),
+      });
+    } catch {}
   }
 
   // ------------------------------------------------------------------------------- passkeys
@@ -1338,6 +1618,39 @@ export class BackgroundEngine {
     return generateFromSettings(gen, this.packs.wordlist("eff-large"));
   }
 
+  generatePassphrase(req: {
+    words?: number;
+    separator?: string;
+    capitalize?: boolean;
+    includeNumber?: boolean;
+  }): string {
+    const gen: GeneratorSettings = {
+      ...DEFAULT_GENERATOR,
+      mode: "passphrase",
+      words: req.words ?? 5,
+      separator: req.separator ?? "-",
+      uppercase: req.capitalize ?? true,
+      digits: req.includeNumber ?? true,
+    };
+    return generateFromSettings(gen, this.packs.wordlist("eff-large"));
+  }
+
+  async getGenHistory(): Promise<{ value: string; createdAt: number }[]> {
+    if (!this.vault?.isUnlocked) return [];
+    const raw = (await browser.storage.session.get(GEN_HISTORY_KEY))[GEN_HISTORY_KEY];
+    return Array.isArray(raw) ? (raw as { value: string; createdAt: number }[]) : [];
+  }
+
+  async pushGenHistory(value: string): Promise<void> {
+    if (!this.vault?.isUnlocked || !value) return;
+    const prev = await this.getGenHistory();
+    const next = [{ value, createdAt: this.now() }, ...prev.filter((x) => x.value !== value)].slice(
+      0,
+      GEN_HISTORY_MAX,
+    );
+    await browser.storage.session.set({ [GEN_HISTORY_KEY]: next });
+  }
+
   // ------------------------------------------------------------------------------- settings
 
   async getSettings(): Promise<Settings> {
@@ -1590,6 +1903,17 @@ export class BackgroundEngine {
   contentGenerate(sender: Sender): string {
     if (!this.frameAllowed(sender)) throw new EngineError("cross_origin_iframe");
     return this.generate();
+  }
+
+  contentTotp(vaultId: string, recordId: string, sender: Sender): { code: string } {
+    if (!this.frameAllowed(sender)) throw new EngineError("cross_origin_iframe");
+    const pageUrl = sender.url;
+    if (!pageUrl) throw new EngineError("not_http");
+    const m = this.siteMatches(pageUrl);
+    if (!m.matches.some((x) => x.vaultId === vaultId && x.recordId === recordId)) {
+      throw new EngineError("site_mismatch");
+    }
+    return { code: this.totpCode(vaultId, recordId).code };
   }
 
   // ------------------------------------------------------------------------------- WebAuthn passkey provider

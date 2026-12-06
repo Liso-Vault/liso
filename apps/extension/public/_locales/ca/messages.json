@@ -35,11 +35,17 @@
     "message": "Usuari",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "Envia un correu al suport"
+  },
   "actionFill": {
     "message": "Omple"
   },
   "actionFillAnyway": {
     "message": "Omple igualment"
+  },
+  "actionHelpWebsite": {
+    "message": "Lloc d'ajuda"
   },
   "actionHide": {
     "message": "Amaga"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Gestor de contrasenyes"
+  },
   "generatorHint": {
     "message": "Fa servir la configuració del generador de Liso."
+  },
+  "gift_also_subscribed": {
+    "message": "També tens una subscripció de pagament. Potser vols cancel·lar-la perquè no se't cobri mentre duri el regal."
+  },
+  "gift_checking": {
+    "message": "Comprovant el codi…"
+  },
+  "gift_duration_month": {
+    "message": "1 mes"
+  },
+  "gift_duration_months": {
+    "message": "$1 mesos",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 any"
+  },
+  "gift_duration_years": {
+    "message": "$1 anys",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "Aquest compte ja ha bescanviat un codi de regal."
+  },
+  "gift_error_invalid": {
+    "message": "Aquest codi no és vàlid. Comprova'l i torna-ho a provar."
+  },
+  "gift_error_not_needed": {
+    "message": "El teu pla actual ja inclou aquest regal, així que no hi ha res a afegir."
+  },
+  "gift_error_rate_limited": {
+    "message": "Massa intents. Espera una estona i torna-ho a provar."
+  },
+  "gift_error_unavailable": {
+    "message": "Els codis de regal no estan disponibles ara mateix."
+  },
+  "gift_field_label": {
+    "message": "Codi de regal"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX o un enllaç de regal",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Tens un codi?"
+  },
+  "gift_locked_hint": {
+    "message": "Desbloqueja Liso per bescanviar aquest codi."
+  },
+  "gift_plan_families": {
+    "message": "Liso Família",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso de per vida",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 de Liso Families (tu i 5 persones més)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 de Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Bescanvia",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Bescanvia $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Teu per sempre."
+  },
+  "gift_result_title": {
+    "message": "Regal bescanviat. Gaudeix-ne!"
+  },
+  "gift_result_until": {
+    "message": "$1 fins al $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Pla"
   },
   "inlineLocked": {
     "message": "Liso està bloquejat."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Suggeriments"
   },
+  "sectionSupport": {
+    "message": "Suport"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "Aquests elements pertanyen a un lloc relacionat. Liso només els omple després que ho confirmis."
+  },
+  "supportHint": {
+    "message": "Necessites ajuda? Escriu a hello@lisovault.com o visita el lloc d'ajuda. No comparteixis mai la contrasenya mestra ni la frase de recuperació."
   },
   "syncLive": {
     "message": "Sincronització en directe activada"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Compte: «$1» s'assembla a $2 però és un lloc diferent. Podria ser pesca (phishing).",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Suport"
-  },
-  "supportHint": {
-    "message": "Necessites ajuda? Escriu a hello@lisovault.com o visita el lloc d'ajuda. No comparteixis mai la contrasenya mestra ni la frase de recuperació."
-  },
-  "actionEmailSupport": {
-    "message": "Envia un correu al suport"
-  },
-  "actionHelpWebsite": {
-    "message": "Lloc d'ajuda"
-  },
-  "gift_section_plan": {
-    "message": "Pla"
-  },
-  "gift_have_code": {
-    "message": "Tens un codi?"
-  },
-  "gift_field_label": {
-    "message": "Codi de regal"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX o un enllaç de regal",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Comprovant el codi…"
-  },
-  "gift_duration_month": {
-    "message": "1 mes"
-  },
-  "gift_duration_months": {
-    "message": "$1 mesos",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 any"
-  },
-  "gift_duration_years": {
-    "message": "$1 anys",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Família",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso de per vida",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 de Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 de Liso Families (tu i 5 persones més)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Bescanvia",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "Bescanvia $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Regal bescanviat. Gaudeix-ne!"
-  },
-  "gift_result_until": {
-    "message": "$1 fins al $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Teu per sempre."
-  },
-  "gift_also_subscribed": {
-    "message": "També tens una subscripció de pagament. Potser vols cancel·lar-la perquè no se't cobri mentre duri el regal."
-  },
-  "gift_locked_hint": {
-    "message": "Desbloqueja Liso per bescanviar aquest codi."
-  },
-  "gift_error_invalid": {
-    "message": "Aquest codi no és vàlid. Comprova'l i torna-ho a provar."
-  },
-  "gift_error_already_redeemed": {
-    "message": "Aquest compte ja ha bescanviat un codi de regal."
-  },
-  "gift_error_not_needed": {
-    "message": "El teu pla actual ja inclou aquest regal, així que no hi ha res a afegir."
-  },
-  "gift_error_unavailable": {
-    "message": "Els codis de regal no estan disponibles ara mateix."
-  },
-  "gift_error_rate_limited": {
-    "message": "Massa intents. Espera una estona i torna-ho a provar."
   }
 }

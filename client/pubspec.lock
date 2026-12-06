@@ -613,6 +613,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  liso_windows_hello:
+    dependency: "direct main"
+    description:
+      path: "packages/liso_windows_hello"
+      relative: true
+    source: path
+    version: "0.1.0"
   listen:
     dependency: transitive
     description:
@@ -744,11 +751,10 @@ packages:
   passkeys_windows:
     dependency: "direct main"
     description:
-      name: passkeys_windows
-      sha256: "1b5baee872a9b3cc66fb41e43d5c5bd1d38b2ded0ab57a9fb9dd632acb047176"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.1.6"
+      path: "packages/passkeys_windows"
+      relative: true
+    source: path
+    version: "0.1.6+liso.1"
   path:
     dependency: transitive
     description:

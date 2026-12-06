@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { browser } from "wxt/browser";
 import { defineContentScript } from "wxt/utils/define-content-script";
 import { ContentController } from "../content/main.ts";
 import { runtimeTransport } from "../content/transport.ts";
@@ -10,6 +11,7 @@ export default defineContentScript({
   allFrames: true,
   runAt: "document_idle",
   main() {
-    new ContentController(runtimeTransport()).start();
+    const iframeUrl = browser.runtime?.getURL?.("/inline-menu.html");
+    new ContentController(runtimeTransport(), window, iframeUrl ? { iframeUrl } : {}).start();
   },
 });

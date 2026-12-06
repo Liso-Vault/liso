@@ -13,31 +13,49 @@ import { adoptStyles, clear, h } from "../ui/dom.ts";
 
 const CSS = `
 :host { all: initial; }
-* { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-.panel { background: #ffffff; color: #022c22; border: 1px solid #a7f3d0; border-radius: 10px;
-  box-shadow: 0 10px 30px rgba(2, 44, 34, 0.18); font-size: 13px; line-height: 1.35; overflow: hidden; }
-.head { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: #ecfdf5;
-  color: #065f46; font-weight: 600; }
-.dot { width: 10px; height: 10px; border-radius: 50%; background: #10b981; }
-.section { padding: 6px 10px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #047857; }
-button.item { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px 10px;
-  cursor: pointer; color: inherit; font-size: 13px; }
-button.item:hover, button.item:focus-visible { background: #d1fae5; outline: none; }
-.title { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sub { color: #047857; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-.warn { margin: 8px 10px; padding: 8px; border-radius: 8px; background: #fef3c7; color: #78350f; font-size: 12px; }
-.empty { padding: 10px; color: #065f46; }
-.row { display: flex; gap: 8px; padding: 8px 10px 10px; justify-content: flex-end; flex-wrap: wrap; }
-button.btn { border: 1px solid #10b981; background: #ffffff; color: #065f46; border-radius: 8px; padding: 6px 10px;
-  font-size: 12px; cursor: pointer; }
-button.btn.primary { background: #059669; border-color: #059669; color: #ffffff; }
-.msg { padding: 8px 10px; }
+* { box-sizing: border-box; font-family: "Google Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+.panel { background: #ffffff; color: #111315; border: 1px solid rgba(17, 19, 21, 0.1); border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(17, 19, 21, 0.16), 0 2px 6px rgba(17, 19, 21, 0.06); font-size: 13px; line-height: 1.4; overflow: hidden; }
+.head { display: flex; align-items: center; gap: 7px; padding: 9px 12px; background: #f6f7f9;
+  border-bottom: 1px solid rgba(17, 19, 21, 0.07); color: #111315; font-weight: 700; font-size: 12.5px; letter-spacing: -0.01em; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: linear-gradient(135deg, #00ab69 0%, #00d4aa 100%);
+  box-shadow: 0 0 0 3px rgba(0, 164, 101, 0.16); flex-shrink: 0; }
+.section { padding: 8px 12px 3px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #6c7582; }
+.list { padding: 4px 6px 6px; display: flex; flex-direction: column; gap: 2px; }
+button.item { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; border: 0; background: transparent;
+  padding: 7px 8px; border-radius: 10px; cursor: pointer; color: inherit; font-size: 13px; transition: background 0.12s ease; }
+button.item:hover, button.item:focus-visible { background: #eef1f4; outline: none; }
+.av { width: 28px; height: 28px; border-radius: 8px; background: rgba(0, 164, 101, 0.12); color: #00a465;
+  font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.meta { flex: 1; min-width: 0; }
+.title { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #111315; }
+.sub { color: #6c7582; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
+.warn { margin: 8px 10px; padding: 9px 10px; border-radius: 10px; background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(217, 119, 6, 0.24); color: #92400e; font-size: 12px; line-height: 1.4; }
+.empty { padding: 14px 12px; color: #6c7582; text-align: center; font-size: 12.5px; }
+.row { display: flex; gap: 6px; padding: 8px 12px 12px; justify-content: flex-end; flex-wrap: wrap; }
+button.btn { border: 1px solid rgba(17, 19, 21, 0.14); background: #ffffff; color: #111315; border-radius: 999px;
+  padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.12s ease, transform 0.1s ease; }
+button.btn:hover { background: #eef1f4; }
+button.btn:active { transform: scale(0.97); }
+button.btn.primary { background: linear-gradient(135deg, #00ab69 0%, #00d4aa 100%); border: 0; color: #071912;
+  box-shadow: 0 2px 8px rgba(0, 171, 105, 0.25); }
+button.btn.primary:hover { background: linear-gradient(135deg, #00995d 0%, #00c29b 100%); }
+.msg { padding: 10px 12px 2px; font-size: 13px; color: #111315; }
+.msg.sub { padding-top: 2px; color: #6c7582; font-size: 12px; }
 @media (prefers-color-scheme: dark) {
-  .panel { background: #022c22; color: #ecfdf5; border-color: #065f46; }
-  .head { background: #064e3b; color: #d1fae5; }
-  .section, .sub, .empty { color: #6ee7b7; }
-  button.item:hover, button.item:focus-visible { background: #065f46; }
-  button.btn { background: #022c22; color: #d1fae5; }
+  .panel { background: #1c1c1f; color: #f4f4f6; border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35); }
+  .head { background: #141414; border-bottom-color: rgba(255, 255, 255, 0.08); color: #f4f4f6; }
+  .dot { background: linear-gradient(135deg, #00ab69 0%, #00ffd5 100%); box-shadow: 0 0 0 3px rgba(2, 242, 151, 0.18); }
+  .section, .sub, .empty, .msg.sub { color: #8b8b96; }
+  .title, .msg { color: #f4f4f6; }
+  .av { background: rgba(2, 242, 151, 0.14); color: #02f297; }
+  button.item:hover, button.item:focus-visible { background: #26262b; }
+  .warn { background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.26); color: #fde68a; }
+  button.btn { background: #252529; border-color: rgba(255, 255, 255, 0.14); color: #f4f4f6; }
+  button.btn:hover { background: #2f2f35; }
+  button.btn.primary { background: linear-gradient(135deg, #00ab69 0%, #00ffd5 100%); color: #071912; }
 }
 `;
 
@@ -399,27 +417,157 @@ export type MenuView =
 
 export class InlineMenu {
   private iso: IsolatedHost | null = null;
+  private frame: HTMLIFrameElement | null = null;
+  private port: MessagePort | null = null;
+  private portReady = false;
+  private pendingView: MenuView | null = null;
+  private callbacks = new Map<number, () => void>();
+  private currentView: MenuView | null = null;
   private guard: ClickGuard | null = null;
   private anchor: HTMLElement | null = null;
   private readonly reposition = () => this.place();
 
-  constructor(private readonly doc: Document = document) {}
+  constructor(
+    private readonly doc: Document = document,
+    private readonly iframeUrl?: string,
+  ) {}
 
   get open(): boolean {
-    return this.iso !== null;
+    return this.iso !== null || this.frame !== null;
   }
 
-  /** The mounted shadow-root host element, if open. */
+  /** The mounted shadow-root or iframe host element, if open. */
   get hostElement(): HTMLElement | null {
-    return this.iso?.host ?? null;
+    return this.frame ?? this.iso?.host ?? null;
   }
 
   /** True when an event target is inside our host (focus moves into the menu). */
   owns(node: EventTarget | null): boolean {
-    return !!this.iso && node === this.iso.host;
+    const host = this.hostElement;
+    return !!host && node === host;
+  }
+
+  private randomNonce(): string {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  private mountIframe(): void {
+    const url = this.iframeUrl;
+    if (!url) return;
+    const nonce = this.randomNonce();
+    const frame = this.doc.createElement("iframe");
+    for (const [k, v] of Object.entries(HOST_STYLE)) frame.style.setProperty(k, v, "important");
+    frame.style.setProperty("border", "0", "important");
+    frame.style.setProperty("background", "transparent", "important");
+    frame.style.setProperty("height", "120px", "important");
+    frame.style.setProperty("border-radius", "14px", "important");
+    frame.style.setProperty("box-shadow", "0 14px 36px rgba(0, 0, 0, 0.28)", "important");
+    frame.setAttribute("title", t("extName"));
+    frame.src = `${url}#${nonce}`;
+    this.frame = frame;
+    this.portReady = false;
+    mountHost(frame, this.doc);
+    this.guard = new ClickGuard(frame, this.doc.defaultView ?? window);
+    this.guard.attach();
+    this.doc.defaultView?.addEventListener("scroll", this.reposition, true);
+    this.doc.defaultView?.addEventListener("resize", this.reposition);
+
+    const origin = new URL(url).origin;
+    frame.addEventListener(
+      "load",
+      () => {
+        if (this.frame !== frame || !frame.contentWindow) return;
+        const ch = new MessageChannel();
+        this.port = ch.port1;
+        ch.port1.onmessage = (ev) => this.onIframeMessage(ev.data);
+        frame.contentWindow.postMessage({ type: "liso.init", nonce }, origin, [ch.port2]);
+      },
+      { once: true },
+    );
+  }
+
+  private onIframeMessage(raw: unknown): void {
+    if (!raw || typeof raw !== "object") return;
+    const msg = raw as { type?: string; height?: number; id?: number };
+    if (msg.type === "ready") {
+      this.portReady = true;
+      if (this.pendingView) {
+        const v = this.pendingView;
+        this.pendingView = null;
+        this.postView(v);
+      }
+      return;
+    }
+    if (msg.type === "height" && typeof msg.height === "number" && this.frame) {
+      this.frame.style.setProperty("height", `${Math.round(msg.height)}px`, "important");
+      this.guard?.noteRect();
+      return;
+    }
+    // Enforce ClickGuard arm delay + host visibility on the outer iframe before acting.
+    if (
+      !this.guard?.armed ||
+      !this.frame ||
+      hostProblem(this.frame, this.doc.defaultView ?? window) !== null
+    ) {
+      this.guard?.rearm();
+      return;
+    }
+    const v = this.currentView;
+    if (msg.type === "unlock" && v?.kind === "locked") v.onUnlock();
+    else if (msg.type === "confirm" && v?.kind === "confirm") v.onConfirm();
+    else if (msg.type === "cancel" && v?.kind === "confirm") v.onCancel();
+    else if (msg.type === "pick" && typeof msg.id === "number") this.callbacks.get(msg.id)?.();
+  }
+
+  private postView(view: MenuView): void {
+    this.currentView = view;
+    this.callbacks.clear();
+    if (!this.port || !this.portReady) {
+      this.pendingView = view;
+      return;
+    }
+    let nextId = 1;
+    let serialized: unknown;
+    switch (view.kind) {
+      case "locked":
+        serialized = { kind: "locked" };
+        break;
+      case "message":
+        serialized = { kind: "message", message: view.message };
+        break;
+      case "confirm":
+        serialized = { kind: "confirm", message: view.message, confirmLabel: view.confirmLabel };
+        break;
+      case "list":
+        serialized = {
+          kind: "list",
+          ...(view.warning ? { warning: view.warning } : {}),
+          empty: view.empty,
+          sections: view.sections.map((s) => ({
+            title: s.title,
+            entries: s.entries.map((en) => {
+              const id = nextId++;
+              this.callbacks.set(id, en.onPick);
+              return { id, title: en.title, subtitle: en.subtitle };
+            }),
+          })),
+        };
+        break;
+    }
+    this.port.postMessage({ type: "render", view: serialized });
   }
 
   show(anchor: HTMLElement, view: MenuView): void {
+    if (this.iframeUrl) {
+      if (!this.frame) this.mountIframe();
+      this.anchor = anchor;
+      this.place();
+      this.postView(view);
+      this.guard?.rearm();
+      return;
+    }
     if (!this.iso) {
       this.iso = createIsolatedHost(this.doc);
       mountHost(this.iso.host, this.doc);
@@ -436,10 +584,18 @@ export class InlineMenu {
   }
 
   hide(): void {
-    if (!this.iso) return;
+    if (!this.iso && !this.frame) return;
     this.guard?.detach();
     this.guard = null;
-    this.iso.host.remove();
+    this.port?.close();
+    this.port = null;
+    this.portReady = false;
+    this.pendingView = null;
+    this.currentView = null;
+    this.callbacks.clear();
+    this.frame?.remove();
+    this.frame = null;
+    this.iso?.host.remove();
     this.iso = null;
     this.anchor = null;
     this.doc.defaultView?.removeEventListener("scroll", this.reposition, true);
@@ -452,11 +608,12 @@ export class InlineMenu {
   }
 
   private place(): void {
-    if (!this.iso || !this.anchor) return;
+    const host = this.hostElement;
+    if (!host || !this.anchor) return;
     const win = this.doc.defaultView ?? window;
     const r = this.anchor.getBoundingClientRect();
     const width = Math.max(240, Math.min(340, r.width));
-    const s = this.iso.host.style;
+    const s = host.style;
     const set = (k: string, v: string) => {
       if (s.getPropertyValue(k) !== v) s.setProperty(k, v, "important");
     };
@@ -516,14 +673,22 @@ export class InlineMenu {
           if (!sec.entries.length) continue;
           any = true;
           panel.append(h("div", { class: "section", text: sec.title }));
+          const list = h("div", { class: "list" });
           for (const en of sec.entries) {
             const b = this.button("item", "", en.onPick);
+            const initial = (Array.from(en.title.trim())[0] ?? "?").toUpperCase();
             b.append(
-              h("span", { class: "title", text: en.title }),
-              h("span", { class: "sub", text: en.subtitle }),
+              h("span", { class: "av", text: initial }),
+              h(
+                "span",
+                { class: "meta" },
+                h("span", { class: "title", text: en.title }),
+                en.subtitle ? h("span", { class: "sub", text: en.subtitle }) : null,
+              ),
             );
-            panel.append(b);
+            list.append(b);
           }
+          panel.append(list);
         }
         if (!any) panel.append(h("div", { class: "empty", text: view.empty }));
         break;

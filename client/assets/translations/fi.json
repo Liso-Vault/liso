@@ -1702,6 +1702,8 @@
   "unlock_with_pin": "Avaa PIN-koodilla",
   "unlock_with_pin_desc": "Käytä tällä laitteella 6–12 numeron PIN-koodia. Pääsalasana tarvitaan silti 14 päivän välein ja 5 väärän PIN-koodin jälkeen.",
   "unlock_with_screen_lock": "Avaa näytön lukituksella",
+  "unlock_with_windows_hello": "Avaa Windows Hellolla",
+  "unlock_with_windows_hello_desc": "Käytä kasvojasi, sormenjälkeäsi tai Windows Hello -PIN-koodia. Pääsalasana tarvitaan silti 14 päivän välein.",
   "unlock_your_vault": "Avaa holvisi",
   "unprotect": "Poista suojaus",
   "untitled": "Nimetön",

@@ -35,11 +35,17 @@
     "message": "User",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "Email Support"
+  },
   "actionFill": {
     "message": "Fill"
   },
   "actionFillAnyway": {
     "message": "Fill anyway"
+  },
+  "actionHelpWebsite": {
+    "message": "Help Website"
   },
   "actionHide": {
     "message": "Hide"
@@ -249,8 +255,101 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Password Manager & Vault",
+    "description": "Store listing and manifest name"
+  },
   "generatorHint": {
     "message": "Uses your generator settings from Liso."
+  },
+  "gift_also_subscribed": {
+    "message": "You also have a paid subscription. You may want to cancel it so you aren't charged while your gift lasts."
+  },
+  "gift_checking": {
+    "message": "Checking code…"
+  },
+  "gift_duration_month": {
+    "message": "1 month"
+  },
+  "gift_duration_months": {
+    "message": "$1 months",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 year"
+  },
+  "gift_duration_years": {
+    "message": "$1 years",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "This account has already redeemed a gift code."
+  },
+  "gift_error_invalid": {
+    "message": "That code isn't valid. Check it and try again."
+  },
+  "gift_error_not_needed": {
+    "message": "Your current plan already covers this gift, so there's nothing to add."
+  },
+  "gift_error_rate_limited": {
+    "message": "Too many tries. Wait a while and try again."
+  },
+  "gift_error_unavailable": {
+    "message": "Gift codes aren't available right now."
+  },
+  "gift_field_label": {
+    "message": "Gift code"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX or a gift link",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Have a Code?"
+  },
+  "gift_locked_hint": {
+    "message": "Unlock Liso to redeem this code."
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 of Liso Families (you and 5 others)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 of Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Redeem",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Redeem $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Yours for life."
+  },
+  "gift_result_title": {
+    "message": "Gift redeemed. Enjoy!"
+  },
+  "gift_result_until": {
+    "message": "$1 until $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Plan"
   },
   "inlineLocked": {
     "message": "Liso is locked."
@@ -506,6 +605,9 @@
   "sectionSuggestions": {
     "message": "Suggestions"
   },
+  "sectionSupport": {
+    "message": "Support"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -551,6 +653,9 @@
   },
   "suggestionExplain": {
     "message": "These items belong to a related site. Liso fills them only after you confirm."
+  },
+  "supportHint": {
+    "message": "Need help? Email hello@lisovault.com or visit the help site. Never share your master password or recovery phrase."
   },
   "syncLive": {
     "message": "Live sync on"
@@ -608,106 +713,5 @@
   "warnLookalike": {
     "message": "Careful: \"$1\" looks like $2 but is a different site. It may be phishing.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Support"
-  },
-  "supportHint": {
-    "message": "Need help? Email hello@lisovault.com or visit the help site. Never share your master password or recovery phrase."
-  },
-  "actionEmailSupport": {
-    "message": "Email Support"
-  },
-  "actionHelpWebsite": {
-    "message": "Help Website"
-  },
-  "gift_section_plan": {
-    "message": "Plan"
-  },
-  "gift_have_code": {
-    "message": "Have a Code?"
-  },
-  "gift_field_label": {
-    "message": "Gift code"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX or a gift link",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Checking code…"
-  },
-  "gift_duration_month": {
-    "message": "1 month"
-  },
-  "gift_duration_months": {
-    "message": "$1 months",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 year"
-  },
-  "gift_duration_years": {
-    "message": "$1 years",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Lifetime",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 of Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 of Liso Families (you and 5 others)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Redeem",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "Redeem $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Gift redeemed. Enjoy!"
-  },
-  "gift_result_until": {
-    "message": "$1 until $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Yours for life."
-  },
-  "gift_also_subscribed": {
-    "message": "You also have a paid subscription. You may want to cancel it so you aren't charged while your gift lasts."
-  },
-  "gift_locked_hint": {
-    "message": "Unlock Liso to redeem this code."
-  },
-  "gift_error_invalid": {
-    "message": "That code isn't valid. Check it and try again."
-  },
-  "gift_error_already_redeemed": {
-    "message": "This account has already redeemed a gift code."
-  },
-  "gift_error_not_needed": {
-    "message": "Your current plan already covers this gift, so there's nothing to add."
-  },
-  "gift_error_unavailable": {
-    "message": "Gift codes aren't available right now."
-  },
-  "gift_error_rate_limited": {
-    "message": "Too many tries. Wait a while and try again."
   }
 }

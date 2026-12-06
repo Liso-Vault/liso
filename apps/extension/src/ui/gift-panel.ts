@@ -16,6 +16,7 @@ import type { GiftPreviewData, GiftRedeemData, StatusData, UiRequest } from "../
 import { LISO_CLOUD_URL } from "../lib/settings.ts";
 import { ApiError, errorText } from "./api.ts";
 import { clear, h } from "./dom.ts";
+import { icon } from "./icons.ts";
 
 type Call = <T>(req: UiRequest) => Promise<T>;
 
@@ -83,6 +84,15 @@ export function giftErrorText(err: unknown): string {
   }
 }
 
+function giftHeader(): HTMLElement {
+  return h(
+    "div",
+    { class: "sec-head" },
+    h("span", { class: "sec-icon" }, icon("gift", 15)),
+    h("h2", { text: t("gift_section_plan") }),
+  );
+}
+
 /**
  * The Plan section with "Have a Code?", or null when the entry must not show (build flag off,
  * not on Liso Cloud, or the server's availability answer is no or failed).
@@ -103,7 +113,7 @@ export async function planSection(o: PlanSectionOptions): Promise<HTMLElement | 
   const showResult = (r: GiftRedeemData) => {
     clear(section);
     section.append(
-      h("h2", { text: t("gift_section_plan") }),
+      giftHeader(),
       h("p", { class: "gift-result", text: t("gift_result_title") }),
       h("p", { class: "gift-result-plan", text: giftResultText(r) }),
     );
@@ -214,14 +224,14 @@ export async function planSection(o: PlanSectionOptions): Promise<HTMLElement | 
         confirm.textContent = label;
       }
     });
-    section.append(h("h2", { text: t("gift_section_plan") }), form);
+    section.append(giftHeader(), form);
     input.focus();
   };
 
   const render = () => {
     clear(section);
     section.append(
-      h("h2", { text: t("gift_section_plan") }),
+      giftHeader(),
       h("button", { class: "btn", text: t("gift_have_code"), on: { click: openPanel } }),
     );
   };

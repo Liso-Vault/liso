@@ -19,7 +19,7 @@ const CSP = [
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
-  "frame-ancestors 'none'",
+  "frame-ancestors https: http:",
   "img-src 'self' data:",
   "style-src 'self'",
   "connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*",
@@ -40,8 +40,8 @@ export default defineConfig({
     const firefox = browser === "firefox";
     const safari = browser === "safari";
     return {
-      name: "__MSG_extName__",
-      short_name: "Liso",
+      name: "__MSG_extStoreName__",
+      short_name: "__MSG_extName__",
       description: "__MSG_extDescription__",
       default_locale: "en",
       permissions: [
@@ -60,6 +60,13 @@ export default defineConfig({
       // Asked for at runtime only when the user picks a self-hosted server URL.
       optional_host_permissions: ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
       content_security_policy: { extension_pages: CSP },
+      web_accessible_resources: [
+        {
+          resources: ["inline-menu.html"],
+          matches: ["https://*/*", "http://*/*"],
+          ...(firefox || safari ? {} : { use_dynamic_url: true }),
+        },
+      ],
       action: { default_title: "__MSG_extName__" },
       commands: {
         "fill-login": {

@@ -1702,6 +1702,8 @@
   "unlock_with_pin": "Lås opp med PIN",
   "unlock_with_pin_desc": "Bruk en PIN på 6 til 12 sifre på denne enheten. Hovedpassordet trengs fortsatt hver 14. dag og etter 5 feil PIN-er.",
   "unlock_with_screen_lock": "Lås opp med skjermlås",
+  "unlock_with_windows_hello": "Lås opp med Windows Hello",
+  "unlock_with_windows_hello_desc": "Bruk ansiktet, fingeravtrykket eller Windows Hello-PIN-koden din. Hovedpassordet trengs fortsatt hver 14. dag.",
   "unlock_your_vault": "Lås opp hvelvet ditt",
   "unprotect": "Fjern beskyttelse",
   "untitled": "Uten tittel",

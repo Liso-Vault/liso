@@ -1668,6 +1668,8 @@
   "unlock_with_pin": "使用 PIN 解鎖",
   "unlock_with_pin_desc": "在此裝置上使用 6 到 12 位數的 PIN。主密碼仍須每 14 天輸入一次，且在 PIN 錯誤 5 次後也需輸入。",
   "unlock_with_screen_lock": "使用螢幕鎖定解鎖",
+  "unlock_with_windows_hello": "使用 Windows Hello 解鎖",
+  "unlock_with_windows_hello_desc": "使用臉部、指紋或 Windows Hello PIN。仍需每 14 天輸入一次主密碼。",
   "unlock_your_vault": "解鎖您的保險庫",
   "unprotect": "取消保護",
   "untitled": "未命名",

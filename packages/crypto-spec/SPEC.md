@@ -162,6 +162,7 @@ All use `HKDF(ikm, info, 32)` with an empty salt.
 | Agent approval key (§15.11)         | AMK (32)          | `liso/v2/agent-approval` |
 | Agent trust key (§15.12)            | AMK (32)          | `liso/v2/agent-trust`   |
 | Passkey KEK (§4.6)                  | PRF output (32)   | `liso/v2/passkey-kek`   |
+| Windows Hello KEK (§4.7)            | KeyCredential signature (64–1024) | `liso/v2/windows-hello-kek` |
 
 The Recovery Auth Key pair is `Ed25519` from the 32-byte Recovery Auth seed. Its public key is
 registered with the server at sign-up and used for recovery login (§10.2). The phrase derives
@@ -233,12 +234,13 @@ Unwrap check order: `len < 3` (`malformed`), `v` (`unsupported`), `alg` (`unsupp
 | `biometric` | device hardware-backed key (device-local, never synced) | AMK                           | account_id | free-form, e.g. `bkek:<device_id>` |
 | `pin`       | PIN KEK (§4.5, device-local, never synced)              | AMK                           | account_id | `pinkek`                           |
 | `passkey`   | Passkey KEK (§4.6, device-local, never synced)          | AMK                           | account_id | `pkkek`                            |
+| `windows-hello` | Windows Hello KEK (§4.7, device-local, never synced) | biometric KEK (32)          | 16 zero bytes | `whkek`                         |
 | `keyset`    | AMK                                                     | Account Keyset (§5, 65/97/129) | account_id | `amk`                             |
 | `vault-key` | AMK                                                     | personal vault key (32)       | vault_id   | `amk`                              |
 | `file-dek`  | file-wrap key of the vault epoch (§2)                   | file DEK (32)                 | file_id    | `vk:<key_epoch>`                   |
 
-Shared vault keys travel as sealed grants (§8), not as WrappedKeys. The `biometric`, `pin` and
-`passkey` slots are device-local: they never appear in an AccountBundle (§15.3) and are never sent to a
+Shared vault keys travel as sealed grants (§8), not as WrappedKeys. The `biometric`, `pin`,
+`passkey` and `windows-hello` slots are device-local: they never appear in an AccountBundle (§15.3) and are never sent to a
 server.
 
 ### 4.3 Password slot
@@ -272,7 +274,7 @@ the password slot (§4.3); the slot type in the AAD keeps a password slot from o
 slot and the reverse. Writers use the same KdfParams defaults and floor as the password slot
 (§3.1: `m_kib = 65536`, `t = 3`, at least `t = 2`) with a fresh salt.
 
-- `pin` is 6–64 ASCII digits (`0`–`9`); anything else is `invalid_argument`, checked before the
+- `pin` is 4–64 ASCII digits (`0`–`9`); anything else is `invalid_argument`, checked before the
   slot is parsed. Check order then follows §4.3: length `< 1 + 26 + 3` (`malformed`), version
   (`unsupported`), KdfParams (§3.1), §4.1. A wrong PIN is `auth_failed`.
 - The slot is device-local. Clients MUST keep it only in the OS secure store (Keychain with a
@@ -283,10 +285,12 @@ slot and the reverse. Writers use the same KdfParams defaults and floor as the p
 
 Client guidance (policy, not wire format; the reference clients implement it):
 
-- PINs are 6–12 digits and clients reject trivial ones (all one digit, ascending or descending
-  runs such as `123456` or `987654`). Where the secure store is not hardware-bound (Windows
-  Credential Manager, the Linux Secret Service, a CLI file store) the minimum is 8 digits and
-  the client says that the PIN is protected by the system keychain, not secure hardware.
+- PINs are 4–12 digits on every platform and clients reject trivial ones (all one digit,
+  ascending or descending runs such as `1234` or `9876`). Where the secure store is not
+  hardware-bound (Windows Credential Manager, the Linux Secret Service, a CLI file store) the
+  client says that the PIN is protected by the system keychain, not secure hardware. A 4-digit
+  PIN has only 10^4 values, so someone who copies a slot out of such a store can try them all
+  offline; the 5-attempt limit below only stops guessing inside the client.
 - A failure counter lives next to the slot in the secure store. It is incremented **before** each
   attempt (so ending the process mid-attempt still counts) and reset on success. After 5
   consecutive failures the client deletes the slot and the counter and requires the master
@@ -347,6 +351,45 @@ only changes the PRF output the client obtains, which fails authentication.
   own user verification and rate limiting: passkey unlock also stops working after 14 days without
   the master password, and a password change, a recovery-phrase rotation, signing out,
   forgotten-password recovery, account deletion and device revocation delete every passkey slot.
+
+### 4.7 Windows Hello item (device-local)
+
+On Windows the `biometric` slot's wrapping key (the biometric KEK, `random(32)`) is kept in an
+item that only a Windows Hello check can open. A Windows Hello KeyCredential
+(`Windows.Security.Credentials.KeyCredentialManager`) is an RSA-2048 key pair held by the
+Microsoft Passport key storage provider, in the TPM where one exists; it signs only after Windows
+Hello verifies the user (face, fingerprint or Windows Hello PIN). Its signatures are
+RSASSA-PKCS1-v1_5 with SHA-256, which is deterministic, so the same key and challenge always give
+the same signature, and the signature is input keying material for the §2 HKDF. No new primitive.
+
+```
+WindowsHelloItem = u8 0x01 ‖ challenge(32) ‖ WrappedKey(slot_type "windows-hello", kid "whkek")
+KEK              = HKDF(signature, "liso/v2/windows-hello-kek", 32)
+```
+
+| Field       | Value                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------ |
+| `challenge` | `random(32)`, fresh per item. The client asks the KeyCredential to sign exactly these bytes.          |
+| `signature` | the KeyCredential's signature over `challenge`: 64–1024 bytes (256 for RSA-2048), else `invalid_argument`. Never stored. |
+| scope_id    | 16 zero bytes: the item belongs to one KeyCredential, not to an account or vault.                     |
+| wrapped key | the device secret the item protects (the biometric KEK, 32 bytes).                                    |
+
+Open check order: signature length (`invalid_argument`); item length `< 1 + 32` (`malformed`);
+version (`unsupported`); then §4.1 on the rest. A signature from another KeyCredential or over
+another challenge is `auth_failed`.
+
+- Writers create the KeyCredential (one per item, named after it, replacing an older one), sign
+  the fresh challenge, write the item and keep it in the OS secure store (Windows Credential
+  Manager). Without the KeyCredential's private key the stored item gives an attacker nothing to
+  guess offline.
+- Clients offer it only when Windows Hello is set up (`KeyCredentialManager.IsSupportedAsync`)
+  and a TPM is present (the Microsoft Platform Crypto Provider opens), so the private key is
+  hardware-bound.
+- Windows Hello always accepts its PIN as well as face or fingerprint, so the slot follows the
+  device-passcode rules of §4.5: it stops working after 14 days without the master password, and
+  every event that deletes quick-unlock slots also deletes the item and its KeyCredential. When
+  the signature no longer opens the item (the user reset Windows Hello), the client deletes both
+  and asks for the master password.
 
 ## 5. Account Keyset
 
@@ -718,7 +761,7 @@ differ. Binary fields are lowercase hex; u64 fields are decimal strings.
 | `bip39.json`         | §1: 24 official Trezor vectors, Liso cases, normalization, wordlist hash | word count, unknown word, checksum, non-ASCII, empty                                                                                                          |
 | `derive.json`        | §2 and RFC 5869 A.1/A.3                                                  |                                                                                                                                                               |
 | `argon2id.json`      | §3 incl. the default m=64 MiB t=3                                        | bad alg, p=2, memory and iteration bounds, short block                                                                                                        |
-| `keywrap.json`       | §4, §5 incl. the PIN slot (§4.5) and the passkey slot (§4.6)             | wrong key, slot, scope, kid edit, bit flips, version, alg, truncation, wrong password or PIN, salt edit, password slot as PIN slot, malformed PIN; passkey: wrong PRF output or account, other slot type, rp id and credential id lengths, short PRF output |
+| `keywrap.json`       | §4, §5 incl. the PIN slot (§4.5), the passkey slot (§4.6) and the Windows Hello item (§4.7) | wrong key, slot, scope, kid edit, bit flips, version, alg, truncation, wrong password or PIN, salt edit, password slot as PIN slot, malformed PIN; passkey: wrong PRF output or account, other slot type, rp id and credential id lengths, short PRF output; Windows Hello item: wrong signature, bit flip, other slot type, version, truncation, short signature |
 | `record.json`        | §6                                                                       | tampered AAD (each field), wrong key, bit flips, version, short, oversize                                                                                     |
 | `file.json`          | §7 incl. a 150 000-byte file at 64 KiB chunks, random-access chunks      | truncation (boundary, partial, mid-chunk, header only), reordering, duplication, splicing, trailing data, wrong key, header edits, magic, version, chunk size |
 | `sharing.json`       | §8 (sealed boxes made with a fixed ephemeral key)                        | tampering, wrong recipient, bad signature, context mismatch, grant mismatch under a valid signature                                                           |

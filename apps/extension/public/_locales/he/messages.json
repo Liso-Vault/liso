@@ -35,11 +35,17 @@
     "message": "משתמש",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "שליחת אימייל לתמיכה"
+  },
   "actionFill": {
     "message": "מלא"
   },
   "actionFillAnyway": {
     "message": "מלא בכל זאת"
+  },
+  "actionHelpWebsite": {
+    "message": "אתר העזרה"
   },
   "actionHide": {
     "message": "הסתר"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: מנהל סיסמאות וכספת"
+  },
   "generatorHint": {
     "message": "משתמש בהגדרות המחולל שלך מ-Liso."
+  },
+  "gift_also_subscribed": {
+    "message": "יש לך גם מינוי בתשלום. כדאי לשקול לבטל אותו כדי שלא תחויב בזמן שהמתנה בתוקף."
+  },
+  "gift_checking": {
+    "message": "בודק את הקוד…"
+  },
+  "gift_duration_month": {
+    "message": "חודש אחד"
+  },
+  "gift_duration_months": {
+    "message": "$1 חודשים",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "שנה אחת"
+  },
+  "gift_duration_years": {
+    "message": "$1 שנים",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "בחשבון הזה כבר מומש קוד מתנה."
+  },
+  "gift_error_invalid": {
+    "message": "הקוד הזה אינו תקף. בדוק אותו ונסה שוב."
+  },
+  "gift_error_not_needed": {
+    "message": "התוכנית הנוכחית שלך כבר כוללת את המתנה הזו, כך שאין מה להוסיף."
+  },
+  "gift_error_rate_limited": {
+    "message": "יותר מדי ניסיונות. המתן זמן מה ונסה שוב."
+  },
+  "gift_error_unavailable": {
+    "message": "קודי מתנה אינם זמינים כרגע."
+  },
+  "gift_field_label": {
+    "message": "קוד מתנה"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX או קישור למתנה",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "יש לך קוד?"
+  },
+  "gift_locked_hint": {
+    "message": "בטל את הנעילה של Liso כדי לממש את הקוד הזה."
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 של Liso Families (אתה ועוד 5 אנשים)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 של Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "מימוש",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "מימוש $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. שלך לכל החיים."
+  },
+  "gift_result_title": {
+    "message": "המתנה מומשה. תיהנה!"
+  },
+  "gift_result_until": {
+    "message": "$1 עד $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "תוכנית"
   },
   "inlineLocked": {
     "message": "Liso נעולה."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "הצעות"
   },
+  "sectionSupport": {
+    "message": "תמיכה"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "פריטים אלה שייכים לאתר קשור. Liso ממלאת אותם רק לאחר האישור שלך."
+  },
+  "supportHint": {
+    "message": "צריכים עזרה? שלחו אימייל ל-hello@lisovault.com או בקרו באתר העזרה. לעולם אל תשתפו את סיסמת המאסטר או משפט השחזור."
   },
   "syncLive": {
     "message": "סנכרון חי פעיל"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "זהירות: \"$1\" דומה ל-$2 אך הוא אתר אחר. ייתכן שזה פישינג.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "תמיכה"
-  },
-  "supportHint": {
-    "message": "צריכים עזרה? שלחו אימייל ל-hello@lisovault.com או בקרו באתר העזרה. לעולם אל תשתפו את סיסמת המאסטר או משפט השחזור."
-  },
-  "actionEmailSupport": {
-    "message": "שליחת אימייל לתמיכה"
-  },
-  "actionHelpWebsite": {
-    "message": "אתר העזרה"
-  },
-  "gift_section_plan": {
-    "message": "תוכנית"
-  },
-  "gift_have_code": {
-    "message": "יש לך קוד?"
-  },
-  "gift_field_label": {
-    "message": "קוד מתנה"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX או קישור למתנה",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "בודק את הקוד…"
-  },
-  "gift_duration_month": {
-    "message": "חודש אחד"
-  },
-  "gift_duration_months": {
-    "message": "$1 חודשים",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "שנה אחת"
-  },
-  "gift_duration_years": {
-    "message": "$1 שנים",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Lifetime",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 של Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 של Liso Families (אתה ועוד 5 אנשים)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "מימוש",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "מימוש $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "המתנה מומשה. תיהנה!"
-  },
-  "gift_result_until": {
-    "message": "$1 עד $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. שלך לכל החיים."
-  },
-  "gift_also_subscribed": {
-    "message": "יש לך גם מינוי בתשלום. כדאי לשקול לבטל אותו כדי שלא תחויב בזמן שהמתנה בתוקף."
-  },
-  "gift_locked_hint": {
-    "message": "בטל את הנעילה של Liso כדי לממש את הקוד הזה."
-  },
-  "gift_error_invalid": {
-    "message": "הקוד הזה אינו תקף. בדוק אותו ונסה שוב."
-  },
-  "gift_error_already_redeemed": {
-    "message": "בחשבון הזה כבר מומש קוד מתנה."
-  },
-  "gift_error_not_needed": {
-    "message": "התוכנית הנוכחית שלך כבר כוללת את המתנה הזו, כך שאין מה להוסיף."
-  },
-  "gift_error_unavailable": {
-    "message": "קודי מתנה אינם זמינים כרגע."
-  },
-  "gift_error_rate_limited": {
-    "message": "יותר מדי ניסיונות. המתן זמן מה ונסה שוב."
   }
 }

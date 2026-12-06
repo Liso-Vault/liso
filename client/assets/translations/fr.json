@@ -1702,6 +1702,8 @@
   "unlock_with_pin": "Déverrouiller avec le code PIN",
   "unlock_with_pin_desc": "Utilisez un code PIN de 6 à 12 chiffres sur cet appareil. Le mot de passe principal reste demandé tous les 14 jours et après 5 codes PIN incorrects.",
   "unlock_with_screen_lock": "Déverrouiller avec le verrouillage d'écran",
+  "unlock_with_windows_hello": "Déverrouiller avec Windows Hello",
+  "unlock_with_windows_hello_desc": "Utilisez votre visage, votre empreinte digitale ou votre code PIN Windows Hello. Le mot de passe principal reste demandé tous les 14 jours.",
   "unlock_your_vault": "Déverrouillez votre coffre",
   "unprotect": "Retirer la protection",
   "untitled": "Sans titre",

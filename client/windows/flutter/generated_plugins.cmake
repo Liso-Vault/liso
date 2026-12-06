@@ -4,6 +4,7 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   flutter_secure_storage_windows
+  liso_windows_hello
   passkeys_windows
   printing
   url_launcher_windows

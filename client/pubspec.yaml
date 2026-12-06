@@ -2,7 +2,7 @@ name: liso
 description: "Liso: zero-knowledge, local-first password manager and encrypted file vault."
 publish_to: 'none'
 
-version: 2.2.0+76
+version: 2.2.0+77
 
 environment:
   sdk: ^3.14.0
@@ -54,15 +54,21 @@ dependencies:
   markdown: ^7.3.1
   lottie: ^3.8.2
   typed_data: ^1.4.0
-  # Passkey unlock (WebAuthn PRF). Android and Windows: the federated passkeys_* implementations
-  # only (BSD-3-Clause), without the umbrella package's diagnostics or its CDN-loaded web bundle.
+  # Passkey unlock (WebAuthn PRF). Android: the federated passkeys_android implementation; Windows:
+  # a vendored passkeys_windows (packages/passkeys_windows) patched so Windows Hello gets PRF. Both
+  # BSD-3-Clause, without the umbrella package's diagnostics or its CDN-loaded web bundle.
   # iOS/macOS: our own small ASAuthorization plugin (packages/liso_passkeys_darwin), because
   # passkeys_darwin needs macOS 13.5+. The web uses navigator.credentials directly.
   passkeys_platform_interface: ^2.11.0
   passkeys_android: ^2.15.0
-  passkeys_windows: ^0.1.6
+  passkeys_windows:
+    path: packages/passkeys_windows
   liso_passkeys_darwin:
     path: packages/liso_passkeys_darwin
+  # Windows Hello unlock (packages/liso_windows_hello): a TPM-backed Windows Hello KeyCredential
+  # whose signature opens the biometric KEK (SPEC §4.7). Windows only.
+  liso_windows_hello:
+    path: packages/liso_windows_hello
   # Agent-approval push wake-ups (packages/liso_push): APNs on iOS/macOS (no Firebase), FCM only
   # in the Android `play` flavor, UnifiedPush in `foss`, Web Push on the web, no-op elsewhere.
   liso_push:

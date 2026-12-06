@@ -35,11 +35,17 @@
     "message": "المستخدم",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "مراسلة الدعم"
+  },
   "actionFill": {
     "message": "تعبئة"
   },
   "actionFillAnyway": {
     "message": "تعبئة على أي حال"
+  },
+  "actionHelpWebsite": {
+    "message": "موقع المساعدة"
   },
   "actionHide": {
     "message": "إخفاء"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: كلمات المرور والخزنة"
+  },
   "generatorHint": {
     "message": "يستخدم إعدادات المولّد من Liso."
+  },
+  "gift_also_subscribed": {
+    "message": "لديك أيضًا اشتراك مدفوع. قد ترغب في إلغائه حتى لا يتم تحصيل رسوم منك طوال مدة الهدية."
+  },
+  "gift_checking": {
+    "message": "جارٍ التحقق من الرمز…"
+  },
+  "gift_duration_month": {
+    "message": "شهر واحد"
+  },
+  "gift_duration_months": {
+    "message": "$1 أشهر",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "سنة واحدة"
+  },
+  "gift_duration_years": {
+    "message": "$1 سنوات",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "استرد هذا الحساب رمز هدية بالفعل."
+  },
+  "gift_error_invalid": {
+    "message": "هذا الرمز غير صالح. تحقق منه وحاول مرة أخرى."
+  },
+  "gift_error_not_needed": {
+    "message": "خطتك الحالية تشمل هذه الهدية بالفعل، لذا لا يوجد ما يُضاف."
+  },
+  "gift_error_rate_limited": {
+    "message": "محاولات كثيرة جدًا. انتظر بعض الوقت وحاول مرة أخرى."
+  },
+  "gift_error_unavailable": {
+    "message": "رموز الهدايا غير متاحة حاليًا."
+  },
+  "gift_field_label": {
+    "message": "رمز الهدية"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX أو رابط هدية",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "هل لديك رمز؟"
+  },
+  "gift_locked_hint": {
+    "message": "افتح قفل Liso لاسترداد هذا الرمز."
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 من Liso Families (أنت و5 أشخاص آخرون)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 من Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "استرداد",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "استرداد $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. لك مدى الحياة."
+  },
+  "gift_result_title": {
+    "message": "تم استرداد الهدية. استمتع!"
+  },
+  "gift_result_until": {
+    "message": "$1 حتى $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "الخطة"
   },
   "inlineLocked": {
     "message": "Liso مقفل."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "الاقتراحات"
   },
+  "sectionSupport": {
+    "message": "الدعم"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "هذه العناصر تخص موقعًا مرتبطًا. لا يعبّئها Liso إلا بعد تأكيدك."
+  },
+  "supportHint": {
+    "message": "هل تحتاج إلى مساعدة؟ راسل hello@lisovault.com أو زر موقع المساعدة. لا تشارك أبداً كلمة المرور الرئيسية أو عبارة الاسترداد."
   },
   "syncLive": {
     "message": "المزامنة المباشرة قيد التشغيل"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "تنبيه: \"$1\" يشبه $2 لكنه موقع مختلف. قد يكون تصيّدًا.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "الدعم"
-  },
-  "supportHint": {
-    "message": "هل تحتاج إلى مساعدة؟ راسل hello@lisovault.com أو زر موقع المساعدة. لا تشارك أبداً كلمة المرور الرئيسية أو عبارة الاسترداد."
-  },
-  "actionEmailSupport": {
-    "message": "مراسلة الدعم"
-  },
-  "actionHelpWebsite": {
-    "message": "موقع المساعدة"
-  },
-  "gift_section_plan": {
-    "message": "الخطة"
-  },
-  "gift_have_code": {
-    "message": "هل لديك رمز؟"
-  },
-  "gift_field_label": {
-    "message": "رمز الهدية"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX أو رابط هدية",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "جارٍ التحقق من الرمز…"
-  },
-  "gift_duration_month": {
-    "message": "شهر واحد"
-  },
-  "gift_duration_months": {
-    "message": "$1 أشهر",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "سنة واحدة"
-  },
-  "gift_duration_years": {
-    "message": "$1 سنوات",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Lifetime",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 من Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 من Liso Families (أنت و5 أشخاص آخرون)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "استرداد",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "استرداد $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "تم استرداد الهدية. استمتع!"
-  },
-  "gift_result_until": {
-    "message": "$1 حتى $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. لك مدى الحياة."
-  },
-  "gift_also_subscribed": {
-    "message": "لديك أيضًا اشتراك مدفوع. قد ترغب في إلغائه حتى لا يتم تحصيل رسوم منك طوال مدة الهدية."
-  },
-  "gift_locked_hint": {
-    "message": "افتح قفل Liso لاسترداد هذا الرمز."
-  },
-  "gift_error_invalid": {
-    "message": "هذا الرمز غير صالح. تحقق منه وحاول مرة أخرى."
-  },
-  "gift_error_already_redeemed": {
-    "message": "استرد هذا الحساب رمز هدية بالفعل."
-  },
-  "gift_error_not_needed": {
-    "message": "خطتك الحالية تشمل هذه الهدية بالفعل، لذا لا يوجد ما يُضاف."
-  },
-  "gift_error_unavailable": {
-    "message": "رموز الهدايا غير متاحة حاليًا."
-  },
-  "gift_error_rate_limited": {
-    "message": "محاولات كثيرة جدًا. انتظر بعض الوقت وحاول مرة أخرى."
   }
 }

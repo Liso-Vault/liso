@@ -18,7 +18,7 @@ on per device.
 | Master password | Yes | Yes | Yes | Yes | Yes | Yes |
 | Biometrics (Face ID, Touch ID, fingerprint) | Yes | Yes | Yes | No | No | No |
 | Device passcode / screen lock | Yes | Yes | Yes | No | No | No |
-| PIN | Yes | Yes | Yes | Yes (8+ digits) | Yes (8+ digits) | No |
+| PIN | Yes | Yes | Yes | Yes | Yes | No |
 | Passkey | iOS 18+ | Yes | macOS 15+ | Yes | No | Yes |
 
 On the unlock screen, Liso tries them in this order: biometrics or screen lock (asked
@@ -49,6 +49,22 @@ enrolled on the device.
 biometrics (iOS, Android, macOS, when the device has a passcode). On a device with a passcode but
 no biometrics, it appears on its own, and the unlock button reads **Unlock with Screen Lock**.
 
+## Windows Hello
+
+**Unlock with Windows Hello** unlocks Liso on Windows with your face, fingerprint or Windows Hello
+PIN. It needs Windows Hello set up (Windows Settings → Accounts → Sign-in options) and a TPM
+security chip, which every Windows 11 PC has.
+
+1. Open **Settings → Security**.
+2. Turn on **Unlock with Windows Hello**.
+3. Enter your master password, then confirm Windows Hello twice: once to create a key in the TPM
+   chip, once to use it.
+
+The key never leaves the chip, and Windows uses it only after a Windows Hello check. Windows Hello
+always accepts its PIN as well as your face or fingerprint, so Liso still asks for your master
+password every 14 days. If you reset Windows Hello, unlock with your master password and turn it
+on again.
+
 ## PIN
 
 **Unlock with PIN** sets a PIN for this device only (not on the web).
@@ -58,9 +74,9 @@ no biometrics, it appears on its own, and the unlock button reads **Unlock with 
 
 Rules:
 
-- 6 to 12 digits on iOS, Android and macOS. On Windows and Linux, 8 to 12 digits, because there
-  the PIN is protected by the system keychain, not secure hardware.
-- Too-simple PINs such as `123456` or `111111` are refused.
+- 4 to 12 digits on every platform. On Windows and Linux the PIN is protected by the system
+  keychain, not secure hardware, so a longer PIN is safer there.
+- Too-simple PINs such as `1234` or `1111` are refused.
 - After **5 wrong PINs**, PIN unlock turns off and Liso asks for the master password. You can set
   a new PIN afterwards.
 - The PIN never syncs. Each device has its own. Use **Change PIN** to change it.

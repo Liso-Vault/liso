@@ -35,11 +35,17 @@
     "message": "ผู้ใช้",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "ส่งอีเมลถึงฝ่ายสนับสนุน"
+  },
   "actionFill": {
     "message": "กรอก"
   },
   "actionFillAnyway": {
     "message": "กรอกต่อไป"
+  },
+  "actionHelpWebsite": {
+    "message": "เว็บไซต์ช่วยเหลือ"
   },
   "actionHide": {
     "message": "ซ่อน"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: รหัสผ่าน & ห้องนิรภัย"
+  },
   "generatorHint": {
     "message": "ใช้การตั้งค่าตัวสร้างรหัสผ่านของคุณจาก Liso"
+  },
+  "gift_also_subscribed": {
+    "message": "คุณยังมีการสมัครสมาชิกแบบชำระเงินอยู่ด้วย คุณอาจต้องการยกเลิกเพื่อไม่ให้ถูกเรียกเก็บเงินระหว่างที่ของขวัญยังมีผล"
+  },
+  "gift_checking": {
+    "message": "กำลังตรวจสอบรหัส…"
+  },
+  "gift_duration_month": {
+    "message": "1 เดือน"
+  },
+  "gift_duration_months": {
+    "message": "$1 เดือน",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 ปี"
+  },
+  "gift_duration_years": {
+    "message": "$1 ปี",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "บัญชีนี้แลกรับรหัสของขวัญไปแล้ว"
+  },
+  "gift_error_invalid": {
+    "message": "รหัสนี้ไม่ถูกต้อง โปรดตรวจสอบแล้วลองอีกครั้ง"
+  },
+  "gift_error_not_needed": {
+    "message": "แพ็กเกจปัจจุบันของคุณครอบคลุมของขวัญนี้อยู่แล้ว จึงไม่มีอะไรต้องเพิ่ม"
+  },
+  "gift_error_rate_limited": {
+    "message": "ลองหลายครั้งเกินไป โปรดรอสักพักแล้วลองอีกครั้ง"
+  },
+  "gift_error_unavailable": {
+    "message": "ขณะนี้ไม่สามารถใช้รหัสของขวัญได้"
+  },
+  "gift_field_label": {
+    "message": "รหัสของขวัญ"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX หรือลิงก์ของขวัญ",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "มีรหัสไหม"
+  },
+  "gift_locked_hint": {
+    "message": "ปลดล็อก Liso เพื่อแลกรับรหัสนี้"
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso ตลอดชีพ",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "Liso Families $1 (คุณและอีก 5 คน)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "Liso Premium $1",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "แลกรับ",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "แลกรับ $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime เป็นของคุณตลอดไป"
+  },
+  "gift_result_title": {
+    "message": "แลกของขวัญแล้ว ขอให้สนุก!"
+  },
+  "gift_result_until": {
+    "message": "$1 ถึง $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "แพ็กเกจ"
   },
   "inlineLocked": {
     "message": "Liso ถูกล็อกอยู่"
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "คำแนะนำ"
   },
+  "sectionSupport": {
+    "message": "การสนับสนุน"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "รายการเหล่านี้เป็นของเว็บไซต์ที่เกี่ยวข้อง Liso จะกรอกให้หลังจากคุณยืนยันเท่านั้น"
+  },
+  "supportHint": {
+    "message": "ต้องการความช่วยเหลือ? ส่งอีเมลไปที่ hello@lisovault.com หรือไปที่เว็บไซต์ช่วยเหลือ อย่าแชร์รหัสผ่านหลักหรือวลีกู้คืนของคุณ"
   },
   "syncLive": {
     "message": "เปิดซิงค์แบบเรียลไทม์"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "โปรดระวัง: \"$1\" ดูเหมือน $2 แต่เป็นคนละเว็บไซต์ อาจเป็นฟิชชิง",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "การสนับสนุน"
-  },
-  "supportHint": {
-    "message": "ต้องการความช่วยเหลือ? ส่งอีเมลไปที่ hello@lisovault.com หรือไปที่เว็บไซต์ช่วยเหลือ อย่าแชร์รหัสผ่านหลักหรือวลีกู้คืนของคุณ"
-  },
-  "actionEmailSupport": {
-    "message": "ส่งอีเมลถึงฝ่ายสนับสนุน"
-  },
-  "actionHelpWebsite": {
-    "message": "เว็บไซต์ช่วยเหลือ"
-  },
-  "gift_section_plan": {
-    "message": "แพ็กเกจ"
-  },
-  "gift_have_code": {
-    "message": "มีรหัสไหม"
-  },
-  "gift_field_label": {
-    "message": "รหัสของขวัญ"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX หรือลิงก์ของขวัญ",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "กำลังตรวจสอบรหัส…"
-  },
-  "gift_duration_month": {
-    "message": "1 เดือน"
-  },
-  "gift_duration_months": {
-    "message": "$1 เดือน",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 ปี"
-  },
-  "gift_duration_years": {
-    "message": "$1 ปี",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso ตลอดชีพ",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "Liso Premium $1",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "Liso Families $1 (คุณและอีก 5 คน)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "แลกรับ",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "แลกรับ $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "แลกของขวัญแล้ว ขอให้สนุก!"
-  },
-  "gift_result_until": {
-    "message": "$1 ถึง $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime เป็นของคุณตลอดไป"
-  },
-  "gift_also_subscribed": {
-    "message": "คุณยังมีการสมัครสมาชิกแบบชำระเงินอยู่ด้วย คุณอาจต้องการยกเลิกเพื่อไม่ให้ถูกเรียกเก็บเงินระหว่างที่ของขวัญยังมีผล"
-  },
-  "gift_locked_hint": {
-    "message": "ปลดล็อก Liso เพื่อแลกรับรหัสนี้"
-  },
-  "gift_error_invalid": {
-    "message": "รหัสนี้ไม่ถูกต้อง โปรดตรวจสอบแล้วลองอีกครั้ง"
-  },
-  "gift_error_already_redeemed": {
-    "message": "บัญชีนี้แลกรับรหัสของขวัญไปแล้ว"
-  },
-  "gift_error_not_needed": {
-    "message": "แพ็กเกจปัจจุบันของคุณครอบคลุมของขวัญนี้อยู่แล้ว จึงไม่มีอะไรต้องเพิ่ม"
-  },
-  "gift_error_unavailable": {
-    "message": "ขณะนี้ไม่สามารถใช้รหัสของขวัญได้"
-  },
-  "gift_error_rate_limited": {
-    "message": "ลองหลายครั้งเกินไป โปรดรอสักพักแล้วลองอีกครั้ง"
   }
 }

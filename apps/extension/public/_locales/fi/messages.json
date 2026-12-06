@@ -35,11 +35,17 @@
     "message": "Käyttäjä",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "Lähetä sähköpostia tuelle"
+  },
   "actionFill": {
     "message": "Täytä"
   },
   "actionFillAnyway": {
     "message": "Täytä silti"
+  },
+  "actionHelpWebsite": {
+    "message": "Tukisivusto"
   },
   "actionHide": {
     "message": "Piilota"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Salasanahallinta & Holvi"
+  },
   "generatorHint": {
     "message": "Käyttää Lison generaattoriasetuksiasi."
+  },
+  "gift_also_subscribed": {
+    "message": "Sinulla on myös maksullinen tilaus. Voit halutessasi peruuttaa sen, jotta sinua ei veloiteta lahjan voimassaoloaikana."
+  },
+  "gift_checking": {
+    "message": "Tarkistetaan koodia…"
+  },
+  "gift_duration_month": {
+    "message": "1 kuukausi"
+  },
+  "gift_duration_months": {
+    "message": "$1 kuukautta",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 vuosi"
+  },
+  "gift_duration_years": {
+    "message": "$1 vuotta",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "Tällä tilillä on jo lunastettu lahjakoodi."
+  },
+  "gift_error_invalid": {
+    "message": "Koodi ei kelpaa. Tarkista se ja yritä uudelleen."
+  },
+  "gift_error_not_needed": {
+    "message": "Nykyinen tilauksesi kattaa jo tämän lahjan, joten lisättävää ei ole."
+  },
+  "gift_error_rate_limited": {
+    "message": "Liian monta yritystä. Odota hetki ja yritä uudelleen."
+  },
+  "gift_error_unavailable": {
+    "message": "Lahjakoodit eivät ole juuri nyt käytettävissä."
+  },
+  "gift_field_label": {
+    "message": "Lahjakoodi"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX tai lahjalinkki",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Onko sinulla koodi?"
+  },
+  "gift_locked_hint": {
+    "message": "Avaa Liso lunastaaksesi tämän koodin."
+  },
+  "gift_plan_families": {
+    "message": "Liso Perhe",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Elinikäinen",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Familiesia (sinä ja 5 muuta)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premiumia",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Lunasta",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Lunasta $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Sinun ikuisesti."
+  },
+  "gift_result_title": {
+    "message": "Lahja lunastettu. Nauti!"
+  },
+  "gift_result_until": {
+    "message": "$1 $2 asti",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Tilaus"
   },
   "inlineLocked": {
     "message": "Liso on lukittu."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Ehdotukset"
   },
+  "sectionSupport": {
+    "message": "Tuki"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "Nämä kohteet kuuluvat samankaltaiselle sivustolle. Liso täyttää ne vasta vahvistettuasi."
+  },
+  "supportHint": {
+    "message": "Tarvitsetko apua? Lähetä sähköpostia osoitteeseen hello@lisovault.com tai käy tukisivustolla. Älä koskaan jaa pääsalasanaasi tai palautuslausetta."
   },
   "syncLive": {
     "message": "Reaaliaikainen synkronointi päällä"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Varo: \"$1\" muistuttaa sivustoa $2, mutta on eri sivusto. Se voi olla tietojenkalastelua.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Tuki"
-  },
-  "supportHint": {
-    "message": "Tarvitsetko apua? Lähetä sähköpostia osoitteeseen hello@lisovault.com tai käy tukisivustolla. Älä koskaan jaa pääsalasanaasi tai palautuslausetta."
-  },
-  "actionEmailSupport": {
-    "message": "Lähetä sähköpostia tuelle"
-  },
-  "actionHelpWebsite": {
-    "message": "Tukisivusto"
-  },
-  "gift_section_plan": {
-    "message": "Tilaus"
-  },
-  "gift_have_code": {
-    "message": "Onko sinulla koodi?"
-  },
-  "gift_field_label": {
-    "message": "Lahjakoodi"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX tai lahjalinkki",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Tarkistetaan koodia…"
-  },
-  "gift_duration_month": {
-    "message": "1 kuukausi"
-  },
-  "gift_duration_months": {
-    "message": "$1 kuukautta",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 vuosi"
-  },
-  "gift_duration_years": {
-    "message": "$1 vuotta",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Perhe",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Elinikäinen",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 Liso Premiumia",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 Liso Familiesia (sinä ja 5 muuta)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Lunasta",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "Lunasta $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Lahja lunastettu. Nauti!"
-  },
-  "gift_result_until": {
-    "message": "$1 $2 asti",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Sinun ikuisesti."
-  },
-  "gift_also_subscribed": {
-    "message": "Sinulla on myös maksullinen tilaus. Voit halutessasi peruuttaa sen, jotta sinua ei veloiteta lahjan voimassaoloaikana."
-  },
-  "gift_locked_hint": {
-    "message": "Avaa Liso lunastaaksesi tämän koodin."
-  },
-  "gift_error_invalid": {
-    "message": "Koodi ei kelpaa. Tarkista se ja yritä uudelleen."
-  },
-  "gift_error_already_redeemed": {
-    "message": "Tällä tilillä on jo lunastettu lahjakoodi."
-  },
-  "gift_error_not_needed": {
-    "message": "Nykyinen tilauksesi kattaa jo tämän lahjan, joten lisättävää ei ole."
-  },
-  "gift_error_unavailable": {
-    "message": "Lahjakoodit eivät ole juuri nyt käytettävissä."
-  },
-  "gift_error_rate_limited": {
-    "message": "Liian monta yritystä. Odota hetki ja yritä uudelleen."
   }
 }

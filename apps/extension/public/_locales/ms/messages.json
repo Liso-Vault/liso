@@ -35,11 +35,17 @@
     "message": "Pengguna",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "E-mel Sokongan"
+  },
   "actionFill": {
     "message": "Isi"
   },
   "actionFillAnyway": {
     "message": "Isi juga"
+  },
+  "actionHelpWebsite": {
+    "message": "Laman Bantuan"
   },
   "actionHide": {
     "message": "Sembunyi"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Kata Laluan & Peti Besi"
+  },
   "generatorHint": {
     "message": "Menggunakan tetapan penjana anda daripada Liso."
+  },
+  "gift_also_subscribed": {
+    "message": "Anda juga mempunyai langganan berbayar. Anda mungkin mahu membatalkannya supaya tidak dicaj semasa hadiah anda masih aktif."
+  },
+  "gift_checking": {
+    "message": "Menyemak kod…"
+  },
+  "gift_duration_month": {
+    "message": "1 bulan"
+  },
+  "gift_duration_months": {
+    "message": "$1 bulan",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 tahun"
+  },
+  "gift_duration_years": {
+    "message": "$1 tahun",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "Akaun ini sudah menebus kod hadiah."
+  },
+  "gift_error_invalid": {
+    "message": "Kod itu tidak sah. Semak dan cuba lagi."
+  },
+  "gift_error_not_needed": {
+    "message": "Pelan semasa anda sudah merangkumi hadiah ini, jadi tiada apa-apa untuk ditambah."
+  },
+  "gift_error_rate_limited": {
+    "message": "Terlalu banyak percubaan. Tunggu sebentar dan cuba lagi."
+  },
+  "gift_error_unavailable": {
+    "message": "Kod hadiah tidak tersedia buat masa ini."
+  },
+  "gift_field_label": {
+    "message": "Kod hadiah"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX atau pautan hadiah",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Ada kod?"
+  },
+  "gift_locked_hint": {
+    "message": "Buka kunci Liso untuk menebus kod ini."
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (anda dan 5 orang lain)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Tebus",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Tebus $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Milik anda selama-lamanya."
+  },
+  "gift_result_title": {
+    "message": "Hadiah ditebus. Selamat menikmati!"
+  },
+  "gift_result_until": {
+    "message": "$1 hingga $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Pelan"
   },
   "inlineLocked": {
     "message": "Liso dikunci."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Cadangan"
   },
+  "sectionSupport": {
+    "message": "Sokongan"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "Item ini milik laman berkaitan. Liso mengisinya hanya selepas anda mengesahkan."
+  },
+  "supportHint": {
+    "message": "Perlukan bantuan? E-mel hello@lisovault.com atau lawati laman bantuan. Jangan sekali-kali berkongsi kata laluan induk atau frasa pemulihan anda."
   },
   "syncLive": {
     "message": "Penyelarasan langsung aktif"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Awas: \"$1\" kelihatan seperti $2 tetapi ialah laman yang berbeza. Ia mungkin pancingan data.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Sokongan"
-  },
-  "supportHint": {
-    "message": "Perlukan bantuan? E-mel hello@lisovault.com atau lawati laman bantuan. Jangan sekali-kali berkongsi kata laluan induk atau frasa pemulihan anda."
-  },
-  "actionEmailSupport": {
-    "message": "E-mel Sokongan"
-  },
-  "actionHelpWebsite": {
-    "message": "Laman Bantuan"
-  },
-  "gift_section_plan": {
-    "message": "Pelan"
-  },
-  "gift_have_code": {
-    "message": "Ada kod?"
-  },
-  "gift_field_label": {
-    "message": "Kod hadiah"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX atau pautan hadiah",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Menyemak kod…"
-  },
-  "gift_duration_month": {
-    "message": "1 bulan"
-  },
-  "gift_duration_months": {
-    "message": "$1 bulan",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 tahun"
-  },
-  "gift_duration_years": {
-    "message": "$1 tahun",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Lifetime",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 Liso Families (anda dan 5 orang lain)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Tebus",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "Tebus $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Hadiah ditebus. Selamat menikmati!"
-  },
-  "gift_result_until": {
-    "message": "$1 hingga $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Milik anda selama-lamanya."
-  },
-  "gift_also_subscribed": {
-    "message": "Anda juga mempunyai langganan berbayar. Anda mungkin mahu membatalkannya supaya tidak dicaj semasa hadiah anda masih aktif."
-  },
-  "gift_locked_hint": {
-    "message": "Buka kunci Liso untuk menebus kod ini."
-  },
-  "gift_error_invalid": {
-    "message": "Kod itu tidak sah. Semak dan cuba lagi."
-  },
-  "gift_error_already_redeemed": {
-    "message": "Akaun ini sudah menebus kod hadiah."
-  },
-  "gift_error_not_needed": {
-    "message": "Pelan semasa anda sudah merangkumi hadiah ini, jadi tiada apa-apa untuk ditambah."
-  },
-  "gift_error_unavailable": {
-    "message": "Kod hadiah tidak tersedia buat masa ini."
-  },
-  "gift_error_rate_limited": {
-    "message": "Terlalu banyak percubaan. Tunggu sebentar dan cuba lagi."
   }
 }

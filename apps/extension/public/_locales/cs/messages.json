@@ -35,11 +35,17 @@
     "message": "Uživatel",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "Napsat podpoře"
+  },
   "actionFill": {
     "message": "Vyplnit"
   },
   "actionFillAnyway": {
     "message": "Přesto vyplnit"
+  },
+  "actionHelpWebsite": {
+    "message": "Web nápovědy"
   },
   "actionHide": {
     "message": "Skrýt"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Správce hesel a trezor"
+  },
   "generatorHint": {
     "message": "Používá nastavení generátoru z Liso."
+  },
+  "gift_also_subscribed": {
+    "message": "Máte také placené předplatné. Možná ho budete chtít zrušit, aby vám nebylo účtováno, dokud dárek trvá."
+  },
+  "gift_checking": {
+    "message": "Kontrola kódu…"
+  },
+  "gift_duration_month": {
+    "message": "1 měsíc"
+  },
+  "gift_duration_months": {
+    "message": "$1 měs.",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 rok"
+  },
+  "gift_duration_years": {
+    "message": "$1 roky",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "Tento účet už dárkový kód uplatnil."
+  },
+  "gift_error_invalid": {
+    "message": "Tento kód není platný. Zkontrolujte ho a zkuste to znovu."
+  },
+  "gift_error_not_needed": {
+    "message": "Váš současný tarif už tento dárek zahrnuje, takže není co přidat."
+  },
+  "gift_error_rate_limited": {
+    "message": "Příliš mnoho pokusů. Chvíli počkejte a zkuste to znovu."
+  },
+  "gift_error_unavailable": {
+    "message": "Dárkové kódy teď nejsou k dispozici."
+  },
+  "gift_field_label": {
+    "message": "Dárkový kód"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX nebo dárkový odkaz",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Máte kód?"
+  },
+  "gift_locked_hint": {
+    "message": "Odemkněte Liso, abyste mohli tento kód uplatnit."
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Doživotní",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (vy a dalších 5 lidí)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Uplatnit",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Uplatnit: $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Vaše navždy."
+  },
+  "gift_result_title": {
+    "message": "Dárek uplatněn. Užijte si ho!"
+  },
+  "gift_result_until": {
+    "message": "$1 do $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Tarif"
   },
   "inlineLocked": {
     "message": "Liso je zamčené."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Návrhy"
   },
+  "sectionSupport": {
+    "message": "Podpora"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "Tyto položky patří souvisejícímu webu. Liso je vyplní až po vašem potvrzení."
+  },
+  "supportHint": {
+    "message": "Potřebujete pomoc? Napište na hello@lisovault.com nebo navštivte web nápovědy. Nikdy nesdílejte hlavní heslo ani obnovovací frázi."
   },
   "syncLive": {
     "message": "Živá synchronizace zapnuta"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Pozor: „$1“ vypadá jako $2, ale je to jiný web. Může jít o phishing.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Podpora"
-  },
-  "supportHint": {
-    "message": "Potřebujete pomoc? Napište na hello@lisovault.com nebo navštivte web nápovědy. Nikdy nesdílejte hlavní heslo ani obnovovací frázi."
-  },
-  "actionEmailSupport": {
-    "message": "Napsat podpoře"
-  },
-  "actionHelpWebsite": {
-    "message": "Web nápovědy"
-  },
-  "gift_section_plan": {
-    "message": "Tarif"
-  },
-  "gift_have_code": {
-    "message": "Máte kód?"
-  },
-  "gift_field_label": {
-    "message": "Dárkový kód"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX nebo dárkový odkaz",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Kontrola kódu…"
-  },
-  "gift_duration_month": {
-    "message": "1 měsíc"
-  },
-  "gift_duration_months": {
-    "message": "$1 měs.",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 rok"
-  },
-  "gift_duration_years": {
-    "message": "$1 roky",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Doživotní",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 Liso Families (vy a dalších 5 lidí)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Uplatnit",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "Uplatnit: $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Dárek uplatněn. Užijte si ho!"
-  },
-  "gift_result_until": {
-    "message": "$1 do $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Vaše navždy."
-  },
-  "gift_also_subscribed": {
-    "message": "Máte také placené předplatné. Možná ho budete chtít zrušit, aby vám nebylo účtováno, dokud dárek trvá."
-  },
-  "gift_locked_hint": {
-    "message": "Odemkněte Liso, abyste mohli tento kód uplatnit."
-  },
-  "gift_error_invalid": {
-    "message": "Tento kód není platný. Zkontrolujte ho a zkuste to znovu."
-  },
-  "gift_error_already_redeemed": {
-    "message": "Tento účet už dárkový kód uplatnil."
-  },
-  "gift_error_not_needed": {
-    "message": "Váš současný tarif už tento dárek zahrnuje, takže není co přidat."
-  },
-  "gift_error_unavailable": {
-    "message": "Dárkové kódy teď nejsou k dispozici."
-  },
-  "gift_error_rate_limited": {
-    "message": "Příliš mnoho pokusů. Chvíli počkejte a zkuste to znovu."
   }
 }

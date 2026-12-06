@@ -1668,6 +1668,8 @@
   "unlock_with_pin": "Buka kunci dengan PIN",
   "unlock_with_pin_desc": "Gunakan PIN 6 hingga 12 digit pada peranti ini. Kata laluan utama masih diperlukan setiap 14 hari dan selepas 5 PIN salah.",
   "unlock_with_screen_lock": "Buka kunci dengan kunci skrin",
+  "unlock_with_windows_hello": "Buka dengan Windows Hello",
+  "unlock_with_windows_hello_desc": "Gunakan wajah, cap jari atau PIN Windows Hello anda. Kata laluan induk masih diperlukan setiap 14 hari.",
   "unlock_your_vault": "Buka kunci peti besi anda",
   "unprotect": "Nyahlindung",
   "untitled": "Tanpa Tajuk",

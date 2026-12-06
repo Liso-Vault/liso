@@ -146,6 +146,32 @@ async function dispatch(e: BackgroundEngine, req: Request, sender: Sender): Prom
       return e.giftPreview(req.code);
     case "gift.redeem":
       return e.giftRedeem(req.code);
+    case "pin.status":
+      return e.pinStatus();
+    case "pin.set":
+      return e.pinSet(req.pin, req.persistAcrossRestart);
+    case "pin.remove":
+      return e.pinRemove();
+    case "pin.unlock":
+      return e.pinUnlock(req.pin);
+    case "vaults.list":
+      return e.listVaults();
+    case "item.create":
+      return e.createItem(req);
+    case "item.update":
+      return e.updateItem(req);
+    case "item.delete":
+      await e.deleteItem(req.vaultId, req.recordId);
+      return true;
+    case "item.toggleFavorite":
+      return e.toggleFavorite(req.vaultId, req.recordId);
+    case "generate.passphrase":
+      return e.generatePassphrase(req);
+    case "gen.history":
+      return e.getGenHistory();
+    case "gen.historyPush":
+      await e.pushGenHistory(req.value);
+      return true;
     // ---- content scripts (scoped to the sender frame)
     case "cs.matches":
       return e.contentMatches(sender);
@@ -159,6 +185,8 @@ async function dispatch(e: BackgroundEngine, req: Request, sender: Sender): Prom
       return e.contentSaveAction(req.action, sender);
     case "cs.generate":
       return e.contentGenerate(sender);
+    case "cs.totp":
+      return e.contentTotp(req.vaultId, req.recordId, sender);
     case "cs.openPopup":
       await openPopup();
       return true;

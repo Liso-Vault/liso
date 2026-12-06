@@ -1235,7 +1235,7 @@ class Liso {
   }
 
   /// Whether this device's secure store is not hardware-bound (Windows, Linux, the CLI): the
-  /// PIN then needs [PinPolicy.minLengthSoftwareStore] digits.
+  /// app then says the PIN is protected by the system keychain, not secure hardware.
   bool get pinStoreIsSoftware => switch (config.platform) {
     DevicePlatform.windows ||
     DevicePlatform.linux ||
@@ -1243,10 +1243,8 @@ class Liso {
     _ => false,
   };
 
-  /// The shortest PIN [enablePin] accepts on this device.
-  int get pinMinLength => pinStoreIsSoftware
-      ? PinPolicy.minLengthSoftwareStore
-      : PinPolicy.minLength;
+  /// The shortest PIN [enablePin] accepts on this device (the same everywhere).
+  int get pinMinLength => PinPolicy.minLength;
 
   /// Any quick-unlock method is set up on this device (biometric or passcode, PIN, passkey).
   bool get quickUnlockConfigured =>
@@ -1330,7 +1328,7 @@ class Liso {
     final acc = _acc;
     final q = _quick;
     if (q == null || !q.pinPresent || quickUnlockNeedsPassword) return null;
-    if (!RegExp(r'^[0-9]{6,64}$').hasMatch(pin)) {
+    if (!RegExp(r'^[0-9]{4,64}$').hasMatch(pin)) {
       throw LisoInvalidPinException(
         RegExp(r'^[0-9]*$').hasMatch(pin)
             ? PinProblem.tooShort

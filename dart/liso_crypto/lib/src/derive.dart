@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'encoding.dart';
+import 'errors.dart';
 import 'hash.dart';
 import 'pq_sign.dart';
 import 'signing.dart';
@@ -13,6 +14,7 @@ const infoRecord = 'liso/v2/record';
 const infoFileWrap = 'liso/v2/file-wrap';
 const infoCipherTool = 'liso/v2/cipher-tool';
 const infoPasskeyKek = 'liso/v2/passkey-kek';
+const infoWindowsHelloKek = 'liso/v2/windows-hello-kek';
 const infoAgentApproval = 'liso/v2/agent-approval';
 
 /// Recovery KEK = HKDF-SHA256(seed, info "liso/v2/recovery-kek").
@@ -71,4 +73,12 @@ Uint8List deriveAgentApprovalKey(Uint8List amk) {
 Uint8List derivePasskeyKek(Uint8List prfOutput) {
   requireLength(prfOutput, 32, 'prfOutput');
   return hkdfSha256(prfOutput, infoPasskeyKek);
+}
+
+/// Windows Hello KEK = HKDF-SHA256(signature, "liso/v2/windows-hello-kek") (SPEC §4.7).
+Uint8List deriveWindowsHelloKek(Uint8List signature) {
+  if (signature.length < 64 || signature.length > 1024) {
+    fail(LisoErrorCode.invalidArgument, 'signature length');
+  }
+  return hkdfSha256(signature, infoWindowsHelloKek);
 }

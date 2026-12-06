@@ -1,4 +1,5 @@
 import { requireLength } from "./encoding.js";
+import { fail } from "./errors.js";
 import { hkdfSha256 } from "./hash.js";
 import { type MlDsa65KeyPair, mldsa65KeyPairFromSeed } from "./pq-sign.js";
 import { type SigningKeyPair, signingKeyPairFromSeed } from "./signing.js";
@@ -10,6 +11,7 @@ export const INFO_RECORD = "liso/v2/record";
 export const INFO_FILE_WRAP = "liso/v2/file-wrap";
 export const INFO_CIPHER_TOOL = "liso/v2/cipher-tool";
 export const INFO_PASSKEY_KEK = "liso/v2/passkey-kek";
+export const INFO_WINDOWS_HELLO_KEK = "liso/v2/windows-hello-kek";
 export const INFO_AGENT_APPROVAL = "liso/v2/agent-approval";
 
 /** Recovery KEK = HKDF-SHA256(seed, info "liso/v2/recovery-kek"). */
@@ -68,4 +70,11 @@ export function deriveAgentApprovalKey(amk: Uint8Array): Uint8Array {
 export function derivePasskeyKek(prfOutput: Uint8Array): Uint8Array {
   requireLength(prfOutput, 32, "prfOutput");
   return hkdfSha256(prfOutput, INFO_PASSKEY_KEK, 32);
+}
+
+/** Windows Hello KEK = HKDF-SHA256(signature, "liso/v2/windows-hello-kek") (SPEC §4.7). */
+export function deriveWindowsHelloKek(signature: Uint8Array): Uint8Array {
+  if (signature.length < 64 || signature.length > 1024)
+    fail("invalid_argument", "signature length");
+  return hkdfSha256(signature, INFO_WINDOWS_HELLO_KEK, 32);
 }

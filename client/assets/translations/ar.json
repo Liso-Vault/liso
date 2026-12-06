@@ -1929,6 +1929,8 @@
   "unlock_with_pin": "الفتح بالرقم السري",
   "unlock_with_pin_desc": "استخدم رقمًا سريًا من 6 إلى 12 رقمًا على هذا الجهاز. ما زالت كلمة المرور الرئيسية مطلوبة كل 14 يومًا وبعد 5 محاولات خاطئة.",
   "unlock_with_screen_lock": "الفتح بقفل الشاشة",
+  "unlock_with_windows_hello": "فتح القفل باستخدام Windows Hello",
+  "unlock_with_windows_hello_desc": "استخدم وجهك أو بصمتك أو رمز PIN الخاص بـ Windows Hello. لا تزال كلمة المرور الرئيسية مطلوبة كل 14 يومًا.",
   "unlock_your_vault": "افتح قفل خزنتك",
   "unprotect": "إلغاء الحماية",
   "untitled": "بدون عنوان",

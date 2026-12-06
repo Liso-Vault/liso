@@ -225,7 +225,7 @@ void main() {
 
     test('the bundled fallback is usable and https-only', () {
       expect(kBundledFilm.available, isTrue);
-      expect(kBundledFilm.durationLabel, '1:42');
+      expect(kBundledFilm.durationLabel, '2:04');
       for (final cut in [kBundledFilm.landscape!, kBundledFilm.portrait!]) {
         expect(cut.mp4.scheme, 'https');
         expect(cut.mp4.host, 'media.lisovault.com');

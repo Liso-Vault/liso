@@ -1668,6 +1668,8 @@
   "unlock_with_pin": "ปลดล็อกด้วย PIN",
   "unlock_with_pin_desc": "ใช้ PIN 6 ถึง 12 หลักบนอุปกรณ์นี้ ยังต้องใช้รหัสผ่านหลักทุก 14 วัน และหลังจากป้อน PIN ผิด 5 ครั้ง",
   "unlock_with_screen_lock": "ปลดล็อกด้วยการล็อกหน้าจอ",
+  "unlock_with_windows_hello": "ปลดล็อกด้วย Windows Hello",
+  "unlock_with_windows_hello_desc": "ใช้ใบหน้า ลายนิ้วมือ หรือ PIN ของ Windows Hello ยังคงต้องใช้รหัสผ่านหลักทุก 14 วัน",
   "unlock_your_vault": "ปลดล็อกห้องนิรภัยของคุณ",
   "unprotect": "ยกเลิกการป้องกัน",
   "untitled": "ไม่มีชื่อ",

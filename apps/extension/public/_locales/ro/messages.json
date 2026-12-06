@@ -35,11 +35,17 @@
     "message": "Utilizator",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "Trimite e-mail suportului"
+  },
   "actionFill": {
     "message": "Completează"
   },
   "actionFillAnyway": {
     "message": "Completează oricum"
+  },
+  "actionHelpWebsite": {
+    "message": "Site de ajutor"
   },
   "actionHide": {
     "message": "Ascunde"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Manager de parole"
+  },
   "generatorHint": {
     "message": "Folosește setările tale de generator din Liso."
+  },
+  "gift_also_subscribed": {
+    "message": "Ai și un abonament plătit. Poate vrei să-l anulezi ca să nu fii taxat cât timp durează cadoul."
+  },
+  "gift_checking": {
+    "message": "Se verifică codul…"
+  },
+  "gift_duration_month": {
+    "message": "1 lună"
+  },
+  "gift_duration_months": {
+    "message": "$1 luni",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 an"
+  },
+  "gift_duration_years": {
+    "message": "$1 ani",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "Acest cont a revendicat deja un cod cadou."
+  },
+  "gift_error_invalid": {
+    "message": "Codul nu este valid. Verifică-l și încearcă din nou."
+  },
+  "gift_error_not_needed": {
+    "message": "Planul tău actual include deja acest cadou, așa că nu e nimic de adăugat."
+  },
+  "gift_error_rate_limited": {
+    "message": "Prea multe încercări. Așteaptă puțin și încearcă din nou."
+  },
+  "gift_error_unavailable": {
+    "message": "Codurile cadou nu sunt disponibile momentan."
+  },
+  "gift_field_label": {
+    "message": "Cod cadou"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX sau un link cadou",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Ai un cod?"
+  },
+  "gift_locked_hint": {
+    "message": "Deblochează Liso pentru a revendica acest cod."
+  },
+  "gift_plan_families": {
+    "message": "Liso Familie",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Pe viață",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 de Liso Families (tu și încă 5 persoane)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 de Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Revendică",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Revendică $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Al tău pentru totdeauna."
+  },
+  "gift_result_title": {
+    "message": "Cadou revendicat. Bucură-te!"
+  },
+  "gift_result_until": {
+    "message": "$1 până la $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Plan"
   },
   "inlineLocked": {
     "message": "Liso este blocat."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Sugestii"
   },
+  "sectionSupport": {
+    "message": "Suport"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "Aceste elemente aparțin unui site înrudit. Liso le completează doar după confirmarea ta."
+  },
+  "supportHint": {
+    "message": "Ai nevoie de ajutor? Scrie la hello@lisovault.com sau vizitează site-ul de ajutor. Nu partaja niciodată parola principală sau fraza de recuperare."
   },
   "syncLive": {
     "message": "Sincronizare live activată"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Atenție: „$1” seamănă cu $2, dar este un alt site. Poate fi phishing.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Suport"
-  },
-  "supportHint": {
-    "message": "Ai nevoie de ajutor? Scrie la hello@lisovault.com sau vizitează site-ul de ajutor. Nu partaja niciodată parola principală sau fraza de recuperare."
-  },
-  "actionEmailSupport": {
-    "message": "Trimite e-mail suportului"
-  },
-  "actionHelpWebsite": {
-    "message": "Site de ajutor"
-  },
-  "gift_section_plan": {
-    "message": "Plan"
-  },
-  "gift_have_code": {
-    "message": "Ai un cod?"
-  },
-  "gift_field_label": {
-    "message": "Cod cadou"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX sau un link cadou",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Se verifică codul…"
-  },
-  "gift_duration_month": {
-    "message": "1 lună"
-  },
-  "gift_duration_months": {
-    "message": "$1 luni",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 an"
-  },
-  "gift_duration_years": {
-    "message": "$1 ani",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Familie",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Pe viață",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 de Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 de Liso Families (tu și încă 5 persoane)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Revendică",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "Revendică $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Cadou revendicat. Bucură-te!"
-  },
-  "gift_result_until": {
-    "message": "$1 până la $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Al tău pentru totdeauna."
-  },
-  "gift_also_subscribed": {
-    "message": "Ai și un abonament plătit. Poate vrei să-l anulezi ca să nu fii taxat cât timp durează cadoul."
-  },
-  "gift_locked_hint": {
-    "message": "Deblochează Liso pentru a revendica acest cod."
-  },
-  "gift_error_invalid": {
-    "message": "Codul nu este valid. Verifică-l și încearcă din nou."
-  },
-  "gift_error_already_redeemed": {
-    "message": "Acest cont a revendicat deja un cod cadou."
-  },
-  "gift_error_not_needed": {
-    "message": "Planul tău actual include deja acest cadou, așa că nu e nimic de adăugat."
-  },
-  "gift_error_unavailable": {
-    "message": "Codurile cadou nu sunt disponibile momentan."
-  },
-  "gift_error_rate_limited": {
-    "message": "Prea multe încercări. Așteaptă puțin și încearcă din nou."
   }
 }

@@ -1824,6 +1824,8 @@
   "unlock_with_pin": "Odblokuj PIN-em",
   "unlock_with_pin_desc": "Użyj PIN-u składającego się z 6 do 12 cyfr na tym urządzeniu. Hasło główne nadal jest wymagane co 14 dni i po 5 błędnych PIN-ach.",
   "unlock_with_screen_lock": "Odblokuj blokadą ekranu",
+  "unlock_with_windows_hello": "Odblokuj za pomocą Windows Hello",
+  "unlock_with_windows_hello_desc": "Użyj twarzy, odcisku palca lub kodu PIN Windows Hello. Hasło główne jest nadal wymagane co 14 dni.",
   "unlock_your_vault": "Odblokuj swój skarbiec",
   "unprotect": "Usuń ochronę",
   "untitled": "Bez tytułu",

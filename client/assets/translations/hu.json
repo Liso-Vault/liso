@@ -1702,6 +1702,8 @@
   "unlock_with_pin": "Feloldás PIN-kóddal",
   "unlock_with_pin_desc": "Használjon 6–12 számjegyű PIN-kódot ezen az eszközön. A mesterjelszó továbbra is szükséges 14 naponta és 5 hibás PIN-kód után.",
   "unlock_with_screen_lock": "Feloldás képernyőzárral",
+  "unlock_with_windows_hello": "Feloldás Windows Hellóval",
+  "unlock_with_windows_hello_desc": "Használja az arcát, az ujjlenyomatát vagy a Windows Hello PIN-kódját. A mesterjelszóra továbbra is 14 naponta szükség van.",
   "unlock_your_vault": "Oldja fel a széfet",
   "unprotect": "Védelem megszüntetése",
   "untitled": "Névtelen",

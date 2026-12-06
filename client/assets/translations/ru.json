@@ -1824,6 +1824,8 @@
   "unlock_with_pin": "Разблокировать по PIN-коду",
   "unlock_with_pin_desc": "Используйте PIN-код из 6–12 цифр на этом устройстве. Главный пароль по-прежнему нужен каждые 14 дней и после 5 неверных PIN-кодов.",
   "unlock_with_screen_lock": "Разблокировать блокировкой экрана",
+  "unlock_with_windows_hello": "Разблокировать с помощью Windows Hello",
+  "unlock_with_windows_hello_desc": "Используйте лицо, отпечаток пальца или PIN-код Windows Hello. Мастер-пароль по-прежнему нужен каждые 14 дней.",
   "unlock_your_vault": "Разблокируйте сейф",
   "unprotect": "Снять защиту",
   "untitled": "Без названия",

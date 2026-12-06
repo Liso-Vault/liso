@@ -1702,6 +1702,8 @@
   "unlock_with_pin": "PIN ile Kilidi Aç",
   "unlock_with_pin_desc": "Bu cihazda 6 ila 12 haneli bir PIN kullanın. Ana şifre yine de her 14 günde bir ve 5 yanlış PIN'den sonra gereklidir.",
   "unlock_with_screen_lock": "Ekran Kilidiyle Kilidi Aç",
+  "unlock_with_windows_hello": "Windows Hello ile kilidi aç",
+  "unlock_with_windows_hello_desc": "Yüzünüzü, parmak izinizi veya Windows Hello PIN'inizi kullanın. Ana parola yine de her 14 günde bir gerekir.",
   "unlock_your_vault": "Kasanızın kilidini açın",
   "unprotect": "Korumayı Kaldır",
   "untitled": "Başlıksız",

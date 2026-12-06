@@ -35,11 +35,17 @@
     "message": "사용자",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "지원팀에 이메일 보내기"
+  },
   "actionFill": {
     "message": "채우기"
   },
   "actionFillAnyway": {
     "message": "그래도 채우기"
+  },
+  "actionHelpWebsite": {
+    "message": "도움말 사이트"
   },
   "actionHide": {
     "message": "숨기기"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: 비밀번호 관리자 & 금고"
+  },
   "generatorHint": {
     "message": "Liso의 생성기 설정을 사용합니다."
+  },
+  "gift_also_subscribed": {
+    "message": "유료 구독도 이용 중입니다. 선물 기간 동안 요금이 청구되지 않도록 구독을 취소하는 것이 좋습니다."
+  },
+  "gift_checking": {
+    "message": "코드 확인 중…"
+  },
+  "gift_duration_month": {
+    "message": "1개월"
+  },
+  "gift_duration_months": {
+    "message": "$1개월",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1년"
+  },
+  "gift_duration_years": {
+    "message": "$1년",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "이 계정은 이미 선물 코드를 사용했습니다."
+  },
+  "gift_error_invalid": {
+    "message": "유효하지 않은 코드입니다. 확인한 후 다시 시도하세요."
+  },
+  "gift_error_not_needed": {
+    "message": "현재 플랜에 이 선물이 이미 포함되어 있어 추가할 것이 없습니다."
+  },
+  "gift_error_rate_limited": {
+    "message": "시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요."
+  },
+  "gift_error_unavailable": {
+    "message": "지금은 선물 코드를 사용할 수 없습니다."
+  },
+  "gift_field_label": {
+    "message": "선물 코드"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX 또는 선물 링크",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "코드가 있나요?"
+  },
+  "gift_locked_hint": {
+    "message": "이 코드를 사용하려면 Liso를 잠금 해제하세요."
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "Liso Families $1 (본인 외 5명)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "Liso Premium $1",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "사용하기",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "$1 받기",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. 평생 이용할 수 있습니다."
+  },
+  "gift_result_title": {
+    "message": "선물을 받았습니다. 즐겁게 사용하세요!"
+  },
+  "gift_result_until": {
+    "message": "$1($2까지)",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "플랜"
   },
   "inlineLocked": {
     "message": "Liso가 잠겨 있습니다."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "추천"
   },
+  "sectionSupport": {
+    "message": "지원"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "이 항목은 관련 사이트의 항목입니다. 사용자가 확인한 후에만 Liso가 채웁니다."
+  },
+  "supportHint": {
+    "message": "도움이 필요하신가요? hello@lisovault.com으로 이메일을 보내거나 도움말 사이트를 방문하세요. 마스터 비밀번호나 복구 구문은 절대 공유하지 마세요."
   },
   "syncLive": {
     "message": "실시간 동기화 켜짐"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "주의: \"$1\"은(는) $2처럼 보이지만 다른 사이트입니다. 피싱일 수 있습니다.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "지원"
-  },
-  "supportHint": {
-    "message": "도움이 필요하신가요? hello@lisovault.com으로 이메일을 보내거나 도움말 사이트를 방문하세요. 마스터 비밀번호나 복구 구문은 절대 공유하지 마세요."
-  },
-  "actionEmailSupport": {
-    "message": "지원팀에 이메일 보내기"
-  },
-  "actionHelpWebsite": {
-    "message": "도움말 사이트"
-  },
-  "gift_section_plan": {
-    "message": "플랜"
-  },
-  "gift_have_code": {
-    "message": "코드가 있나요?"
-  },
-  "gift_field_label": {
-    "message": "선물 코드"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX 또는 선물 링크",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "코드 확인 중…"
-  },
-  "gift_duration_month": {
-    "message": "1개월"
-  },
-  "gift_duration_months": {
-    "message": "$1개월",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1년"
-  },
-  "gift_duration_years": {
-    "message": "$1년",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Lifetime",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "Liso Premium $1",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "Liso Families $1 (본인 외 5명)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "사용하기",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "$1 받기",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "선물을 받았습니다. 즐겁게 사용하세요!"
-  },
-  "gift_result_until": {
-    "message": "$1($2까지)",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. 평생 이용할 수 있습니다."
-  },
-  "gift_also_subscribed": {
-    "message": "유료 구독도 이용 중입니다. 선물 기간 동안 요금이 청구되지 않도록 구독을 취소하는 것이 좋습니다."
-  },
-  "gift_locked_hint": {
-    "message": "이 코드를 사용하려면 Liso를 잠금 해제하세요."
-  },
-  "gift_error_invalid": {
-    "message": "유효하지 않은 코드입니다. 확인한 후 다시 시도하세요."
-  },
-  "gift_error_already_redeemed": {
-    "message": "이 계정은 이미 선물 코드를 사용했습니다."
-  },
-  "gift_error_not_needed": {
-    "message": "현재 플랜에 이 선물이 이미 포함되어 있어 추가할 것이 없습니다."
-  },
-  "gift_error_unavailable": {
-    "message": "지금은 선물 코드를 사용할 수 없습니다."
-  },
-  "gift_error_rate_limited": {
-    "message": "시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요."
   }
 }

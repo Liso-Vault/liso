@@ -1668,6 +1668,8 @@
   "unlock_with_pin": "PINでロック解除",
   "unlock_with_pin_desc": "このデバイスで6〜12桁のPINを使用します。マスターパスワードは14日ごと、およびPINを5回間違えた後にも必要です。",
   "unlock_with_screen_lock": "画面ロックでロック解除",
+  "unlock_with_windows_hello": "Windows Hello でロック解除",
+  "unlock_with_windows_hello_desc": "顔、指紋、または Windows Hello の PIN を使います。マスターパスワードは引き続き 14 日ごとに必要です。",
   "unlock_your_vault": "金庫のロックを解除",
   "unprotect": "保護を解除",
   "untitled": "無題",

@@ -35,11 +35,17 @@
     "message": "用户名",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "发送支持邮件"
+  },
   "actionFill": {
     "message": "填充"
   },
   "actionFillAnyway": {
     "message": "仍然填充"
+  },
+  "actionHelpWebsite": {
+    "message": "帮助网站"
   },
   "actionHide": {
     "message": "隐藏"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: 密码管理器与保险库"
+  },
   "generatorHint": {
     "message": "使用您在 Liso 中的生成器设置。"
+  },
+  "gift_also_subscribed": {
+    "message": "您还有一个付费订阅。您可以考虑取消它，以免在礼品有效期内被扣费。"
+  },
+  "gift_checking": {
+    "message": "正在检查礼品码…"
+  },
+  "gift_duration_month": {
+    "message": "1 个月"
+  },
+  "gift_duration_months": {
+    "message": "$1 个月",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 年"
+  },
+  "gift_duration_years": {
+    "message": "$1 年",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "此账户已兑换过礼品码。"
+  },
+  "gift_error_invalid": {
+    "message": "该礼品码无效，请检查后重试。"
+  },
+  "gift_error_not_needed": {
+    "message": "您当前的套餐已涵盖此礼品，无需再添加。"
+  },
+  "gift_error_rate_limited": {
+    "message": "尝试次数过多，请稍候再试。"
+  },
+  "gift_error_unavailable": {
+    "message": "礼品码暂不可用。"
+  },
+  "gift_field_label": {
+    "message": "礼品码"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX 或礼品链接",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "有礼品码吗？"
+  },
+  "gift_locked_hint": {
+    "message": "请先解锁 Liso，再兑换此礼品码。"
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families（您和另外 5 人）",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "兑换",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "兑换 $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime，终身归您所有。"
+  },
+  "gift_result_title": {
+    "message": "礼品已兑换，尽情享用吧！"
+  },
+  "gift_result_until": {
+    "message": "$1，有效期至 $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "套餐"
   },
   "inlineLocked": {
     "message": "Liso 已锁定。"
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "建议"
   },
+  "sectionSupport": {
+    "message": "支持"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "这些项目属于相关网站。Liso 只有在您确认后才会填充。"
+  },
+  "supportHint": {
+    "message": "需要帮助？请发送邮件至 hello@lisovault.com 或访问帮助网站。切勿分享您的主密码或恢复短语。"
   },
   "syncLive": {
     "message": "实时同步已开启"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "注意：“$1”看起来像 $2，但实际是不同的网站，可能是钓鱼网站。",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "支持"
-  },
-  "supportHint": {
-    "message": "需要帮助？请发送邮件至 hello@lisovault.com 或访问帮助网站。切勿分享您的主密码或恢复短语。"
-  },
-  "actionEmailSupport": {
-    "message": "发送支持邮件"
-  },
-  "actionHelpWebsite": {
-    "message": "帮助网站"
-  },
-  "gift_section_plan": {
-    "message": "套餐"
-  },
-  "gift_have_code": {
-    "message": "有礼品码吗？"
-  },
-  "gift_field_label": {
-    "message": "礼品码"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX 或礼品链接",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "正在检查礼品码…"
-  },
-  "gift_duration_month": {
-    "message": "1 个月"
-  },
-  "gift_duration_months": {
-    "message": "$1 个月",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 年"
-  },
-  "gift_duration_years": {
-    "message": "$1 年",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Lifetime",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 Liso Families（您和另外 5 人）",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "兑换",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "兑换 $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "礼品已兑换，尽情享用吧！"
-  },
-  "gift_result_until": {
-    "message": "$1，有效期至 $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime，终身归您所有。"
-  },
-  "gift_also_subscribed": {
-    "message": "您还有一个付费订阅。您可以考虑取消它，以免在礼品有效期内被扣费。"
-  },
-  "gift_locked_hint": {
-    "message": "请先解锁 Liso，再兑换此礼品码。"
-  },
-  "gift_error_invalid": {
-    "message": "该礼品码无效，请检查后重试。"
-  },
-  "gift_error_already_redeemed": {
-    "message": "此账户已兑换过礼品码。"
-  },
-  "gift_error_not_needed": {
-    "message": "您当前的套餐已涵盖此礼品，无需再添加。"
-  },
-  "gift_error_unavailable": {
-    "message": "礼品码暂不可用。"
-  },
-  "gift_error_rate_limited": {
-    "message": "尝试次数过多，请稍候再试。"
   }
 }

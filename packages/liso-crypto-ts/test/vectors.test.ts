@@ -238,6 +238,24 @@ describe("keywrap.json", () => {
       c.error,
     );
   });
+  it.each(v.windows_hello_item as V[])("$name", (c) => {
+    expect(hex(L.deriveWindowsHelloKek(h(c.signature)))).toBe(c.kek);
+    const item = L.createWindowsHelloItem({
+      signature: h(c.signature),
+      challenge: h(c.challenge),
+      secret: h(c.secret),
+      nonce: h(c.nonce),
+    });
+    expect(hex(item)).toBe(c.item);
+    expect(hex(L.parseWindowsHelloItem(item).challenge)).toBe(c.challenge);
+    expect(hex(L.openWindowsHelloItem({ signature: h(c.signature), item }))).toBe(c.secret);
+  });
+  it.each(v.windows_hello_item_invalid as V[])("windows hello item invalid: $name", (c) => {
+    expectError(
+      () => L.openWindowsHelloItem({ signature: h(c.signature), item: h(c.item) }),
+      c.error,
+    );
+  });
   it.each(v.recovery_slot as V[])("$name", (c) => {
     const rkek = L.deriveRecoveryKek(L.mnemonicToSeed(c.mnemonic));
     expect(hex(rkek)).toBe(c.recovery_kek);

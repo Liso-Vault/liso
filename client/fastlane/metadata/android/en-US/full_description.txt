@@ -1,0 +1,44 @@
+Liso is the open-source password manager that encrypts everything on your device before it goes anywhere. Passwords, passkeys, 2FA codes, notes and files stay readable only by you. No email to sign up, no ads, no tracking.
+
+<b>Your keys, not ours</b>
+• Zero-knowledge: the sync server stores only data it cannot read. The Liso team cannot see, reset or recover your vault.
+• Post-quantum encryption for sharing, emergency access and device pairing (X-Wing with ML-KEM-768), on top of XChaCha20-Poly1305 and Argon2id.
+• No account email or username. A 24-word recovery phrase and a printable Emergency Kit keep you in control.
+• Unlock with your fingerprint, face, a PIN or a passkey. Auto-lock, clipboard clearing and screenshot protection are built in.
+
+<b>Autofill everywhere</b>
+• Android Autofill and Credential Manager fill logins and passkeys in apps and browsers.
+• Browser extension for Chrome and Firefox with autofill, save prompts and 2FA codes.
+• Apps for iPhone, iPad, Mac, Android, Windows, Linux and the web, in 34 languages.
+
+<b>One vault for everything</b>
+• Logins, cards, identities, secure notes, bank accounts, Wi-Fi, software licenses and your own templates.
+• Built-in 2FA authenticator: scan a QR code and get codes next to the password.
+• Encrypted files with private previews on your device.
+• Multiple vaults, folders, tags, favorites and a 30-day trash.
+
+<b>Stay ahead of breaches</b>
+• Password Health finds weak, reused and old passwords, missing 2FA and insecure sites.
+• Breach check sends only the first 5 characters of a hash, never your password.
+• Generator for strong passwords and passphrases.
+
+<b>Share and plan ahead</b>
+• Shared vaults with Owner, Admin, Editor and Viewer roles. Safety numbers confirm who you share with.
+• Emergency Access gives trusted contacts view-only access after a waiting period you choose.
+• Liso Families: Premium for up to 6 people, each with a private vault.
+
+<b>Sync your way</b>
+• Liso Cloud: realtime encrypted sync across unlimited devices, free.
+• Self-host: run the open-source sync server on your own Cloudflare account, free, with every feature unlocked.
+• This Device Only: a fully offline vault that never leaves your phone.
+
+<b>Open source, no lock-in</b>
+• Apps, extension and sync server are open source (AGPL-3.0). Anyone can check the code.
+• This FOSS build contains no proprietary Google libraries and uses UnifiedPush for notifications.
+• Import from Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass or CSV.
+• Export any time as an encrypted backup or CSV/JSON.
+• For developers: the liso CLI injects secrets into commands, and AI agents can ask for items only with your approval.
+
+Website: https://lisovault.com
+Terms of Use: https://lisovault.com/terms
+Privacy Policy: https://lisovault.com/privacy

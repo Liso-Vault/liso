@@ -48,8 +48,10 @@ void main() {
       expect(PinPolicy.check('482915730261'), isNull);
     });
     test('rejects short, long, non-digit and trivial PINs', () {
-      expect(PinPolicy.check('1234'), PinProblem.tooShort);
-      expect(PinPolicy.check('48291'), PinProblem.tooShort);
+      expect(PinPolicy.check('4829'), isNull);
+      expect(PinPolicy.check('482'), PinProblem.tooShort);
+      expect(PinPolicy.check('1234'), PinProblem.tooSimple);
+      expect(PinPolicy.check('1111'), PinProblem.tooSimple);
       expect(PinPolicy.check('4829157302619'), PinProblem.tooLong);
       expect(PinPolicy.check('48291a'), PinProblem.notDigits);
       expect(PinPolicy.check('48 915'), PinProblem.notDigits);
@@ -300,32 +302,26 @@ void main() {
     expect(await liso.unlockWithPin(_pin), isFalse);
   });
 
-  test('software secure stores need 8-digit PINs', () async {
-    await liso.close();
-    liso = await openLiso(
-      store: MemoryLocalStore(),
-      keyStore: InMemorySecureKeyStore(),
-      clock: clock,
-    ); // the CLI's file store
-    await liso.createAccount(password: _password);
-    expect(liso.pinStoreIsSoftware, isTrue);
-    expect(liso.pinMinLength, PinPolicy.minLengthSoftwareStore);
-    await expectLater(
-      liso.enablePin(_pin),
-      throwsA(
-        isA<LisoInvalidPinException>().having(
-          (e) => e.problem,
-          'problem',
-          PinProblem.tooShort,
-        ),
-      ),
-    );
-    await liso.enablePin('48291573');
-    expect(liso.pinEnabled, isTrue);
-    expect(PinPolicy.check('482915', min: 8), PinProblem.tooShort);
-  });
+  test(
+    'software secure stores accept 4-digit PINs, with the keychain note',
+    () async {
+      await liso.close();
+      liso = await openLiso(
+        store: MemoryLocalStore(),
+        keyStore: InMemorySecureKeyStore(),
+        clock: clock,
+      ); // the CLI's file store
+      await liso.createAccount(password: _password);
+      expect(liso.pinStoreIsSoftware, isTrue);
+      expect(liso.pinMinLength, PinPolicy.minLength);
+      await liso.enablePin('4829');
+      expect(liso.pinEnabled, isTrue);
+      await liso.lock();
+      expect(await liso.unlockWithPin('4829'), isTrue);
+    },
+  );
 
-  test('hardware-backed stores accept 6-digit PINs', () async {
+  test('hardware-backed stores use the same 4-digit minimum', () async {
     expect(liso.pinStoreIsSoftware, isFalse);
     expect(liso.pinMinLength, PinPolicy.minLength);
     await liso.enablePin(_pin);

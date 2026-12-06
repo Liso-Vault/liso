@@ -390,7 +390,7 @@ void main() {
     expect(keys.plainKeys, isNot(contains('liso.quick.passkeys.$id')));
   });
 
-  testWidgets('Windows: PIN note and an 8-digit minimum', (tester) async {
+  testWidgets('Windows: PIN note and a 4-digit minimum', (tester) async {
     final fake = FakePasskeys()..available = false;
     final (c, liso) = await _app(
       tester,
@@ -399,7 +399,7 @@ void main() {
       platform: DevicePlatform.windows,
     );
     await _passwordUnlock(tester);
-    expect(liso.pinMinLength, 8);
+    expect(liso.pinMinLength, 4);
     await _openSecurity(tester, c);
     final note = find.byKey(const Key('security.pin_note'));
     expect(note, findsOneWidget);

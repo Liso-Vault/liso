@@ -16,17 +16,14 @@ enum PinProblem {
   /// More than [PinPolicy.maxLength] digits.
   tooLong,
 
-  /// All one digit, or an ascending/descending run such as 123456 or 987654.
+  /// All one digit, or an ascending/descending run such as 1234 or 9876.
   tooSimple,
 }
 
 /// The client policy for PINs and quick unlock (SPEC §4.5 client guidance, PLAN §5.7).
 abstract final class PinPolicy {
-  static const int minLength = 6;
-
-  /// Minimum on devices whose secure store is not hardware-bound (Windows, Linux, the CLI's
-  /// file store): a longer PIN makes offline guessing of a copied slot costlier.
-  static const int minLengthSoftwareStore = 8;
+  /// The same on every platform (SPEC §4.5 client guidance).
+  static const int minLength = 4;
   static const int maxLength = 12;
 
   /// Wrong PINs in a row before the PIN slot is deleted.
@@ -44,8 +41,7 @@ abstract final class PinPolicy {
     Duration(days: 30),
   ];
 
-  /// Null when [pin] is acceptable for a new PIN. [min] is [minLength], or
-  /// [minLengthSoftwareStore] where the PIN slot is not in hardware-bound storage.
+  /// Null when [pin] is acceptable for a new PIN. [min] defaults to [minLength].
   static PinProblem? check(String pin, {int min = minLength}) {
     if (!RegExp(r'^[0-9]*$').hasMatch(pin)) return PinProblem.notDigits;
     if (pin.length < min) return PinProblem.tooShort;

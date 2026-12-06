@@ -21,38 +21,38 @@ const int kFilmSchema = 1;
 final FilmConfig kBundledFilm = FilmConfig(
   schema: 1,
   enabled: true,
-  version: 'v5',
-  durationSeconds: 102,
+  version: 'v6',
+  durationSeconds: 124,
   landscape: FilmCut(
     width: 1920,
     height: 1080,
     mp4: Uri.parse(
-      'https://media.lisovault.com/film/liso-film-v5-af42837f-1920x1080.mp4',
+      'https://media.lisovault.com/film/liso-film-v6-ece60f0c-1920x1080.mp4',
     ),
     webm: Uri.parse(
-      'https://media.lisovault.com/film/liso-film-v5-a55ccff8-1920x1080.webm',
+      'https://media.lisovault.com/film/liso-film-v6-f8f4b694-1920x1080.webm',
     ),
     hevc: Uri.parse(
-      'https://media.lisovault.com/film/liso-film-v5-7f1d2da6-1920x1080-hevc.mp4',
+      'https://media.lisovault.com/film/liso-film-v6-de2adac4-1920x1080-hevc.mp4',
     ),
     poster: Uri.parse(
-      'https://media.lisovault.com/film/liso-film-v5-4977f275-1920x1080-poster.jpg',
+      'https://media.lisovault.com/film/liso-film-v6-cde6b9cb-1920x1080-poster.jpg',
     ),
   ),
   portrait: FilmCut(
     width: 1080,
     height: 1920,
     mp4: Uri.parse(
-      'https://media.lisovault.com/film/liso-film-v5-05cae996-1080x1920.mp4',
+      'https://media.lisovault.com/film/liso-film-v6-b30df7f9-1080x1920.mp4',
     ),
     webm: Uri.parse(
-      'https://media.lisovault.com/film/liso-film-v5-fa1653a2-1080x1920.webm',
+      'https://media.lisovault.com/film/liso-film-v6-8bb7781b-1080x1920.webm',
     ),
     hevc: Uri.parse(
-      'https://media.lisovault.com/film/liso-film-v5-a2118d7a-1080x1920-hevc.mp4',
+      'https://media.lisovault.com/film/liso-film-v6-10eff9a7-1080x1920-hevc.mp4',
     ),
     poster: Uri.parse(
-      'https://media.lisovault.com/film/liso-film-v5-f87592c1-1080x1920-poster.jpg',
+      'https://media.lisovault.com/film/liso-film-v6-b2d7f13f-1080x1920-poster.jpg',
     ),
   ),
   youtubeChannel: Uri.parse('https://www.youtube.com/@lisovault'),

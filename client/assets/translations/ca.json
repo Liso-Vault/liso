@@ -1702,6 +1702,8 @@
   "unlock_with_pin": "Desbloqueja amb PIN",
   "unlock_with_pin_desc": "Fes servir un PIN de 6 a 12 dígits en aquest dispositiu. La contrasenya mestra encara es demana cada 14 dies i després de 5 PIN incorrectes.",
   "unlock_with_screen_lock": "Desbloqueja amb el bloqueig de pantalla",
+  "unlock_with_windows_hello": "Desbloqueja amb Windows Hello",
+  "unlock_with_windows_hello_desc": "Fes servir la cara, l'empremta digital o el PIN de Windows Hello. La contrasenya mestra encara cal cada 14 dies.",
   "unlock_your_vault": "Desbloqueja el teu cofre",
   "unprotect": "Treu la protecció",
   "untitled": "Sense títol",

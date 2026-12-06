@@ -5,6 +5,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liso_sdk/liso_sdk.dart';
+import 'package:liso_windows_hello/liso_windows_hello.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -373,12 +374,22 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
         if (!await reauthenticate(
           context,
           ref,
-          reason: t('allow_device_passcode'),
+          reason: t(
+            SecurePlatform.windowsHello
+                ? 'unlock_with_windows_hello'
+                : 'allow_device_passcode',
+          ),
           level: ReauthLevel.password,
         )) {
           return;
         }
-        await liso.setBiometricDeviceCredential(true);
+        try {
+          await liso.setBiometricDeviceCredential(true);
+        } on WindowsHelloException catch (e) {
+          if (e.status != WindowsHelloStatus.cancelled) rethrow;
+          if (mounted) setState(() {});
+          return; // the user closed the Windows Hello prompt
+        }
       } else if (_bioAvailable ?? false) {
         if (!liso.hasPassword && ref.read(phraseUnconfirmedProvider)) {
           final ok = await confirmDialog(
@@ -744,8 +755,13 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                   SettingsSwitchRow(
                     tileKey: const Key('security.passcode'),
                     icon: Symbols.lock_open_rounded,
-                    title: t('allow_device_passcode'),
-                    subtitle: t('allow_device_passcode_desc'),
+                    // Windows: Windows Hello, which always accepts its PIN too.
+                    title: SecurePlatform.windowsHello
+                        ? t('unlock_with_windows_hello')
+                        : t('allow_device_passcode'),
+                    subtitle: SecurePlatform.windowsHello
+                        ? t('unlock_with_windows_hello_desc')
+                        : t('allow_device_passcode_desc'),
                     badgeColor: SettingsAccent.emerald(context),
                     value: liso.biometricAllowsDeviceCredential,
                     onChanged: _togglePasscode,
@@ -756,7 +772,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                     icon: Symbols.dialpad_rounded,
                     title: t('unlock_with_pin'),
                     // Windows and Linux keep the PIN slot in the system keychain, not in secure
-                    // hardware: say so, and ask for 8 digits there.
+                    // hardware: say so, with the PIN length.
                     subtitle: liso.pinStoreIsSoftware
                         ? '${pinProblemText(PinProblem.tooShort, min: liso.pinMinLength)}. '
                               '${t('pin_software_store_note')}'

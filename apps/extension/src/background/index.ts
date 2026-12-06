@@ -84,6 +84,16 @@ export function startBackground(opts: { firefox: boolean; safari?: boolean }): B
   // Lock with the OS: screen lock, or sleep, which Chrome and Firefox report as "locked".
   browser.idle?.onStateChanged.addListener((state) => void onIdleState(engine, state));
 
+  // Keep the toolbar badge count in sync with the active tab.
+  browser.tabs?.onActivated?.addListener((info) => {
+    void engine.init().then(() => engine.updateBadge(info.tabId));
+  });
+  browser.tabs?.onUpdated?.addListener((tabId, change, tab) => {
+    if (change.url || change.status === "complete") {
+      if (tab.active) void engine.init().then(() => engine.updateBadge(tabId, tab.url));
+    }
+  });
+
   browser.runtime.onStartup.addListener(() => {
     void engine.init().then(() => engine.catchUp("startup"));
   });

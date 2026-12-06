@@ -1824,6 +1824,8 @@
   "unlock_with_pin": "Odomknúť PIN-om",
   "unlock_with_pin_desc": "Na tomto zariadení použite PIN so 6 až 12 číslicami. Hlavné heslo sa stále vyžaduje každých 14 dní a po 5 nesprávnych PIN-och.",
   "unlock_with_screen_lock": "Odomknúť zámkom obrazovky",
+  "unlock_with_windows_hello": "Odomknúť pomocou Windows Hello",
+  "unlock_with_windows_hello_desc": "Použite tvár, odtlačok prsta alebo PIN pre Windows Hello. Hlavné heslo je stále potrebné každých 14 dní.",
   "unlock_your_vault": "Odomknite svoj trezor",
   "unprotect": "Zrušiť ochranu",
   "untitled": "Bez názvu",

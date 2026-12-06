@@ -8,7 +8,7 @@ import {
   KDF_PARAMS_LENGTH,
   type KdfParams,
 } from "./argon2.js";
-import { derivePasskeyKek } from "./derive.js";
+import { derivePasskeyKek, deriveWindowsHelloKek } from "./derive.js";
 import { concatBytes, encodeTuple, fromUtf8, requireLength, utf8 } from "./encoding.js";
 import { fail } from "./errors.js";
 
@@ -163,11 +163,11 @@ export function openPasswordSlot(input: {
 // ---------------------------------------------------------------- PIN slot
 
 export const PIN_SLOT_VERSION = 0x01;
-const PIN_RE = /^[0-9]{6,64}$/;
+const PIN_RE = /^[0-9]{4,64}$/;
 
 function requirePin(pin: string): void {
   if (typeof pin !== "string" || !PIN_RE.test(pin)) {
-    fail("invalid_argument", "pin must be 6..64 ASCII digits");
+    fail("invalid_argument", "pin must be 4..64 ASCII digits");
   }
 }
 
@@ -327,6 +327,74 @@ export function openPasskeySlot(input: {
       wrapped,
       slotType: SLOT_PASSKEY,
       scopeId: input.accountId,
+    });
+  } finally {
+    kek.fill(0);
+  }
+}
+
+// ---------------------------------------------------------------- Windows Hello item
+
+export const SLOT_WINDOWS_HELLO = "windows-hello";
+export const WINDOWS_HELLO_ITEM_VERSION = 0x01;
+export const WINDOWS_HELLO_CHALLENGE_LENGTH = 32;
+const WINDOWS_HELLO_SCOPE = new Uint8Array(16);
+
+/** SPEC §4.7: the challenge a Windows Hello item asks its KeyCredential to sign. */
+export function parseWindowsHelloItem(item: Uint8Array): {
+  challenge: Uint8Array;
+  wrapped: Uint8Array;
+} {
+  if (item.length < 1 + WINDOWS_HELLO_CHALLENGE_LENGTH) {
+    fail("malformed", "windows hello item too short");
+  }
+  if (item[0] !== WINDOWS_HELLO_ITEM_VERSION) fail("unsupported", "windows hello item version");
+  return {
+    challenge: item.subarray(1, 1 + WINDOWS_HELLO_CHALLENGE_LENGTH),
+    wrapped: item.subarray(1 + WINDOWS_HELLO_CHALLENGE_LENGTH),
+  };
+}
+
+/**
+ * SPEC §4.7: v ‖ challenge(32) ‖ WrappedKey (slot "windows-hello", kid "whkek", scope 16 zero
+ * bytes) of a device secret under HKDF(signature). Device-local only.
+ */
+export function createWindowsHelloItem(input: {
+  signature: Uint8Array;
+  challenge: Uint8Array;
+  secret: Uint8Array;
+  nonce?: Uint8Array;
+}): Uint8Array {
+  requireLength(input.challenge, WINDOWS_HELLO_CHALLENGE_LENGTH, "challenge");
+  const kek = deriveWindowsHelloKek(input.signature);
+  const w: WrapKeyInput = {
+    wrappingKey: kek,
+    key: input.secret,
+    kid: "whkek",
+    slotType: SLOT_WINDOWS_HELLO,
+    scopeId: WINDOWS_HELLO_SCOPE,
+  };
+  if (input.nonce) w.nonce = input.nonce;
+  try {
+    return concatBytes(Uint8Array.of(WINDOWS_HELLO_ITEM_VERSION), input.challenge, wrapKey(w));
+  } finally {
+    kek.fill(0);
+  }
+}
+
+/** Returns the secret. A signature from another key or challenge fails with `auth_failed`. */
+export function openWindowsHelloItem(input: {
+  signature: Uint8Array;
+  item: Uint8Array;
+}): Uint8Array {
+  const kek = deriveWindowsHelloKek(input.signature);
+  try {
+    const { wrapped } = parseWindowsHelloItem(input.item);
+    return unwrapKey({
+      wrappingKey: kek,
+      wrapped,
+      slotType: SLOT_WINDOWS_HELLO,
+      scopeId: WINDOWS_HELLO_SCOPE,
     });
   } finally {
     kek.fill(0);

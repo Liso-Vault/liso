@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/recent_auth.dart';
+import '../../core/secure_platform.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../ui/pin_entry.dart';
@@ -175,7 +176,7 @@ class _QuickUnlockViewState extends ConsumerState<QuickUnlockView> {
                     icon: const Icon(Symbols.fingerprint_rounded),
                     label: Text(
                       liso.biometricAllowsDeviceCredential
-                          ? t('unlock_with_screen_lock')
+                          ? t(SecurePlatform.screenLockKey)
                           : t('unlock_with_biometrics'),
                     ),
                   )
@@ -230,7 +231,7 @@ class _QuickUnlockViewState extends ConsumerState<QuickUnlockView> {
                   icon: const Icon(Symbols.fingerprint_rounded),
                   label: Text(
                     liso.biometricAllowsDeviceCredential
-                        ? t('unlock_with_screen_lock')
+                        ? t(SecurePlatform.screenLockKey)
                         : t('unlock_with_biometrics'),
                   ),
                 ),

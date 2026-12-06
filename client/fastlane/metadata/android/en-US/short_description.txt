@@ -1,0 +1,1 @@
+Open-source, post-quantum password manager with 2FA, passkeys and files.

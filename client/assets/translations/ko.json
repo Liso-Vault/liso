@@ -1668,6 +1668,8 @@
   "unlock_with_pin": "PIN으로 잠금 해제",
   "unlock_with_pin_desc": "이 기기에서 6~12자리 PIN을 사용합니다. 마스터 비밀번호는 14일마다, 그리고 PIN을 5번 틀린 후에도 필요해요.",
   "unlock_with_screen_lock": "화면 잠금으로 잠금 해제",
+  "unlock_with_windows_hello": "Windows Hello로 잠금 해제",
+  "unlock_with_windows_hello_desc": "얼굴, 지문 또는 Windows Hello PIN을 사용하세요. 마스터 비밀번호는 여전히 14일마다 필요합니다.",
   "unlock_your_vault": "금고 잠금 해제",
   "unprotect": "보호 해제",
   "untitled": "제목 없음",

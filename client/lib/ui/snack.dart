@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,7 @@ import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../app/config.dart' show appVersionLabel;
 import '../features/cloud/billing.dart' show billingProvider;
 import '../features/cloud/cloud_plan.dart';
 import '../l10n/l10n.dart';
@@ -15,13 +17,15 @@ import '../l10n/l10n.dart';
 enum SnackKind { info, success, error }
 
 /// One toast at a time: a floating rounded card with a tinted icon badge per kind, centered
-/// and width-capped on wide screens.
+/// and width-capped on wide screens. Error toasts carry a copy button that copies
+/// [errorReport]: the message, the optional technical [details], the app version and platform.
 void showSnack(
   BuildContext context,
   String message, {
   SnackKind kind = SnackKind.info,
   String? actionLabel,
   VoidCallback? onAction,
+  String? details,
 }) {
   final m = ScaffoldMessenger.maybeOf(context);
   if (m == null) return;
@@ -79,6 +83,11 @@ void showSnack(
             ),
             const SizedBox(width: 12),
             Expanded(child: Text(message)),
+            if (kind == SnackKind.error)
+              _CopyErrorButton(
+                report: errorReport(message, details: details),
+                color: accent,
+              ),
           ],
         ),
       ),
@@ -101,7 +110,79 @@ void showError(BuildContext context, Object error) {
     );
     return;
   }
-  showSnack(context, describeError(error), kind: SnackKind.error);
+  showSnack(
+    context,
+    describeError(error),
+    kind: SnackKind.error,
+    details: errorDetails(error),
+  );
+}
+
+/// The technical side of [error] for the copy button: its type and full text. SDK and
+/// platform errors carry no secrets (see [describeError]).
+String errorDetails(Object error) {
+  final text = error.toString();
+  final type = error.runtimeType.toString();
+  return text.startsWith(type) ? text : '$type: $text';
+}
+
+/// The text an error toast's copy button puts on the clipboard.
+String errorReport(String message, {String? details}) {
+  final platform = kIsWeb ? 'web' : defaultTargetPlatform.name;
+  return [
+    message,
+    if (details != null && details.isNotEmpty && details != message)
+      'Details: $details',
+    'Liso $appVersionLabel · $platform · '
+        '${DateTime.now().toUtc().toIso8601String()}',
+  ].join('\n');
+}
+
+/// Copies an error report; the icon turns into a check for a moment so the toast stays up.
+class _CopyErrorButton extends StatefulWidget {
+  const _CopyErrorButton({required this.report, required this.color});
+
+  final String report;
+  final Color color;
+
+  @override
+  State<_CopyErrorButton> createState() => _CopyErrorButtonState();
+}
+
+class _CopyErrorButtonState extends State<_CopyErrorButton> {
+  bool _copied = false;
+  Timer? _reset;
+
+  @override
+  void dispose() {
+    _reset?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.report));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _reset?.cancel();
+    _reset = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(start: 8),
+    child: IconButton(
+      tooltip: _copied ? t('copied_to_clipboard') : t('copy'),
+      visualDensity: VisualDensity.compact,
+      onPressed: _copy,
+      icon: Icon(
+        _copied ? Symbols.check_rounded : Symbols.content_copy_rounded,
+        size: 18,
+        color: widget.color,
+      ),
+    ),
+  );
 }
 
 bool _billingShown(BuildContext context) {

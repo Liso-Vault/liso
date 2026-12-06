@@ -66,8 +66,9 @@ export class ContentController {
   constructor(
     private readonly transport: ContentTransport,
     private readonly win: Window = window,
+    opts: { iframeUrl?: string } = {},
   ) {
-    this.menu = new InlineMenu(win.document);
+    this.menu = new InlineMenu(win.document, opts.iframeUrl);
     this.bar = new SaveBar(win.document);
   }
 
@@ -154,17 +155,25 @@ export class ContentController {
     return e.isTrusted && Date.now() - this.lastUserInput <= USER_FOCUS_WINDOW_MS;
   }
 
+  private isTotpInput(el: HTMLInputElement): boolean {
+    if (el.type === "password" || el.type === "hidden" || el.disabled || el.readOnly) return false;
+    const ac = (el.getAttribute("autocomplete") ?? "").toLowerCase();
+    if (ac === "one-time-code") return true;
+    const hint = `${el.name} ${el.id} ${el.placeholder}`.toLowerCase();
+    return /\b(totp|otp|2fa|mfa|auth.?code|one.?time|verification.?code)\b/.test(hint);
+  }
+
   private async onFocus(e: Event, fromCommand = false): Promise<void> {
     const el = e.target as Element | null;
     if (this.menu.owns(el)) return;
     if (!(el instanceof HTMLInputElement)) return;
     if (!fromCommand && !this.focusIsFromUser(e)) return;
     const form = this.formOf(el);
-    const slot = form ? null : classifyField(el);
-    const inCards = !form && slot && this.st.cards.some((f) => f.el === el);
-    const inIdentity = !form && slot && this.st.identity.some((f) => f.el === el);
-    if (!form && !inCards && !inIdentity) return;
-    if (form && form.kind === "signup" && el !== form.username) return;
+    const isTotp = !form && this.isTotpInput(el);
+    const slot = form || isTotp ? null : classifyField(el);
+    const inCards = !form && !isTotp && slot && this.st.cards.some((f) => f.el === el);
+    const inIdentity = !form && !isTotp && slot && this.st.identity.some((f) => f.el === el);
+    if (!form && !isTotp && !inCards && !inIdentity) return;
     const m = await this.matches();
     if (!m?.allowed || !m.inlineMenu) return;
     if (!m.unlocked) {
@@ -174,9 +183,74 @@ export class ContentController {
       });
       return;
     }
+    if (isTotp) {
+      this.showTotpMenu(el, m);
+      return;
+    }
+    if (form && (form.kind === "signup" || form.kind === "change") && isPasswordField(el)) {
+      this.showGenerateMenu(el, m);
+      return;
+    }
     if (form) this.showLoginMenu(el, form, m);
     else if (inCards) this.showSlottedMenu(el, "card", m);
     else this.showSlottedMenu(el, "identity", m);
+  }
+
+  private showTotpMenu(anchor: HTMLInputElement, m: ContentMatches): void {
+    const entries: MenuEntry[] = m.logins
+      .filter((l) => l.hasTotp)
+      .map((l) => ({
+        title: l.title,
+        subtitle: l.username ?? t("actionCopyTotp"),
+        onPick: () => {
+          void (async () => {
+            const res = await this.transport.send<{ code: string }>({
+              type: "cs.totp",
+              vaultId: l.vaultId,
+              recordId: l.recordId,
+            });
+            if (res.ok && res.data.code && isFillable(anchor)) {
+              setValue(anchor, res.data.code);
+              this.menu.hide();
+            }
+          })();
+        },
+      }));
+    if (!entries.length) return;
+    this.menu.show(anchor, {
+      kind: "list",
+      ...(this.warningOf(m) ? { warning: this.warningOf(m) as string } : {}),
+      sections: [{ title: t("actionCopyTotp"), entries }],
+      empty: t("inlineNoMatches"),
+    });
+  }
+
+  private showGenerateMenu(anchor: HTMLInputElement, m: ContentMatches): void {
+    this.menu.show(anchor, {
+      kind: "list",
+      ...(this.warningOf(m) ? { warning: this.warningOf(m) as string } : {}),
+      sections: [
+        {
+          title: t("tabGenerator"),
+          entries: [
+            {
+              title: t("menuGenerateFill"),
+              subtitle: t("generatorHint"),
+              onPick: () => {
+                void (async () => {
+                  const res = await this.transport.send<string>({ type: "cs.generate" });
+                  if (res.ok && res.data && isFillable(anchor)) {
+                    setValue(anchor, res.data);
+                    this.menu.hide();
+                  }
+                })();
+              },
+            },
+          ],
+        },
+      ],
+      empty: t("inlineNoMatches"),
+    });
   }
 
   private warningOf(m: ContentMatches): string | undefined {

@@ -1702,6 +1702,8 @@
   "unlock_with_pin": "Ontgrendelen met PIN",
   "unlock_with_pin_desc": "Gebruik een PIN van 6 tot 12 cijfers op dit apparaat. Het hoofdwachtwoord is nog steeds elke 14 dagen en na 5 foute PIN's nodig.",
   "unlock_with_screen_lock": "Ontgrendelen met schermvergrendeling",
+  "unlock_with_windows_hello": "Ontgrendelen met Windows Hello",
+  "unlock_with_windows_hello_desc": "Gebruik je gezicht, vingerafdruk of Windows Hello-pincode. Het hoofdwachtwoord is nog steeds elke 14 dagen nodig.",
   "unlock_your_vault": "Ontgrendel je kluis",
   "unprotect": "Beveiliging opheffen",
   "untitled": "Zonder titel",

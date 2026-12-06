@@ -123,7 +123,7 @@ Typing the master password every time gets old. In **Settings → Security** you
 
 - **Unlock with Biometrics** (iOS, Android, macOS).
 - **Allow Device Passcode** (iOS, Android, macOS).
-- **Unlock with PIN** (native apps; 6 to 12 digits, 8 to 12 on Windows and Linux).
+- **Unlock with PIN** (native apps; 4 to 12 digits).
 - **Unlock with Passkey** (web app, iOS 18+, macOS 15+, Android, Windows).
 
 Quick unlock works only on the device where you set it up. Liso still asks for the master password

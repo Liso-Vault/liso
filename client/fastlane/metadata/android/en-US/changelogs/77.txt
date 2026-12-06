@@ -1,0 +1,6 @@
+What's new in Liso 2.2.0:
+• Approve AI agent requests from your phone via UnifiedPush notifications
+• Move to Liso Cloud from a device-only or self-hosted vault in a few taps
+• Faster importing from 1Password, Proton Pass, Dashlane, and KeePass (nested folders)
+• Pair a new device by scanning its QR code from one you're signed in on
+• New Devices screen, redesigned PIN keypad, and Contact Support in Settings

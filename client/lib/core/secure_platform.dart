@@ -13,6 +13,13 @@ abstract final class SecurePlatform {
 
   static bool get _android => !kIsWeb && Platform.isAndroid;
 
+  /// Windows: the "screen lock" unlock is Windows Hello (face, fingerprint or Windows Hello PIN).
+  static bool get windowsHello => !kIsWeb && Platform.isWindows;
+
+  /// Label of the screen-lock unlock button.
+  static String get screenLockKey =>
+      windowsHello ? 'unlock_with_windows_hello' : 'unlock_with_screen_lock';
+
   /// Platforms with a native sensitive copy and clear-if-ours.
   static bool get nativeClipboard =>
       !kIsWeb && (Platform.isAndroid || Platform.isIOS || Platform.isMacOS);

@@ -35,11 +35,17 @@
     "message": "Gebruiker",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "E-mail ondersteuning"
+  },
   "actionFill": {
     "message": "Invullen"
   },
   "actionFillAnyway": {
     "message": "Toch invullen"
+  },
+  "actionHelpWebsite": {
+    "message": "Hulpwebsite"
   },
   "actionHide": {
     "message": "Verbergen"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Wachtwoorden & Kluis"
+  },
   "generatorHint": {
     "message": "Gebruikt je generatorinstellingen uit Liso."
+  },
+  "gift_also_subscribed": {
+    "message": "Je hebt ook een betaald abonnement. Misschien wil je dat opzeggen, zodat je niet betaalt zolang je cadeau loopt."
+  },
+  "gift_checking": {
+    "message": "Code controleren…"
+  },
+  "gift_duration_month": {
+    "message": "1 maand"
+  },
+  "gift_duration_months": {
+    "message": "$1 maanden",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 jaar"
+  },
+  "gift_duration_years": {
+    "message": "$1 jaar",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "Dit account heeft al een cadeaucode ingewisseld."
+  },
+  "gift_error_invalid": {
+    "message": "Die code is niet geldig. Controleer hem en probeer het opnieuw."
+  },
+  "gift_error_not_needed": {
+    "message": "Je huidige abonnement dekt dit cadeau al, dus er valt niets toe te voegen."
+  },
+  "gift_error_rate_limited": {
+    "message": "Te veel pogingen. Wacht even en probeer het opnieuw."
+  },
+  "gift_error_unavailable": {
+    "message": "Cadeaucodes zijn op dit moment niet beschikbaar."
+  },
+  "gift_field_label": {
+    "message": "Cadeaucode"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX of een cadeaulink",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Heb je een code?"
+  },
+  "gift_locked_hint": {
+    "message": "Ontgrendel Liso om deze code in te wisselen."
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (jij en 5 anderen)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Inwisselen",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "$1 inwisselen",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Voor altijd van jou."
+  },
+  "gift_result_title": {
+    "message": "Cadeau ingewisseld. Veel plezier!"
+  },
+  "gift_result_until": {
+    "message": "$1 tot $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Abonnement"
   },
   "inlineLocked": {
     "message": "Liso is vergrendeld."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Suggesties"
   },
+  "sectionSupport": {
+    "message": "Ondersteuning"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "Deze items horen bij een verwante site. Liso vult ze pas in nadat je dat bevestigt."
+  },
+  "supportHint": {
+    "message": "Hulp nodig? Mail naar hello@lisovault.com of bezoek de hulpsite. Deel nooit je hoofdwachtwoord of herstelzin."
   },
   "syncLive": {
     "message": "Live synchronisatie aan"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Let op: \"$1\" lijkt op $2, maar is een andere site. Het kan phishing zijn.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Ondersteuning"
-  },
-  "supportHint": {
-    "message": "Hulp nodig? Mail naar hello@lisovault.com of bezoek de hulpsite. Deel nooit je hoofdwachtwoord of herstelzin."
-  },
-  "actionEmailSupport": {
-    "message": "E-mail ondersteuning"
-  },
-  "actionHelpWebsite": {
-    "message": "Hulpwebsite"
-  },
-  "gift_section_plan": {
-    "message": "Abonnement"
-  },
-  "gift_have_code": {
-    "message": "Heb je een code?"
-  },
-  "gift_field_label": {
-    "message": "Cadeaucode"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX of een cadeaulink",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Code controleren…"
-  },
-  "gift_duration_month": {
-    "message": "1 maand"
-  },
-  "gift_duration_months": {
-    "message": "$1 maanden",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 jaar"
-  },
-  "gift_duration_years": {
-    "message": "$1 jaar",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Lifetime",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 Liso Families (jij en 5 anderen)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Inwisselen",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "$1 inwisselen",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Cadeau ingewisseld. Veel plezier!"
-  },
-  "gift_result_until": {
-    "message": "$1 tot $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Voor altijd van jou."
-  },
-  "gift_also_subscribed": {
-    "message": "Je hebt ook een betaald abonnement. Misschien wil je dat opzeggen, zodat je niet betaalt zolang je cadeau loopt."
-  },
-  "gift_locked_hint": {
-    "message": "Ontgrendel Liso om deze code in te wisselen."
-  },
-  "gift_error_invalid": {
-    "message": "Die code is niet geldig. Controleer hem en probeer het opnieuw."
-  },
-  "gift_error_already_redeemed": {
-    "message": "Dit account heeft al een cadeaucode ingewisseld."
-  },
-  "gift_error_not_needed": {
-    "message": "Je huidige abonnement dekt dit cadeau al, dus er valt niets toe te voegen."
-  },
-  "gift_error_unavailable": {
-    "message": "Cadeaucodes zijn op dit moment niet beschikbaar."
-  },
-  "gift_error_rate_limited": {
-    "message": "Te veel pogingen. Wacht even en probeer het opnieuw."
   }
 }

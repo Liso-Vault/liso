@@ -205,11 +205,11 @@ Uint8List openPasswordSlot({
 // ---------------------------------------------------------------- PIN slot
 
 const pinSlotVersion = 0x01;
-final _pinRe = RegExp(r'^[0-9]{6,64}$');
+final _pinRe = RegExp(r'^[0-9]{4,64}$');
 
 void _requirePin(String pin) {
   if (!_pinRe.hasMatch(pin)) {
-    fail(LisoErrorCode.invalidArgument, 'pin must be 6..64 ASCII digits');
+    fail(LisoErrorCode.invalidArgument, 'pin must be 4..64 ASCII digits');
   }
 }
 
@@ -407,6 +407,82 @@ Uint8List openPasskeySlot({
       wrapped: p.wrapped,
       slotType: slotPasskey,
       scopeId: accountId,
+    );
+  } finally {
+    kek.fillRange(0, kek.length, 0);
+  }
+}
+
+// ---------------------------------------------------------------- Windows Hello item
+
+const slotWindowsHello = 'windows-hello';
+const windowsHelloItemVersion = 0x01;
+const windowsHelloChallengeLength = 32;
+final Uint8List _windowsHelloScope = Uint8List(16);
+
+class ParsedWindowsHelloItem {
+  ParsedWindowsHelloItem({required this.challenge, required this.wrapped});
+
+  /// The bytes the item's Windows Hello KeyCredential signs (32).
+  final Uint8List challenge;
+  final Uint8List wrapped;
+}
+
+/// SPEC §4.7: v ‖ challenge(32) ‖ WrappedKey.
+ParsedWindowsHelloItem parseWindowsHelloItem(Uint8List item) {
+  if (item.length < 1 + windowsHelloChallengeLength) {
+    fail(LisoErrorCode.malformed, 'windows hello item too short');
+  }
+  if (item[0] != windowsHelloItemVersion) {
+    fail(LisoErrorCode.unsupported, 'windows hello item version');
+  }
+  return ParsedWindowsHelloItem(
+    challenge: Uint8List.sublistView(item, 1, 1 + windowsHelloChallengeLength),
+    wrapped: Uint8List.sublistView(item, 1 + windowsHelloChallengeLength),
+  );
+}
+
+/// SPEC §4.7: v ‖ challenge(32) ‖ WrappedKey (slot "windows-hello", kid "whkek", scope 16
+/// zero bytes) of a device secret under HKDF(signature). Device-local only.
+Uint8List createWindowsHelloItem({
+  required Uint8List signature,
+  required Uint8List challenge,
+  required Uint8List secret,
+  Uint8List? nonce,
+}) {
+  requireLength(challenge, windowsHelloChallengeLength, 'challenge');
+  final kek = deriveWindowsHelloKek(signature);
+  try {
+    return concatBytes([
+      Uint8List.fromList([windowsHelloItemVersion]),
+      challenge,
+      wrapKey(
+        wrappingKey: kek,
+        key: secret,
+        kid: 'whkek',
+        slotType: slotWindowsHello,
+        scopeId: _windowsHelloScope,
+        nonce: nonce,
+      ),
+    ]);
+  } finally {
+    kek.fillRange(0, kek.length, 0);
+  }
+}
+
+/// Returns the secret. A signature from another key or challenge fails with `auth_failed`.
+Uint8List openWindowsHelloItem({
+  required Uint8List signature,
+  required Uint8List item,
+}) {
+  final kek = deriveWindowsHelloKek(signature);
+  try {
+    final p = parseWindowsHelloItem(item);
+    return unwrapKey(
+      wrappingKey: kek,
+      wrapped: p.wrapped,
+      slotType: slotWindowsHello,
+      scopeId: _windowsHelloScope,
     );
   } finally {
     kek.fillRange(0, kek.length, 0);

@@ -35,11 +35,17 @@
     "message": "Người dùng",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "Gửi email hỗ trợ"
+  },
   "actionFill": {
     "message": "Điền"
   },
   "actionFillAnyway": {
     "message": "Vẫn điền"
+  },
+  "actionHelpWebsite": {
+    "message": "Trang trợ giúp"
   },
   "actionHide": {
     "message": "Ẩn"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Mật khẩu & Kho bảo mật"
+  },
   "generatorHint": {
     "message": "Dùng cài đặt trình tạo của bạn từ Liso."
+  },
+  "gift_also_subscribed": {
+    "message": "Bạn cũng có một gói đăng ký trả phí. Bạn có thể muốn hủy gói đó để không bị tính phí trong thời gian quà tặng còn hiệu lực."
+  },
+  "gift_checking": {
+    "message": "Đang kiểm tra mã…"
+  },
+  "gift_duration_month": {
+    "message": "1 tháng"
+  },
+  "gift_duration_months": {
+    "message": "$1 tháng",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 năm"
+  },
+  "gift_duration_years": {
+    "message": "$1 năm",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "Tài khoản này đã đổi một mã quà tặng."
+  },
+  "gift_error_invalid": {
+    "message": "Mã đó không hợp lệ. Hãy kiểm tra và thử lại."
+  },
+  "gift_error_not_needed": {
+    "message": "Gói hiện tại của bạn đã bao gồm quà tặng này nên không có gì để thêm."
+  },
+  "gift_error_rate_limited": {
+    "message": "Quá nhiều lần thử. Hãy đợi một lúc rồi thử lại."
+  },
+  "gift_error_unavailable": {
+    "message": "Mã quà tặng hiện không khả dụng."
+  },
+  "gift_field_label": {
+    "message": "Mã quà tặng"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX hoặc liên kết quà tặng",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Bạn có mã?"
+  },
+  "gift_locked_hint": {
+    "message": "Hãy mở khóa Liso để đổi mã này."
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Trọn đời",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (bạn và 5 người khác)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Đổi mã",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Nhận $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Của bạn trọn đời."
+  },
+  "gift_result_title": {
+    "message": "Đã đổi quà. Chúc bạn sử dụng vui vẻ!"
+  },
+  "gift_result_until": {
+    "message": "$1 đến $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Gói"
   },
   "inlineLocked": {
     "message": "Liso đang bị khóa."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Đề xuất"
   },
+  "sectionSupport": {
+    "message": "Hỗ trợ"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "Các mục này thuộc về một trang liên quan. Liso chỉ điền chúng sau khi bạn xác nhận."
+  },
+  "supportHint": {
+    "message": "Cần trợ giúp? Gửi email tới hello@lisovault.com hoặc truy cập trang trợ giúp. Không bao giờ chia sẻ mật khẩu chính hoặc cụm từ khôi phục của bạn."
   },
   "syncLive": {
     "message": "Đồng bộ trực tiếp đang bật"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Cẩn thận: \"$1\" trông giống $2 nhưng là một trang khác. Có thể là lừa đảo.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Hỗ trợ"
-  },
-  "supportHint": {
-    "message": "Cần trợ giúp? Gửi email tới hello@lisovault.com hoặc truy cập trang trợ giúp. Không bao giờ chia sẻ mật khẩu chính hoặc cụm từ khôi phục của bạn."
-  },
-  "actionEmailSupport": {
-    "message": "Gửi email hỗ trợ"
-  },
-  "actionHelpWebsite": {
-    "message": "Trang trợ giúp"
-  },
-  "gift_section_plan": {
-    "message": "Gói"
-  },
-  "gift_have_code": {
-    "message": "Bạn có mã?"
-  },
-  "gift_field_label": {
-    "message": "Mã quà tặng"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX hoặc liên kết quà tặng",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Đang kiểm tra mã…"
-  },
-  "gift_duration_month": {
-    "message": "1 tháng"
-  },
-  "gift_duration_months": {
-    "message": "$1 tháng",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 năm"
-  },
-  "gift_duration_years": {
-    "message": "$1 năm",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Trọn đời",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 Liso Families (bạn và 5 người khác)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Đổi mã",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "Nhận $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Đã đổi quà. Chúc bạn sử dụng vui vẻ!"
-  },
-  "gift_result_until": {
-    "message": "$1 đến $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Của bạn trọn đời."
-  },
-  "gift_also_subscribed": {
-    "message": "Bạn cũng có một gói đăng ký trả phí. Bạn có thể muốn hủy gói đó để không bị tính phí trong thời gian quà tặng còn hiệu lực."
-  },
-  "gift_locked_hint": {
-    "message": "Hãy mở khóa Liso để đổi mã này."
-  },
-  "gift_error_invalid": {
-    "message": "Mã đó không hợp lệ. Hãy kiểm tra và thử lại."
-  },
-  "gift_error_already_redeemed": {
-    "message": "Tài khoản này đã đổi một mã quà tặng."
-  },
-  "gift_error_not_needed": {
-    "message": "Gói hiện tại của bạn đã bao gồm quà tặng này nên không có gì để thêm."
-  },
-  "gift_error_unavailable": {
-    "message": "Mã quà tặng hiện không khả dụng."
-  },
-  "gift_error_rate_limited": {
-    "message": "Quá nhiều lần thử. Hãy đợi một lúc rồi thử lại."
   }
 }

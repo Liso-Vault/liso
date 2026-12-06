@@ -35,11 +35,17 @@
     "message": "Логин",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "Написать в поддержку"
+  },
   "actionFill": {
     "message": "Заполнить"
   },
   "actionFillAnyway": {
     "message": "Всё равно заполнить"
+  },
+  "actionHelpWebsite": {
+    "message": "Сайт поддержки"
   },
   "actionHide": {
     "message": "Скрыть"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Менеджер паролей и сейф"
+  },
   "generatorHint": {
     "message": "Используются настройки генератора из Liso."
+  },
+  "gift_also_subscribed": {
+    "message": "У вас также есть платная подписка. Возможно, стоит её отменить, чтобы с вас не списывали деньги, пока действует подарок."
+  },
+  "gift_checking": {
+    "message": "Проверка кода…"
+  },
+  "gift_duration_month": {
+    "message": "1 месяц"
+  },
+  "gift_duration_months": {
+    "message": "$1 мес.",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 год"
+  },
+  "gift_duration_years": {
+    "message": "$1 года",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "На этом аккаунте уже активирован подарочный код."
+  },
+  "gift_error_invalid": {
+    "message": "Этот код недействителен. Проверьте его и повторите попытку."
+  },
+  "gift_error_not_needed": {
+    "message": "Ваш текущий тариф уже включает этот подарок, добавлять нечего."
+  },
+  "gift_error_rate_limited": {
+    "message": "Слишком много попыток. Подождите немного и повторите."
+  },
+  "gift_error_unavailable": {
+    "message": "Подарочные коды сейчас недоступны."
+  },
+  "gift_field_label": {
+    "message": "Подарочный код"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX или подарочная ссылка",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Есть код?"
+  },
+  "gift_locked_hint": {
+    "message": "Разблокируйте Liso, чтобы активировать этот код."
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Навсегда",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (вы и ещё 5 человек)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Активировать",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Активировать: $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Навсегда ваш."
+  },
+  "gift_result_title": {
+    "message": "Подарок активирован. Приятного пользования!"
+  },
+  "gift_result_until": {
+    "message": "$1 до $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Тариф"
   },
   "inlineLocked": {
     "message": "Liso заблокирован."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Предложения"
   },
+  "sectionSupport": {
+    "message": "Поддержка"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "Эти записи относятся к связанному сайту. Liso заполняет их только после вашего подтверждения."
+  },
+  "supportHint": {
+    "message": "Нужна помощь? Напишите на hello@lisovault.com или посетите сайт поддержки. Никогда не сообщайте мастер-пароль или фразу восстановления."
   },
   "syncLive": {
     "message": "Синхронизация в реальном времени включена"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Осторожно: «$1» похож на $2, но это другой сайт. Возможно, это фишинг.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Поддержка"
-  },
-  "supportHint": {
-    "message": "Нужна помощь? Напишите на hello@lisovault.com или посетите сайт поддержки. Никогда не сообщайте мастер-пароль или фразу восстановления."
-  },
-  "actionEmailSupport": {
-    "message": "Написать в поддержку"
-  },
-  "actionHelpWebsite": {
-    "message": "Сайт поддержки"
-  },
-  "gift_section_plan": {
-    "message": "Тариф"
-  },
-  "gift_have_code": {
-    "message": "Есть код?"
-  },
-  "gift_field_label": {
-    "message": "Подарочный код"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX или подарочная ссылка",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Проверка кода…"
-  },
-  "gift_duration_month": {
-    "message": "1 месяц"
-  },
-  "gift_duration_months": {
-    "message": "$1 мес.",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 год"
-  },
-  "gift_duration_years": {
-    "message": "$1 года",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Навсегда",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 Liso Families (вы и ещё 5 человек)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Активировать",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "Активировать: $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Подарок активирован. Приятного пользования!"
-  },
-  "gift_result_until": {
-    "message": "$1 до $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Навсегда ваш."
-  },
-  "gift_also_subscribed": {
-    "message": "У вас также есть платная подписка. Возможно, стоит её отменить, чтобы с вас не списывали деньги, пока действует подарок."
-  },
-  "gift_locked_hint": {
-    "message": "Разблокируйте Liso, чтобы активировать этот код."
-  },
-  "gift_error_invalid": {
-    "message": "Этот код недействителен. Проверьте его и повторите попытку."
-  },
-  "gift_error_already_redeemed": {
-    "message": "На этом аккаунте уже активирован подарочный код."
-  },
-  "gift_error_not_needed": {
-    "message": "Ваш текущий тариф уже включает этот подарок, добавлять нечего."
-  },
-  "gift_error_unavailable": {
-    "message": "Подарочные коды сейчас недоступны."
-  },
-  "gift_error_rate_limited": {
-    "message": "Слишком много попыток. Подождите немного и повторите."
   }
 }

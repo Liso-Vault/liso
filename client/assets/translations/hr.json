@@ -1763,6 +1763,8 @@
   "unlock_with_pin": "Otključaj PIN-om",
   "unlock_with_pin_desc": "Koristi PIN od 6 do 12 znamenki na ovom uređaju. Glavna lozinka i dalje je potrebna svakih 14 dana i nakon 5 pogrešnih PIN-ova.",
   "unlock_with_screen_lock": "Otključaj zaključavanjem zaslona",
+  "unlock_with_windows_hello": "Otključaj pomoću Windows Hello",
+  "unlock_with_windows_hello_desc": "Upotrijebite lice, otisak prsta ili PIN za Windows Hello. Glavna lozinka i dalje je potrebna svakih 14 dana.",
   "unlock_your_vault": "Otključaj svoj sef",
   "unprotect": "Ukloni zaštitu",
   "untitled": "Bez naslova",

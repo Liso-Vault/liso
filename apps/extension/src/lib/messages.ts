@@ -60,7 +60,43 @@ export type UiRequest =
   | { type: "move.follow" }
   | { type: "gift.availability" }
   | { type: "gift.preview"; code: string }
-  | { type: "gift.redeem"; code: string };
+  | { type: "gift.redeem"; code: string }
+  | { type: "pin.status" }
+  | { type: "pin.set"; pin: string; persistAcrossRestart: boolean }
+  | { type: "pin.remove" }
+  | { type: "pin.unlock"; pin: string }
+  | { type: "vaults.list" }
+  | {
+      type: "item.create";
+      vaultId?: string;
+      kind: "login" | "card" | "identity" | "note";
+      title: string;
+      fields: Record<string, string>;
+      urls?: string[];
+      notes?: string;
+      favorite?: boolean;
+    }
+  | {
+      type: "item.update";
+      vaultId: string;
+      recordId: string;
+      title: string;
+      fields: Record<string, string>;
+      urls?: string[];
+      notes?: string;
+      favorite?: boolean;
+    }
+  | { type: "item.delete"; vaultId: string; recordId: string }
+  | { type: "item.toggleFavorite"; vaultId: string; recordId: string }
+  | {
+      type: "generate.passphrase";
+      words?: number;
+      separator?: string;
+      capitalize?: boolean;
+      includeNumber?: boolean;
+    }
+  | { type: "gen.history" }
+  | { type: "gen.historyPush"; value: string };
 
 /** Requests content scripts send (scoped to their own frame by the background). */
 export type ContentRequest =
@@ -80,6 +116,7 @@ export type ContentRequest =
   | { type: "cs.pendingSave" }
   | { type: "cs.saveAction"; action: "save" | "update" | "never" | "dismiss" }
   | { type: "cs.generate" }
+  | { type: "cs.totp"; vaultId: string; recordId: string }
   | { type: "cs.openPopup" }
   | {
       type: "PASSKEY_LIST";
@@ -276,6 +313,18 @@ const UI_TYPES = new Set<string>([
   "gift.availability",
   "gift.preview",
   "gift.redeem",
+  "pin.status",
+  "pin.set",
+  "pin.remove",
+  "pin.unlock",
+  "vaults.list",
+  "item.create",
+  "item.update",
+  "item.delete",
+  "item.toggleFavorite",
+  "generate.passphrase",
+  "gen.history",
+  "gen.historyPush",
 ]);
 
 const CS_TYPES = new Set<string>([
@@ -285,6 +334,7 @@ const CS_TYPES = new Set<string>([
   "cs.pendingSave",
   "cs.saveAction",
   "cs.generate",
+  "cs.totp",
   "cs.openPopup",
   "PASSKEY_LIST",
   "PASSKEY_CREATE",
@@ -353,6 +403,69 @@ export function parseRequest(raw: unknown): Request | null {
     case "gift.preview":
     case "gift.redeem":
       return isStr(m.code, 2048) ? (m as Request) : null;
+    case "pin.set":
+      return isStr(m.pin, 64) && typeof m.persistAcrossRestart === "boolean"
+        ? (m as Request)
+        : null;
+    case "pin.unlock":
+      return isStr(m.pin, 64) ? (m as Request) : null;
+    case "item.create": {
+      const okKind =
+        m.kind === "login" || m.kind === "card" || m.kind === "identity" || m.kind === "note";
+      const okFields =
+        !!m.fields &&
+        typeof m.fields === "object" &&
+        !Array.isArray(m.fields) &&
+        Object.entries(m.fields as Record<string, unknown>).every(
+          ([k, v]) => isStr(k, 64) && isStr(v, 4096),
+        );
+      const okUrls =
+        m.urls === undefined ||
+        (Array.isArray(m.urls) && m.urls.length <= 20 && m.urls.every((u) => isStr(u, 2048)));
+      return optStr(m.vaultId, 64) &&
+        okKind &&
+        isStr(m.title, 256) &&
+        okFields &&
+        okUrls &&
+        optStr(m.notes, 32_768) &&
+        optBool(m.favorite)
+        ? (m as Request)
+        : null;
+    }
+    case "item.update": {
+      const okFields =
+        !!m.fields &&
+        typeof m.fields === "object" &&
+        !Array.isArray(m.fields) &&
+        Object.entries(m.fields as Record<string, unknown>).every(
+          ([k, v]) => isStr(k, 64) && isStr(v, 4096),
+        );
+      const okUrls =
+        m.urls === undefined ||
+        (Array.isArray(m.urls) && m.urls.length <= 20 && m.urls.every((u) => isStr(u, 2048)));
+      return ids() &&
+        isStr(m.title, 256) &&
+        okFields &&
+        okUrls &&
+        optStr(m.notes, 32_768) &&
+        optBool(m.favorite)
+        ? (m as Request)
+        : null;
+    }
+    case "item.delete":
+    case "item.toggleFavorite":
+    case "cs.totp":
+      return ids() ? (m as Request) : null;
+    case "generate.passphrase":
+      return (m.words === undefined ||
+        (typeof m.words === "number" && m.words >= 3 && m.words <= 12)) &&
+        optStr(m.separator, 4) &&
+        optBool(m.capitalize) &&
+        optBool(m.includeNumber)
+        ? (m as Request)
+        : null;
+    case "gen.historyPush":
+      return isStr(m.value, 512) ? (m as Request) : null;
     case "fill.tab":
       return ids() && optBool(m.confirmInsecure) ? (m as Request) : null;
     case "settings.set":

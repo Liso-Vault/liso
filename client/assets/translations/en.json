@@ -1784,6 +1784,8 @@
   "unlock_with_pin": "Unlock with PIN",
   "unlock_with_pin_desc": "Use a 6 to 12 digit PIN on this device. The master password is still needed every 14 days and after 5 wrong PINs.",
   "unlock_with_screen_lock": "Unlock with Screen Lock",
+  "unlock_with_windows_hello": "Unlock with Windows Hello",
+  "unlock_with_windows_hello_desc": "Use your face, fingerprint or Windows Hello PIN. The master password is still needed every 14 days.",
   "unlock_your_vault": "Unlock your vault",
   "unprotect": "Unprotect",
   "untitled": "Untitled",

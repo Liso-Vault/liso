@@ -1702,6 +1702,8 @@
   "unlock_with_pin": "Desbloquear con PIN",
   "unlock_with_pin_desc": "Usa un PIN de 6 a 12 dígitos en este dispositivo. La contraseña maestra se sigue pidiendo cada 14 días y tras 5 PIN incorrectos.",
   "unlock_with_screen_lock": "Desbloquear con bloqueo de pantalla",
+  "unlock_with_windows_hello": "Desbloquear con Windows Hello",
+  "unlock_with_windows_hello_desc": "Usa tu rostro, tu huella digital o tu PIN de Windows Hello. La contraseña maestra se sigue pidiendo cada 14 días.",
   "unlock_your_vault": "Desbloquea tu bóveda",
   "unprotect": "Quitar protección",
   "untitled": "Sin título",

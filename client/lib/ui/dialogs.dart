@@ -12,6 +12,7 @@ import '../core/secure_platform.dart';
 import '../l10n/l10n.dart';
 import '../state/providers.dart';
 import 'pin_entry.dart';
+import 'snack.dart';
 import 'widgets.dart';
 
 /// Runs [action] behind a non-dismissible progress dialog showing [message], for slow work
@@ -325,8 +326,7 @@ Future<bool> _reauthenticate(
       if (await liso.verifyPasskey()) return true;
     } on LisoPasskeyPrfUnsupportedException {
       if (context.mounted) {
-        ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(SnackBar(content: Text(t('passkey_cannot_unlock'))));
+        showSnack(context, t('passkey_cannot_unlock'), kind: SnackKind.error);
       }
     } on Object {
       // cancelled or failed: fall back to the PIN or the password
@@ -373,8 +373,7 @@ Future<bool> _reauthenticate(
   if (pw == null || pw.isEmpty) return false;
   final ok = await liso.verifyPassword(pw);
   if (!ok && context.mounted) {
-    ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(SnackBar(content: Text(t('incorrect_master_password'))));
+    showSnack(context, t('incorrect_master_password'), kind: SnackKind.error);
   }
   return ok;
 }

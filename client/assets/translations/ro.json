@@ -1763,6 +1763,8 @@
   "unlock_with_pin": "Deblochează cu PIN",
   "unlock_with_pin_desc": "Folosește un PIN de 6–12 cifre pe acest dispozitiv. Parola principală este necesară în continuare la fiecare 14 zile și după 5 PIN-uri greșite.",
   "unlock_with_screen_lock": "Deblochează cu blocarea ecranului",
+  "unlock_with_windows_hello": "Deblochează cu Windows Hello",
+  "unlock_with_windows_hello_desc": "Folosește fața, amprenta sau PIN-ul Windows Hello. Parola principală este în continuare necesară la fiecare 14 zile.",
   "unlock_your_vault": "Deblochează-ți seiful",
   "unprotect": "Elimină protecția",
   "untitled": "Fără titlu",

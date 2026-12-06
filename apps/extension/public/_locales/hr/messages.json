@@ -35,11 +35,17 @@
     "message": "Korisnik",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "Pošalji e-poštu podršci"
+  },
   "actionFill": {
     "message": "Popuni"
   },
   "actionFillAnyway": {
     "message": "Ipak popuni"
+  },
+  "actionHelpWebsite": {
+    "message": "Web-stranica za pomoć"
   },
   "actionHide": {
     "message": "Sakrij"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Upravitelj lozinki i sef"
+  },
   "generatorHint": {
     "message": "Koristi tvoje postavke generatora iz Lisa."
+  },
+  "gift_also_subscribed": {
+    "message": "Imaš i plaćenu pretplatu. Možda je želiš otkazati kako ti se ne bi naplaćivala dok poklon traje."
+  },
+  "gift_checking": {
+    "message": "Provjera koda…"
+  },
+  "gift_duration_month": {
+    "message": "1 mjesec"
+  },
+  "gift_duration_months": {
+    "message": "$1 mj.",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 godina"
+  },
+  "gift_duration_years": {
+    "message": "$1 godine",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "Ovaj račun već je iskoristio poklon-kôd."
+  },
+  "gift_error_invalid": {
+    "message": "Taj kôd nije valjan. Provjeri ga i pokušaj ponovno."
+  },
+  "gift_error_not_needed": {
+    "message": "Tvoj trenutačni paket već pokriva ovaj poklon pa nema što dodati."
+  },
+  "gift_error_rate_limited": {
+    "message": "Previše pokušaja. Pričekaj malo i pokušaj ponovno."
+  },
+  "gift_error_unavailable": {
+    "message": "Poklon-kodovi trenutačno nisu dostupni."
+  },
+  "gift_field_label": {
+    "message": "Poklon-kôd"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX ili poveznica za poklon",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Imaš kôd?"
+  },
+  "gift_locked_hint": {
+    "message": "Otključaj Liso za korištenje ovog koda."
+  },
+  "gift_plan_families": {
+    "message": "Liso Obitelj",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Doživotno",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 paketa Liso Families (ti i još 5 osoba)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 paketa Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Iskoristi",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Iskoristi: $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Tvoj zauvijek."
+  },
+  "gift_result_title": {
+    "message": "Poklon je iskorišten. Uživaj!"
+  },
+  "gift_result_until": {
+    "message": "$1 do $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Paket"
   },
   "inlineLocked": {
     "message": "Liso je zaključan."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Prijedlozi"
   },
+  "sectionSupport": {
+    "message": "Podrška"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "Ovi elementi pripadaju srodnom web-mjestu. Liso ih popunjava tek nakon tvoje potvrde."
+  },
+  "supportHint": {
+    "message": "Trebate pomoć? Pišite na hello@lisovault.com ili posjetite stranicu za pomoć. Nikada ne dijelite glavnu lozinku niti frazu za oporavak."
   },
   "syncLive": {
     "message": "Sinkronizacija uživo uključena"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Oprez: „$1” izgleda kao $2, ali je drugo web-mjesto. Moguće je krađa identiteta (phishing).",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Podrška"
-  },
-  "supportHint": {
-    "message": "Trebate pomoć? Pišite na hello@lisovault.com ili posjetite stranicu za pomoć. Nikada ne dijelite glavnu lozinku niti frazu za oporavak."
-  },
-  "actionEmailSupport": {
-    "message": "Pošalji e-poštu podršci"
-  },
-  "actionHelpWebsite": {
-    "message": "Web-stranica za pomoć"
-  },
-  "gift_section_plan": {
-    "message": "Paket"
-  },
-  "gift_have_code": {
-    "message": "Imaš kôd?"
-  },
-  "gift_field_label": {
-    "message": "Poklon-kôd"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX ili poveznica za poklon",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Provjera koda…"
-  },
-  "gift_duration_month": {
-    "message": "1 mjesec"
-  },
-  "gift_duration_months": {
-    "message": "$1 mj.",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 godina"
-  },
-  "gift_duration_years": {
-    "message": "$1 godine",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Obitelj",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Doživotno",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 paketa Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 paketa Liso Families (ti i još 5 osoba)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Iskoristi",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "Iskoristi: $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Poklon je iskorišten. Uživaj!"
-  },
-  "gift_result_until": {
-    "message": "$1 do $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Tvoj zauvijek."
-  },
-  "gift_also_subscribed": {
-    "message": "Imaš i plaćenu pretplatu. Možda je želiš otkazati kako ti se ne bi naplaćivala dok poklon traje."
-  },
-  "gift_locked_hint": {
-    "message": "Otključaj Liso za korištenje ovog koda."
-  },
-  "gift_error_invalid": {
-    "message": "Taj kôd nije valjan. Provjeri ga i pokušaj ponovno."
-  },
-  "gift_error_already_redeemed": {
-    "message": "Ovaj račun već je iskoristio poklon-kôd."
-  },
-  "gift_error_not_needed": {
-    "message": "Tvoj trenutačni paket već pokriva ovaj poklon pa nema što dodati."
-  },
-  "gift_error_unavailable": {
-    "message": "Poklon-kodovi trenutačno nisu dostupni."
-  },
-  "gift_error_rate_limited": {
-    "message": "Previše pokušaja. Pričekaj malo i pokušaj ponovno."
   }
 }

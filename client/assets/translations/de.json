@@ -1702,6 +1702,8 @@
   "unlock_with_pin": "Mit PIN entsperren",
   "unlock_with_pin_desc": "Verwenden Sie auf diesem Gerät eine PIN mit 6 bis 12 Ziffern. Das Hauptpasswort wird weiterhin alle 14 Tage und nach 5 falschen PINs benötigt.",
   "unlock_with_screen_lock": "Mit Bildschirmsperre entsperren",
+  "unlock_with_windows_hello": "Mit Windows Hello entsperren",
+  "unlock_with_windows_hello_desc": "Verwenden Sie Ihr Gesicht, Ihren Fingerabdruck oder Ihre Windows Hello-PIN. Das Hauptpasswort wird weiterhin alle 14 Tage benötigt.",
   "unlock_your_vault": "Tresor entsperren",
   "unprotect": "Schutz aufheben",
   "untitled": "Ohne Titel",

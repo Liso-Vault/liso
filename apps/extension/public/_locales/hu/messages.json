@@ -35,11 +35,17 @@
     "message": "Felhasználó",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "E-mail az ügyfélszolgálatnak"
+  },
   "actionFill": {
     "message": "Kitöltés"
   },
   "actionFillAnyway": {
     "message": "Kitöltés mégis"
+  },
+  "actionHelpWebsite": {
+    "message": "Súgó weboldal"
   },
   "actionHide": {
     "message": "Elrejtés"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Jelszókezelő & Széf"
+  },
   "generatorHint": {
     "message": "A Liso generátorbeállításait használja."
+  },
+  "gift_also_subscribed": {
+    "message": "Önnek fizetős előfizetése is van. Érdemes lehet lemondania, hogy ne számlázzanak Önnek, amíg az ajándék tart."
+  },
+  "gift_checking": {
+    "message": "Kód ellenőrzése…"
+  },
+  "gift_duration_month": {
+    "message": "1 hónap"
+  },
+  "gift_duration_months": {
+    "message": "$1 hónap",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 év"
+  },
+  "gift_duration_years": {
+    "message": "$1 év",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "Ez a fiók már beváltott egy ajándékkódot."
+  },
+  "gift_error_invalid": {
+    "message": "Ez a kód nem érvényes. Ellenőrizze, és próbálja újra."
+  },
+  "gift_error_not_needed": {
+    "message": "Jelenlegi csomagja már tartalmazza ezt az ajándékot, így nincs mit hozzáadni."
+  },
+  "gift_error_rate_limited": {
+    "message": "Túl sok próbálkozás. Várjon egy kicsit, és próbálja újra."
+  },
+  "gift_error_unavailable": {
+    "message": "Az ajándékkódok jelenleg nem érhetők el."
+  },
+  "gift_field_label": {
+    "message": "Ajándékkód"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX vagy ajándéklink",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Van kódja?"
+  },
+  "gift_locked_hint": {
+    "message": "Oldja fel a Lisót a kód beváltásához."
+  },
+  "gift_plan_families": {
+    "message": "Liso Család",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Élethosszig",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (Ön és további 5 személy)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Beváltás",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Beváltás: $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Örökre az Öné."
+  },
+  "gift_result_title": {
+    "message": "Ajándék beváltva. Jó szórakozást!"
+  },
+  "gift_result_until": {
+    "message": "$1 eddig: $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Csomag"
   },
   "inlineLocked": {
     "message": "A Liso zárolva van."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Javaslatok"
   },
+  "sectionSupport": {
+    "message": "Ügyfélszolgálat"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "Ezek az elemek egy kapcsolódó oldalhoz tartoznak. A Liso csak az Ön megerősítése után tölti ki őket."
+  },
+  "supportHint": {
+    "message": "Segítségre van szüksége? Írjon a hello@lisovault.com címre, vagy látogassa meg a súgót. Soha ne ossza meg a mesterjelszavát vagy a helyreállítási kifejezést."
   },
   "syncLive": {
     "message": "Élő szinkronizálás bekapcsolva"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Vigyázat: a(z) „$1” hasonlít erre: $2, de másik oldal. Adathalászat lehet.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Ügyfélszolgálat"
-  },
-  "supportHint": {
-    "message": "Segítségre van szüksége? Írjon a hello@lisovault.com címre, vagy látogassa meg a súgót. Soha ne ossza meg a mesterjelszavát vagy a helyreállítási kifejezést."
-  },
-  "actionEmailSupport": {
-    "message": "E-mail az ügyfélszolgálatnak"
-  },
-  "actionHelpWebsite": {
-    "message": "Súgó weboldal"
-  },
-  "gift_section_plan": {
-    "message": "Csomag"
-  },
-  "gift_have_code": {
-    "message": "Van kódja?"
-  },
-  "gift_field_label": {
-    "message": "Ajándékkód"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX vagy ajándéklink",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Kód ellenőrzése…"
-  },
-  "gift_duration_month": {
-    "message": "1 hónap"
-  },
-  "gift_duration_months": {
-    "message": "$1 hónap",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 év"
-  },
-  "gift_duration_years": {
-    "message": "$1 év",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Család",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Élethosszig",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 Liso Families (Ön és további 5 személy)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Beváltás",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "Beváltás: $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Ajándék beváltva. Jó szórakozást!"
-  },
-  "gift_result_until": {
-    "message": "$1 eddig: $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Örökre az Öné."
-  },
-  "gift_also_subscribed": {
-    "message": "Önnek fizetős előfizetése is van. Érdemes lehet lemondania, hogy ne számlázzanak Önnek, amíg az ajándék tart."
-  },
-  "gift_locked_hint": {
-    "message": "Oldja fel a Lisót a kód beváltásához."
-  },
-  "gift_error_invalid": {
-    "message": "Ez a kód nem érvényes. Ellenőrizze, és próbálja újra."
-  },
-  "gift_error_already_redeemed": {
-    "message": "Ez a fiók már beváltott egy ajándékkódot."
-  },
-  "gift_error_not_needed": {
-    "message": "Jelenlegi csomagja már tartalmazza ezt az ajándékot, így nincs mit hozzáadni."
-  },
-  "gift_error_unavailable": {
-    "message": "Az ajándékkódok jelenleg nem érhetők el."
-  },
-  "gift_error_rate_limited": {
-    "message": "Túl sok próbálkozás. Várjon egy kicsit, és próbálja újra."
   }
 }

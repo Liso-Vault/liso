@@ -1,0 +1,28 @@
+# Vendored from passkeys_windows 0.1.6 (Corbado GmbH, BSD-3-Clause, see LICENSE):
+# https://github.com/corbado/flutter-passkeys/tree/main/packages/passkeys/passkeys_windows
+# Liso patch (windows/passkeys_windows_plugin.cpp, marked "Liso patch"): register with the
+# WebAuthn `bEnablePrf` switch (API version 6+) and read `bPrfEnabled`, so Windows Hello
+# passkeys get PRF. Upstream only sent the raw hmac-secret extension, which Windows Hello
+# ignores. The pigeon sources and tests are left out; lib/messages.g.dart is unchanged.
+name: passkeys_windows
+description: Windows implementation of the passkeys plugin (vendored with a PRF fix for Windows Hello).
+version: 0.1.6+liso.1
+publish_to: none
+
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+  flutter: ">=3.35.0"
+
+flutter:
+  plugin:
+    implements: passkeys
+    platforms:
+      windows:
+        pluginClass: PasskeysWindowsPlugin
+        dartPluginClass: PasskeysWindows
+
+dependencies:
+  flutter:
+    sdk: flutter
+  meta: ^1.16.0
+  passkeys_platform_interface: ^2.11.0

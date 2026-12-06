@@ -61,8 +61,12 @@ Then:
   the popup catches up too.
 - Unlock runs Argon2id in the background, never in the popup. The unlocked account key lives only in
   `storage.session` (trusted contexts only), so the vault survives a worker restart but not a
-  browser restart. An alarm locks the vault after the auto-lock delay (default 15 minutes), and
-  it also locks when the OS locks the screen or goes to sleep (`chrome.idle` "locked").
+  browser restart. Optional local **PIN unlock** wraps the account key with Argon2id +
+  XChaCha20-Poly1305 (defaulting to `storage.session` so browser restart still requires the master
+  password), enforces progressive backoff and a hard 5-attempt lockout that wipes the PIN key, and
+  honors the 14-day master-password freshness rule. An alarm locks the vault after the auto-lock
+  delay (default 15 minutes), and it also locks when the OS locks the screen or goes to sleep
+  (`chrome.idle` "locked").
 - The encrypted cache is in IndexedDB (the `@liso/sync-ts` engine store).
 - Setup: sign in with a recovery phrase, or pair with a signed-in device by QR code. Pick Liso Cloud
   or a self-hosted server. A self-hosted server asks for its host permission at that moment.
@@ -85,14 +89,17 @@ from fields in the message. It refuses:
   host and port
 - suggestions the user has not confirmed (confirming one adds the page to the item)
 
-It asks before filling on plain http and on IDN homograph hosts. The inline menu lives in a closed
-shadow root, mounted as the last child of `<html>` at the maximum z-index, and opens only on focus
-that follows a real key, pointer or touch input. A click on it counts only when it is a trusted
-gesture and the menu has been shown, in place and unobstructed for 500 ms: it re-checks every
-100 ms for opacity, filter, clip-path, mask and blend modes on itself and its ancestors, later
-siblings, `html::after`, top-layer elements and hit-testing at its corners, uses Intersection
-Observer v2 occlusion reports where the browser has them (Chromium), and checks both the press
-and the click.
+It asks before filling on plain http and on IDN homograph hosts. In real browsers, the inline menu
+is rendered inside an extension-origin `<iframe>` (`inline-menu.html`, exposed via
+`web_accessible_resources` with `use_dynamic_url: true` on Chromium) connected over a per-instance
+nonce-authenticated `MessageChannel` so vault titles and usernames never enter the host page's DOM.
+Both the iframe host and the closed-shadow-root save bar are mounted as the last child of `<html>`
+at the maximum z-index, and open only on focus that follows a real key, pointer or touch input. A
+click counts only when it is a trusted gesture and the menu has been shown, in place and
+unobstructed for 500 ms: it re-checks every 100 ms for opacity, filter, clip-path, mask and blend
+modes on itself and its ancestors, later siblings, `html::after`, top-layer elements and hit-testing
+at its corners, uses Intersection Observer v2 occlusion reports where the browser has them
+(Chromium), and checks both the press and the click.
 
 ## Permissions
 

@@ -1702,6 +1702,8 @@
   "unlock_with_pin": "Sblocca con PIN",
   "unlock_with_pin_desc": "Usa un PIN da 6 a 12 cifre su questo dispositivo. La password principale serve comunque ogni 14 giorni e dopo 5 PIN errati.",
   "unlock_with_screen_lock": "Sblocca con blocco schermo",
+  "unlock_with_windows_hello": "Sblocca con Windows Hello",
+  "unlock_with_windows_hello_desc": "Usa il volto, l'impronta digitale o il PIN di Windows Hello. La password principale serve comunque ogni 14 giorni.",
   "unlock_your_vault": "Sblocca la tua cassaforte",
   "unprotect": "Rimuovi protezione",
   "untitled": "Senza titolo",

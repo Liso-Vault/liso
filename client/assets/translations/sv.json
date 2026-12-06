@@ -1702,6 +1702,8 @@
   "unlock_with_pin": "Lås upp med PIN-kod",
   "unlock_with_pin_desc": "Använd en PIN-kod på 6 till 12 siffror på den här enheten. Huvudlösenordet behövs fortfarande var 14:e dag och efter 5 felaktiga PIN-koder.",
   "unlock_with_screen_lock": "Lås upp med skärmlås",
+  "unlock_with_windows_hello": "Lås upp med Windows Hello",
+  "unlock_with_windows_hello_desc": "Använd ditt ansikte, fingeravtryck eller din Windows Hello-PIN-kod. Huvudlösenordet behövs fortfarande var 14:e dag.",
   "unlock_your_vault": "Lås upp ditt valv",
   "unprotect": "Ta bort skydd",
   "untitled": "Utan titel",

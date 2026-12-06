@@ -35,11 +35,17 @@
     "message": "Användare",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "Mejla support"
+  },
   "actionFill": {
     "message": "Fyll i"
   },
   "actionFillAnyway": {
     "message": "Fyll i ändå"
+  },
+  "actionHelpWebsite": {
+    "message": "Hjälpsida"
   },
   "actionHide": {
     "message": "Dölj"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Lösenordshanterare"
+  },
   "generatorHint": {
     "message": "Använder dina generatorinställningar från Liso."
+  },
+  "gift_also_subscribed": {
+    "message": "Du har också ett betalt abonnemang. Du kanske vill säga upp det så att du inte debiteras medan presenten varar."
+  },
+  "gift_checking": {
+    "message": "Kontrollerar koden…"
+  },
+  "gift_duration_month": {
+    "message": "1 månad"
+  },
+  "gift_duration_months": {
+    "message": "$1 månader",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 år"
+  },
+  "gift_duration_years": {
+    "message": "$1 år",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "Det här kontot har redan löst in en presentkod."
+  },
+  "gift_error_invalid": {
+    "message": "Koden är inte giltig. Kontrollera den och försök igen."
+  },
+  "gift_error_not_needed": {
+    "message": "Ditt nuvarande abonnemang täcker redan den här presenten, så det finns inget att lägga till."
+  },
+  "gift_error_rate_limited": {
+    "message": "För många försök. Vänta en stund och försök igen."
+  },
+  "gift_error_unavailable": {
+    "message": "Presentkoder är inte tillgängliga just nu."
+  },
+  "gift_field_label": {
+    "message": "Presentkod"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX eller en presentlänk",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Har du en kod?"
+  },
+  "gift_locked_hint": {
+    "message": "Lås upp Liso för att lösa in koden."
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (du och 5 andra)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Lös in",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Lös in $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Din för alltid."
+  },
+  "gift_result_title": {
+    "message": "Presenten är inlöst. Njut!"
+  },
+  "gift_result_until": {
+    "message": "$1 till $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Abonnemang"
   },
   "inlineLocked": {
     "message": "Liso är låst."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Förslag"
   },
+  "sectionSupport": {
+    "message": "Support"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "De här posterna tillhör en relaterad webbplats. Liso fyller i dem först när du bekräftar."
+  },
+  "supportHint": {
+    "message": "Behöver du hjälp? Mejla hello@lisovault.com eller besök hjälpsidan. Dela aldrig ditt huvudlösenord eller din återställningsfras."
   },
   "syncLive": {
     "message": "Livesynkronisering på"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Se upp: \"$1\" liknar $2 men är en annan webbplats. Det kan vara nätfiske.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Support"
-  },
-  "supportHint": {
-    "message": "Behöver du hjälp? Mejla hello@lisovault.com eller besök hjälpsidan. Dela aldrig ditt huvudlösenord eller din återställningsfras."
-  },
-  "actionEmailSupport": {
-    "message": "Mejla support"
-  },
-  "actionHelpWebsite": {
-    "message": "Hjälpsida"
-  },
-  "gift_section_plan": {
-    "message": "Abonnemang"
-  },
-  "gift_have_code": {
-    "message": "Har du en kod?"
-  },
-  "gift_field_label": {
-    "message": "Presentkod"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX eller en presentlänk",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Kontrollerar koden…"
-  },
-  "gift_duration_month": {
-    "message": "1 månad"
-  },
-  "gift_duration_months": {
-    "message": "$1 månader",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 år"
-  },
-  "gift_duration_years": {
-    "message": "$1 år",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Lifetime",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 Liso Families (du och 5 andra)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Lös in",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "Lös in $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Presenten är inlöst. Njut!"
-  },
-  "gift_result_until": {
-    "message": "$1 till $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Din för alltid."
-  },
-  "gift_also_subscribed": {
-    "message": "Du har också ett betalt abonnemang. Du kanske vill säga upp det så att du inte debiteras medan presenten varar."
-  },
-  "gift_locked_hint": {
-    "message": "Lås upp Liso för att lösa in koden."
-  },
-  "gift_error_invalid": {
-    "message": "Koden är inte giltig. Kontrollera den och försök igen."
-  },
-  "gift_error_already_redeemed": {
-    "message": "Det här kontot har redan löst in en presentkod."
-  },
-  "gift_error_not_needed": {
-    "message": "Ditt nuvarande abonnemang täcker redan den här presenten, så det finns inget att lägga till."
-  },
-  "gift_error_unavailable": {
-    "message": "Presentkoder är inte tillgängliga just nu."
-  },
-  "gift_error_rate_limited": {
-    "message": "För många försök. Vänta en stund och försök igen."
   }
 }

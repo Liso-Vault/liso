@@ -1702,6 +1702,8 @@
   "unlock_with_pin": "Desbloquear com PIN",
   "unlock_with_pin_desc": "Use um PIN de 6 a 12 dígitos neste dispositivo. A palavra-passe mestra continua a ser necessária a cada 14 dias e após 5 PIN errados.",
   "unlock_with_screen_lock": "Desbloquear com bloqueio de ecrã",
+  "unlock_with_windows_hello": "Desbloquear com o Windows Hello",
+  "unlock_with_windows_hello_desc": "Utilize o rosto, a impressão digital ou o PIN do Windows Hello. A palavra-passe mestra continua a ser necessária a cada 14 dias.",
   "unlock_your_vault": "Desbloqueie o seu cofre",
   "unprotect": "Remover proteção",
   "untitled": "Sem título",

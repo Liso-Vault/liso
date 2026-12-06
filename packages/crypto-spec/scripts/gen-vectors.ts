@@ -484,6 +484,18 @@ const paramsJson = (p: L.KdfParams) => ({
       nonce: hex(pinNonce),
       slot: hex(pinSlotBytes),
     },
+    // The shortest PIN the spec allows (4 digits).
+    {
+      name: "pin slot, 4 digits",
+      pin: "4806",
+      amk: hex(amk),
+      account_id: hex(accountId),
+      ...paramsJson(pinParams),
+      nonce: hex(pinNonce),
+      slot: hex(
+        L.createPinSlot({ pin: "4806", amk, accountId, params: pinParams, nonce: pinNonce }),
+      ),
+    },
   ];
   const pinBad = (name: string, p: string, slot: Uint8Array, account = accountId) => ({
     name,
@@ -512,7 +524,7 @@ const paramsJson = (p: L.KdfParams) => ({
     pinBad("password slot opened as pin slot", pin, pwAsPin),
     pinBad("unknown slot version", pin, pinVersion),
     pinBad("too short", pin, pinSlotBytes.subarray(0, 20)),
-    pinBad("pin too short", "48061", pinSlotBytes),
+    pinBad("pin too short", "480", pinSlotBytes),
     pinBad("pin not digits", "48061a", pinSlotBytes),
   ];
 
@@ -628,6 +640,57 @@ const paramsJson = (p: L.KdfParams) => ({
     pkBad("prf output 31 bytes", pkPrf.subarray(0, 31), pkSlotBytes),
   ];
 
+  // SPEC §4.7: a 256-byte RSA-2048 signature stands in for the Windows Hello KeyCredential.
+  const whSig = det("windows-hello/signature", 256);
+  const whChallenge = det("windows-hello/challenge", 32);
+  const whSecret = det("windows-hello/secret", 32);
+  const whNonce = det("windows-hello/nonce", 24);
+  const whItemBytes = L.createWindowsHelloItem({
+    signature: whSig,
+    challenge: whChallenge,
+    secret: whSecret,
+    nonce: whNonce,
+  });
+  const windowsHelloItem = [
+    {
+      name: "windows hello item",
+      signature: hex(whSig),
+      kek: hex(L.deriveWindowsHelloKek(whSig)),
+      challenge: hex(whChallenge),
+      secret: hex(whSecret),
+      nonce: hex(whNonce),
+      item: hex(whItemBytes),
+    },
+  ];
+  const whBad = (name: string, sig: Uint8Array, item: Uint8Array) => ({
+    name,
+    signature: hex(sig),
+    item: hex(item),
+    error: errorOf(() => L.openWindowsHelloItem({ signature: sig, item })),
+  });
+  const whAsBiometric = L.concatBytes(
+    whItemBytes.subarray(0, 33),
+    L.wrapKey({
+      wrappingKey: L.deriveWindowsHelloKek(whSig),
+      key: whSecret,
+      kid: "whkek",
+      slotType: "biometric",
+      scopeId: new Uint8Array(16),
+      nonce: whNonce,
+    }),
+  );
+  const whVersion = Uint8Array.from(whItemBytes);
+  whVersion[0] = 2;
+  const windowsHelloItemInvalid = [
+    whBad("wrong signature", det("windows-hello/other-signature", 256), whItemBytes),
+    whBad("wrapped key bit flip", whSig, flip(whItemBytes, whItemBytes.length - 1)),
+    whBad("wrapped under another slot type", whSig, whAsBiometric),
+    whBad("unknown item version", whSig, whVersion),
+    whBad("too short", whSig, whItemBytes.subarray(0, 32)),
+    whBad("no wrapped key", whSig, whItemBytes.subarray(0, 33)),
+    whBad("signature 63 bytes", whSig.subarray(0, 63), whItemBytes),
+  ];
+
   const mnemonic = L.entropyToMnemonic(det("slot/recovery-entropy", 16));
   const rkek = L.deriveRecoveryKek(L.mnemonicToSeed(mnemonic));
   const rNonce = det("slot/recovery-nonce", 24);
@@ -718,7 +781,7 @@ const paramsJson = (p: L.KdfParams) => ({
   ];
   files["keywrap.json"] = doc(
     "keywrap",
-    "Key wrap, password slot, recovery slot, PIN slot, passkey slot and Account Keyset (SPEC §4, §5).",
+    "Key wrap, password slot, recovery slot, PIN slot, passkey slot, Windows Hello item and Account Keyset (SPEC §4, §5).",
     {
       wrap: wrapCases,
       wrap_invalid: wrapInvalid,
@@ -729,6 +792,8 @@ const paramsJson = (p: L.KdfParams) => ({
       pin_slot_invalid: pinSlotInvalid,
       passkey_slot: passkeySlot,
       passkey_slot_invalid: passkeySlotInvalid,
+      windows_hello_item: windowsHelloItem,
+      windows_hello_item_invalid: windowsHelloItemInvalid,
       keyset,
       keyset_invalid: keysetInvalid,
     },

@@ -34,6 +34,12 @@ String _deviceLockButtonLabel() {
   return t('continue_with_device_lock');
 }
 
+/// Screen-lock sign-up and setup. Not Windows Hello: a Windows account starts with a master
+/// password (or a passkey) and can turn Windows Hello on later in Security settings, so a reset
+/// Windows Hello never leaves an account with nothing but the recovery phrase.
+Future<bool> _onboardingDeviceLockAvailable(Liso liso) async =>
+    !SecurePlatform.windowsHello && await liso.deviceCredentialAvailable;
+
 IconData _deviceLockIcon() {
   if (!kIsWeb && Platform.isIOS) return Symbols.face_rounded;
   return Symbols.fingerprint_rounded;
@@ -70,7 +76,7 @@ class _SecureVaultScreenState extends ConsumerState<SecureVaultScreen> {
     super.initState();
     final liso = ref.read(lisoProvider).requireValue;
     unawaited(
-      liso.deviceCredentialAvailable.then((v) {
+      _onboardingDeviceLockAvailable(liso).then((v) {
         if (mounted) setState(() => _deviceLockAvailable = v);
       }),
     );
@@ -509,7 +515,7 @@ class _DeviceUnlockSetupScreenState
     super.initState();
     final liso = ref.read(lisoProvider).requireValue;
     unawaited(
-      liso.deviceCredentialAvailable.then((v) {
+      _onboardingDeviceLockAvailable(liso).then((v) {
         if (mounted) setState(() => _deviceLockAvailable = v);
       }),
     );

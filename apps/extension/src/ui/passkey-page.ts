@@ -8,6 +8,7 @@ import { t } from "../lib/i18n.ts";
 import type { Settings } from "../lib/settings.ts";
 import { applyTheme, call, errorText } from "./api.ts";
 import { clear, h } from "./dom.ts";
+import { icon } from "./icons.ts";
 import { unlockWithPasskey } from "./passkey-flow.ts";
 import type { CredentialsLike } from "./webauthn.ts";
 
@@ -37,9 +38,15 @@ export async function startPasskeyPage(app: HTMLElement): Promise<void> {
   const creds = navigator.credentials as unknown as CredentialsLike;
   const msg = h("p", { text: t("passkeyPageIntro") });
   const err = h("div", { class: "error", attrs: { role: "alert" } });
-  const go = h("button", { class: "btn primary", text: t("actionUnlockPasskey") });
+  const go = h(
+    "button",
+    { class: "btn primary block", type: "button" },
+    icon("passkey", 16),
+    h("span", { text: t("actionUnlockPasskey") }),
+  );
   const usePassword = h("button", {
-    class: "btn",
+    class: "btn block",
+    type: "button",
     text: t("actionUsePassword"),
     on: {
       click: async () => {
@@ -74,13 +81,23 @@ export async function startPasskeyPage(app: HTMLElement): Promise<void> {
   app.append(
     h(
       "div",
-      { class: "brand" },
-      h("img", { src: "/icon/32.png", alt: "" }),
-      h("h1", { text: t("actionUnlockPasskey") }),
+      { class: "passkey-shell" },
+      h(
+        "div",
+        { class: "passkey-card" },
+        h(
+          "div",
+          { class: "brand" },
+          h("img", { src: "/icon/32.png", alt: "" }),
+          h("span", { text: t("extName") }),
+        ),
+        h("div", { class: "passkey-hero-icon" }, icon("passkey", 28)),
+        h("h1", { text: t("actionUnlockPasskey") }),
+        msg,
+        err,
+        h("div", { class: "passkey-actions" }, go, usePassword),
+      ),
     ),
-    h("section", {}, msg, err, h("div", { class: "row" }, go, usePassword)),
   );
-  // Start right away when the tab already has focus (the browser needs a focused document);
-  // otherwise the button starts it.
   if (document.hasFocus()) void run();
 }

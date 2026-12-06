@@ -1668,6 +1668,8 @@
   "unlock_with_pin": "Mở khóa bằng mã PIN",
   "unlock_with_pin_desc": "Dùng mã PIN gồm 6 đến 12 chữ số trên thiết bị này. Mật khẩu chính vẫn được yêu cầu 14 ngày một lần và sau 5 lần nhập sai mã PIN.",
   "unlock_with_screen_lock": "Mở khóa bằng khóa màn hình",
+  "unlock_with_windows_hello": "Mở khóa bằng Windows Hello",
+  "unlock_with_windows_hello_desc": "Dùng khuôn mặt, vân tay hoặc mã PIN Windows Hello. Vẫn cần mật khẩu chính sau mỗi 14 ngày.",
   "unlock_your_vault": "Mở khóa kho bảo mật của bạn",
   "unprotect": "Bỏ bảo vệ",
   "untitled": "Chưa có tiêu đề",

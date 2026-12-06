@@ -352,6 +352,34 @@ void main() {
         );
       });
     }
+    for (final c in list(v, 'windows_hello_item')) {
+      test(c['name'] as String, () {
+        expect(hex(deriveWindowsHelloKek(h(c['signature']))), c['kek']);
+        final item = createWindowsHelloItem(
+          signature: h(c['signature']),
+          challenge: h(c['challenge']),
+          secret: h(c['secret']),
+          nonce: h(c['nonce']),
+        );
+        expect(hex(item), c['item']);
+        expect(hex(parseWindowsHelloItem(item).challenge), c['challenge']);
+        expect(
+          hex(openWindowsHelloItem(signature: h(c['signature']), item: item)),
+          c['secret'],
+        );
+      });
+    }
+    for (final c in list(v, 'windows_hello_item_invalid')) {
+      test('windows hello item invalid: ${c['name']}', () {
+        expectError(
+          () => openWindowsHelloItem(
+            signature: h(c['signature']),
+            item: h(c['item']),
+          ),
+          c['error'],
+        );
+      });
+    }
     for (final c in list(v, 'recovery_slot')) {
       test(c['name'] as String, () {
         final rkek = deriveRecoveryKek(mnemonicToSeed(c['mnemonic'] as String));

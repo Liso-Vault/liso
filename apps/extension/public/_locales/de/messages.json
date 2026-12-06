@@ -35,11 +35,17 @@
     "message": "Benutzer",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "E-Mail an Support"
+  },
   "actionFill": {
     "message": "Ausfüllen"
   },
   "actionFillAnyway": {
     "message": "Trotzdem ausfüllen"
+  },
+  "actionHelpWebsite": {
+    "message": "Hilfe-Website"
   },
   "actionHide": {
     "message": "Ausblenden"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Passwortmanager & Tresor"
+  },
   "generatorHint": {
     "message": "Verwendet Ihre Generator-Einstellungen aus Liso."
+  },
+  "gift_also_subscribed": {
+    "message": "Sie haben außerdem ein kostenpflichtiges Abo. Sie können es kündigen, damit Ihnen während der Laufzeit Ihres Geschenks nichts berechnet wird."
+  },
+  "gift_checking": {
+    "message": "Code wird geprüft…"
+  },
+  "gift_duration_month": {
+    "message": "1 Monat"
+  },
+  "gift_duration_months": {
+    "message": "$1 Monate",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 Jahr"
+  },
+  "gift_duration_years": {
+    "message": "$1 Jahre",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "Mit diesem Konto wurde bereits ein Geschenkcode eingelöst."
+  },
+  "gift_error_invalid": {
+    "message": "Dieser Code ist ungültig. Prüfen Sie ihn und versuchen Sie es erneut."
+  },
+  "gift_error_not_needed": {
+    "message": "Ihr aktueller Tarif deckt dieses Geschenk bereits ab, daher gibt es nichts hinzuzufügen."
+  },
+  "gift_error_rate_limited": {
+    "message": "Zu viele Versuche. Warten Sie eine Weile und versuchen Sie es erneut."
+  },
+  "gift_error_unavailable": {
+    "message": "Geschenkcodes sind derzeit nicht verfügbar."
+  },
+  "gift_field_label": {
+    "message": "Geschenkcode"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX oder ein Geschenklink",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Haben Sie einen Code?"
+  },
+  "gift_locked_hint": {
+    "message": "Entsperren Sie Liso, um diesen Code einzulösen."
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (Sie und 5 weitere Personen)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Einlösen",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "$1 einlösen",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Für immer Ihres."
+  },
+  "gift_result_title": {
+    "message": "Geschenk eingelöst. Viel Spaß!"
+  },
+  "gift_result_until": {
+    "message": "$1 bis $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Tarif"
   },
   "inlineLocked": {
     "message": "Liso ist gesperrt."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Vorschläge"
   },
+  "sectionSupport": {
+    "message": "Support"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "Diese Elemente gehören zu einer verwandten Website. Liso füllt sie erst nach Ihrer Bestätigung aus."
+  },
+  "supportHint": {
+    "message": "Brauchst du Hilfe? Schreib an hello@lisovault.com oder besuche die Hilfeseite. Teile niemals dein Master-Passwort oder deine Wiederherstellungsphrase."
   },
   "syncLive": {
     "message": "Live-Synchronisierung aktiv"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Vorsicht: „$1“ sieht aus wie $2, ist aber eine andere Website. Möglicherweise Phishing.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Support"
-  },
-  "supportHint": {
-    "message": "Brauchst du Hilfe? Schreib an hello@lisovault.com oder besuche die Hilfeseite. Teile niemals dein Master-Passwort oder deine Wiederherstellungsphrase."
-  },
-  "actionEmailSupport": {
-    "message": "E-Mail an Support"
-  },
-  "actionHelpWebsite": {
-    "message": "Hilfe-Website"
-  },
-  "gift_section_plan": {
-    "message": "Tarif"
-  },
-  "gift_have_code": {
-    "message": "Haben Sie einen Code?"
-  },
-  "gift_field_label": {
-    "message": "Geschenkcode"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX oder ein Geschenklink",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Code wird geprüft…"
-  },
-  "gift_duration_month": {
-    "message": "1 Monat"
-  },
-  "gift_duration_months": {
-    "message": "$1 Monate",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 Jahr"
-  },
-  "gift_duration_years": {
-    "message": "$1 Jahre",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Lifetime",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 Liso Families (Sie und 5 weitere Personen)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Einlösen",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "$1 einlösen",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Geschenk eingelöst. Viel Spaß!"
-  },
-  "gift_result_until": {
-    "message": "$1 bis $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Für immer Ihres."
-  },
-  "gift_also_subscribed": {
-    "message": "Sie haben außerdem ein kostenpflichtiges Abo. Sie können es kündigen, damit Ihnen während der Laufzeit Ihres Geschenks nichts berechnet wird."
-  },
-  "gift_locked_hint": {
-    "message": "Entsperren Sie Liso, um diesen Code einzulösen."
-  },
-  "gift_error_invalid": {
-    "message": "Dieser Code ist ungültig. Prüfen Sie ihn und versuchen Sie es erneut."
-  },
-  "gift_error_already_redeemed": {
-    "message": "Mit diesem Konto wurde bereits ein Geschenkcode eingelöst."
-  },
-  "gift_error_not_needed": {
-    "message": "Ihr aktueller Tarif deckt dieses Geschenk bereits ab, daher gibt es nichts hinzuzufügen."
-  },
-  "gift_error_unavailable": {
-    "message": "Geschenkcodes sind derzeit nicht verfügbar."
-  },
-  "gift_error_rate_limited": {
-    "message": "Zu viele Versuche. Warten Sie eine Weile und versuchen Sie es erneut."
   }
 }

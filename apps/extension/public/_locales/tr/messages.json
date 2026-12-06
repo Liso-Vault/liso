@@ -35,11 +35,17 @@
     "message": "Kullanıcı",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "Desteğe E-posta Gönder"
+  },
   "actionFill": {
     "message": "Doldur"
   },
   "actionFillAnyway": {
     "message": "Yine de doldur"
+  },
+  "actionHelpWebsite": {
+    "message": "Yardım Sitesi"
   },
   "actionHide": {
     "message": "Gizle"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Şifre Yöneticisi & Kasa"
+  },
   "generatorHint": {
     "message": "Liso'daki oluşturucu ayarlarınızı kullanır."
+  },
+  "gift_also_subscribed": {
+    "message": "Ücretli bir aboneliğiniz de var. Hediyeniz sürerken ücretlendirilmemek için aboneliğinizi iptal etmek isteyebilirsiniz."
+  },
+  "gift_checking": {
+    "message": "Kod kontrol ediliyor…"
+  },
+  "gift_duration_month": {
+    "message": "1 ay"
+  },
+  "gift_duration_months": {
+    "message": "$1 ay",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 yıl"
+  },
+  "gift_duration_years": {
+    "message": "$1 yıl",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "Bu hesap zaten bir hediye kodu kullandı."
+  },
+  "gift_error_invalid": {
+    "message": "Bu kod geçerli değil. Kontrol edip tekrar deneyin."
+  },
+  "gift_error_not_needed": {
+    "message": "Mevcut planınız bu hediyeyi zaten kapsıyor, eklenecek bir şey yok."
+  },
+  "gift_error_rate_limited": {
+    "message": "Çok fazla deneme. Bir süre bekleyip tekrar deneyin."
+  },
+  "gift_error_unavailable": {
+    "message": "Hediye kodları şu anda kullanılamıyor."
+  },
+  "gift_field_label": {
+    "message": "Hediye kodu"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX veya hediye bağlantısı",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Kodunuz mu var?"
+  },
+  "gift_locked_hint": {
+    "message": "Bu kodu kullanmak için Liso'nun kilidini açın."
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (siz ve 5 kişi daha)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Kullan",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Kullan: $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Ömür boyu sizin."
+  },
+  "gift_result_title": {
+    "message": "Hediye kullanıldı. Keyfini çıkarın!"
+  },
+  "gift_result_until": {
+    "message": "$2 tarihine kadar $1",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Plan"
   },
   "inlineLocked": {
     "message": "Liso kilitli."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Öneriler"
   },
+  "sectionSupport": {
+    "message": "Destek"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "Bu öğeler ilişkili bir siteye ait. Liso bunları yalnızca siz onayladıktan sonra doldurur."
+  },
+  "supportHint": {
+    "message": "Yardıma mı ihtiyacınız var? hello@lisovault.com adresine e-posta gönderin veya yardım sitesini ziyaret edin. Ana parolanızı veya kurtarma ifadenizi asla paylaşmayın."
   },
   "syncLive": {
     "message": "Canlı senkronizasyon açık"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Dikkat: \"$1\", $2 sitesine benziyor ama farklı bir site. Kimlik avı olabilir.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Destek"
-  },
-  "supportHint": {
-    "message": "Yardıma mı ihtiyacınız var? hello@lisovault.com adresine e-posta gönderin veya yardım sitesini ziyaret edin. Ana parolanızı veya kurtarma ifadenizi asla paylaşmayın."
-  },
-  "actionEmailSupport": {
-    "message": "Desteğe E-posta Gönder"
-  },
-  "actionHelpWebsite": {
-    "message": "Yardım Sitesi"
-  },
-  "gift_section_plan": {
-    "message": "Plan"
-  },
-  "gift_have_code": {
-    "message": "Kodunuz mu var?"
-  },
-  "gift_field_label": {
-    "message": "Hediye kodu"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX veya hediye bağlantısı",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Kod kontrol ediliyor…"
-  },
-  "gift_duration_month": {
-    "message": "1 ay"
-  },
-  "gift_duration_months": {
-    "message": "$1 ay",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 yıl"
-  },
-  "gift_duration_years": {
-    "message": "$1 yıl",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Lifetime",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 Liso Families (siz ve 5 kişi daha)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Kullan",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "Kullan: $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Hediye kullanıldı. Keyfini çıkarın!"
-  },
-  "gift_result_until": {
-    "message": "$2 tarihine kadar $1",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Ömür boyu sizin."
-  },
-  "gift_also_subscribed": {
-    "message": "Ücretli bir aboneliğiniz de var. Hediyeniz sürerken ücretlendirilmemek için aboneliğinizi iptal etmek isteyebilirsiniz."
-  },
-  "gift_locked_hint": {
-    "message": "Bu kodu kullanmak için Liso'nun kilidini açın."
-  },
-  "gift_error_invalid": {
-    "message": "Bu kod geçerli değil. Kontrol edip tekrar deneyin."
-  },
-  "gift_error_already_redeemed": {
-    "message": "Bu hesap zaten bir hediye kodu kullandı."
-  },
-  "gift_error_not_needed": {
-    "message": "Mevcut planınız bu hediyeyi zaten kapsıyor, eklenecek bir şey yok."
-  },
-  "gift_error_unavailable": {
-    "message": "Hediye kodları şu anda kullanılamıyor."
-  },
-  "gift_error_rate_limited": {
-    "message": "Çok fazla deneme. Bir süre bekleyip tekrar deneyin."
   }
 }

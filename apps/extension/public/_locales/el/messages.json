@@ -35,11 +35,17 @@
     "message": "Χρήστης",
     "description": "Button: copy the username"
   },
+  "actionEmailSupport": {
+    "message": "Αποστολή email στην υποστήριξη"
+  },
   "actionFill": {
     "message": "Συμπλήρωση"
   },
   "actionFillAnyway": {
     "message": "Συμπλήρωση παρ' όλα αυτά"
+  },
+  "actionHelpWebsite": {
+    "message": "Ιστότοπος βοήθειας"
   },
   "actionHide": {
     "message": "Απόκρυψη"
@@ -247,8 +253,100 @@
     "message": "Liso",
     "description": "Product name"
   },
+  "extStoreName": {
+    "message": "Liso: Διαχείριση Κωδικών"
+  },
   "generatorHint": {
     "message": "Χρησιμοποιεί τις ρυθμίσεις της γεννήτριάς σας από το Liso."
+  },
+  "gift_also_subscribed": {
+    "message": "Έχετε επίσης συνδρομή επί πληρωμή. Ίσως θέλετε να την ακυρώσετε, ώστε να μη χρεώνεστε όσο διαρκεί το δώρο σας."
+  },
+  "gift_checking": {
+    "message": "Έλεγχος κωδικού…"
+  },
+  "gift_duration_month": {
+    "message": "1 μήνας"
+  },
+  "gift_duration_months": {
+    "message": "$1 μήνες",
+    "description": "$1 a number of months (2 to 24)"
+  },
+  "gift_duration_year": {
+    "message": "1 έτος"
+  },
+  "gift_duration_years": {
+    "message": "$1 έτη",
+    "description": "$1 a number of years"
+  },
+  "gift_error_already_redeemed": {
+    "message": "Αυτός ο λογαριασμός έχει ήδη εξαργυρώσει κωδικό δώρου."
+  },
+  "gift_error_invalid": {
+    "message": "Αυτός ο κωδικός δεν είναι έγκυρος. Ελέγξτε τον και δοκιμάστε ξανά."
+  },
+  "gift_error_not_needed": {
+    "message": "Το τρέχον πρόγραμμά σας καλύπτει ήδη αυτό το δώρο, οπότε δεν υπάρχει κάτι να προστεθεί."
+  },
+  "gift_error_rate_limited": {
+    "message": "Πάρα πολλές προσπάθειες. Περιμένετε λίγο και δοκιμάστε ξανά."
+  },
+  "gift_error_unavailable": {
+    "message": "Οι κωδικοί δώρου δεν είναι διαθέσιμοι αυτήν τη στιγμή."
+  },
+  "gift_field_label": {
+    "message": "Κωδικός δώρου"
+  },
+  "gift_field_placeholder": {
+    "message": "LISO-XXXXX-XXXXX ή σύνδεσμος δώρου",
+    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
+  },
+  "gift_have_code": {
+    "message": "Έχετε κωδικό;"
+  },
+  "gift_locked_hint": {
+    "message": "Ξεκλειδώστε το Liso για να εξαργυρώσετε αυτόν τον κωδικό."
+  },
+  "gift_plan_families": {
+    "message": "Liso Families",
+    "description": "Plan name"
+  },
+  "gift_plan_lifetime": {
+    "message": "Liso Lifetime",
+    "description": "Plan name"
+  },
+  "gift_plan_premium": {
+    "message": "Liso Premium",
+    "description": "Plan name"
+  },
+  "gift_preview_families": {
+    "message": "$1 Liso Families (εσείς και άλλα 5 άτομα)",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_preview_premium": {
+    "message": "$1 Liso Premium",
+    "description": "$1 a length such as \"3 months\" or \"1 year\""
+  },
+  "gift_redeem": {
+    "message": "Εξαργύρωση",
+    "description": "Button"
+  },
+  "gift_redeem_named": {
+    "message": "Εξαργύρωση: $1",
+    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
+  },
+  "gift_result_lifetime": {
+    "message": "Liso Lifetime. Δικό σας για πάντα."
+  },
+  "gift_result_title": {
+    "message": "Το δώρο εξαργυρώθηκε. Απολαύστε το!"
+  },
+  "gift_result_until": {
+    "message": "$1 έως $2",
+    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
+  },
+  "gift_section_plan": {
+    "message": "Πρόγραμμα"
   },
   "inlineLocked": {
     "message": "Το Liso είναι κλειδωμένο."
@@ -501,6 +599,9 @@
   "sectionSuggestions": {
     "message": "Προτάσεις"
   },
+  "sectionSupport": {
+    "message": "Υποστήριξη"
+  },
   "serverCloud": {
     "message": "Liso Cloud"
   },
@@ -545,6 +646,9 @@
   },
   "suggestionExplain": {
     "message": "Αυτά τα στοιχεία ανήκουν σε σχετικό ιστότοπο. Το Liso τα συμπληρώνει μόνο αφού επιβεβαιώσετε."
+  },
+  "supportHint": {
+    "message": "Χρειάζεστε βοήθεια; Στείλτε email στο hello@lisovault.com ή επισκεφθείτε τον ιστότοπο βοήθειας. Μην μοιράζεστε ποτέ τον κύριο κωδικό ή τη φράση ανάκτησης."
   },
   "syncLive": {
     "message": "Ζωντανός συγχρονισμός ενεργός"
@@ -602,106 +706,5 @@
   "warnLookalike": {
     "message": "Προσοχή: το «$1» μοιάζει με το $2 αλλά είναι διαφορετικός ιστότοπος. Μπορεί να είναι ηλεκτρονικό ψάρεμα.",
     "description": "$1 host, $2 known site"
-  },
-  "sectionSupport": {
-    "message": "Υποστήριξη"
-  },
-  "supportHint": {
-    "message": "Χρειάζεστε βοήθεια; Στείλτε email στο hello@lisovault.com ή επισκεφθείτε τον ιστότοπο βοήθειας. Μην μοιράζεστε ποτέ τον κύριο κωδικό ή τη φράση ανάκτησης."
-  },
-  "actionEmailSupport": {
-    "message": "Αποστολή email στην υποστήριξη"
-  },
-  "actionHelpWebsite": {
-    "message": "Ιστότοπος βοήθειας"
-  },
-  "gift_section_plan": {
-    "message": "Πρόγραμμα"
-  },
-  "gift_have_code": {
-    "message": "Έχετε κωδικό;"
-  },
-  "gift_field_label": {
-    "message": "Κωδικός δώρου"
-  },
-  "gift_field_placeholder": {
-    "message": "LISO-XXXXX-XXXXX ή σύνδεσμος δώρου",
-    "description": "Placeholder; keep LISO-XXXXX-XXXXX as is"
-  },
-  "gift_checking": {
-    "message": "Έλεγχος κωδικού…"
-  },
-  "gift_duration_month": {
-    "message": "1 μήνας"
-  },
-  "gift_duration_months": {
-    "message": "$1 μήνες",
-    "description": "$1 a number of months (2 to 24)"
-  },
-  "gift_duration_year": {
-    "message": "1 έτος"
-  },
-  "gift_duration_years": {
-    "message": "$1 έτη",
-    "description": "$1 a number of years"
-  },
-  "gift_plan_premium": {
-    "message": "Liso Premium",
-    "description": "Plan name"
-  },
-  "gift_plan_families": {
-    "message": "Liso Families",
-    "description": "Plan name"
-  },
-  "gift_plan_lifetime": {
-    "message": "Liso Lifetime",
-    "description": "Plan name"
-  },
-  "gift_preview_premium": {
-    "message": "$1 Liso Premium",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_preview_families": {
-    "message": "$1 Liso Families (εσείς και άλλα 5 άτομα)",
-    "description": "$1 a length such as \"3 months\" or \"1 year\""
-  },
-  "gift_redeem": {
-    "message": "Εξαργύρωση",
-    "description": "Button"
-  },
-  "gift_redeem_named": {
-    "message": "Εξαργύρωση: $1",
-    "description": "Button; $1 the gift, such as \"3 months of Liso Premium\""
-  },
-  "gift_result_title": {
-    "message": "Το δώρο εξαργυρώθηκε. Απολαύστε το!"
-  },
-  "gift_result_until": {
-    "message": "$1 έως $2",
-    "description": "$1 a plan name such as \"Liso Premium\", $2 the end date"
-  },
-  "gift_result_lifetime": {
-    "message": "Liso Lifetime. Δικό σας για πάντα."
-  },
-  "gift_also_subscribed": {
-    "message": "Έχετε επίσης συνδρομή επί πληρωμή. Ίσως θέλετε να την ακυρώσετε, ώστε να μη χρεώνεστε όσο διαρκεί το δώρο σας."
-  },
-  "gift_locked_hint": {
-    "message": "Ξεκλειδώστε το Liso για να εξαργυρώσετε αυτόν τον κωδικό."
-  },
-  "gift_error_invalid": {
-    "message": "Αυτός ο κωδικός δεν είναι έγκυρος. Ελέγξτε τον και δοκιμάστε ξανά."
-  },
-  "gift_error_already_redeemed": {
-    "message": "Αυτός ο λογαριασμός έχει ήδη εξαργυρώσει κωδικό δώρου."
-  },
-  "gift_error_not_needed": {
-    "message": "Το τρέχον πρόγραμμά σας καλύπτει ήδη αυτό το δώρο, οπότε δεν υπάρχει κάτι να προστεθεί."
-  },
-  "gift_error_unavailable": {
-    "message": "Οι κωδικοί δώρου δεν είναι διαθέσιμοι αυτήν τη στιγμή."
-  },
-  "gift_error_rate_limited": {
-    "message": "Πάρα πολλές προσπάθειες. Περιμένετε λίγο και δοκιμάστε ξανά."
   }
 }
