@@ -1,7 +1,6 @@
 # liso_legacy_v1
 
-Read-only decoder for **Liso v1 (1.3.5)** data, used only to migrate users to v2
-(`docs/PLAN.md` §8). Apache-2.0.
+Read-only decoder for **Liso v1 (1.3.5)** data, used only to migrate users to v2. Apache-2.0.
 
 It re-implements, in pure Dart on `pointycastle` and `crypto`, exactly what v1 did with
 `bip39 1.0.6`, `bip32 2.0.0`, `eth_sig_util 0.0.9`, `encrypt 5.0.1` / `pointycastle 4.0.0`,

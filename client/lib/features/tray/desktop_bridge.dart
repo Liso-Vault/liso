@@ -67,12 +67,16 @@ class TrayLabels {
     required this.quickPanel,
     required this.lock,
     required this.quit,
+    this.version,
   });
   final String tooltip;
   final String openLiso;
   final String quickPanel;
   final String lock;
   final String quit;
+
+  /// "Version 2.2.0 (76)": a greyed-out line above Quit.
+  final String? version;
 }
 
 /// Whether a tray host shows status icons. Linux desktops without a StatusNotifierItem host

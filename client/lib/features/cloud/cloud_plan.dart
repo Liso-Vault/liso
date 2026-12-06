@@ -3,6 +3,7 @@
 // usage), the Premium gate (`premiumProvider`) and the reasons the app sends someone to the
 // paywall. Small and eagerly loaded: the vault list (trial banner), 2FA, Health and error
 // toasts (quota errors) use it; the paywall itself is a deferred library.
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:liso_sdk/liso_sdk.dart';
@@ -13,7 +14,22 @@ import '../../state/vault_repository.dart';
 import '../../ui/adaptive_sheet.dart';
 import 'billing.dart';
 
-final Uri termsUrl = Uri.parse('https://lisovault.com/terms');
+/// Liso's own Terms of Use (web app, Windows, Linux, Android, extension).
+final Uri lisoTermsUrl = Uri.parse('https://lisovault.com/terms');
+
+/// Apple's Licensed Application End User License Agreement, used as the app's terms on the
+/// App Store (no custom EULA is set in App Store Connect).
+final Uri appleStandardEulaUrl = Uri.parse(
+  'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
+);
+
+/// The Terms of Use link: Apple's standard EULA on iOS and macOS, Liso's terms elsewhere.
+Uri get termsUrl =>
+    !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.macOS)
+    ? appleStandardEulaUrl
+    : lisoTermsUrl;
 final Uri privacyUrl = Uri.parse('https://lisovault.com/privacy');
 
 /// Why the paywall was opened; shown as a short line above the plans.
@@ -340,6 +356,51 @@ bool trialJustEnded(String cachedBefore, String accountId, String planNow) =>
 
 /// Null when billing is hidden (self-hosted, This Device Only, unofficial builds) or the
 /// device has no server connection. Not retried automatically.
+/// Asks the server to re-read this account's RevenueCat purchases and record them.
+const String revenueCatSyncPath = '/cloud/v1/billing/revenuecat/sync';
+
+/// Last sync attempt per account, so a plan the server still won't grant (for example a
+/// sandbox purchase on a server that refuses them) is not re-requested on every rebuild.
+final Map<String, DateTime> _lastStoreSync = {};
+
+/// How long after a sync attempt the plan loader waits before trying again.
+const Duration storeSyncInterval = Duration(minutes: 1);
+
+@visibleForTesting
+void resetStoreSyncThrottle() => _lastStoreSync.clear();
+
+/// Returns the entitlements JSON to show: [server] as is, unless the server reports no paid
+/// plan while [store] (RevenueCat billing; null elsewhere) reports an active purchase. Then it calls [sync]
+/// (`POST` [revenueCatSyncPath]) and uses the server's updated entitlements.
+///
+/// That mismatch happens when RevenueCat sends no webhook: a purchase made while signed out
+/// (an anonymous RevenueCat user, e.g. in v1) and merged into this account at sign-in or on
+/// restore. Any failure keeps [server]: the server stays the source of truth.
+Future<Map<String, dynamic>> reconcileStorePurchase({
+  required Map<String, dynamic> server,
+  required String accountId,
+  required BillingService? store,
+  required Future<Map<String, dynamic>> Function() sync,
+  DateTime Function() now = DateTime.now,
+}) async {
+  final plan = server['plan'];
+  final unpaid = plan == 'free' || plan == 'trial' || plan == 'none';
+  if (!unpaid || store == null) return server;
+  final last = _lastStoreSync[accountId];
+  if (last != null && now().difference(last) < storeSyncInterval) {
+    return server;
+  }
+  try {
+    if (!(await store.status()).active) return server;
+    _lastStoreSync[accountId] = now();
+    final r = await sync();
+    final e = r['entitlements'];
+    return e is Map<String, dynamic> ? e : server;
+  } on Object catch (_) {
+    return server;
+  }
+}
+
 final cloudPlanProvider = FutureProvider.autoDispose<CloudPlanInfo?>((
   ref,
 ) async {
@@ -348,7 +409,18 @@ final cloudPlanProvider = FutureProvider.autoDispose<CloudPlanInfo?>((
   final api = liso?.api;
   if (liso == null || api == null) return null;
   final info = CloudPlanInfo.fromJson(
-    await api.extensionJson('GET', WebCheckoutBilling.entitlementsPath),
+    await reconcileStorePurchase(
+      server: await api.extensionJson(
+        'GET',
+        WebCheckoutBilling.entitlementsPath,
+      ),
+      accountId: liso.accountId,
+      store: switch (ref.read(billingProvider)) {
+        final RevenueCatBilling b => b,
+        _ => null,
+      },
+      sync: () => api.extensionJson('POST', revenueCatSyncPath),
+    ),
   );
   final prefs = ref.read(prefsProvider);
   if (trialJustEnded(

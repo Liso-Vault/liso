@@ -27,6 +27,7 @@ import 'field_views.dart';
 import 'item_extras.dart';
 import 'vault_state.dart';
 import '../../ui/insets.dart';
+import '../../core/crypto_features.dart';
 
 class ItemDetailScreen extends StatelessWidget {
   const ItemDetailScreen({
@@ -347,7 +348,13 @@ class ItemDetailView extends ConsumerWidget {
                           const SizedBox(height: 2),
                           Text(
                             [
-                              tmpl?.title ?? i.template.templateId,
+                              tmpl?.title ??
+                                  (cryptoFeaturesAvailable ||
+                                          !isCryptoTemplateId(
+                                            i.template.templateId,
+                                          )
+                                      ? i.template.templateId
+                                      : t('item')),
                               repo.vaultName(vaultId),
                             ].where((s) => s.isNotEmpty).join(' · '),
                             style: Theme.of(context).textTheme.bodyMedium
@@ -476,7 +483,7 @@ class ItemDetailView extends ConsumerWidget {
                   ],
                 ),
               ],
-              if (Web3ItemSection.appliesTo(i))
+              if (cryptoFeaturesAvailable && Web3ItemSection.appliesTo(i))
                 Web3ItemSection(item: i, locked: locked),
               SectionTitle(t('details')),
               FieldGroup(

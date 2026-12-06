@@ -498,7 +498,11 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
                           icon: Symbols.workspace_premium_rounded,
                           title: t('v1_pro_claim'),
                           subtitle: cloud.canClaimPro
-                              ? t('v1_pro_claim_desc')
+                              ? t(
+                                  showGumroadKeyField
+                                      ? 'v1_pro_claim_desc'
+                                      : 'v1_pro_claim_desc_apple',
+                                )
                               : t('v1_pro_sign_in_needed'),
                           badgeColor: SettingsAccent.amber(context),
                           showChevron: false,

@@ -2,10 +2,10 @@
 //
 // Agent approvals on the Lock Screen and in the Dynamic Island, like the Mac notch. Shows only
 // what the push carried (the AI app's name and the expiry). Review opens Liso on the approval
-// sheet (Face ID or the master password there); Deny answers without opening the app.
+// sheet; Deny opens Liso, which sends the deny right after the unlock (answers are signed by
+// the unlocked device, and Liso locks with the phone).
 
 import ActivityKit
-import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -18,6 +18,10 @@ private func L(_ key: String) -> String {
 
 private func reviewURL(_ id: String) -> URL {
   URL(string: "liso://approval/\(id)") ?? URL(string: "liso://approval")!
+}
+
+private func denyURL(_ id: String) -> URL {
+  URL(string: "liso://approval/\(id)?deny=1") ?? URL(string: "liso://approval")!
 }
 
 struct ApprovalLiveActivity: Widget {
@@ -145,15 +149,14 @@ private struct Actions: View {
     let open = s.denied != true && !context.isStale && s.expiry > Date()
     if open {
       HStack(spacing: 10) {
-        Button(intent: DenyApprovalIntent(approvalId: context.attributes.approvalId)) {
+        Link(destination: denyURL(context.attributes.approvalId)) {
           Text(L("la_deny"))
             .font(.system(size: 14, weight: .semibold))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
+            .foregroundColor(dangerRed)
+            .background(Capsule().fill(Color.white.opacity(0.14)))
         }
-        .buttonStyle(.plain)
-        .foregroundColor(dangerRed)
-        .background(Capsule().fill(Color.white.opacity(0.14)))
 
         Link(destination: reviewURL(context.attributes.approvalId)) {
           Text(L("la_review"))

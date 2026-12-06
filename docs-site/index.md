@@ -112,8 +112,8 @@ liso run --env PGPASSWORD=liso://Personal/Prod%20DB/password -- psql -h db.inter
 ```
 
 ```sh [Connect an AI agent]
-# Adds a scoped, approval-gated Liso MCP server to Claude Code.
-liso mcp setup --client claude-code --create-token --profile agent --approval first-use --write
+# Adds a scoped, approval-gated Liso MCP server to Codex.
+liso mcp connect --client codex
 ```
 
 :::

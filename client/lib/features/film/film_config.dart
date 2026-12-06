@@ -119,6 +119,8 @@ class FilmConfig {
     required this.durationSeconds,
     this.landscape,
     this.portrait,
+    this.appleLandscape,
+    this.applePortrait,
     this.youtubeChannel,
   });
 
@@ -130,6 +132,29 @@ class FilmConfig {
   final int durationSeconds;
   final FilmCut? landscape;
   final FilmCut? portrait;
+
+  /// The cuts for iPhone, iPad and Mac (`apple.landscape` / `apple.portrait`): a cut without any
+  /// crypto scene (App Store; see `cryptoFeaturesAvailable`). Apple devices play only these, and
+  /// show no film when film.json has none.
+  final FilmCut? appleLandscape;
+  final FilmCut? applePortrait;
+
+  /// The config as [target] sees it: on [FilmTarget.apple] the main cuts are replaced by the
+  /// Apple cuts (none means no film there) and the YouTube channel link is dropped.
+  FilmConfig forTarget(FilmTarget target) => target != FilmTarget.apple
+      ? this
+      : FilmConfig(
+          schema: schema,
+          enabled: enabled,
+          version: version,
+          durationSeconds: durationSeconds,
+          landscape: appleLandscape,
+          portrait: applePortrait,
+          appleLandscape: appleLandscape,
+          applePortrait: applePortrait,
+          // The channel's films include the crypto scene: no link from the Apple apps.
+          youtubeChannel: null,
+        );
 
   /// Liso's YouTube channel (`youtube.channel`), opened outside the app from Settings and the
   /// film's end screen. The film itself never plays from YouTube. Null hides those links.
@@ -179,6 +204,13 @@ class FilmConfig {
     final landscape = FilmCut.parse(json['landscape'], portrait: false);
     final portrait = FilmCut.parse(json['portrait'], portrait: true);
     if (landscape == null && portrait == null) return null;
+    final apple = json['apple'];
+    final appleLandscape = apple is Map
+        ? FilmCut.parse(apple['landscape'], portrait: false)
+        : null;
+    final applePortrait = apple is Map
+        ? FilmCut.parse(apple['portrait'], portrait: true)
+        : null;
     return FilmConfig(
       schema: schema,
       enabled: true,
@@ -186,6 +218,8 @@ class FilmConfig {
       durationSeconds: duration,
       landscape: landscape,
       portrait: portrait,
+      appleLandscape: appleLandscape,
+      applePortrait: applePortrait,
       youtubeChannel: channel,
     );
   }
@@ -197,6 +231,11 @@ class FilmConfig {
     'duration_s': durationSeconds,
     'landscape': landscape?.toJson(),
     'portrait': portrait?.toJson(),
+    if (appleLandscape != null || applePortrait != null)
+      'apple': {
+        'landscape': appleLandscape?.toJson(),
+        'portrait': applePortrait?.toJson(),
+      },
     'youtube': youtubeChannel == null ? null : {'channel': '$youtubeChannel'},
   };
 

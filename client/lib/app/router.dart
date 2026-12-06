@@ -238,7 +238,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: giftRedeemPath,
           builder: (_, s) => deferred(
             redeem.loadLibrary,
-            () => redeem.RedeemScreen(initialCode: s.uri.queryParameters['code']),
+            () =>
+                redeem.RedeemScreen(initialCode: s.uri.queryParameters['code']),
           ),
         ),
       StatefulShellRoute.indexedStack(

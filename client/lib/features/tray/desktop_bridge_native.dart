@@ -179,13 +179,25 @@ class NativeDesktopBridge implements DesktopBridge {
       menu.addItem(item);
     }
 
-    // Only these four entries: never item titles, usernames or codes (accessibility APIs
+    // Only these entries (and the app version): never item titles, usernames or codes (accessibility APIs
     // can read native menus).
     add(labels.openLiso, TrayAction.openLiso);
     add(labels.quickPanel, TrayAction.quickPanel);
     menu.addSeparator();
     add(labels.lock, TrayAction.lock);
     menu.addSeparator();
+    final version = labels.version;
+    if (version != null) {
+      final item = na.MenuItem.createWithLabelAndType(
+        version,
+        na.MenuItemType.normal,
+      );
+      if (item != null) {
+        item.isEnabled = false;
+        items.add(item);
+        menu.addItem(item);
+      }
+    }
     add(labels.quit, TrayAction.quit);
     tray.setContextMenu(menu);
     final old = _menu;

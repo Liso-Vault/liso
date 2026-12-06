@@ -167,12 +167,12 @@ class RevenueCatBilling implements BillingService {
     _ => null,
   };
 
-  /// Whether a store test (sandbox) purchase counts. The production server ignores sandbox
-  /// purchases, so release builds do too: otherwise a tester's sandbox purchase shows
-  /// "You're on Liso Cloud" here while the server, and every Premium gate, still says trial
-  /// or Free. Debug builds talk to the dev server, which accepts them.
+  /// Whether a store test (sandbox) purchase counts. True in every build: App Review buys in
+  /// the sandbox against the production app, and the production server accepts sandbox
+  /// purchases (`REVENUECAT_ALLOW_SANDBOX`), so a reviewer's purchase must unlock Premium.
+  /// Only the developer's sandbox accounts and invited TestFlight testers can make them.
   @visibleForTesting
-  static bool countsSandbox = !kReleaseMode;
+  static bool countsSandbox = true;
 
   BillingStatus _status(rc.CustomerInfo info) {
     rc.EntitlementInfo? pick(String id) {

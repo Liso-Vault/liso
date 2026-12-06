@@ -13,6 +13,7 @@ import '../../ui/snack.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../agents/agents_controller.dart';
+import '../cloud/billing.dart' show billingStatusProvider;
 import '../cloud/cloud_plan.dart';
 import '../vault/folder_actions.dart';
 import '../vault/vault_state.dart';
@@ -208,9 +209,15 @@ class Sidebar extends ConsumerWidget {
       );
     }
 
-    // Liso Cloud Free and trial: a quiet, always-there way to the plans (PLAN §10.2).
+    // Liso Cloud Free and trial: a quiet, always-there way to the plans (PLAN §10.2). Hidden
+    // once store billing reports an active purchase, even before the server has recorded it
+    // (the server can still say `trial` for a while after a purchase or restore).
     final planInfo = ref.watch(cloudPlanProvider).value;
-    final upgrade = planInfo != null && (planInfo.isFree || planInfo.inTrial);
+    final storeActive = ref.watch(billingStatusProvider).value?.active == true;
+    final upgrade =
+        planInfo != null &&
+        !storeActive &&
+        (planInfo.isFree || planInfo.inTrial);
     final folders = ref.watch(folderTreeProvider);
     final multiVault = ref.watch(vaultsProvider).length > 1;
     final repo = ref.watch(vaultRepositoryProvider);

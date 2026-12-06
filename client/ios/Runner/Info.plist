@@ -107,9 +107,7 @@
 		<string>Liso uses the camera to scan 2FA and device pairing QR codes.</string>
 		<key>NSFaceIDUsageDescription</key>
 		<string>Liso uses Face ID to unlock your vault.</string>
-		<!-- Export compliance: see docs/EXPORT-COMPLIANCE.md (mass-market 5D992.c, standard algorithms). -->
-		<key>ITSAppUsesNonExemptEncryption</key>
-		<false/>
+		<!-- Export compliance: no ITSAppUsesNonExemptEncryption key on purpose; each build is answered in App Store Connect (docs/EXPORT-COMPLIANCE.md §3.2). -->
 		<key>UIStatusBarHidden</key>
 		<false/>
 		<!-- Silent agent-approval "closed" pushes remove the notification (packages/liso_push). -->

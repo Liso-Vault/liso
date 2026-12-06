@@ -107,7 +107,7 @@ How the web build differs:
   Cloud, paywall), the Emergency Kit PDF and the zxcvbn dictionaries are deferred libraries
   that download on first use.
 
-Web threat model (PLAN §9.4): a web vault trusts the JavaScript the server sends on every load,
+Web threat model: a web vault trusts the JavaScript the server sends on every load,
 so whoever controls the host (or its CDN, or a compromised deploy) can ship code that reads the
 vault after unlock. Self-hosters should serve their own build. The non-extractable key keeps
 the device seed from being copied out of the browser profile as raw bytes, but any script in

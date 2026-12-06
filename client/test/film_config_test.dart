@@ -234,6 +234,39 @@ void main() {
     });
   });
 
+  group('Apple cut (no crypto scene on the App Store)', () {
+    test('Apple devices see no film until film.json has an apple cut', () {
+      final c = FilmConfig.tryParse(jsonEncode(_sample()))!;
+      expect(c.available, isTrue);
+      final apple = c.forTarget(FilmTarget.apple);
+      expect(apple.available, isFalse);
+      expect(apple.youtubeChannel, isNull);
+      expect(c.forTarget(FilmTarget.android).available, isTrue);
+      expect(kBundledFilm.forTarget(FilmTarget.apple).available, isFalse);
+    });
+
+    test('Apple devices play only the apple cut, and it round-trips', () {
+      final json = _sample();
+      json['apple'] = {
+        'landscape': {
+          'width': 1920,
+          'height': 1080,
+          'mp4': 'https://media.lisovault.com/film/apple-1920x1080.mp4',
+        },
+      };
+      final c = FilmConfig.tryParse(jsonEncode(json))!;
+      final apple = c.forTarget(FilmTarget.apple);
+      expect(apple.available, isTrue);
+      expect('${apple.landscape!.mp4}', contains('apple-1920x1080'));
+      expect(apple.portrait, isNull);
+      expect(FilmConfig.tryParse(c.encode())!.appleLandscape, isNotNull);
+      expect(
+        '${c.forTarget(FilmTarget.web).landscape!.mp4}',
+        isNot(contains('apple')),
+      );
+    });
+  });
+
   group('filmUpright', () {
     test('only an upright phone-width screen gets the 9:16 cut', () {
       expect(filmUpright(_phone), isTrue);

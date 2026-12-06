@@ -19,7 +19,12 @@ import 'quick_panel_controller.dart';
 /// (biometrics or passcode, passkey, PIN, master password), compact. Lists nothing.
 /// Biometric and passkey prompts keep the panel open while the OS dialog has focus.
 class QuickUnlockView extends ConsumerStatefulWidget {
-  const QuickUnlockView({super.key});
+  const QuickUnlockView({super.key, this.autoPrompt = true});
+
+  /// Whether to trigger the OS biometric prompt automatically on open. Disabled when the
+  /// vault auto-locks while the quick panel is already open so the panel rests on its locked
+  /// state until the user chooses to unlock.
+  final bool autoPrompt;
 
   @override
   ConsumerState<QuickUnlockView> createState() => _QuickUnlockViewState();
@@ -42,7 +47,7 @@ class _QuickUnlockViewState extends ConsumerState<QuickUnlockView> {
     _recentAuth = ref.read(recentAuthProvider);
     final liso = ref.read(lisoProvider).requireValue;
     _usePin = !liso.passkeyUsable && liso.pinUsable;
-    if (liso.biometricUsable) {
+    if (widget.autoPrompt && liso.biometricUsable) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(_biometric()),
       );
@@ -196,7 +201,7 @@ class _QuickUnlockViewState extends ConsumerState<QuickUnlockView> {
                   controller: _pw,
                   focusNode: _focus,
                   label: t('master_password'),
-                  autofocus: true,
+                  autofocus: widget.autoPrompt,
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) => _password(),
                 ),
@@ -238,7 +243,9 @@ class _QuickUnlockViewState extends ConsumerState<QuickUnlockView> {
                   icon: const Icon(Symbols.passkey_rounded),
                   label: Text(t('unlock_with_passkey')),
                 ),
-              if (liso != null && liso.pinUsable && (liso.hasPassword || !usePin))
+              if (liso != null &&
+                  liso.pinUsable &&
+                  (liso.hasPassword || !usePin))
                 TextButton(
                   key: const Key('quick.unlock.switch'),
                   onPressed: _busy

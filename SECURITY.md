@@ -108,7 +108,8 @@ on GitHub-hosted runners, with no maintainer machine in the path:
   issuer `https://token.actions.githubusercontent.com`), and a GitHub build provenance
   attestation (`gh attestation verify <archive> --repo Liso-Vault/liso`);
 - macOS binaries are signed with our Developer ID (hardened runtime) and notarized by Apple;
-  Windows binaries and DLLs are Authenticode-signed through Azure Artifact Signing;
+  Windows Authenticode signing is pending (Windows builds currently ship UNSIGNED — verify via
+  `SHA256SUMS` and Sigstore);
 - release notes say **UNSIGNED** for any platform built without its code-signing certificate.
 
 Step-by-step checks are in [dart/cli/README.md](dart/cli/README.md#verify-a-download), and

@@ -8,7 +8,7 @@
 //   `takePending` → {deny: [ids], open: id?} queued before Dart listened
 // Native → Dart:
 //   `token` {token}         new push-to-start token (re-register with the server)
-//   `deny` {id}             Deny tapped on the activity
+//   `deny` {id}             Deny tapped (liso://approval/<id>?deny=1)
 //   `open` {id}             Review tapped (liso://approval/<id>)
 
 import ActivityKit
@@ -63,12 +63,20 @@ final class LisoLiveActivityPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCyc
     return handled
   }
 
-  /// `liso://approval/<id>`. Returns true when the URL was ours.
+  /// `liso://approval/<id>` (Review) and `liso://approval/<id>?deny=1` (Deny). Returns true
+  /// when the URL was ours.
   @discardableResult
   static func handle(url: URL) -> Bool {
     guard url.scheme == "liso", url.host == "approval" else { return false }
     let id = url.pathComponents.dropFirst().first?.lowercased() ?? ""
     guard isApprovalId(id) else { return true }
+    let deny = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+      .queryItems?.contains { $0.name == "deny" && $0.value == "1" } ?? false
+    if deny {
+      // Held in the inbox until Dart listens (a cold launch from the activity).
+      LiveActivityInbox.addDeny(id)
+      return true
+    }
     if let plugin = current {
       plugin.channel.invokeMethod("open", arguments: ["id": id])
     } else {

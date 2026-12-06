@@ -70,8 +70,9 @@ class FilmConfigNotifier extends Notifier<FilmConfig> {
   @override
   FilmConfig build() {
     final cached = ref.read(prefsProvider).filmConfigCache;
-    return (cached.isEmpty ? null : FilmConfig.tryParse(cached)) ??
-        kBundledFilm;
+    return ((cached.isEmpty ? null : FilmConfig.tryParse(cached)) ??
+            kBundledFilm)
+        .forTarget(currentFilmTarget());
   }
 
   /// Fetches film.json when the saved copy is older than [maxAge]; returns the config to use.
@@ -98,14 +99,15 @@ class FilmConfigNotifier extends Notifier<FilmConfig> {
     } on Object {
       text = null;
     }
-    if (!ref.mounted) return kBundledFilm;
+    if (!ref.mounted) return kBundledFilm.forTarget(currentFilmTarget());
     final parsed = text == null ? null : FilmConfig.tryParse(text);
     if (parsed == null) return state;
     ref.read(prefsProvider)
       ..filmConfigCache = parsed.encode()
       ..filmConfigFetchedAt = DateTime.now().millisecondsSinceEpoch;
-    state = parsed;
-    return parsed;
+    final mine = parsed.forTarget(currentFilmTarget());
+    state = mine;
+    return mine;
   }
 }
 

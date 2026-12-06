@@ -52,7 +52,8 @@ Liso Cloud Free is never read-only. You can add, edit and sync items on every de
 
 - **2FA codes** show **Upgrade to see codes** with a lock. You can still add 2FA entries, rename
   them, use **Show QR Code** to move them to another app, and export them.
-- **Password Health** lists its categories with a lock, no counts and no scan.
+- **Password Health** runs on-device and shows per-category item counts ("N items need attention")
+  with a lock; upgrading unlocks the full item list and Breach Scanner.
 - Free accounts also have daily limits against abuse: 10,000 changes and 64 MiB of item data a day,
   reset at 00:00 UTC. Hitting one shows "You've reached today's sync limit".
 
@@ -87,8 +88,14 @@ How you pay depends on the platform:
 | Platform | Payment |
 |---|---|
 | iPhone, iPad, Mac | App Store |
-| Android | Google Play |
-| Windows, Linux, web app | Browser checkout |
+| Android (Google Play) | Google Play |
+| Android (FOSS APK), Windows, Linux, web app | Browser checkout (Dodo Payments) |
+
+### Gift codes
+
+Have a gift code (`LISO-XXXXX-XXXXX`)? Open **Settings → Liso Cloud → Have a Code?** on the web app,
+browser extension, Windows, Linux, or FOSS Android build (or visit `https://lisovault.com/g/<code>`).
+Gift codes unlock a stated Liso Cloud plan without payment and do not auto-renew.
 
 ### Browser checkout (Windows, Linux, web)
 

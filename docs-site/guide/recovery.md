@@ -34,11 +34,13 @@ the date. It's the recommended way to keep your phrase.
 > Your recovery phrase restores your vault if you forget your master password or lose your
 > devices. ... Liso cannot recover your account without this phrase. Keep it offline and private.
 
-### Save it when you create your vault
+### Save it when you create your vault (or right after fast-start)
 
-When you create a vault, Liso shows the 24 words, asks you to confirm some of them, then offers
-the Emergency Kit with **Print** or **Save PDF**. In the web app, use **Save PDF**, then print the
-PDF from your browser.
+When you set up with a master password, Liso shows the 24 words, asks you to confirm some of them,
+then offers the Emergency Kit with **Print** or **Save PDF**. If you used one-tap fast-start
+(passwordless onboarding on iPhone, iPad, Android, or Mac), open the **Back up your recovery
+phrase** prompt in the app to view and confirm your 24 words and save the Emergency Kit. In the web
+app, use **Save PDF**, then print the PDF from your browser.
 
 ### Make a new Emergency Kit later
 

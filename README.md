@@ -21,6 +21,7 @@
 <p align="center">
   <a href="https://lisovault.com/download"><b>Get Liso</b></a> ·
   <a href="https://lisovault.com"><b>Website</b></a> ·
+  <a href="https://docs.lisovault.com"><b>Docs</b></a> ·
   <a href="https://app.lisovault.com"><b>Web app</b></a> ·
   <a href="https://lisovault.com/pricing"><b>Pricing</b></a> ·
   <a href="https://lisovault.com/cli-mcp"><b>CLI &amp; MCP</b></a> ·
@@ -31,10 +32,10 @@
 </p>
 
 > [!NOTE]
-> **Liso is out on iPhone, iPad, Android, Mac and the web: [get it here](https://lisovault.com/download).**
+> **Liso is out on iPhone, iPad, Android, Mac, the web, and the `liso` CLI & MCP server: [get it here](https://lisovault.com/download).**
 > This repository holds the complete rewrite: apps, browser extension, sync server, crypto spec,
-> SDKs and CLI. Anything marked _coming soon_ below (Windows, Linux, the browser extension and CLI
-> binaries) is not available yet. Looking for Liso v1? See the
+> SDKs, docs, and CLI. Anything marked _coming soon_ below (Windows, Linux, and browser extension
+> store listings) is not packaged yet (build from source today). Looking for Liso v1? See the
 > [`v1` branch](https://github.com/Liso-Vault/liso/tree/v1).
 
 ## Why Liso
@@ -69,7 +70,10 @@
   command palette (Cmd/Ctrl+K) on desktop and tablets.
 - **Protected items** ask for authentication every time they are opened.
 - Trash with 30-day retention, password generator (passwords and passphrases, with history),
-  encrypted `.liso` backups, CSV and JSON export, and an Encryption Tool for text and files.
+  encrypted `.liso` backups, CSV, JSON and FIDO CXF v1 export, **Liso Send** (encrypted sharing
+  links), **Email Aliases** (SimpleLogin, addy.io, Fastmail), **Emergency Access** (trusted
+  contacts), **Desktop Quick Panel** (`⌘⇧Space` / `Ctrl+Shift+Space`), and an Encryption Tool for
+  text and files.
 </details>
 
 <details open>
@@ -129,8 +133,8 @@
 <details open>
 <summary><b>Browser extension</b></summary>
 
-- Chrome 116+ and Firefox 128+: autofill, an inline menu, password generator, save and update
-  prompts, 2FA codes, realtime sync and passkey unlock.
+- Chrome 116+, Firefox 128+, and Safari 15.4+ (source-available): autofill, an inline menu,
+  password generator, save and update prompts, 2FA codes, realtime sync and passkey unlock.
 - Strict fill rules: same registrable domain using the full Public Suffix List, never in hidden
   fields or cross-origin frames, and a prompt first on plain-HTTP and look-alike domains.
 - Set up with your recovery phrase or by pairing with a signed-in device. See
@@ -141,12 +145,13 @@
 <summary><b>CLI and MCP for AI agents</b></summary>
 
 - `liso` for macOS, Linux and Windows works on the same encrypted vault: sign in, search and read
-  items, create and edit them, import and export, manage devices, and inject secrets into a
-  command's environment with `liso run`.
-- `liso mcp` gives AI agents (Claude, Cursor and other MCP clients) a scoped, approval-gated view
-  of the vault: separate agent tokens, profiles that limit what an agent can reach, a native
-  approval prompt for every secret, and an audit log. It never returns your recovery phrase or
-  master password.
+  items, create and edit them, import and export, manage devices, inject secrets into a command's
+  environment with `liso run`, serve SSH keys with `liso ssh-agent`, create encrypted sharing links
+  with `liso send`, and expose a scoped local REST API with `liso serve`.
+- `liso mcp` gives AI agents (Claude Code, Cursor, Codex and other MCP clients) a scoped,
+  approval-gated view of the vault with 51 tools: separate agent tokens, profiles that limit what
+  an agent can reach, native desktop/phone/Live Activity approval prompts (with optional timed
+  trust), and a hash-chained audit log. It never returns your recovery phrase or master password.
 - Full reference: [dart/cli](dart/cli/README.md).
 </details>
 
@@ -157,7 +162,7 @@
   health audits, password policies and wordlists, themes and `liso run` recipes.
 - Packs are declarative data, validated against a schema, and never run code. Each one shows a
   trust label: Official, Reviewed or Third-party.
-- Eight first-party packs ship in the apps; build your own with the
+- Nine first-party packs ship in the apps; build your own with the
   [pack format](packages/pack-formats/FORMAT.md) and the `pack-check` validator. See
   [packs](packs/README.md).
 </details>
@@ -199,7 +204,7 @@ Get Liso for your device at **[lisovault.com/download](https://lisovault.com/dow
 | Linux              | Coming soon               | [Build from source](#flutter-app)                                      |
 | Chrome             | Coming soon               | Chrome Web Store · [build from source](#browser-extension)             |
 | Firefox            | Coming soon               | Firefox Add-ons · [build from source](#browser-extension)              |
-| `liso` CLI and MCP | Coming soon (binaries)    | [GitHub Releases](https://github.com/Liso-Vault/liso/releases) · [build from source](#cli) |
+| `liso` CLI and MCP | Available                 | Homebrew (`brew install liso-vault/tap/liso`) · npm (`@liso-vault/cli`) · Scoop · [GitHub Releases](https://github.com/Liso-Vault/liso/releases) |
 
 The web app supports current Chrome, Edge and Firefox, and Safari 18.2+. Native autofill and
 website passkeys on iOS, Android and macOS arrived in Liso 2.1 (Settings → AutoFill).
@@ -257,8 +262,8 @@ or contents, your master password, your recovery phrase, or any key that decrypt
 
 **Audit status.** Liso has been reviewed internally (crypto, device pairing, autofill, MCP,
 server authorization and client hardening). It has **not yet had an independent external
-audit**; a focused review of the crypto spec and the sync server is planned before general
-availability, and its report will be published here.
+audit**; a focused review of the crypto spec and the sync server is planned, and its report will
+be published here.
 
 **Found a vulnerability?** Please report it privately: see [SECURITY.md](SECURITY.md), email
 security@lisovault.com, or use
@@ -266,12 +271,13 @@ security@lisovault.com, or use
 
 ## Self-hosting
 
-The sync server ([`server/sync`](server/sync/README.md)) runs on Cloudflare Workers with Durable
-Objects and D1, plus R2 if you want file storage. A personal or family server fits the Workers
-Free plan, and self-hosted servers are free and unrestricted: no license key, no billing.
+The sync server ([`server/sync`](server/sync/README.md)) runs on **Cloudflare Workers** (Durable
+Objects, D1, optional R2 for files), **Docker Compose** (`ghcr.io/liso-vault/liso-sync` via
+`workerd` + Caddy), or **Kubernetes Helm** (`selfhost/helm/`). A personal or family server fits the
+Cloudflare Workers Free plan, and self-hosted servers are free and unrestricted: no license key, no
+billing.
 
-A one-click **Deploy to Cloudflare** button is _coming soon_. Until then, deploy from a clone
-(Node 24+, pnpm and a Cloudflare account):
+Deploy to Cloudflare from a clone (Node 24+, pnpm and a Cloudflare account):
 
 ```sh
 git clone https://github.com/Liso-Vault/liso.git && cd liso
@@ -283,15 +289,15 @@ selfhost/deploy.sh                 # or: selfhost/deploy.sh --name my-liso --dry
 The script creates the D1 database, applies migrations, deploys, and prints your server URL, a
 one-time **setup code** and a QR code. In the Liso app choose **Self-hosted Server**, enter the
 URL and setup code, and create your account: the first account becomes the server admin, who can
-invite others. Manual steps, file storage (R2), custom domains and upgrades:
-[selfhost/](selfhost/README.md).
+invite others. Docker Compose, Helm, file storage (R2), custom domains and upgrades:
+[selfhost/](selfhost/README.md) · [docs.lisovault.com/guide/self-hosting](https://docs.lisovault.com/guide/self-hosting).
 
 ## Documentation
 
 | Topic                       | Where                                                                                         |
 | --------------------------- | --------------------------------------------------------------------------------------------- |
 | Website & AI-readable docs  | [lisovault.com](https://lisovault.com/) · [llms.txt](https://lisovault.com/llms.txt) · [pricing.md](https://lisovault.com/pricing.md) · [SKILL.md](https://lisovault.com/SKILL.md) |
-| Documentation site          | [docs-site/](docs-site/index.md) · [Getting Started](docs-site/guide/getting-started.md) · [Security](docs-site/guide/security-and-crypto.md) |
+| Documentation site          | [docs.lisovault.com](https://docs.lisovault.com) · [Getting Started](https://docs.lisovault.com/guide/getting-started) · [Security](https://docs.lisovault.com/guide/security-and-crypto) · [source](docs-site/index.md) |
 | Pricing & plans             | [lisovault.com/pricing](https://lisovault.com/pricing) · [compare managers](https://lisovault.com/compare) |
 | Crypto specification        | [packages/crypto-spec/SPEC.md](packages/crypto-spec/SPEC.md) · [architecture overview](https://lisovault.com/cryptography) |
 | Record payloads and merging | [packages/contracts/RECORDS.md](packages/contracts/RECORDS.md)                                |
@@ -303,7 +309,7 @@ invite others. Manual steps, file storage (R2), custom domains and upgrades:
 | Flutter app                 | [client/README.md](client/README.md)                                                          |
 | Pack format and validator   | [packages/pack-formats/FORMAT.md](packages/pack-formats/FORMAT.md) · [packs/](packs/README.md) |
 | Dart and TypeScript SDKs    | [dart/liso_sdk](dart/liso_sdk/README.md) · [liso_crypto](dart/liso_crypto/README.md) · [@liso/crypto-ts](packages/liso-crypto-ts/README.md) |
-| Agent Kit (AI skills)       | [agent-kit/](agent-kit/)                                                                      |
+| Agent Kit (AI skills)       | [agent-kit/README.md](agent-kit/README.md)                                                    |
 | Support & help              | [lisovault.com/support](https://lisovault.com/support) · [SUPPORT](.github/SUPPORT.md)        |
 
 ## Repository layout
@@ -330,7 +336,9 @@ packs/               First-party content packs                                  
 gallery/             Pack directory listing                                         Apache-2.0
 examples/            Example pack to start from                                     Apache-2.0
 agent-kit/           Skills and MCP config for AI coding agents                     Apache-2.0
-selfhost/            Self-hosting scripts and guides                                Apache-2.0
+docs-site/           Public documentation site (VitePress, docs.lisovault.com)      Apache-2.0
+selfhost/            Self-hosting scripts, Docker Compose, Helm and guides          Apache-2.0
+LICENSES/            Full license texts (AGPL-3.0, Apache-2.0)                      —
 .github/actions/     pack-check GitHub Action                                       Apache-2.0
 ```
 
@@ -390,7 +398,10 @@ pnpm --filter @liso/sync-server test
 
 ```sh
 pnpm typecheck && pnpm test                               # all TypeScript packages
-(cd dart && dart pub get && dart analyze --fatal-infos && cd liso_crypto && dart test)
+(cd dart && dart pub get && dart analyze --fatal-infos)
+for pkg in liso_crypto liso_contracts liso_packs liso_legacy_v1 liso_sdk cli; do
+  (cd "dart/$pkg" && dart test)
+done
 ```
 
 ## Contributing

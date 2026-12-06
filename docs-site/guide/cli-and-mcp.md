@@ -29,6 +29,33 @@ apps, so nothing is decrypted anywhere except on your machine.
 
 ## Install
 
+### Package managers
+
+::: code-group
+
+```sh [Homebrew (macOS & Linux)]
+brew install liso-vault/tap/liso
+```
+
+```sh [npm (macOS, Linux & Windows)]
+npm install -g @liso-vault/cli
+# Or run MCP directly without a global install:
+npx -y @liso-vault/cli mcp
+```
+
+```powershell [Scoop (Windows)]
+scoop bucket add liso https://github.com/Liso-Vault/scoop-bucket
+scoop install liso
+```
+
+```powershell [Winget (Windows)]
+winget install LisoVault.Liso
+```
+
+:::
+
+### GitHub Releases
+
 Release builds are on the [GitHub releases page](https://github.com/Liso-Vault/liso/releases)
 under `cli-v<version>` tags. Each release has one archive per platform, a `SHA256SUMS` file and a
 Sigstore bundle (`<file>.sigstore.json`) for every file.

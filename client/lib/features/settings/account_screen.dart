@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:liso_contracts/liso_contracts.dart';
@@ -139,7 +140,14 @@ Future<void> _delete(BuildContext context, WidgetRef ref) async {
     title: t('delete_account'),
     message: [
       t('delete_account_desc'),
-      if (official) t('delete_account_subscription_note'),
+      if (official)
+        t(
+          !kIsWeb &&
+                  (defaultTargetPlatform == TargetPlatform.iOS ||
+                      defaultTargetPlatform == TargetPlatform.macOS)
+              ? 'delete_account_subscription_note_apple'
+              : 'delete_account_subscription_note',
+        ),
     ].join('\n\n'),
     confirmLabel: t('continue'),
     destructive: true,

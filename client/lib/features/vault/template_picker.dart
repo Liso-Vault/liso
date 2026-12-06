@@ -10,6 +10,7 @@ import '../../state/vault_repository.dart';
 import '../../ui/adaptive_sheet.dart';
 import '../../ui/icons.dart';
 import '../../ui/widgets.dart';
+import '../../core/crypto_features.dart';
 
 /// Chooses a template for a new item (pack templates, user templates and, on request, the
 /// Liso 1 category templates).
@@ -85,10 +86,15 @@ class _TemplatePickerState extends ConsumerState<_TemplatePicker> {
   Widget build(BuildContext context) {
     final repo = ref.watch(vaultRepositoryProvider);
     if (repo == null || !repo.ready) return const SizedBox();
-    final creatable = repo.creatableTemplates();
+    final creatable = [
+      for (final t in repo.creatableTemplates())
+        if (cryptoFeaturesAvailable || !isCryptoTemplateId(t.id)) t,
+    ];
     final legacy = [
       for (final t in repo.liso.packs.templates)
-        if (t.legacyCategory != null) t,
+        if (t.legacyCategory != null &&
+            (cryptoFeaturesAvailable || !isCryptoTemplateId(t.id)))
+          t,
     ];
     final q = _q.trim().toLowerCase();
     final searching = q.isNotEmpty;

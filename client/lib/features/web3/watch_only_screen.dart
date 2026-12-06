@@ -18,6 +18,7 @@ import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../settings/settings_tiles.dart';
 import '../../ui/insets.dart';
+import '../../core/crypto_features.dart';
 
 /// Opt-in Watch-Only Web3 Portfolio & Address-Poisoning Verifier (`/settings/web3`).
 ///
@@ -45,6 +46,8 @@ class _Web3WatchOnlyScreenState extends ConsumerState<Web3WatchOnlyScreen> {
   @override
   void initState() {
     super.initState();
+    // Never on iOS/macOS (see cryptoFeaturesAvailable): no config, no balance lookups.
+    if (!cryptoFeaturesAvailable) return;
     _loadConfig();
   }
 
@@ -207,6 +210,7 @@ class _Web3WatchOnlyScreenState extends ConsumerState<Web3WatchOnlyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!cryptoFeaturesAvailable) return const Scaffold();
     final liso = ref.watch(lisoOrNullProvider);
     final items = ref.watch(itemsProvider(const ItemFilter()));
     final saved = liso == null

@@ -198,6 +198,23 @@ CSV and JSON exports contain your passwords in plain text. Liso asks you to auth
 Delete the file as soon as you are done with it.
 :::
 
+## Advanced tools & Settings search
+
+Settings includes a search bar at the top and a collapsible **Advanced** section for power-user
+tools:
+
+- **Liso Send (**Settings → Advanced → Liso Send**, or `liso send` in the CLI):** create
+  end-to-end encrypted, time-limited, view-limited sharing links for text or files, with an
+  optional password. The decryption key stays in the URL `#k=` fragment and never reaches the
+  server; you can revoke active Sends anytime.
+- **Email Aliases (**Settings → Advanced → Email Aliases**, or MCP `create_email_alias`):**
+  connect your **SimpleLogin**, **addy.io**, or **Fastmail** API key (stored encrypted in your
+  vault) to generate masked email addresses without tying your Liso account to an email provider.
+- **Web3 Watch-Only (**Settings → Advanced → Web3 Watch-Only**, Android, Windows, Linux & Web):**
+  offline BIP-39 recovery phrase checks, Solana address derivation checks, address-poisoning
+  lookalike detection, and opt-in watch-only RPC balance checks. Not included in iOS or macOS App
+  Store builds.
+
 ## Platform layout
 
 | | Phones | Tablets and desktops |

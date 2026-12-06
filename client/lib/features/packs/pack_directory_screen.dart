@@ -23,6 +23,7 @@ import 'blueprint_applier.dart';
 import 'gallery_client.dart';
 import '../../ui/insets.dart';
 import '../../ui/edge_fade.dart';
+import '../../core/crypto_features.dart';
 
 /// Loaded content packs ("everything you add is a pack"): manage bundled first-party packs,
 /// browse and filter the community pack gallery, preview/install packs by URL with domain-safety
@@ -727,6 +728,7 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
     }).toList();
 
     final filteredGallery = _galleryPacks.where((e) {
+      if (!cryptoFeaturesAvailable && e.id == web3KitPackId) return false;
       if (e.bundled && loadedIds.contains(e.id)) return false;
       if (_trustFilter != null && e.trustTier != _trustFilter) return false;
       if (_categoryFilter != null &&
@@ -781,6 +783,7 @@ class _PackDirectoryScreenState extends ConsumerState<PackDirectoryScreen> {
             final disabledBundled = [
               for (final n in names)
                 if (!loadedIds.contains('dev.liso.$n') &&
+                    (cryptoFeaturesAvailable || n != web3KitPackName) &&
                     (_trustFilter == null ||
                         _trustFilter == GalleryTrustTier.firstParty) &&
                     _categoryFilter == null &&

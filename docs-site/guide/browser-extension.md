@@ -190,7 +190,8 @@ Open the popup and choose **Settings**.
 | Autofill | **Never offer to save on** (list of sites) | Empty |
 | Appearance | **Theme**: System, Light or Dark | System |
 | Unlock with Passkey | Add or remove passkeys for this browser | None |
-| Account | **Sign out of this browser** | |
+| Account | **Have a Code?** (redeem a gift code), **Sign out of this browser** | |
+| Support | **Options → Support** (help links and version info) | |
 
 **Sign out of this browser** removes the encrypted vault copy and this browser's device key. Your
 account and other devices aren't affected. To switch to another server, sign out first.

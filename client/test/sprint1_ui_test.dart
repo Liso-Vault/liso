@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liso/features/settings/diagnostics_screen.dart';
+import 'package:liso/features/support/support.dart';
 import 'package:liso/features/vault/item_extras.dart';
 import 'package:liso/state/providers.dart';
 import 'package:liso_contracts/liso_contracts.dart';
@@ -51,10 +52,7 @@ void main() {
       title: 'Home Net',
       values: {'ssid': 'Cafe;Main:5G', 'password': r'p@ss\w,rd'},
     );
-    expect(
-      wifiQrPayload(wpa),
-      r'WIFI:T:WPA;S:Cafe\;Main\:5G;P:p@ss\\w\,rd;;',
-    );
+    expect(wifiQrPayload(wpa), r'WIFI:T:WPA;S:Cafe\;Main\:5G;P:p@ss\\w\,rd;;');
 
     final openNet = liso.items.newItem(
       templateId: 'liso.wifi',
@@ -79,8 +77,16 @@ void main() {
       vaultId: liso.personalVaultId,
       templateId: 'liso.login',
       title: 'SuperSecretBankTitle',
-      values: {'username': 'secret_user_123', 'password': 'UltraSecretPassword99!'},
-      urls: [const ItemUrl(url: 'https://privatebank.internal', match: UrlMatch.domain)],
+      values: {
+        'username': 'secret_user_123',
+        'password': 'UltraSecretPassword99!',
+      },
+      urls: [
+        const ItemUrl(
+          url: 'https://privatebank.internal',
+          match: UrlMatch.domain,
+        ),
+      ],
     );
 
     final report = await buildRedactedDiagnostics(
@@ -101,15 +107,19 @@ void main() {
     expect(text, isNot(contains(liso.personalVaultId)));
 
     final mailUri = buildSupportEmailUri(
+      context: SupportContext.diagnostics,
+      details: const SupportDetails(appVersion: '2.1.0'),
       diagnosticsJson: text,
-      appVersion: '2.1.0',
       bodyPrompt: 'Describe what happened:',
     );
     expect(mailUri.scheme, 'mailto');
     expect(mailUri.path, supportEmail);
     // RFC 6068: spaces must be %20, not +, so mail clients render cleanly.
     expect(mailUri.query, isNot(contains('+')));
-    expect(mailUri.queryParameters['subject'], 'Liso Support (2.1.0)');
+    expect(
+      mailUri.queryParameters['subject'],
+      'Liso Support · Diagnostics report · 2.1.0',
+    );
     final body = mailUri.queryParameters['body']!;
     expect(body, contains('liso.diagnostics.v1'));
     expect(body, isNot(contains('SuperSecretBankTitle')));
@@ -120,58 +130,66 @@ void main() {
     expect(body, isNot(contains(liso.lisoId)));
   });
 
-  testWidgets('DiagnosticsScreen emails redacted report and falls back to clipboard', (tester) async {
-    final launched = <Uri>[];
-    var shouldSucceed = true;
-    await _openApp(
-      tester,
-      seed: (l) async {
-        await l.items.create(
-          vaultId: l.personalVaultId,
-          templateId: 'liso.login',
-          title: 'PrivateVaultItem',
-          values: {'username': 'alice_secret', 'password': 'TopSecretPassword!'},
-        );
-      },
-    );
-    // Push onto the running app: re-pumping a new tree would dispose the app's ProviderScope
-    // (and its container) and drop the localization wrapper.
-    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-    unawaited(
-      nav.push(
-        MaterialPageRoute<void>(
-          builder: (_) => DiagnosticsScreen(
-            onLaunchUrl: (uri) async {
-              launched.add(uri);
-              return shouldSucceed;
+  testWidgets(
+    'DiagnosticsScreen emails redacted report and falls back to clipboard',
+    (tester) async {
+      final launched = <Uri>[];
+      var shouldSucceed = true;
+      await _openApp(
+        tester,
+        seed: (l) async {
+          await l.items.create(
+            vaultId: l.personalVaultId,
+            templateId: 'liso.login',
+            title: 'PrivateVaultItem',
+            values: {
+              'username': 'alice_secret',
+              'password': 'TopSecretPassword!',
             },
+          );
+        },
+      );
+      // Push onto the running app: re-pumping a new tree would dispose the app's ProviderScope
+      // (and its container) and drop the localization wrapper.
+      final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+      unawaited(
+        nav.push(
+          MaterialPageRoute<void>(
+            builder: (_) => DiagnosticsScreen(
+              onLaunchUrl: (uri) async {
+                launched.add(uri);
+                return shouldSucceed;
+              },
+            ),
           ),
         ),
-      ),
-    );
-    await settle(tester);
+      );
+      await settle(tester);
 
-    expect(find.byKey(const Key('diagnostics.email')), findsOneWidget);
-    await tapKey(tester, 'diagnostics.email');
-    await settle(tester);
+      expect(find.byKey(const Key('diagnostics.email')), findsOneWidget);
+      await tapKey(tester, 'diagnostics.email');
+      await settle(tester);
 
-    expect(launched, hasLength(1));
-    expect(launched.single.scheme, 'mailto');
-    expect(launched.single.path, supportEmail);
-    final body = launched.single.queryParameters['body']!;
-    expect(body, contains('liso.diagnostics.v1'));
-    expect(body, isNot(contains('PrivateVaultItem')));
-    expect(body, isNot(contains('TopSecretPassword!')));
-    expect(body, isNot(contains('alice_secret')));
+      expect(launched, hasLength(1));
+      expect(launched.single.scheme, 'mailto');
+      expect(launched.single.path, supportEmail);
+      final body = launched.single.queryParameters['body']!;
+      expect(body, contains('liso.diagnostics.v1'));
+      expect(body, isNot(contains('PrivateVaultItem')));
+      expect(body, isNot(contains('TopSecretPassword!')));
+      expect(body, isNot(contains('alice_secret')));
 
-    // Fallback when no mail client is available: copies redacted report and shows snackbar.
-    shouldSucceed = false;
-    await tapKey(tester, 'diagnostics.email');
-    await settle(tester);
-    expect(find.textContaining(supportEmail), findsOneWidget);
-  });
+      // Fallback when no mail client is available: copies redacted report and shows snackbar.
+      shouldSucceed = false;
+      await tapKey(tester, 'diagnostics.email');
+      await settle(tester);
+      expect(find.textContaining(supportEmail), findsOneWidget);
+    },
+  );
 
-  testWidgets('ConflictResolutionSection resolves a conflict with Use Theirs', (tester) async {
+  testWidgets('ConflictResolutionSection resolves a conflict with Use Theirs', (
+    tester,
+  ) async {
     late String itemId;
     final (c, _, _) = await _openApp(
       tester,
@@ -216,41 +234,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('SSH key editor generates an Ed25519 key and saves it on the item', (tester) async {
-    final (c, _, _) = await _openApp(tester);
-    await tapKey(tester, 'vault.add');
-    final tplFinder = find.byKey(const Key('template.liso.ssh-key'));
-    if (tplFinder.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(
-        tplFinder,
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
+  testWidgets(
+    'SSH key editor generates an Ed25519 key and saves it on the item',
+    (tester) async {
+      final (c, _, _) = await _openApp(tester);
+      await tapKey(tester, 'vault.add');
+      final tplFinder = find.byKey(const Key('template.liso.ssh-key'));
+      if (tplFinder.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          tplFinder,
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await settle(tester);
+      }
+      await tapKey(tester, 'template.liso.ssh-key');
+      await enterKey(tester, 'edit.title', 'Prod Bastion');
+
+      // Generate Ed25519 key inside the sshKey field
+      final genBtn = find.text('Generate Ed25519 Key');
+      expect(genBtn, findsOneWidget);
+      await tester.ensureVisible(genBtn);
+      await tester.tap(genBtn);
       await settle(tester);
-    }
-    await tapKey(tester, 'template.liso.ssh-key');
-    await enterKey(tester, 'edit.title', 'Prod Bastion');
 
-    // Generate Ed25519 key inside the sshKey field
-    final genBtn = find.text('Generate Ed25519 Key');
-    expect(genBtn, findsOneWidget);
-    await tester.ensureVisible(genBtn);
-    await tester.tap(genBtn);
-    await settle(tester);
+      expect(find.textContaining('Fingerprint: SHA256:'), findsOneWidget);
+      await tapKey(tester, 'edit.save');
+      await settle(tester);
 
-    expect(find.textContaining('Fingerprint: SHA256:'), findsOneWidget);
-    await tapKey(tester, 'edit.save');
-    await settle(tester);
-
-    final liso = c.read(lisoProvider).requireValue;
-    final saved = liso.items
-        .list(vaultId: liso.personalVaultId)
-        .single
-        .item;
-    final sshField = saved.fields.firstWhere((f) => f.type == 'sshKey') as ItemFieldSshKey;
-    expect(sshField.value, isNotNull);
-    expect(sshField.value!.publicKey, startsWith('ssh-ed25519 '));
-    expect(sshField.value!.fingerprint, startsWith('SHA256:'));
-    expect(tester.takeException(), isNull);
-  });
+      final liso = c.read(lisoProvider).requireValue;
+      final saved = liso.items.list(vaultId: liso.personalVaultId).single.item;
+      final sshField =
+          saved.fields.firstWhere((f) => f.type == 'sshKey') as ItemFieldSshKey;
+      expect(sshField.value, isNotNull);
+      expect(sshField.value!.publicKey, startsWith('ssh-ed25519 '));
+      expect(sshField.value!.fingerprint, startsWith('SHA256:'));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

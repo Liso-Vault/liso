@@ -12,6 +12,20 @@ class AppDelegate: FlutterAppDelegate {
     return true
   }
 
+  // With the quick panel on, closing the window only hides it (and the Dock icon). Opening Liso
+  // again from Finder, Launchpad or Spotlight must bring the main window back.
+  override func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool)
+    -> Bool
+  {
+    if !flag, let window = mainFlutterWindow {
+      NSApp.setActivationPolicy(.regular)
+      if window.isMiniaturized { window.deminiaturize(nil) }
+      window.makeKeyAndOrderFront(nil)
+      NSApp.activate(ignoringOtherApps: true)
+    }
+    return true
+  }
+
   // APNs token callbacks for agent-approval pushes (packages/liso_push). macOS has no plugin hook
   // for these, so the app delegate forwards them.
   override func application(

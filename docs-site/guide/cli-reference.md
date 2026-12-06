@@ -429,8 +429,9 @@ extension ask the desktop app to unlock it.
 
 ## MCP and agent access
 
-`liso mcp` and its subcommands (`setup`, `doctor`, `profile`, `token`, `link-app`, `audit`) are
-documented on the [MCP server](/guide/mcp-server) page.
+`liso mcp` and its subcommands (`connect`, `setup`, `doctor`, `profile`, `token`, `trust`, `link-app`, `audit`),
+plus `liso approvals test` and `liso mcp profile set --remote-approve`, are documented on the
+[MCP server](/guide/mcp-server) page.
 
 ## `serve`: local REST API
 
@@ -462,14 +463,16 @@ Responses are `{"success": true, "data": ...}` or
 | Method and path | Tool |
 | --- | --- |
 | `GET /status`, `POST /sync`, `GET /generate`, `GET /health` | `status`, `sync`, `generate_password`, `health_report` |
-| `GET /list/items`, `/list/trash`, `/list/folders`, `/list/vaults`, `/list/templates`, `/list/files`, `/list/members`, `/list/devices` | the `list_*` tools (query parameters are arguments) |
-| `GET /object/item/<id>`, `/object/secret/<id>`, `/object/totp/<id>`, `/object/exposed/<id>`, `/object/template/<id>`, `/object/file/<id>` | `get_item`, `get_secret`, `get_totp`, `check_breach`, `get_template`, `get_file` |
+| `GET /list/items`, `/list/trash`, `/list/folders`, `/list/vaults`, `/list/templates`, `/list/files`, `/list/members`, `/list/devices`, `/list/tags`, `/list/ssh-keys`, `/list/contacts`, `/list/packs` | the `list_*` tools (query parameters are arguments) |
+| `GET /object/item/<id>`, `/object/item/<id>/history`, `/object/secret/<id>`, `/object/totp/<id>`, `/object/exposed/<id>`, `/object/template/<id>`, `/object/file/<id>` | `get_item`, `list_item_history`, `get_secret`, `get_totp`, `check_breach`, `get_template`, `get_file` |
 | `POST /object/item`, `PUT /object/item/<id>`, `DELETE /object/item/<id>[?permanent=true]` | `create_item`, `update_item`, `trash_item` (`delete_item_permanently`) |
-| `POST /restore/item/<id>`, `POST /move/item/<id>` | `restore_item`, `move_item` |
+| `POST /restore/item/<id>`, `POST /restore/item/<id>/history`, `POST /move/item/<id>` | `restore_item`, `restore_item_version`, `move_item` |
 | `POST /object/folder`, `PUT /object/folder/<id>`, `DELETE /object/folder/<id>` | folder tools |
-| `POST /object/file`, `PUT /object/file/<id>`, `DELETE /object/file/<id>`, `POST /move/file/<id>` | file tools |
+| `POST /object/file`, `PUT /object/file/<id>`, `DELETE /object/file/<id>`, `POST /move/file/<id>`, `POST /attach/file`, `POST /detach/file` | file & attachment tools |
 | `POST /object/member`, `PUT /object/member/<account-id>`, `DELETE /object/member/<account-id>` | member tools |
-| `POST /run` | `run_with_secrets` |
+| `POST /run`, `POST /http`, `POST /inject` | `run_with_secrets`, `http_with_secrets`, `inject_secrets` |
+| `POST /sign`, `POST /verify`, `POST /pack/check` | `sign_data`, `verify_signature`, `check_pack` |
+| `GET /alias/status`, `POST /alias`, `POST /cipher/encrypt`, `POST /cipher/decrypt` | `email_alias_status`, `create_email_alias`, `encrypt_text`, `decrypt_text` |
 | `GET /tools`, `POST /tools/<name>` | every tool by name (JSON body = arguments) |
 
 | Status | Meaning |

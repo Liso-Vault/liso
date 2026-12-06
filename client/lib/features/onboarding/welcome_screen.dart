@@ -9,6 +9,7 @@ import '../../state/providers.dart';
 import '../../ui/spring_sheet.dart';
 import '../../ui/vault_orb.dart';
 import '../migration/legacy_detect.dart';
+import '../support/support.dart';
 import 'onboarding_layout.dart';
 
 /// First screen of a fresh install: one clear primary path (create — or upgrade when a local
@@ -252,6 +253,13 @@ class _Narrow extends ConsumerWidget {
       body: SafeArea(
         child: Column(
           children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(8, 8, 20, 0),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: SupportHelpButton(),
+              ),
+            ),
             Expanded(
               child: Center(
                 child: SingleChildScrollView(
@@ -312,7 +320,7 @@ class _Narrow extends ConsumerWidget {
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 488),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -344,6 +352,10 @@ class _Narrow extends ConsumerWidget {
                   ],
                 ),
               ),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: AppVersionLabel(),
             ),
           ],
         ),

@@ -127,10 +127,10 @@ From a terminal, `liso get exposed <item>` runs the same check for one item. See
 | Password Health | Locked | Yes | Yes | Yes |
 | Breach Scanner | Locked | Yes | Yes | Yes |
 
-On **Liso Cloud Free**, the Health page shows "Password Health is part of Premium" with the
-categories locked and an **Upgrade to Premium** button. Nothing is scanned and no counts are
-shown. The CLI and AI agent health and breach tools need Premium too. See
-[Plans](/guide/plans) or [pricing](https://lisovault.com/pricing).
+On **Liso Cloud Free**, the Health page runs on-device and displays per-category counts ("N items
+need attention") with the details locked and an **Upgrade to Premium** button. Upgrading unlocks
+the item breakdown and Breach Scanner. The CLI and AI agent health and breach tools need Premium
+too. See [Plans](/guide/plans) or [pricing](https://lisovault.com/pricing).
 
 ## Troubleshooting
 

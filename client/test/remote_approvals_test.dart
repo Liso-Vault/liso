@@ -443,6 +443,26 @@ void main() {
       expect(log, ['registerPush:apns+la:bb22']);
     });
 
+    testWidgets('an approver sends its Live Activity token after unlock', (
+      tester,
+    ) async {
+      final log = <String>[];
+      final backend = _FakeBackend(log: log);
+      final push = _FakePush(log: log);
+      final la = _FakeLiveActivity(log: log, token: 'cc33');
+      await _pump(tester, backend: backend, push: push, la: la);
+      expect(log.where((l) => l == 'registerPush:apns+la:cc33'), hasLength(1));
+
+      // Already sent: a new token is sent again, the same one is not.
+      log.clear();
+      la.events$.add(const LiveActivityToken('cc33'));
+      la.events$.add(const LiveActivityToken('dd44'));
+      await settle(tester);
+      expect(log.where((l) => l.startsWith('registerPush')), [
+        'registerPush:apns+la:dd44',
+      ]);
+    });
+
     testWidgets('Deny while unlocked answers deny and closes the activity', (
       tester,
     ) async {
@@ -467,30 +487,32 @@ void main() {
       );
     });
 
-    testWidgets('Deny while locked is sent after unlock, with no prompt', (
-      tester,
-    ) async {
-      final log = <String>[];
-      final backend = _FakeBackend(log: log);
-      final push = _FakePush(log: log);
-      final la = _FakeLiveActivity(log: log);
-      final c = await _pump(tester, backend: backend, push: push, la: la);
-      await _lock(tester, c);
-      push.messages$.add(const PushMessage(type: 'aa', id: _approvalId));
-      await settle(tester);
-      la.events$.add(const LiveActivityDeny(_approvalId));
-      await settle(tester);
-      expect(backend.answers, isEmpty);
-      expect(
-        find.byKey(const Key('agent_approvals.unlock_banner')),
-        findsNothing,
-      );
+    testWidgets(
+      'Deny opens Liso: sent after the unlock, no prompt, confirmed',
+      (tester) async {
+        final log = <String>[];
+        final backend = _FakeBackend(log: log);
+        final push = _FakePush(log: log);
+        final la = _FakeLiveActivity(log: log);
+        final c = await _pump(tester, backend: backend, push: push, la: la);
+        await _lock(tester, c);
+        push.messages$.add(const PushMessage(type: 'aa', id: _approvalId));
+        await settle(tester);
+        la.events$.add(const LiveActivityDeny(_approvalId));
+        await settle(tester);
+        expect(backend.answers, isEmpty);
+        expect(
+          find.byKey(const Key('agent_approvals.unlock_banner')),
+          findsNothing,
+        );
 
-      backend.closedOnServer[_approvalId] = wire.ApprovalState.answered;
-      await _unlock(tester, c);
-      expect(backend.answers, [(wire.AgentApprovalDecision.deny, 0, 0)]);
-      expect(_sheet, findsNothing);
-    });
+        backend.closedOnServer[_approvalId] = wire.ApprovalState.answered;
+        await _unlock(tester, c);
+        expect(backend.answers, [(wire.AgentApprovalDecision.deny, 0, 0)]);
+        expect(_sheet, findsNothing);
+        expect(find.text(t('agent_approvals_outcome_denied')), findsOneWidget);
+      },
+    );
 
     testWidgets('Review opens the request (a tap that launched the app)', (
       tester,

@@ -159,7 +159,7 @@ prints the recovery phrase once.
 | Command                                                                                                                                                    | What it does                                                                                                                                                                      |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `init`                                                                                                                                                     | Create an account; prints the recovery phrase once and a session key.                                                                                                             |
-| `login [--server] [--phrase-stdin \| --qr]`                                                                                                                | Sign in with the recovery phrase, or by QR pairing as the new device (PLAN §5.3). `--new-passwordenv VAR` also sets a new master password.                                        |
+| `login [--server] [--phrase-stdin \| --qr]`                                                                                                                | Sign in with the recovery phrase, or by QR pairing as the new device. `--new-passwordenv VAR` also sets a new master password.                                        |
 | `logout`                                                                                                                                                   | Revoke this device on the server (when unlocked) and wipe local data.                                                                                                             |
 | `unlock [--passwordenv VAR \| --passwordfile PATH] [--raw]`                                                                                                | Unlock with the master password; prints a session key (expires: see Sessions).                                                                                                    |
 | `lock`                                                                                                                                                     | End every session key and every agent token of this device.                                                                                                                       |
@@ -204,6 +204,11 @@ prints the recovery phrase once.
 | `mcp connect [--client <name\|auto>] [--yes]` | One-command setup: auto-detects installed AI apps, unlocks inline if needed, creates a read+write `agent` profile (`first-use` approval) with a `0600` token file, prepares desktop-app pairing, and writes client configs. |
 | `mcp setup --client <name> [--write]`, `mcp doctor`                                                                                                        | Configure an MCP client; check the whole chain.                                                                                                                                   |
 | `serve [--port 8087] [--hostname 127.0.0.1]`                                                                                                               | Local REST API on the same engine as `liso mcp` (like `bw serve`, but with an agent token, scope and approvals).                                                                  |
+| `ssh-agent [--socket PATH]`                                                                                                                                | Run a local SSH agent backed by SSH keys stored in your Liso vault.                                                                                                               |
+| `send create\|list\|revoke ...`                                                                                                                            | Create, list, or revoke end-to-end encrypted Liso Send sharing links.                                                                                                             |
+| `sign`, `verify`                                                                                                                                           | Sign payloads with your account key or verify a Liso signature.                                                                                                                   |
+| `cxf export\|import ...`                                                                                                                                   | Export or import vaults in the FIDO Credential Exchange Format (CXF v1).                                                                                                          |
+| `native-host install\|run`                                                                                                                                 | Native Messaging host so the browser extension can request unlock from the desktop app.                                                                                           |
 
 Global flags: `--json` (machine-readable output everywhere; errors become
 `{"error": {"exit_code", "message", "details"}}` on stdout), `--quiet`, `--nointeraction`
@@ -324,13 +329,13 @@ returns a "locked" error.
 Quick setup:
 
 ```sh
-liso unlock && export LISO_SESSION=...
-liso mcp setup --client claude-code --create-token --profile agent --approval first-use --write
-liso mcp doctor
+liso mcp connect --client codex
+liso mcp doctor --client codex
 ```
 
-Then tell the agent "read and write items in Liso". It starts with `status`, which reports the
-profile, its permissions and its approval mode.
+Restart Codex and ask it to check your Liso status. Liso prompts for your master password
+locally if setup needs to unlock the vault. The client uses the agent token file for future
+requests. Omit `--client` to detect installed clients, or use `--client claude-code` for Claude Code.
 
 ### Tools
 

@@ -260,6 +260,7 @@ class RemoteApprovalsState {
     this.pushProvider,
     this.permission,
     this.busy = false,
+    this.liveDenies = 0,
   });
 
   /// A server account whose server relays approvals.
@@ -289,6 +290,9 @@ class RemoteApprovalsState {
 
   /// Turning approvals on or off is in progress.
   final bool busy;
+
+  /// Denies sent from the iPhone Live Activity this session (the UI confirms each one).
+  final int liveDenies;
 
   /// This device can show approval notifications (push, or Android's own local ones).
   bool get canNotify => pushSupported || drawsLocalNotifications;
@@ -320,6 +324,7 @@ class RemoteApprovalsState {
     String? Function()? pushProvider,
     PushPermission? Function()? permission,
     bool? busy,
+    int? liveDenies,
   }) => RemoteApprovalsState(
     available: available ?? this.available,
     approver: approver ?? this.approver,
@@ -330,6 +335,7 @@ class RemoteApprovalsState {
     pushProvider: pushProvider == null ? this.pushProvider : pushProvider(),
     permission: permission == null ? this.permission : permission(),
     busy: busy ?? this.busy,
+    liveDenies: liveDenies ?? this.liveDenies,
   );
 }
 
@@ -358,6 +364,9 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
 
   /// iPhone Live Activity push-to-start token, sent with the APNs registration.
   String? _laToken;
+
+  /// The Live Activity token the server has (sent with a registration this session).
+  String? _laSent;
   PushRegistration? _lastReg;
 
   /// Deny taps from the Live Activity while locked: answered right after unlock.
@@ -475,6 +484,7 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
     _push = null;
     _la = null;
     _lastReg = null;
+    _laSent = null;
     _pendingDenies.clear();
   }
 
@@ -968,6 +978,8 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
     await _loadDevices(b);
     if (!_current(b)) return;
     if (state.approver && state.available) {
+      await _syncLiveActivityToken(b);
+      if (!_current(b)) return;
       await _sendPendingDenies(b);
       if (!_current(b)) return;
       await _drain();
@@ -1004,10 +1016,14 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
     }
   }
 
-  Future<void> _sendRegistration(RemoteApprovalsBackend b, PushRegistration r) {
+  Future<void> _sendRegistration(
+    RemoteApprovalsBackend b,
+    PushRegistration r,
+  ) async {
     _lastReg = r;
     final apns = r.provider == 'apns';
-    return b.registerPush(
+    final la = apns ? _laToken : null;
+    await b.registerPush(
       provider: c.PushProvider.fromJson(r.provider),
       token: r.token,
       endpoint: r.endpoint,
@@ -1015,8 +1031,9 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
           ? null
           : c.WebPushKeys(p256dh: r.keys!.p256dh, auth: r.keys!.auth),
       env: r.env == null ? null : c.PushEnvironment.fromJson(r.env!),
-      liveActivityToken: apns ? _laToken : null,
+      liveActivityToken: la,
     );
+    if (apns) _laSent = la;
   }
 
   // ------------------------------------------------------------------ live activity
@@ -1027,10 +1044,8 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
     if (la == null || !la.enabled) return;
     final token = await la.start();
     if (!_current(b)) return;
-    if (token != null && token != _laToken) {
-      _laToken = token;
-      await _resendRegistration(b);
-    }
+    if (token != null) _laToken = token;
+    await _syncLiveActivityToken(b);
     for (final e in await la.takePending()) {
       if (!_current(b)) return;
       _onLiveActivity(e);
@@ -1044,7 +1059,7 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
       case LiveActivityToken(:final token):
         if (token == _laToken) return;
         _laToken = token;
-        unawaited(_resendRegistration(b));
+        unawaited(_syncLiveActivityToken(b));
       case LiveActivityOpen(:final id):
         // Review: the sheet opens after unlock (Face ID), like a tapped notification.
         _arrived(id);
@@ -1053,19 +1068,30 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
     }
   }
 
-  Future<void> _resendRegistration(RemoteApprovalsBackend b) async {
+  /// Sends the push-to-start token when the server doesn't have it yet. The push registration
+  /// itself is sent only on changes (turning approvals on, a new device token), so a launch
+  /// re-registers here once it has a token. Needs the device session: runs again after unlock.
+  Future<void> _syncLiveActivityToken(RemoteApprovalsBackend b) async {
+    final token = _laToken;
+    if (token == null || token == _laSent || !state.approver || !_unlocked) {
+      return;
+    }
     final r = _lastReg;
-    if (r == null || r.provider != 'apns' || !state.approver) return;
+    if (r == null) {
+      if (state.permission?.allowed ?? false) await _registerPushIfPossible(b);
+      return;
+    }
+    if (r.provider != 'apns') return;
     try {
       await _sendRegistration(b, r);
     } on Object {
-      // the next token refresh or toggle tries again
+      // the next unlock or token refresh tries again
     }
   }
 
-  /// Deny on the Live Activity. Answers are signed with the device session, which exists only
-  /// while unlocked: when locked, the deny waits for the next unlock (the agent sees no answer
-  /// until then, or the request expires).
+  /// Deny on the Live Activity: it opens Liso (`liso://approval/<id>?deny=1`). Answers are
+  /// signed with the device session, which exists only while unlocked, so the deny goes out
+  /// right after the unlock that follows (and the request's sheet never shows).
   Future<void> _denyFromActivity(RemoteApprovalsBackend b, String id) async {
     if (state.waiting.contains(id)) {
       state = state.copyWith(waiting: {...state.waiting}..remove(id));
@@ -1091,6 +1117,7 @@ class RemoteApprovalsController extends Notifier<RemoteApprovalsState> {
       await _answer(b, id, ApprovalDecision.deny, 0, 0);
       if (_current(b)) {
         _queue.remove(queueId(id), outcome: ApprovalOutcome.denied);
+        state = state.copyWith(liveDenies: state.liveDenies + 1);
       }
     } on ApprovalAnsweredElsewhere {
       if (_current(b)) {

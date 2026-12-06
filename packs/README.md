@@ -34,7 +34,7 @@ These first-party packs ship inside the Liso app and the `liso` CLI, and each on
    ```
 
    In your own repository, the [pack-check GitHub Action](../.github/actions/pack-check/action.yml)
-   runs the same check. The `@liso/pack-check` npm package is coming soon.
+   runs the same check (or run `npx @liso/pack-check --strict <dir>`).
 3. Try it: `liso pack check <dir>` and `liso pack install <dir>` in the CLI, or Settings → Packs in
    the app. Packs you install yourself are labeled **Third-party** and cannot replace first-party
    ones.

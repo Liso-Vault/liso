@@ -1,9 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 
 /// Dialog for Path 4 (v1 Pro / Lifetime carry-over): v1 recovery phrase + optional Gumroad key.
+/// Whether the dialog offers the Gumroad license key field. Not on iOS or macOS: App Store
+/// rule 3.1.1 forbids unlocking features with license keys. Gumroad keys can be claimed in the
+/// web app or on other platforms.
+bool get showGumroadKeyField =>
+    kIsWeb ||
+    (defaultTargetPlatform != TargetPlatform.iOS &&
+        defaultTargetPlatform != TargetPlatform.macOS);
+
 class ClaimProDialog extends StatefulWidget {
   const ClaimProDialog({super.key, this.initialPhrase = ''});
 
@@ -59,22 +68,23 @@ class _ClaimProDialogState extends State<ClaimProDialog> {
               helperText: t('v1_phrase_needed'),
             ),
           ),
-          const SizedBox(height: 16),
-          TextField(
-            key: const Key('migration.pro_claim.gumroad'),
-            controller: _gumroad,
-            textCapitalization: TextCapitalization.characters,
-            autocorrect: false,
-            enableSuggestions: false,
-            enableIMEPersonalizedLearning: false,
-            textInputAction: TextInputAction.done,
-            style: const TextStyle(fontFamily: 'monospace'),
-            decoration: InputDecoration(
-              labelText: t('v1_pro_gumroad_key'),
-              helperText: t('v1_pro_gumroad_hint'),
+          if (showGumroadKeyField) const SizedBox(height: 16),
+          if (showGumroadKeyField)
+            TextField(
+              key: const Key('migration.pro_claim.gumroad'),
+              controller: _gumroad,
+              textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              enableSuggestions: false,
+              enableIMEPersonalizedLearning: false,
+              textInputAction: TextInputAction.done,
+              style: const TextStyle(fontFamily: 'monospace'),
+              decoration: InputDecoration(
+                labelText: t('v1_pro_gumroad_key'),
+                helperText: t('v1_pro_gumroad_hint'),
+              ),
+              onSubmitted: (_) => _submit(),
             ),
-            onSubmitted: (_) => _submit(),
-          ),
         ],
       ),
     ),

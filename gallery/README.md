@@ -43,5 +43,5 @@ read from this repository at the release commit.
 ## Signing
 
 Before the community gallery opens, each release publishes a `manifest.json` with the sha256 of
-every file of every listed pack, signed with an offline Ed25519 key (docs/PLAN.md §7 rule 7).
+every file of every listed pack, signed with an offline Ed25519 key.
 The app refuses gallery packs whose files do not match the signed manifest.

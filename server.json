@@ -3,7 +3,7 @@
   "name": "io.github.Liso-Vault/liso",
   "title": "Liso Vault MCP Server",
   "description": "Open-source zero-knowledge password & file vault with 51-tool human-approved MCP for AI agents.",
-  "version": "2.0.0",
+  "version": "0.1.2",
   "websiteUrl": "https://lisovault.com/cli-mcp",
   "repository": {
     "url": "https://github.com/Liso-Vault/liso",

@@ -19,7 +19,7 @@ struct ApprovalActivityAttributes: ActivityAttributes {
     var expiresAt: Double
     /// How many requests wait (1 for a single one).
     var waiting: Int
-    /// Set on this device after Deny, shown briefly before the activity closes.
+    /// Reserved: a closed activity that was denied (older builds set it on this device).
     var denied: Bool?
   }
 
@@ -32,9 +32,8 @@ extension ApprovalActivityAttributes.ContentState {
   var expiry: Date { Date(timeIntervalSince1970: expiresAt) }
 }
 
-/// Deny taps from the Live Activity, waiting for Dart. `DenyApprovalIntent` runs in the app's
-/// process; when no Flutter engine listens yet, the id stays here until `LisoLiveActivityPlugin`
-/// drains it.
+/// Deny taps from the Live Activity (`liso://approval/<id>?deny=1`), waiting for Dart. When no
+/// Flutter engine listens yet, the id stays here until `LisoLiveActivityPlugin` drains it.
 enum LiveActivityInbox {
   static let key = "liso.liveActivity.pendingDeny"
   static let changed = Notification.Name("LisoLiveActivityInboxChanged")

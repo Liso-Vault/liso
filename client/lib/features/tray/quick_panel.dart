@@ -51,11 +51,25 @@ class QuickPanelWindow extends StatelessWidget {
 }
 
 /// Locked: only the unlock view, no items. Unlocked: search, tabs, rows and the footer.
-class QuickPanel extends ConsumerWidget {
+class QuickPanel extends ConsumerStatefulWidget {
   const QuickPanel({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<QuickPanel> createState() => _QuickPanelState();
+}
+
+class _QuickPanelState extends ConsumerState<QuickPanel> {
+  bool _lockedWhileOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(lisoStateProvider, (prev, next) {
+      if (prev == LisoState.unlocked && next == LisoState.locked) {
+        if (!_lockedWhileOpen) setState(() => _lockedWhileOpen = true);
+      } else if (next == LisoState.unlocked && _lockedWhileOpen) {
+        setState(() => _lockedWhileOpen = false);
+      }
+    });
     final state = ref.watch(lisoStateProvider);
     return Scaffold(
       key: const Key('quick.panel'),
@@ -65,7 +79,9 @@ class QuickPanel extends ConsumerWidget {
           Expanded(
             child: switch (state) {
               LisoState.unlocked => const QuickPanelBody(),
-              LisoState.locked => const QuickUnlockView(),
+              LisoState.locked => QuickUnlockView(
+                autoPrompt: !_lockedWhileOpen,
+              ),
               _ => const QuickSetUpView(),
             },
           ),

@@ -21,9 +21,11 @@ import '../tray/quick_panel_controller.dart';
 /// Unlock with the master password (Argon2id against the cached password slot), a device-local
 /// passkey slot (SPEC §4.6), the device-local PIN slot (SPEC §4.5) or the hardware-bound
 /// biometric slot, optionally with the device passcode (PLAN §5.7). Priority: biometrics or
-/// passcode (prompted on open), then passkey, then PIN, then the password; "Use Master
-/// Password" is always offered. Passkey, PIN and passcode unlock need the master password once
-/// every 14 days; then this screen shows the password field with a short explanation.
+/// passcode (prompted automatically on cold launch; after an auto-lock or manual lock, the
+/// screen waits for the user to initiate unlock), then passkey, then PIN, then the password;
+/// "Use Master Password" is always offered. Passkey, PIN and passcode unlock need the master
+/// password once every 14 days; then this screen shows the password field with a short
+/// explanation.
 class UnlockScreen extends ConsumerStatefulWidget {
   const UnlockScreen({super.key});
 
@@ -38,6 +40,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
   bool _busy = false;
   late bool _usePin;
   late bool _usePasskey;
+  late final bool _lockedInSession;
   String? _pinError;
   Timer? _autoPromptTimer;
 
@@ -56,10 +59,11 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     super.initState();
     // Read now: the unlock may take this widget away before it can mark.
     _recentAuth = ref.read(recentAuthProvider);
+    _lockedInSession = ref.read(lockedInSessionProvider);
     final liso = ref.read(lisoProvider).requireValue;
     _usePasskey = liso.passkeyUsable;
     _usePin = !_usePasskey && liso.pinUsable;
-    if (liso.biometricUsable || _usePasskey) {
+    if (!_lockedInSession && (liso.biometricUsable || _usePasskey)) {
       // Wait until the screen has fully drawn before auto-triggering biometric/passkey
       // unlock: the route transition (~300 ms) must finish tearing down the previous
       // StatefulNavigationShell, so a fast unlock (e.g. Android's 5 s device-credential
@@ -414,7 +418,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
           controller: _pw,
           focusNode: _focus,
           label: t('master_password'),
-          autofocus: true,
+          autofocus: !_lockedInSession,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _unlock(),
         ),

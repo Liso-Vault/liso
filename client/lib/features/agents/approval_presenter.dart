@@ -265,6 +265,20 @@ class _AgentApprovalPresenterState
           .read(agentApprovalActivityProvider.notifier)
           .onLisoState(prev, next),
     );
+    // Deny on the iPhone Live Activity: confirm once it was sent (after the unlock).
+    ref.listen<int>(remoteApprovalsProvider.select((s) => s.liveDenies), (
+      prev,
+      next,
+    ) {
+      final ctx = _navContext;
+      if (next > (prev ?? 0) && ctx != null && ctx.mounted) {
+        showSnack(
+          ctx,
+          t('agent_approvals_outcome_denied'),
+          kind: SnackKind.success,
+        );
+      }
+    });
     ref.listen<List<ApprovalPrompt>>(
       agentApprovalQueueProvider,
       (prev, next) => _onQueue(prev ?? const [], next),

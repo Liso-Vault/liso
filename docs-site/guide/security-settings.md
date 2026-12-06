@@ -189,16 +189,23 @@ On macOS, Windows and Linux, **Settings → Security → Desktop** adds menu bar
 at login, the quick panel shortcut, and an optional Touch ID or Windows Hello check before the
 quick panel copies a password. See [Desktop quick panel](/guide/desktop-quick-panel).
 
-## Actions that always need the master password
+## Master password re-check & Agent Approvals
 
-These ask for your master password even when quick unlock is on:
+- **Ask for master password every** (7, 14, or 30 days): controls how often Liso asks for your master
+  password when using quick unlock (default: 14 days). Passwordless accounts (created via fast-start
+  without a master password) can add a master password anytime from **Settings → Security**.
+- **Agent Approvals** (**Settings → Security → Agent Approvals**): enable **Approve agent requests on
+  this device** so AI agent requests from `liso mcp` can be approved on this phone, tablet, or desktop.
+  See [MCP server](/guide/mcp-server#remote-approvals-and-notifications).
 
-- Turning on biometric unlock
-- Adding a passkey
-- Changing the master password
-- Rotating the recovery phrase
-- Approving a new device
-- Saving the Emergency Kit
+## Actions that require extra verification
+
+Sensitive actions prompt for verification even when the vault is already unlocked:
+
+- **Accepts master password, biometrics (no device-passcode fallback), or passkey:** turning on
+  biometric unlock, adding a passkey, approving a new device.
+- **Requires master password** (when set): changing the master password, rotating the recovery
+  phrase, saving a new Emergency Kit.
 
 ## Troubleshooting
 

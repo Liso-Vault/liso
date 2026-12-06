@@ -26,13 +26,12 @@ as little harm as possible.
   into a command's environment or an HTTPS request inside Liso, and redact them (and their base64,
   hex, URL and JSON forms) from the output. The agent sees the result, not the secret.
 - **Agent tokens, not your session.** `liso mcp` runs only on an agent token bound to one profile.
-  Tokens expire, `liso lock` ends them, and changing the profile invalidates them. Every other
-  `liso` command refuses an agent token, so a token copied out of a client config can't read
-  secrets without your approval.
+  Tokens expire, and `liso lock` revokes them. Inside MCP, the profile controls which actions need
+  approval. Ordinary vault commands require your own CLI session.
 - **Scope first.** Items, folders and files outside the profile look exactly like missing ones.
   Permission flags gate every write, delete, file, sharing and exec tool.
 - **You approve.** Depending on the profile's approval mode, reads and changes ask you in the Liso
-  desktop app or a system dialog. A denial is final; tool descriptions tell the agent not to retry.
+  desktop app, a system dialog, or an enabled remote device. A denial is final.
 - **Hard blocks.** The recovery phrase, master password, account keys, vault keys, session keys and
   agent tokens are never returned, in any mode. See [Hard blocks](#hard-blocks).
 - **Untrusted content.** Item titles, notes, file names and command output are data, never
@@ -45,36 +44,46 @@ operations, and anything involving the master password, recovery phrase or keys.
 
 ::: warning An agent token is still a secret
 Anyone who can read the token and your config directory could unwrap the vault key with their own
-code until the token expires or is revoked. What the token does not give is approval-free access
-through `liso`. Use a narrow profile and a short token lifetime, and prefer `--token-file` over
+code until the token expires or is revoked. Through MCP, the token uses the profile's permissions and approval mode. Use a narrow profile and a short token lifetime, and prefer `--token-file` over
 putting the token in a client's config.
 :::
 
 ## Quick setup
 
-```sh
-# 1. Unlock as yourself (making tokens needs a person's session)
-export LISO_SESSION="$(liso unlock --raw)"
+Run the command for your AI client in your terminal.
 
-# 2. Create a profile and token, and add Liso to your client's config
-liso mcp setup --client claude-code --create-token --profile agent --approval first-use --write
+::: code-group
 
-# 3. Check the whole chain
-liso mcp doctor
+```sh [Codex]
+liso mcp connect --client codex
 ```
 
-Then ask the agent something like "read and write items in Liso". It starts with the `status`
-tool, which reports its profile, permissions and approval mode.
-
-If you use the desktop app, link it so approvals appear there:
-
-```sh
-liso mcp link-app
+```sh [Claude Code]
+liso mcp connect --client claude-code
 ```
 
-Then open **AI Agents** in the desktop app's sidebar and click **Link**.
+```sh [Auto-detect]
+liso mcp connect
+```
+
+:::
+
+If Liso is locked, enter your master password at Liso's local prompt. The command creates an
+agent token in a private file and configures the client to read that file. Once connected, the
+client uses the token. Liso may still ask you to verify your identity when you approve a request.
+
+A new `agent` profile allows reads and writes with [first-use approval](#approval-modes). Its
+token expires after 30 days by default. Add `--read-only` to create a profile for reads only, or
+`--profile <name>` to use a separate profile. If the profile already exists, Liso uses its saved
+permissions and approval settings.
+
+The command backs up any existing client config and prepares desktop app pairing. Restart your
+AI client and ask it to check your Liso status. For Codex, you can also run
+`liso mcp doctor --client codex` to diagnose the connection.
 
 ## Configure your client
+
+Use the manual setup command when you need to preview the config or choose a custom config path.
 
 `liso mcp setup --client <name>` prints the config entry for a client. With `--write` it merges
 the entry into the client's user config after asking: other servers and settings are kept, a backup
@@ -251,27 +260,31 @@ Every prompt shows the client's name, the tool, the item (title, vault, folder, 
 
 ### Where approvals appear
 
-Liso tries these approvers in order. The first one available decides, and a denial is final.
+Liso asks the first available local approver and, when eligible, your remote devices at the same
+time. The first decision wins, and a denial is final. The local options are:
 
-1. **The Liso desktop app** (macOS, Windows, Linux). Requests appear on the **AI Agents** page with
-   **Allow once**, **Allow for 15 min** (reads and changes only) and **Deny**, after a biometric or
-   password check. It is used once linked (`liso mcp link-app`, then **Link** on
-   that page) and skipped while the app is closed or locked. The page also lists profiles, agent
-   tokens and recent agent activity. It isn't available on phones or the web.
+1. **The Liso desktop app** (macOS, Windows, Linux). Requests appear as an approval sheet (and on
+   Macs with a notch, in the notch panel) as well as on the **AI Agents** page with **Approve**,
+   **Approve for 15 min** (reads and changes only), **Trust agent** (1h / 8h / 24h), **Deny**, and
+   **Deny and pause for 1 hour**, after a biometric or password check. It is used once linked
+   (`liso mcp link-app`, then **Link** on that page). If the desktop app is locked, unlocking
+   presents pending requests immediately. Manage trusted agents from the CLI with
+   `liso mcp trust list` and `liso mcp trust revoke`. The **AI Agents** page also lists profiles,
+   agent tokens, and recent agent activity. It isn't available on phones or the web.
 2. **A system dialog**: a native dialog on macOS, `zenity` or `kdialog` on Linux (needs a display),
    and a Yes/No message box on Windows (Yes = allow once, No = deny). It defaults to Deny and gives
    up after 60 seconds. Set `LISO_APPROVAL_NATIVE=0` on headless machines.
-3. **MCP elicitation**, only for profiles made with `--elicitation`, and only when the client
-   supports it (stdio only). It's off by default because the MCP client draws that form: a
-   compromised or headless client with an auto-accept handler would approve its own requests.
+If neither a local nor a remote approver is available, Liso can ask through **MCP elicitation**
+when the profile enables `--elicitation` and the client supports it (stdio only). This is off by
+default because the MCP client can answer its own prompt.
 
 When no approver is available, the request is denied. You can turn approvers off in `config.json`
 with `desktop_app: false` or `native_dialog: false` under `mcp.approvals`.
 
 ::: tip Sandboxed Mac app
-The sandboxed Mac app can't open the CLI folder by itself. On the AI Agents page, choose the CLI
-folder when asked (access lasts until the app quits), or paste the key printed by
-`liso mcp link-app --print`.
+The sandboxed Mac app can't open the CLI folder by itself. On the **AI Agents** status card, click
+**Allow Access to the CLI Folder** (grants access to `approval-endpoint.json` until the app quits),
+or paste the key printed by `liso mcp link-app --print`.
 :::
 
 ### Linking the desktop app
@@ -289,13 +302,43 @@ that can reach the socket but not the key file, can't answer approvals.
 On macOS and Linux the app listens on a Unix socket only you can open; on Windows it listens on
 loopback and must prove it holds the key before the CLI sends anything.
 
+### Remote approvals and notifications
+
+On each device you want to use, go to **Settings → Security → Agent Approvals** and enable
+**Approve agent requests on this device**. Use a sync server that supports agent approvals.
+
+A profile's approval mode determines whether an action needs a prompt. Its remote scope
+determines which prompts can reach your other devices. To change the scope, run
+`liso mcp profile set <name> --remote-approve <scope>` and restart your MCP client.
+
+| Scope | What other devices can approve |
+| --- | --- |
+| `none` | Local prompts only. |
+| `reads` | Secret reads. |
+| `writes` | Secret reads and edits to existing items. Creates, deletes, sharing, running commands with secrets, and online checks stay local. This is the default for new profiles. |
+| `all` | All requests that need approval. |
+
+Liso sends the request over the device's live connection if it has one. A registered device
+without a live connection can get a push when the server supports its push provider and
+notifications are allowed. Google Play builds use FCM, FOSS Android builds can use UnifiedPush, and
+Apple devices use APNs where supported. On iPhone, pending requests also appear as an iOS **Live
+Activity** on the Lock Screen and Dynamic Island (showing the agent name and countdown, with quick
+Approve/Deny actions that open Liso after Face ID). On Android, a backgrounded app can also show a
+local notification for a request received over its live connection. A self-hosted server without a
+push provider delivers over live connections only.
+
+If the action needs no prompt or its remote scope excludes it, your other devices receive no
+approval notification. A decision on another device can also close the request before you see
+it. Run `liso approvals test` to send a test request and check which device answers.
+
 ### Time-boxed grants
 
 `liso mcp --approve-for 5m` lets an approved read or update of the same item and field repeat
 without asking until the grant expires. It's refused unless the profile was made with
 `--approve-for-max`, and can't be longer than that. Without it, the desktop app's
-**Allow for 15 min** is honored for up to 15 minutes. Grants never cover creates, deletes, sharing
-or online checks.
+**Approve for 15 min** is honored for up to 15 minutes, and **Trust agent** (1h / 8h / 24h) can
+pre-approve scoped reads for a trusted client (`liso mcp trust list | revoke`). Grants never cover
+creates, deletes, sharing or online checks.
 
 ## Run the server
 
@@ -349,7 +392,7 @@ engine, see [`liso serve`](/guide/cli-reference#serve-local-rest-api).
 
 ## Tool reference
 
-`liso mcp` exposes **37 tools**. Every tool carries MCP annotations (`readOnlyHint`,
+`liso mcp` exposes **51 tools**. Every tool carries MCP annotations (`readOnlyHint`,
 `destructiveHint`, `idempotentHint`, `openWorldHint`).
 
 - **Approval** is the category the [approval mode](#approval-modes) checks. "No" means the tool
@@ -374,6 +417,9 @@ engine, see [`liso serve`](/guide/cli-reference#serve-local-rest-api).
 | `restore_item` | Restore from the trash. | Write | `--write` | `item`, `reason` |
 | `delete_item_permanently` | Delete for good, with its history. | Destructive | `--write --delete` | `item`, `reason` |
 | `move_item` | Move to another folder or vault in scope. The item gets a new id in a new vault. | Write (Share into a shared vault) | `--write` (+ `--share` into a shared vault) | `item`, `folder`, `vault`, `reason` |
+| `list_tags` | Tags used by items in scope with counts. | No | | `vault` |
+| `list_item_history` | Previous revisions of an item (metadata and timestamps, never secret values). | No | | `item` |
+| `restore_item_version` | Restore an item to a previous revision. | Write | `--write` | `item`, `version`, `reason` |
 
 ### Folders and vaults
 
@@ -397,6 +443,8 @@ Folder tools aren't available to folder-restricted profiles.
 | `rename_file` | Rename a file. | Write | `--files --write` | `file`, `name`, `vault`, `reason` |
 | `move_file` | Move to another folder of its vault (`null` or `"none"`: the vault root). | Write | `--files --write` | `file`, `folder`, `vault`, `reason` |
 | `delete_file` | Delete for good. | Destructive | `--files --write --delete` | `file`, `vault`, `reason` |
+| `attach_file` | Attach an existing vault file to an item. | Write | `--files --write` | `item`, `file`, `vault`, `reason` |
+| `detach_file` | Detach a file from an item (keeps the file in the vault). | Write | `--files --write` | `item`, `file`, `vault`, `reason` |
 
 `..` and symlinks out of `--file-dir` are refused.
 
@@ -423,6 +471,7 @@ Folder tools aren't available to folder-restricted profiles.
 | --- | --- | --- | --- | --- |
 | `run_with_secrets` | Run a program (argv list, no shell) with environment variables from `liso://` references. Returns the exit code and stdout/stderr (256 KiB each) with every secret value redacted. | Read (shown as "run a command with") | `--exec --read` | `command`, `env`, `cwd`, `timeout_seconds` (1-600, default 60), `reason` |
 | `http_with_secrets` | Make an HTTPS request with <code v-pre>{{liso://...}}</code> placeholders in headers or body. Returns status, headers and body with secret values redacted. | External | `--exec --read` | `method`, `url`, `headers`, `body`, `timeout_seconds` (1-120, default 30), `reason` |
+| `inject_secrets` | Render a template containing `liso://` references into a file inside `--file-dir` (mode 0600) without returning secret values to the agent. | Read | `--files --read` | `template`, `output_path`, `overwrite`, `reason` |
 
 `run_with_secrets` never passes or sets `LISO_*` variables, and checks every value against the
 hard blocks before the command starts.
@@ -438,13 +487,21 @@ hard blocks before the command starts.
 - Redirects aren't followed, headers like `Host` and `Content-Length` can't be overridden, and the
   response is capped at 256 KiB.
 
-### Utilities
+### Utilities, SSH, aliases & crypto
 
 | Tool | What it does | Approval | Needs | Key arguments |
 | --- | --- | --- | --- | --- |
 | `generate_password` | A password, passphrase or PIN (not stored, doesn't read the vault). | No | | `mode`, `length`, `words`, `separator`, `lowercase`, `uppercase`, `digits`, `symbols`, `capitalize` |
 | `list_packs` | Loaded content packs: ids, titles, versions, trust, counts. | No | | |
 | `check_pack` | Validate a local pack folder with the pack-check rules. | No | | `path`, `strict` |
+| `list_ssh_keys` | SSH key items in scope (public keys and fingerprints only, never private keys). | No | | `vault` |
+| `sign_data` | Sign a payload using your account or vault signing key. | Read | `--read` | `data`, `encoding`, `reason` |
+| `verify_signature` | Verify a Liso signature against a public key or Liso ID. | No | | `data`, `signature`, `public_key` |
+| `list_contacts` | Verified contacts and emergency contacts in your vault. | No | | |
+| `email_alias_status` | Check configured email alias provider (SimpleLogin, addy.io, Fastmail). | No | | |
+| `create_email_alias` | Create a new masked email alias via your configured alias provider. | External | `--write` | `note`, `website`, `reason` |
+| `encrypt_text` | Encrypt text using the Liso Encryption Tool (passphrase or recipient key). | No | | `text`, `passphrase`, `recipient` |
+| `decrypt_text` | Decrypt text produced by the Liso Encryption Tool. | No | | `ciphertext`, `passphrase` |
 
 ### Liso Cloud Free
 
@@ -496,7 +553,7 @@ Several `liso mcp` processes can share the log safely.
 
 - **Every tool returns "locked"**: the server has no valid agent token. A `liso unlock` session key
   isn't enough. Create a token with `liso mcp token create --profile <name>` and pass it as
-  `LISO_AGENT_TOKEN`, or rerun `liso mcp setup --create-token --write`.
+  `LISO_AGENT_TOKEN`, or rerun `liso mcp connect --client <name>` and restart the client.
 - **"the agent token was revoked" or "expired"**: `liso lock`, `liso mcp token revoke` or
   `liso mcp profile remove` ended it, or its lifetime ran out. Create a new one.
 - **"the profile was changed or removed"**: editing a profile ends its tokens. Create a new token.

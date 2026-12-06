@@ -34,8 +34,9 @@ On large screens, both options are listed under **I already have a vault** on th
 ### On the signed-in device
 
 1. Open **Settings → Devices** and tap **Approve New Device**.
-2. Enter your master password. Biometrics, PIN and passkey are not enough for this step.
-3. Scan the QR code on the new device.
+2. Confirm with your master password, biometrics (without device-passcode fallback), or a passkey.
+3. Scan the QR code on the new device—or on desktop, paste the pairing code in **Enter Pairing Code** (or choose **Use Camera Instead**).
+   - **Reverse QR pairing:** if the new device has the better camera (for example pairing a phone from a desktop), tap **Show QR code** on the signed-in device and scan it from the new device instead.
 4. Check the device name, platform and approximate location shown ("[name] ([platform]) near
    [location]").
 5. Tick **This device is in front of me**.
@@ -89,11 +90,14 @@ See [Recovery](/guide/recovery) for more.
 
 ## See your devices
 
-**Settings → Devices** lists every device signed in to your account. On **Settings → Liso Cloud**,
-"N devices signed in" opens the same list.
+**Settings → Devices** groups devices into **This Device**, **Other Devices**, and **Revoked Devices**.
+On **Settings → Liso Cloud**, "N devices signed in" opens the same list.
 
-Each row shows the device name (or platform), **This Device** for the one you're using, and a
-status:
+Tap any device to open its details: model, OS, browser, app version, **First Sign-In** and **Latest
+Connection** (approximate location, shortened IP, and ISP), **Enrollment Signature**, **Fingerprint**,
+and **Rename** (stored end-to-end encrypted in your vault).
+
+Each row shows the device name (or platform) and a status:
 
 | Status | Meaning |
 | --- | --- |

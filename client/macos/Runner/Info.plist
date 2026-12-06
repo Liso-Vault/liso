@@ -67,8 +67,8 @@
 	<string>NSApplication</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Liso uses the camera to scan 2FA and device pairing QR codes.</string>
-	<!-- Export compliance: see docs/EXPORT-COMPLIANCE.md (mass-market 5D992.c, standard algorithms). -->
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<true/>
+	<!-- Export compliance: no ITSAppUsesNonExemptEncryption key on purpose; each build is answered in App Store Connect (docs/EXPORT-COMPLIANCE.md §3.2). -->
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
 </dict>
 </plist>

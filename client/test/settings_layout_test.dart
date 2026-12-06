@@ -100,4 +100,83 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('advanced section is collapsed by default and expands on tap', (
+    tester,
+  ) async {
+    final c = await open(tester, const Size(420, 900));
+    c.read(routerProvider).go('/settings');
+    await settle(tester, rounds: 4);
+
+    expect(find.byKey(const Key('settings.advanced')), findsOneWidget);
+    expect(find.byKey(const Key('settings.web3')), findsNothing);
+    expect(find.byKey(const Key('settings.aliases')), findsNothing);
+    expect(find.byKey(const Key('settings.diagnostics')), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const Key('settings.advanced')));
+    await tapKey(tester, 'settings.advanced');
+    await settle(tester, rounds: 4);
+
+    expect(find.byKey(const Key('settings.web3')), findsOneWidget);
+    expect(find.byKey(const Key('settings.aliases')), findsOneWidget);
+    expect(find.byKey(const Key('settings.diagnostics')), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('settings.advanced')));
+    await tapKey(tester, 'settings.advanced');
+    await settle(tester, rounds: 4);
+    expect(find.byKey(const Key('settings.web3')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('search filters settings including hidden advanced items', (
+    tester,
+  ) async {
+    final c = await open(tester, const Size(420, 900));
+    c.read(routerProvider).go('/settings');
+    await settle(tester, rounds: 4);
+
+    expect(find.byKey(const Key('settings.web3')), findsNothing);
+    await enterKey(tester, 'settings.search', 'web3');
+    await settle(tester, rounds: 3);
+
+    expect(find.byKey(const Key('settings.web3')), findsOneWidget);
+    expect(find.byKey(const Key('settings.vaults')), findsNothing);
+
+    // Matches by keyword as well as title.
+    await enterKey(tester, 'settings.search', 'simplelogin');
+    await settle(tester, rounds: 3);
+    expect(find.byKey(const Key('settings.aliases')), findsOneWidget);
+    expect(find.byKey(const Key('settings.web3')), findsNothing);
+
+    // Empty state for unmatched queries.
+    await enterKey(tester, 'settings.search', 'zzzz_nothing_matches');
+    await settle(tester, rounds: 3);
+    expect(find.byKey(const Key('settings.aliases')), findsNothing);
+    expect(find.byKey(const Key('settings.vaults')), findsNothing);
+
+    // Clearing restores the default list with Advanced collapsed.
+    await tapKey(tester, 'settings.search.clear');
+    await settle(tester, rounds: 3);
+    expect(find.byKey(const Key('settings.vaults')), findsOneWidget);
+    expect(find.byKey(const Key('settings.web3')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('wide: opening an advanced route auto-expands Advanced', (
+    tester,
+  ) async {
+    final c = await open(tester, const Size(1400, 900));
+    final router = c.read(routerProvider);
+    router.go('/settings');
+    await settle(tester, rounds: 4);
+    expect(find.byKey(const Key('settings.web3')), findsNothing);
+
+    router.go('/settings/web3');
+    await settle(tester, rounds: 4);
+    final tile = tester.widget<ListTile>(
+      find.byKey(const Key('settings.web3')),
+    );
+    expect(tile.selected, isTrue);
+    expect(tester.takeException(), isNull);
+  });
 }

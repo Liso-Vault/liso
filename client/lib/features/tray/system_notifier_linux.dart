@@ -161,7 +161,10 @@ class DBusFreedesktopNotifications implements FreedesktopNotifications {
       interface: _iface,
       name: 'NotificationClosed',
       signature: DBusSignature('uu'),
-    ).listen((s) => _closed.add(s.values[0].asUint32()), onError: (Object _) {});
+    ).listen(
+      (s) => _closed.add(s.values[0].asUint32()),
+      onError: (Object _) {},
+    );
     return obj;
   }
 
@@ -171,38 +174,30 @@ class DBusFreedesktopNotifications implements FreedesktopNotifications {
     required String summary,
     required String body,
   }) async {
-    final r = await _obj().callMethod(
-      _iface,
-      'Notify',
-      [
-        const DBusString('Liso'), // app_name
-        DBusUint32(replacesId),
-        const DBusString('com.liso.app'), // app_icon (the installed icon name)
-        DBusString(summary),
-        DBusString(body),
-        // The "default" action is what a click on the notification invokes; most servers
-        // draw no button for it, so its label is never shown.
-        DBusArray.string(const ['default', 'Liso']),
-        DBusDict.stringVariant({
-          'desktop-entry': const DBusString('com.liso.app'),
-          'urgency': const DBusByte(1), // normal
-          'category': const DBusString('im.received'),
-        }),
-        const DBusInt32(-1), // the server's default timeout
-      ],
-      replySignature: DBusSignature('u'),
-    );
+    final r = await _obj().callMethod(_iface, 'Notify', [
+      const DBusString('Liso'), // app_name
+      DBusUint32(replacesId),
+      const DBusString('com.liso.app'), // app_icon (the installed icon name)
+      DBusString(summary),
+      DBusString(body),
+      // The "default" action is what a click on the notification invokes; most servers
+      // draw no button for it, so its label is never shown.
+      DBusArray.string(const ['default', 'Liso']),
+      DBusDict.stringVariant({
+        'desktop-entry': const DBusString('com.liso.app'),
+        'urgency': const DBusByte(1), // normal
+        'category': const DBusString('im.received'),
+      }),
+      const DBusInt32(-1), // the server's default timeout
+    ], replySignature: DBusSignature('u'));
     return r.values.first.asUint32();
   }
 
   @override
   Future<void> close(int id) async {
-    await _obj().callMethod(
-      _iface,
-      'CloseNotification',
-      [DBusUint32(id)],
-      replySignature: DBusSignature(''),
-    );
+    await _obj().callMethod(_iface, 'CloseNotification', [
+      DBusUint32(id),
+    ], replySignature: DBusSignature(''));
   }
 
   @override

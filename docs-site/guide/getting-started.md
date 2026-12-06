@@ -21,11 +21,11 @@ Every platform and its status is on [lisovault.com/download](https://lisovault.c
 |---|---|
 | iPhone, iPad | [App Store](https://apps.apple.com/app/id1621225567) |
 | Mac | [Mac App Store](https://apps.apple.com/app/id1621225567) (same listing as iPhone and iPad) |
-| Android | [Google Play](https://play.google.com/store/apps/details?id=com.liso.app) |
-| Windows, Linux | Native apps coming soon; use the web app today. See [lisovault.com/download](https://lisovault.com/download). |
+| Android | [Google Play](https://play.google.com/store/apps/details?id=com.liso.app) (or the open-source `foss` APK from [GitHub Releases](https://github.com/Liso-Vault/liso/releases)) |
+| Windows, Linux | Native apps coming soon; use the web app today or build from source. See [lisovault.com/download](https://lisovault.com/download). |
 | Web | [app.lisovault.com](https://app.lisovault.com), no install. See [Web App](/guide/web-app). |
-| Chrome, Firefox extension | Coming soon. See [lisovault.com/download](https://lisovault.com/download) and [Browser Extension](/guide/browser-extension). |
-| `liso` CLI (macOS, Linux, Windows) | [GitHub Releases](https://github.com/Liso-Vault/liso/releases). See [CLI and MCP](/guide/cli-and-mcp). |
+| Chrome, Firefox extension | Store listings rolling out; build from source today. See [lisovault.com/download](https://lisovault.com/download) and [Browser Extension](/guide/browser-extension). |
+| `liso` CLI (macOS, Linux, Windows) | Homebrew, npm, Scoop, or [GitHub Releases](https://github.com/Liso-Vault/liso/releases). See [CLI and MCP](/guide/cli-and-mcp). |
 
 ::: tip Start with an app, not the extension
 Create your vault in the mobile, desktop or web app. The browser extension and the CLI sign in
@@ -73,17 +73,18 @@ Liso Cloud and keep their recovery phrase, master password and items. See
 2. On **Choose Where to Sync**, pick **Liso Cloud**, **Self-hosted Server** or **This Device Only**.
    - For a self-hosted server, enter the server address and the code under
      **Setup or Invite Code**.
-3. Set a **master password**. The screen checks the rules as you type: at least 8 characters,
-   hard to guess, and both entries match.
-4. Write down your **recovery phrase**: 24 words, in order.
-5. Confirm the words Liso asks for.
-6. Save your **Emergency Kit** with **Print** or **Save PDF** (on the web, save the PDF and print
-   it from your browser).
-7. Tap **Open My Vault**.
+3. Choose how you want to unlock this device:
+   - **Fast start (iPhone, iPad, Android, Mac):** create your vault with one tap using your
+     device's biometrics, device lock, or a passkey—no master password required up front. You can
+     add a master password anytime in **Settings → Security**, and Liso prompts you inside the app
+     to back up your 24-word recovery phrase and Emergency Kit right away.
+   - **Master password (web, desktop, or if you prefer a password):** set a strong master password
+     (at least 8 characters, hard to guess), write down your **24-word recovery phrase**, confirm
+     the requested words, and save your **Emergency Kit** PDF.
+4. Tap **Open My Vault**.
 
-The setup screens show **Step N of 5** so you know where you are. If the vault locks during setup,
-for example after you switch apps to write down the phrase, unlocking brings you back to the same
-step.
+If you haven't backed up your recovery phrase yet, Liso shows a reminder in the vault until you
+save and confirm your 24 words (and optionally export your **Emergency Kit** PDF).
 
 ::: danger Nobody can recover your vault for you
 The recovery phrase is the only way to restore your vault on a new device without another signed-in

@@ -5,6 +5,7 @@ import 'dart:ui' show Rect;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 
+import '../../app/config.dart' show appVersionLabel;
 import '../../app/router.dart' show routerProvider;
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
@@ -138,6 +139,7 @@ class QuickPanelController extends Notifier<QuickPanelState> {
     quickPanel: t('quick_panel'),
     lock: t('lock'),
     quit: t('quit_liso'),
+    version: t('version_n', args: {'v': appVersionLabel}),
   );
 
   /// Re-translates the tray menu (locale change).

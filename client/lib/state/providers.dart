@@ -138,6 +138,22 @@ final lisoOrNullProvider = Provider<Liso?>(
   (ref) => ref.watch(lisoProvider).value,
 );
 
+/// Whether the vault has locked during this app session (auto-lock or manual lock), as
+/// opposed to starting locked on a cold launch. When true, the unlock screen stays on the
+/// locked state and waits for the user to initiate unlock instead of popping up an OS
+/// biometric, screen-lock or passkey prompt automatically.
+final lockedInSessionProvider =
+    NotifierProvider<LockedInSessionNotifier, bool>(
+      LockedInSessionNotifier.new,
+    );
+
+class LockedInSessionNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void markLocked() => state = true;
+}
+
 /// [LisoState] that follows the engine's state stream.
 final lisoStateProvider = NotifierProvider<LisoStateNotifier, LisoState?>(
   LisoStateNotifier.new,
@@ -148,7 +164,12 @@ class LisoStateNotifier extends Notifier<LisoState?> {
   LisoState? build() {
     final liso = ref.watch(lisoOrNullProvider);
     if (liso == null) return null;
-    final sub = liso.stateChanges.listen((s) => state = s);
+    final sub = liso.stateChanges.listen((s) {
+      if (state == LisoState.unlocked && s == LisoState.locked) {
+        ref.read(lockedInSessionProvider.notifier).markLocked();
+      }
+      state = s;
+    });
     ref.onDispose(sub.cancel);
     return liso.state;
   }

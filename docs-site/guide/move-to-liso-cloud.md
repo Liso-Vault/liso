@@ -32,7 +32,7 @@ If you already use Liso Cloud, there is nothing to move.
 | Recovery phrase, master password, Liso ID, Safety Numbers | Stay the same. |
 | Face ID, Touch ID, fingerprint, device passcode or PIN unlock on this device | Stay the same. |
 | Passkey unlock set up on a self-hosted web address | Set it up again on Liso Cloud. |
-| Your other devices | Follow with one tap (Liso 2.2 or later). Older apps and the browser extension need setting up again. |
+| Your other devices | Follow with one tap (Liso 2.2 or later, and the browser extension via **Switch this browser**). Older apps need setting up again. |
 | Item history | Doesn't move. It stays on your old server until you remove the old copy. |
 | Vaults someone shared with you | You can keep a copy. The copy becomes a vault you own on Liso Cloud. |
 | Members of your shared vaults | Don't move. Invite them again once they are on Liso Cloud. Their Safety Numbers don't change. |
@@ -92,7 +92,10 @@ remove it from **Settings → Account**:
   keep your old account for now.
 
 If you run the server yourself, it keeps running for anyone else using it. To shut it down,
-delete the Worker in Cloudflare. See [Self-Hosting](./self-hosting).
+delete the Worker in Cloudflare (or stop your Docker/Helm deployment). See [Self-Hosting](/guide/self-hosting).
+
+From the command line, `liso account move`, `liso account follow`, `liso account move-status`, and
+`liso account remove-old-copy` run the same workflow.
 
 ## Troubleshooting
 
@@ -104,7 +107,7 @@ delete the Worker in Cloudflare. See [Self-Hosting](./self-hosting).
 | The move stopped because of a plan limit | Leave large files or extra vaults behind, or try again later if it was a daily limit. |
 | "The copy didn't match" | Check your connection and try again. Nothing changed on your device. |
 | Your self-hosted server can't be reached | Try again when it's back. You can move without it, but files that aren't on this device, and changes from other devices since the last sync, won't move. |
-| Another device doesn't show the prompt | Update it to Liso 2.2 or later, open it and let it sync. Older apps and the browser extension need setting up again: sign in with your recovery phrase. |
+| Another device doesn't show the prompt | Update it to Liso 2.2 or later, open it and let it sync (in the browser extension, click **Switch this browser**). Older apps need setting up again: sign in with your recovery phrase. |
 | You closed the app during the move | Open it again. The move continues from where it stopped. |
 
 ## How it works

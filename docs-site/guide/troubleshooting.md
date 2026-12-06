@@ -259,9 +259,11 @@ See [Web App](/guide/web-app).
 
 ## Still stuck?
 
-Email [hello@lisovault.com](mailto:hello@lisovault.com) with:
+- **Before signing in:** tap the **(?)** help icon on the sign-in or welcome screen to open **Contact Support** with your app version pre-filled.
+- **Inside the app:** open **Settings → Diagnostics** to generate a redacted diagnostic report (no secrets, passwords, or vault contents) and email it to support.
+- **Email directly:** [hello@lisovault.com](mailto:hello@lisovault.com) with:
 
-- Your app version (bottom of Settings, for example "Version 2.0.0 (71)").
+- Your app version (bottom of Settings, for example "Version 2.2.0 (76)").
 - Your device and operating system.
 - Your sync mode: Liso Cloud, self-hosted, or This Device Only.
 - The exact error text.

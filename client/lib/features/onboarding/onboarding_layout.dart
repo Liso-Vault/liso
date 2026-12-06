@@ -8,6 +8,7 @@ import '../../ui/theme.dart';
 import '../../ui/vault_orb.dart';
 import '../../ui/widgets.dart';
 import '../cloud/paywall_widgets.dart' show InfoPill;
+import '../support/support.dart';
 
 /// Width from which the welcome, setup and unlock screens split into a brand panel and a form.
 const double authSplitWidth = 900;
@@ -37,6 +38,7 @@ class AuthScaffold extends StatelessWidget {
     this.onBack,
     this.centered = false,
     this.orb = false,
+    this.showSupport = true,
   });
 
   final List<Widget> children;
@@ -60,6 +62,9 @@ class AuthScaffold extends StatelessWidget {
   /// Brand panel shows the live vault orb (see [BrandPanel.orb]).
   final bool orb;
 
+  /// The (?) help button in the top bar and the app version at the bottom.
+  final bool showSupport;
+
   static const double formWidth = 440;
 
   @override
@@ -71,6 +76,7 @@ class AuthScaffold extends StatelessWidget {
     final topBar = _TopBar(
       step: step,
       steps: steps,
+      showHelp: showSupport,
       onBack:
           onBack ?? (showBack && context.canPop() ? () => context.pop() : null),
     );
@@ -136,6 +142,11 @@ class AuthScaffold extends StatelessWidget {
                           children: _spaced(actions),
                         ),
                       ),
+                    ),
+                  if (showSupport)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: AppVersionLabel(),
                     ),
                 ],
               ),
@@ -205,10 +216,16 @@ class _Header extends StatelessWidget {
 /// Back button plus the step bar ("Step 2 of 5"). Keeps its height when both are absent so
 /// content doesn't jump between steps.
 class _TopBar extends StatelessWidget {
-  const _TopBar({this.step, required this.steps, this.onBack});
+  const _TopBar({
+    this.step,
+    required this.steps,
+    this.onBack,
+    this.showHelp = true,
+  });
   final int? step;
   final int steps;
   final VoidCallback? onBack;
+  final bool showHelp;
 
   @override
   Widget build(BuildContext context) {
@@ -239,6 +256,10 @@ class _TopBar extends StatelessWidget {
             ),
           ] else
             const Spacer(),
+          if (showHelp) ...[
+            if (step != null) const SizedBox(width: 4),
+            const SupportHelpButton(),
+          ],
         ],
       ),
     );
