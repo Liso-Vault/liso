@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@liso/crypto-ts": "workspace:*",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.11",
     "libsodium-wrappers-sumo": "^0.8.4",
     "typescript": "^6.0.3"
   }
