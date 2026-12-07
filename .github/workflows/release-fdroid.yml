@@ -149,7 +149,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends apksigner
           python3 -m pip install --user fdroidserver
           export PATH="$HOME/.local/bin:$PATH"
-          mkdir -p fdroid-site/fdroid/repo fdroid-site/fdroid/metadata/com.liso.app
+          mkdir -p fdroid-site/fdroid/repo/icons fdroid-site/fdroid/metadata/com.liso.app
 
           # Preserve previously published APKs from gh-pages so older versions remain indexed.
           if git ls-remote --exit-code --heads https://github.com/${{ github.repository }}.git gh-pages >/dev/null 2>&1; then
@@ -163,6 +163,7 @@ jobs:
           echo "$FDROID_KEYSTORE_BASE64" | base64 -d > fdroid-site/fdroid/keystore.p12
           chmod 600 fdroid-site/fdroid/keystore.p12
           cp "dist/$APK_NAME" fdroid-site/fdroid/repo/
+          cp client/fastlane/metadata/android/en-US/images/icon.png fdroid-site/fdroid/repo/icons/icon.png
           cp -R client/fastlane/metadata/android/. fdroid-site/fdroid/metadata/com.liso.app/
           cp packaging/fdroid/com.liso.app.yml fdroid-site/fdroid/metadata/com.liso.app.yml
           cat > fdroid-site/fdroid/config.yml <<EOF
@@ -174,6 +175,7 @@ jobs:
           keypass: "$FDROID_KEY_PASS"
           keystorepass: "$FDROID_KEY_PASS"
           EOF
+          chmod 600 fdroid-site/fdroid/config.yml
           (cd fdroid-site/fdroid && fdroid update --create-metadata --use-date-from-apk)
           rm -rf fdroid-site/fdroid/keystore.p12 fdroid-site/fdroid/config.yml fdroid-site/fdroid/metadata
 

@@ -12,7 +12,6 @@ AutoName: Liso
 
 RepoType: git
 Repo: https://github.com/Liso-Vault/liso.git
-RepoManifest: client/android/app/src/main/AndroidManifest.xml
 
 Builds:
   - versionName: 2.2.0
