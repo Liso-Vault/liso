@@ -21,10 +21,11 @@ Builds:
     subdir: client
     sudo:
       - apt-get update
-      - apt-get install -y --no-install-recommends build-essential
+      - apt-get install -y automake autoconf libtool build-essential
     output: build/app/outputs/flutter-apk/app-foss-release.apk
     srclibs:
       - flutter@stable
+      - libsodium@1.0.22-RELEASE
     rm:
       - apps
       - docs-site
@@ -47,11 +48,21 @@ Builds:
       - .pub-cache
     build:
       - export PUB_CACHE="$(pwd)/../.pub-cache"
+      - sod="$PUB_CACHE/hosted/pub.dev/sodium-4.1.5+1/3rdparty"
+      - mkdir -p "$sod"
+      - lib="$$libsodium$$"
+      - test -f "$lib/configure" || (cd "$lib" && ./autogen.sh -s)
+      - rm -rf /tmp/libsodium-stable
+      - cp -a "$lib" /tmp/libsodium-stable
+      - rm -rf /tmp/libsodium-stable/.git
+      - tar -czf "$sod/libsodium-1.0.22-stable.tar.gz" -C /tmp libsodium-stable
+      - rm -rf /tmp/libsodium-stable
       - defs="--dart-define=LISO_API_URL=https://api.lisovault.com"
       - defs="$defs --dart-define=LISO_PASSKEY_RP_ID=lisovault.com"
       - defs="$defs --dart-define=LISO_OFFICIAL_BUILD=false"
       - $$flutter$$/bin/flutter build apk --release --flavor foss $defs
-      - bash tool/check_foss_apk.sh build/app/outputs/flutter-apk/app-foss-release.apk
+      - apk=build/app/outputs/flutter-apk/app-foss-release.apk
+      - bash tool/check_foss_apk.sh "$apk"
     ndk: r28c
 
 AutoUpdateMode: None

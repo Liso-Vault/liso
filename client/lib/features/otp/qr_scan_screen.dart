@@ -296,10 +296,16 @@ class QrScanScreen extends StatefulWidget {
 
 class _QrScanScreenState extends State<QrScanScreen>
     with WidgetsBindingObserver {
-  final _ctl = MobileScannerController(
+  late final _ctl = MobileScannerController(
     formats: const [BarcodeFormat.qrCode],
-    detectionSpeed: DetectionSpeed.normal,
-    detectionTimeoutMs: 150,
+    // Android CameraX uses STRATEGY_KEEP_ONLY_LATEST and waits for each frame to close before
+    // delivering the next, so `unrestricted` scans back-to-back (~25-30 fps) without queuing.
+    // On iOS/macOS, `normal` with `detectionTimeoutMs: 0` avoids artificial sleep while keeping
+    // the native `!imagesCurrentlyBeingProcessed` guard.
+    detectionSpeed: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+        ? DetectionSpeed.unrestricted
+        : DetectionSpeed.normal,
+    detectionTimeoutMs: 0,
     // Android defaults to 640x480 when cameraResolution is null, which is too low for dense
     // Google Authenticator migration QR codes (10 accounts) and causes ML Kit autoZoom to zoom
     // endlessly and crop the code out of frame.
@@ -311,6 +317,7 @@ class _QrScanScreenState extends State<QrScanScreen>
   bool _zoomed = false;
   String? _invalidNotice;
   Timer? _invalidTimer;
+  Timer? _focusTimer;
 
   bool get _preferDisplayValue =>
       !kIsWeb &&
@@ -327,6 +334,7 @@ class _QrScanScreenState extends State<QrScanScreen>
   @override
   void dispose() {
     _invalidTimer?.cancel();
+    _focusTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _ctl.removeListener(_onControllerChanged);
     _ctl.dispose();
@@ -338,7 +346,27 @@ class _QrScanScreenState extends State<QrScanScreen>
     if (!_lensChecked && _ctl.value.isRunning) {
       _lensChecked = true;
       unawaited(_selectCloseRangeLens());
+      _startCenterFocusLoop();
     }
+  }
+
+  /// Triggers center-point autofocus once the camera starts and periodically while scanning so
+  /// large-sensor phones (e.g. Samsung Ultra / iPhone Pro) lock onto screen QR codes quickly.
+  void _startCenterFocusLoop() {
+    if (kIsWeb) return;
+    _focusTimer?.cancel();
+    void pulse() {
+      if (!mounted || _done || !_ctl.value.isRunning) return;
+      unawaited(
+        _ctl.setFocusPoint(const Offset(0.5, 0.5)).catchError((Object _) {}),
+      );
+    }
+
+    Future<void>.delayed(const Duration(milliseconds: 300), pulse);
+    _focusTimer = Timer.periodic(
+      const Duration(milliseconds: 2500),
+      (_) => pulse(),
+    );
   }
 
   /// On iOS devices with multiple rear lenses (e.g. iPhone Pro triple-camera systems), the
@@ -398,6 +426,8 @@ class _QrScanScreenState extends State<QrScanScreen>
       return;
     }
     _done = true;
+    _focusTimer?.cancel();
+    unawaited(HapticFeedback.mediumImpact());
     unawaited(_ctl.stop());
     Navigator.pop(context, v);
   }

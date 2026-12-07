@@ -853,6 +853,33 @@ Future<void> showOtpActions(
             ),
             onTap: () => Navigator.pop(c, key),
           ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Tooltip(
+                  message: fullDateTime(e.item.updatedAt),
+                  child: Text(
+                    '${t('modified')}: ${timeAgo(e.item.updatedAt)}',
+                    style: Theme.of(c).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(c).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+              Tooltip(
+                message: fullDateTime(e.item.createdAt),
+                child: Text(
+                  '${t('created')}: ${humaneDate(DateTime.fromMillisecondsSinceEpoch(e.item.createdAt))}',
+                  style: Theme.of(c).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(c).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     ),
   );
@@ -1059,11 +1086,21 @@ class _OtpDetail extends ConsumerWidget {
                 label: t('vault'),
                 value: Text(repo!.vaultName(e.vaultId)),
               ),
-            FieldRow(
-              label: t('created'),
-              value: Text(
-                humaneDate(
-                  DateTime.fromMillisecondsSinceEpoch(e.item.createdAt),
+            Tooltip(
+              message: fullDateTime(e.item.updatedAt),
+              child: FieldRow(
+                label: t('modified'),
+                value: Text(timeAgo(e.item.updatedAt)),
+              ),
+            ),
+            Tooltip(
+              message: fullDateTime(e.item.createdAt),
+              child: FieldRow(
+                label: t('created'),
+                value: Text(
+                  humaneDate(
+                    DateTime.fromMillisecondsSinceEpoch(e.item.createdAt),
+                  ),
                 ),
               ),
             ),
