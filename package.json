@@ -15,7 +15,7 @@
     "test": "turbo run test"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.10",
     "@types/node": "^24.0.0",
     "turbo": "^2.11.13",
     "typescript": "^6.0.3",

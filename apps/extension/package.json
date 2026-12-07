@@ -28,7 +28,7 @@
     "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.10",
     "@types/node": "^24.19.4",
     "@webext-core/fake-browser": "^2.0.2",
     "fake-indexeddb": "^6.2.8",
