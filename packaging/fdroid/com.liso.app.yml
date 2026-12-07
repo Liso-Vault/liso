@@ -21,7 +21,7 @@ Builds:
     subdir: client
     output: build/app/outputs/flutter-apk/app-foss-release.apk
     srclibs:
-      - flutter@3.50.1
+      - flutter@stable
     ndk: r28c
     rm:
       - apps
@@ -37,6 +37,7 @@ Builds:
       - client/web
       - client/windows
     prebuild:
+      - git -C $$flutter$$ checkout -f 3.50.1
       - export PUB_CACHE="$(pwd)/../.pub-cache"
       - $$flutter$$/bin/flutter config --no-analytics
       - $$flutter$$/bin/flutter pub get --enforce-lockfile
