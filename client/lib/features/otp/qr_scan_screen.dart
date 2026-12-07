@@ -299,7 +299,11 @@ class _QrScanScreenState extends State<QrScanScreen>
     formats: const [BarcodeFormat.qrCode],
     detectionSpeed: DetectionSpeed.normal,
     detectionTimeoutMs: 150,
-    autoZoom: true,
+    // Android defaults to 640x480 when cameraResolution is null, which is too low for dense
+    // Google Authenticator migration QR codes (10 accounts) and causes ML Kit autoZoom to zoom
+    // endlessly and crop the code out of frame.
+    cameraResolution: const Size(1920, 1080),
+    autoZoom: false,
   );
   bool _done = false;
   bool _lensChecked = false;

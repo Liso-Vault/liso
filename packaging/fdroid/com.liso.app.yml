@@ -1,4 +1,5 @@
 Categories:
+  - Password & 2FA
   - Security
 License: AGPL-3.0-only
 AuthorName: Stackwares
@@ -16,11 +17,12 @@ Repo: https://github.com/Liso-Vault/liso.git
 Builds:
   - versionName: 2.2.0
     versionCode: 77
-    commit: v2.2.0
+    commit: 08f8d2234f29b575d0152662a82a09de9071ea10
     subdir: client
     output: build/app/outputs/flutter-apk/app-foss-release.apk
     srclibs:
       - flutter@3.50.1
+    ndk: r28c
     rm:
       - apps
       - docs-site
