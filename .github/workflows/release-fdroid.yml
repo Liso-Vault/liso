@@ -117,7 +117,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      published: ${{ steps.build.outputs.published }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -134,6 +136,7 @@ jobs:
           path: dist
 
       - name: Build F-Droid repo metadata (when FDROID_KEYSTORE_BASE64 is configured)
+        id: build
         env:
           FDROID_KEYSTORE_BASE64: ${{ secrets.FDROID_KEYSTORE_BASE64 }}
           FDROID_KEY_ALIAS: ${{ vars.FDROID_KEY_ALIAS || 'liso-fdroid' }}
@@ -143,6 +146,7 @@ jobs:
         run: |
           if [[ -z "$FDROID_KEYSTORE_BASE64" || -z "$FDROID_KEY_PASS" || -z "$FDROID_REPO_URL" ]]; then
             echo "::notice::FDROID_KEYSTORE_BASE64 / FDROID_KEY_PASS / FDROID_REPO_URL not configured; skipping self-hosted F-Droid repo index."
+            echo "published=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           sudo apt-get update -qq
@@ -151,13 +155,20 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           mkdir -p fdroid-site/fdroid/repo/icons fdroid-site/fdroid/metadata/com.liso.app
 
-          # Preserve previously published APKs from gh-pages so older versions remain indexed.
-          if git ls-remote --exit-code --heads https://github.com/${{ github.repository }}.git gh-pages >/dev/null 2>&1; then
-            git clone --depth 1 --branch gh-pages https://github.com/${{ github.repository }}.git gh-pages-prev
-            if [[ -d gh-pages-prev/fdroid/repo ]]; then
-              find gh-pages-prev/fdroid/repo -maxdepth 1 -name '*.apk' -exec cp {} fdroid-site/fdroid/repo/ \;
-            fi
-            rm -rf gh-pages-prev
+          # Preserve previously published APKs from the live Pages repository when present.
+          if curl -fsSL "$FDROID_REPO_URL/index-v1.json" -o prev-index.json 2>/dev/null; then
+            python3 - <<'PY'
+          import json, urllib.request, os
+          d = json.load(open("prev-index.json"))
+          repo_url = os.environ["FDROID_REPO_URL"].rstrip("/")
+          apk_name = os.environ["APK_NAME"]
+          for pkg_list in d.get("packages", {}).values():
+              for pkg in pkg_list:
+                  name = pkg.get("apkName")
+                  if name and name != apk_name:
+                      urllib.request.urlretrieve(f"{repo_url}/{name}", f"fdroid-site/fdroid/repo/{name}")
+          PY
+            rm -f prev-index.json
           fi
 
           echo "$FDROID_KEYSTORE_BASE64" | base64 -d > fdroid-site/fdroid/keystore.p12
@@ -204,27 +215,35 @@ jobs:
           </html>
           EOF
           touch fdroid-site/.nojekyll
+          echo "published=true" >> "$GITHUB_OUTPUT"
           echo "F-Droid repo generated under fdroid-site/fdroid/repo"
 
       - name: Upload F-Droid repo artifact
-        if: hashFiles('fdroid-site/fdroid/repo/index-v2.json') != ''
+        if: steps.build.outputs.published == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: liso-fdroid-repo
           path: fdroid-site/fdroid/repo/**
 
-      - name: Publish F-Droid repo to gh-pages
-        if: hashFiles('fdroid-site/fdroid/repo/index-v2.json') != '' && (github.ref_type == 'tag' || inputs.publish_fdroid_repo == true)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          work=$(mktemp -d)
-          cp -R fdroid-site/. "$work/"
-          cd "$work"
-          git init -q
-          git checkout -q --orphan gh-pages
-          git config user.name "Liso F-Droid Bot"
-          git config user.email "noreply@lisovault.com"
-          git add -A
-          git commit -q -m "Publish F-Droid repo for ${{ needs.build_foss_apk.outputs.apk_name }}"
-          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:refs/heads/gh-pages
+      - name: Upload GitHub Pages artifact
+        if: steps.build.outputs.published == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: fdroid-site
+
+  deploy_fdroid_pages:
+    name: Deploy F-Droid repo to GitHub Pages
+    needs: fdroid_repo
+    if: needs.fdroid_repo.outputs.published == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
