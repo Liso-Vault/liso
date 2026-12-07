@@ -1465,6 +1465,7 @@
   "purchases_restored": "Kupnje vraćene",
   "qr_text": "Tekst QR koda",
   "qr_camera_settings": "Postavke kamere",
+  "qr_choose_photo": "Odaberi fotografiju",
   "qr_camera_trouble": "Kamera ništa ne prikazuje? Umjesto toga zalijepi tekst prikazan ispod QR koda.",
   "qr_paste_hint": "Kopiraj tekst prikazan ispod QR koda na drugom uređaju i zalijepi ga ovdje.",
   "qr_use_camera": "Umjesto toga koristi kameru",

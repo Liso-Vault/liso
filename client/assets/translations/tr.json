@@ -1410,6 +1410,7 @@
   "purchases_restored": "Satın alımlar geri yüklendi",
   "qr_text": "QR kodu metni",
   "qr_camera_settings": "Kamera Ayarları",
+  "qr_choose_photo": "Fotoğraf Seç",
   "qr_camera_trouble": "Kamera hiçbir şey göstermiyor mu? Bunun yerine QR kodunun altında görünen metni yapıştırın.",
   "qr_paste_hint": "Diğer cihazda QR kodunun altında görünen metni kopyalayıp buraya yapıştırın.",
   "qr_use_camera": "Bunun Yerine Kamerayı Kullan",

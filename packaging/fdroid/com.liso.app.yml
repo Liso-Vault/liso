@@ -19,10 +19,12 @@ Builds:
     versionCode: 77
     commit: 08f8d2234f29b575d0152662a82a09de9071ea10
     subdir: client
+    sudo:
+      - apt-get update
+      - apt-get install -y --no-install-recommends build-essential
     output: build/app/outputs/flutter-apk/app-foss-release.apk
     srclibs:
       - flutter@stable
-    ndk: r28c
     rm:
       - apps
       - docs-site
@@ -41,15 +43,19 @@ Builds:
       - export PUB_CACHE="$(pwd)/../.pub-cache"
       - $$flutter$$/bin/flutter config --no-analytics
       - $$flutter$$/bin/flutter pub get --enforce-lockfile
+    scandelete:
+      - .pub-cache
     build:
       - export PUB_CACHE="$(pwd)/../.pub-cache"
-      - $$flutter$$/bin/flutter build apk --release --flavor foss --dart-define=LISO_API_URL=https://api.lisovault.com --dart-define=LISO_PASSKEY_RP_ID=lisovault.com --dart-define=LISO_OFFICIAL_BUILD=false
+      - defs="--dart-define=LISO_API_URL=https://api.lisovault.com"
+      - defs="$defs --dart-define=LISO_PASSKEY_RP_ID=lisovault.com"
+      - defs="$defs --dart-define=LISO_OFFICIAL_BUILD=false"
+      - $$flutter$$/bin/flutter build apk --release --flavor foss $defs
       - bash tool/check_foss_apk.sh build/app/outputs/flutter-apk/app-foss-release.apk
-    scandelete:
-      - ../.pub-cache
+    ndk: r28c
 
-AutoUpdateMode: Version v%v
-UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+AutoUpdateMode: None
+UpdateCheckMode: None
 UpdateCheckData: client/pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+.
 CurrentVersion: 2.2.0
 CurrentVersionCode: 77

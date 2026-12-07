@@ -1377,6 +1377,7 @@
   "purchases_restored": "购买已恢复",
   "qr_text": "二维码文本",
   "qr_camera_settings": "相机设置",
+  "qr_choose_photo": "选择照片",
   "qr_camera_trouble": "相机没有显示任何内容？请改为粘贴二维码下方显示的文本。",
   "qr_paste_hint": "复制另一台设备上二维码下方显示的文本，并粘贴到此处。",
   "qr_use_camera": "改用相机",

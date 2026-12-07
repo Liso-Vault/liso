@@ -1410,6 +1410,7 @@
   "purchases_restored": "Køb gendannet",
   "qr_text": "QR-kodetekst",
   "qr_camera_settings": "Kameraindstillinger",
+  "qr_choose_photo": "Vælg foto",
   "qr_camera_trouble": "Viser kameraet ikke noget? Indsæt i stedet teksten under QR-koden.",
   "qr_paste_hint": "Kopiér teksten under QR-koden på den anden enhed, og indsæt den her.",
   "qr_use_camera": "Brug kameraet i stedet",

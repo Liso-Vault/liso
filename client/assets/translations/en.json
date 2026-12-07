@@ -1469,6 +1469,7 @@
   "purchase_success": "Welcome to Liso Cloud",
   "purchases_restored": "Purchases restored",
   "qr_camera_settings": "Camera Settings",
+  "qr_choose_photo": "Choose Photo",
   "qr_camera_trouble": "Camera not showing anything? Paste the text shown under the QR code instead.",
   "qr_paste_hint": "Copy the text shown under the QR code on the other device and paste it here.",
   "qr_text": "QR code text",

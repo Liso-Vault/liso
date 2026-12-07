@@ -1377,6 +1377,7 @@
   "purchases_restored": "購入を復元しました",
   "qr_text": "QRコードのテキスト",
   "qr_camera_settings": "カメラ設定",
+  "qr_choose_photo": "写真を選択",
   "qr_camera_trouble": "カメラに何も表示されませんか？代わりにQRコードの下に表示されているテキストを貼り付けてください。",
   "qr_paste_hint": "もう一方のデバイスのQRコードの下に表示されているテキストをコピーして、ここに貼り付けてください。",
   "qr_use_camera": "代わりにカメラを使用",

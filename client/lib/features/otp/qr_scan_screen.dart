@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -307,6 +308,7 @@ class _QrScanScreenState extends State<QrScanScreen>
   );
   bool _done = false;
   bool _lensChecked = false;
+  bool _zoomed = false;
   String? _invalidNotice;
   Timer? _invalidTimer;
 
@@ -400,6 +402,45 @@ class _QrScanScreenState extends State<QrScanScreen>
     Navigator.pop(context, v);
   }
 
+  Future<void> _toggleZoom() async {
+    final next = !_zoomed;
+    try {
+      await _ctl.setZoomScale(next ? 0.25 : 0.0);
+      if (mounted) setState(() => _zoomed = next);
+    } on Object {
+      // Ignore if camera zoom is unsupported on this device.
+    }
+  }
+
+  Future<void> _pickImage() async {
+    if (_done) return;
+    final picked = await FilePicker.pickFiles(type: FileType.image);
+    final path = picked.singleOrNull?.path;
+    if (path == null || path.isEmpty || !mounted || _done) return;
+    try {
+      final capture = await _ctl.analyzeImage(
+        path,
+        formats: const [BarcodeFormat.qrCode],
+      );
+      if (!mounted || _done) return;
+      final v = capture == null
+          ? null
+          : extractQrBarcodeValue(
+              capture,
+              preferDisplayValue: _preferDisplayValue,
+            );
+      if (v == null || (widget.validator != null && !widget.validator!(v))) {
+        _showInvalidNotice();
+        return;
+      }
+      _done = true;
+      unawaited(_ctl.stop());
+      Navigator.pop(context, v);
+    } on Object {
+      if (mounted) _showInvalidNotice();
+    }
+  }
+
   Future<void> _paste(BuildContext context) async {
     unawaited(_ctl.stop());
     final v = await _askQrText(
@@ -439,6 +480,17 @@ class _QrScanScreenState extends State<QrScanScreen>
               return Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (state.isRunning && !kIsWeb)
+                    IconButton(
+                      key: const Key('qr.zoom'),
+                      tooltip: _zoomed ? '1×' : '2×',
+                      icon: Icon(
+                        _zoomed
+                            ? Symbols.zoom_out_rounded
+                            : Symbols.zoom_in_rounded,
+                      ),
+                      onPressed: _toggleZoom,
+                    ),
                   if (showTorch)
                     IconButton(
                       key: const Key('qr.torch'),
@@ -564,6 +616,13 @@ class _QrScanScreenState extends State<QrScanScreen>
                             runSpacing: 8,
                             alignment: WrapAlignment.center,
                             children: [
+                              if (!kIsWeb)
+                                FilledButton.tonalIcon(
+                                  key: const Key('qr.scan_image'),
+                                  onPressed: _pickImage,
+                                  icon: const Icon(Symbols.photo_library_rounded),
+                                  label: Text(t('qr_choose_photo')),
+                                ),
                               FilledButton.icon(
                                 key: const Key('qr.scan_paste'),
                                 onPressed: () => _paste(context),

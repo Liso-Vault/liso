@@ -1377,6 +1377,7 @@
   "purchases_restored": "已還原購買項目",
   "qr_text": "QR code 文字",
   "qr_camera_settings": "相機設定",
+  "qr_choose_photo": "選擇照片",
   "qr_camera_trouble": "相機沒有顯示任何內容？請改為貼上 QR code 下方顯示的文字。",
   "qr_paste_hint": "複製另一部裝置上 QR code 下方顯示的文字，並貼到這裡。",
   "qr_use_camera": "改用相機",

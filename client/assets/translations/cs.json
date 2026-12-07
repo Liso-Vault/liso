@@ -1520,6 +1520,7 @@
   "purchases_restored": "Nákupy obnoveny",
   "qr_text": "Text QR kódu",
   "qr_camera_settings": "Nastavení fotoaparátu",
+  "qr_choose_photo": "Vybrat fotku",
   "qr_camera_trouble": "Fotoaparát nic nezobrazuje? Vložte místo toho text zobrazený pod QR kódem.",
   "qr_paste_hint": "Zkopírujte text zobrazený pod QR kódem na druhém zařízení a vložte ho sem.",
   "qr_use_camera": "Použít místo toho fotoaparát",

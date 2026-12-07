@@ -336,7 +336,7 @@ export class BackgroundEngine {
           ...(this.deps.kdf ? { kdf: this.deps.kdf } : {}),
           platform: "extension",
           deviceName: "Browser extension",
-          clientVersion: this.deps.clientVersion ?? "2.1.0",
+          clientVersion: this.deps.clientVersion ?? "2.2.0",
         });
     this.wire(v);
     return v;

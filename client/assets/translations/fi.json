@@ -1410,6 +1410,7 @@
   "purchases_restored": "Ostokset palautettu",
   "qr_text": "QR-koodin teksti",
   "qr_camera_settings": "Kameran asetukset",
+  "qr_choose_photo": "Valitse kuva",
   "qr_camera_trouble": "Kamera ei näytä mitään? Liitä sen sijaan QR-koodin alla näkyvä teksti.",
   "qr_paste_hint": "Kopioi toisen laitteen QR-koodin alla näkyvä teksti ja liitä se tähän.",
   "qr_use_camera": "Käytä kameraa",

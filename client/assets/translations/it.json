@@ -1410,6 +1410,7 @@
   "purchases_restored": "Acquisti ripristinati",
   "qr_text": "Testo del codice QR",
   "qr_camera_settings": "Impostazioni fotocamera",
+  "qr_choose_photo": "Scegli foto",
   "qr_camera_trouble": "La fotocamera non mostra nulla? Incolla invece il testo mostrato sotto il codice QR.",
   "qr_paste_hint": "Copia il testo mostrato sotto il codice QR sull'altro dispositivo e incollalo qui.",
   "qr_use_camera": "Usa la fotocamera",

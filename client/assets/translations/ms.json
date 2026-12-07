@@ -1377,6 +1377,7 @@
   "purchases_restored": "Pembelian dipulihkan",
   "qr_text": "Teks kod QR",
   "qr_camera_settings": "Tetapan Kamera",
+  "qr_choose_photo": "Pilih Foto",
   "qr_camera_trouble": "Kamera tidak memaparkan apa-apa? Tampal teks yang dipaparkan di bawah kod QR sebaliknya.",
   "qr_paste_hint": "Salin teks yang dipaparkan di bawah kod QR pada peranti lain dan tampal di sini.",
   "qr_use_camera": "Guna Kamera Sebaliknya",

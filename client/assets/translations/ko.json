@@ -1377,6 +1377,7 @@
   "purchases_restored": "구매 항목을 복원했습니다",
   "qr_text": "QR 코드 텍스트",
   "qr_camera_settings": "카메라 설정",
+  "qr_choose_photo": "사진 선택",
   "qr_camera_trouble": "카메라에 아무것도 표시되지 않나요? 대신 QR 코드 아래에 표시된 텍스트를 붙여넣으세요.",
   "qr_paste_hint": "다른 기기의 QR 코드 아래에 표시된 텍스트를 복사해 여기에 붙여넣으세요.",
   "qr_use_camera": "카메라 사용하기",

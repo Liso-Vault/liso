@@ -1377,6 +1377,7 @@
   "purchases_restored": "Đã khôi phục giao dịch mua",
   "qr_text": "Văn bản mã QR",
   "qr_camera_settings": "Cài đặt máy ảnh",
+  "qr_choose_photo": "Chọn ảnh",
   "qr_camera_trouble": "Máy ảnh không hiển thị gì? Hãy dán văn bản hiển thị bên dưới mã QR.",
   "qr_paste_hint": "Sao chép văn bản hiển thị bên dưới mã QR trên thiết bị còn lại rồi dán vào đây.",
   "qr_use_camera": "Dùng máy ảnh",

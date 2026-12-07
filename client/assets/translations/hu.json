@@ -1410,6 +1410,7 @@
   "purchases_restored": "Vásárlások visszaállítva",
   "qr_text": "QR-kód szövege",
   "qr_camera_settings": "Kamerabeállítások",
+  "qr_choose_photo": "Fotó kiválasztása",
   "qr_camera_trouble": "A kamera nem mutat semmit? Illessze be helyette a QR-kód alatt látható szöveget.",
   "qr_paste_hint": "Másolja ki a másik eszközön a QR-kód alatt látható szöveget, és illessze be ide.",
   "qr_use_camera": "Kamera használata helyette",

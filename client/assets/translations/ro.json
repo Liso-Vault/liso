@@ -1465,6 +1465,7 @@
   "purchases_restored": "Achiziții restaurate",
   "qr_text": "Textul codului QR",
   "qr_camera_settings": "Setările camerei",
+  "qr_choose_photo": "Alege o fotografie",
   "qr_camera_trouble": "Camera nu afișează nimic? Lipește în schimb textul afișat sub codul QR.",
   "qr_paste_hint": "Copiază textul afișat sub codul QR de pe celălalt dispozitiv și lipește-l aici.",
   "qr_use_camera": "Folosește camera",

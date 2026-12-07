@@ -1410,6 +1410,7 @@
   "purchases_restored": "Compres restaurades",
   "qr_text": "Text del codi QR",
   "qr_camera_settings": "Configuració de la càmera",
+  "qr_choose_photo": "Triar foto",
   "qr_camera_trouble": "La càmera no mostra res? Enganxa en lloc seu el text que es mostra sota el codi QR.",
   "qr_paste_hint": "Copia el text que es mostra sota el codi QR de l'altre dispositiu i enganxa'l aquí.",
   "qr_use_camera": "Usa la càmera",

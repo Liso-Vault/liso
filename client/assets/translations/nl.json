@@ -1410,6 +1410,7 @@
   "purchases_restored": "Aankopen hersteld",
   "qr_text": "QR-codetekst",
   "qr_camera_settings": "Camera-instellingen",
+  "qr_choose_photo": "Kies foto",
   "qr_camera_trouble": "Toont de camera niets? Plak in plaats daarvan de tekst onder de QR-code.",
   "qr_paste_hint": "Kopieer de tekst onder de QR-code op het andere apparaat en plak die hier.",
   "qr_use_camera": "Camera gebruiken",
