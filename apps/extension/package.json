@@ -29,7 +29,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.11",
     "@webext-core/fake-browser": "^2.0.2",
     "fake-indexeddb": "^6.2.8",
     "happy-dom": "^21.0.4",
