@@ -15,6 +15,7 @@ import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/field_input.dart';
 import '../../ui/humane_time.dart';
+import '../../ui/icon_picker.dart';
 import '../../ui/icons.dart';
 import '../../ui/snack.dart';
 import '../../ui/theme.dart';
@@ -101,9 +102,9 @@ const Set<String> _textTypes = {
 
 /// Parses a TOTP secret or `otpauth://totp/...` URI into the stored value.
 Map<String, Object?>? parseTotpInput(String input) {
-  final s = input.trim();
+  final s = input.replaceAll(RegExp(r'[\uFEFF\u200B-\u200D\u2060]'), '').trim();
   if (s.isEmpty) return null;
-  if (s.startsWith('otpauth://')) {
+  if (s.toLowerCase().startsWith('otpauth:')) {
     final a = Otp.parseUri(s);
     if (a.totp == null) throw const FormatException('not a TOTP URI');
     return a.totp!.toJson();
@@ -119,9 +120,9 @@ Map<String, Object?>? parseTotpInput(String input) {
 }
 
 Map<String, Object?>? parseHotpInput(String input, {int counter = 0}) {
-  final s = input.trim();
+  final s = input.replaceAll(RegExp(r'[\uFEFF\u200B-\u200D\u2060]'), '').trim();
   if (s.isEmpty) return null;
-  if (s.startsWith('otpauth://')) {
+  if (s.toLowerCase().startsWith('otpauth:')) {
     final a = Otp.parseUri(s);
     if (a.hotp == null) throw const FormatException('not a HOTP URI');
     return a.hotp!.toJson();
@@ -170,6 +171,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
   /// Websites beyond the one in the template's website field, with per-URL match rule.
   final List<({TextEditingController ctl, UrlMatch match})> _urls = [];
   final List<String> _attachments = [];
+  String? _icon;
   String? _folderId;
   bool _favorite = false;
   bool _protected = false;
@@ -222,6 +224,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     _title.text = i.title;
     _notes.text = i.notes;
     _tags.text = i.tags.join(', ');
+    _icon = i.icon;
     _folderId = i.folderId;
     _favorite = i.favorite;
     _protected = i.protected;
@@ -439,6 +442,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
       'tags': _splitTags(_tags.text),
       'urls': [for (final u in urlByKey.values) u.toJson()],
       'attachments': _attachments.toSet().toList(),
+      'icon': _icon,
       'folder_id': _folderId,
       'favorite': _favorite,
       'protected': _protected,
@@ -592,11 +596,11 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     var year = cur?.year ?? now.year;
     final years = [for (var y = now.year - 15; y <= now.year + 20; y++) y];
     if (!years.contains(year)) years.insert(0, year);
-    FocusManager.instance.primaryFocus?.unfocus();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
+    final ok = await showResponsiveDialog<bool>(
+      context,
+      builder: (c, isSheet) => StatefulBuilder(
+        builder: (c, set) => AdaptiveDialogSurface(
+          isSheet: isSheet,
           title: Text(label),
           content: Row(
             children: [
@@ -1340,6 +1344,47 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     );
   }
 
+  List<String> _currentUrls() {
+    final out = <String>[];
+    if (_urlFieldId case final id?) {
+      final raw = _ctl[id]?.text.trim() ?? '';
+      if (raw.isNotEmpty) out.add(_withScheme(raw));
+    }
+    for (final entry in _urls) {
+      final raw = entry.ctl.text.trim();
+      if (raw.isNotEmpty) out.add(_withScheme(raw));
+    }
+    return out;
+  }
+
+  String? _currentFolderName(List<FolderRecord> folders) {
+    if (_folderId == null) return null;
+    for (final f in folders) {
+      if (f.id == _folderId) return f.nameValue;
+    }
+    return null;
+  }
+
+  Future<void> _pickIcon(
+    ItemRecord item,
+    List<FolderRecord> folders,
+  ) async {
+    final res = await pickItemIcon(
+      context,
+      currentIcon: _icon,
+      title: _title.text,
+      template: _tmpl,
+      urls: _currentUrls(),
+      appIds: item.appIds,
+      folderName: _currentFolderName(folders),
+      issuer: itemOtpIssuer(item),
+      packs: ref.read(packsProvider),
+    );
+    if (res != null && mounted) {
+      _touch(() => _icon = res.icon);
+    }
+  }
+
   /// Whether this screen revealed the protected item itself (then it forgets it on close).
   bool _revealedHere = false;
 
@@ -1397,12 +1442,57 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                 bottomInset(context, extra: 48),
               ),
               children: [
-                // Header: the item's icon and a large borderless title.
+                // Header: the item's icon (tap to customize) and a large borderless title.
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Row(
                     children: [
-                      ItemIcon(packIcon(_tmpl?.icon), size: 52),
+                      Tooltip(
+                        message: t('choose_icon'),
+                        child: InkWell(
+                          key: const Key('edit.icon'),
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => _pickIcon(item, folders),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              ItemAvatar(
+                                template: _tmpl,
+                                title: _title.text,
+                                overrideIcon: _icon ?? '',
+                                urls: _currentUrls(),
+                                appIds: item.appIds,
+                                folderName: _currentFolderName(folders),
+                                issuer: itemOtpIssuer(item),
+                                size: 52,
+                              ),
+                              Positioned(
+                                right: -4,
+                                bottom: -4,
+                                child: Container(
+                                  width: 20,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.secondaryContainer,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: theme.colorScheme.surface,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Symbols.edit_rounded,
+                                    size: 12,
+                                    color: theme
+                                        .colorScheme
+                                        .onSecondaryContainer,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                       const SizedBox(width: 14),
                       Expanded(
                         child: TextFormField(
@@ -1411,6 +1501,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
                           autofocus: _isNew,
                           textCapitalization: TextCapitalization.words,
                           textInputAction: TextInputAction.next,
+                          onChanged: (_) => setState(() {}),
                           style: theme.textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),

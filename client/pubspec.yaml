@@ -109,6 +109,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
   flutter_native_splash: ^2.4.8
+  msix: ^3.18.0
 
 flutter:
   uses-material-design: true
@@ -163,3 +164,15 @@ flutter_native_splash:
     color: "#FFFFFF"
     color_dark: "#141414"
   web: false
+
+msix_config:
+  languages: en-us, ar, ca, cs, da, de, el, es, es-mx, fi, fr, he, hr, hu, id, it, ja, ko, ms, nb, nl, pl, pt-br, pt-pt, ro, ru, sk, sv, th, tr, uk, vi, zh-hans, zh-hant
+  display_name: "Liso: Password Manager & Vault"
+  publisher_display_name: Stackwares
+  identity_name: 31714NemOry.Liso-CryptoVaultWallet
+  publisher: CN=AA4F9964-5824-4DF0-9755-23327BFD5B6D
+  msix_version: 2.2.77.0
+  logo_path: assets/brand/1024-rounded.png
+  capabilities: internetClient
+  store: true
+  windows_build_args: --dart-define-from-file=dart_defines/liso.release.json

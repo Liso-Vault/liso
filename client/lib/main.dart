@@ -20,6 +20,7 @@ import 'features/files/preview/preview_media_source.dart';
 import 'features/tray/desktop_bridge.dart';
 import 'l10n/l10n.dart';
 import 'state/providers.dart';
+import 'ui/brand_catalog.dart';
 import 'ui/friendly_error_view.dart';
 import 'core/crypto_features.dart';
 
@@ -39,6 +40,7 @@ Future<void> main(List<String> args) async {
   }
   // Delete media-preview temp files left by builds before the loopback server (one release).
   unawaited(purgePreviewMedia());
+  unawaited(BrandCatalog.instance.ensureLoaded());
   final (_, prefs) = await (initLocalization(), AppPrefs.load()).wait;
   final packs = await loadBundledPacks(
     disabled: {

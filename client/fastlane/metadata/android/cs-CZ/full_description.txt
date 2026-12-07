@@ -1,0 +1,43 @@
+Liso je open-source správce hesel, který vše zašifruje na vašem zařízení dřív, než data někam odejdou. Hesla, passkey, kódy 2FA, poznámky i soubory přečtete jen vy. Registrace bez e-mailu, bez reklam, bez sledování.
+
+<b>Vaše klíče, ne naše</b>
+• Nulová znalost: synchronizační server ukládá jen data, která nedokáže přečíst. Tým Liso váš trezor nevidí, nemůže ho resetovat ani obnovit.
+• Postkvantové šifrování pro sdílení, nouzový přístup a párování zařízení (X-Wing s ML-KEM-768) navíc k XChaCha20-Poly1305 a Argon2id.
+• Žádný e-mail ani uživatelské jméno. Obnovovací fráze o 24 slovech a tisknutelná nouzová sada vám dávají plnou kontrolu.
+• Odemykejte otiskem prstu, obličejem, PINem nebo passkey. Automatický zámek, mazání schránky a ochrana před snímky obrazovky jsou součástí.
+
+<b>Automatické vyplňování všude</b>
+• Automatické vyplňování Androidu a Credential Manager doplní přihlašovací údaje i passkey v aplikacích a prohlížečích.
+• Rozšíření pro Chrome a Firefox s automatickým vyplňováním, nabídkou uložení a kódy 2FA.
+• Aplikace pro iPhone, iPad, Mac, Android, Windows, Linux a web ve 34 jazycích.
+
+<b>Jeden trezor na vše</b>
+• Přihlašovací údaje, karty, identity, zabezpečené poznámky, bankovní účty, Wi-Fi, softwarové licence a vaše vlastní šablony.
+• Vestavěný autentikátor 2FA: naskenujte QR kód a kódy uvidíte hned vedle hesla.
+• Šifrované soubory se soukromým náhledem na vašem zařízení.
+• Více trezorů, složky, štítky, oblíbené a koš s uchováním 30 dní.
+
+<b>Buďte před úniky o krok napřed</b>
+• Zdraví hesel odhalí slabá, opakovaně použitá a stará hesla, chybějící 2FA a nezabezpečené weby.
+• Kontrola úniků odesílá jen prvních 5 znaků otisku, nikdy ne samotné heslo.
+• Generátor silných hesel a přístupových frází.
+
+<b>Sdílejte a plánujte dopředu</b>
+• Sdílené trezory s rolemi Vlastník, Správce, Editor a Čtenář. Bezpečnostní čísla potvrdí, s kým sdílíte.
+• Nouzový přístup dá důvěryhodným kontaktům přístup jen pro čtení po čekací době, kterou si zvolíte.
+• Liso Families: Premium až pro 6 lidí, každý s vlastním soukromým trezorem.
+
+<b>Synchronizace podle vás</b>
+• Liso Cloud: šifrovaná synchronizace v reálném čase mezi neomezeným počtem zařízení, zdarma.
+• Vlastní server: provozujte open-source synchronizační server na vlastním účtu Cloudflare zdarma, se všemi odemčenými funkcemi.
+• Pouze toto zařízení: plně offline trezor, který nikdy neopustí váš telefon.
+
+<b>Open source, bez závislosti</b>
+• Aplikace, rozšíření i synchronizační server jsou open source (AGPL-3.0). Kód si může zkontrolovat kdokoli.
+• Import z Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass nebo CSV.
+• Export kdykoli jako šifrovaná záloha nebo CSV/JSON.
+• Pro vývojáře: CLI liso vkládá tajné údaje do příkazů a AI agenti si mohou položky vyžádat jen s vaším schválením.
+
+Web: https://lisovault.com
+Podmínky použití: https://lisovault.com/terms
+Zásady ochrany osobních údajů: https://lisovault.com/privacy

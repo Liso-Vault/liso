@@ -8,6 +8,7 @@ import 'package:liso_sdk/liso_sdk.dart';
 import '../app/config.dart';
 import '../core/prefs.dart';
 import '../core/secure_platform.dart';
+import '../ui/favicon_service.dart';
 
 /// Opens a [Liso] for [serverUrl] (null = local-only). The app opens the sqlite store and the
 /// platform key store; tests pass an in-memory store and cheap Argon2 parameters.
@@ -554,11 +555,16 @@ class LegacyPromptRevision extends Notifier<int> {
   void bump() => state++;
 }
 
-/// Settings that change at runtime and rebuild the UI (theme, brightness).
+/// Settings that change at runtime and rebuild the UI (theme, brightness, website icons).
 class UiSettings {
-  const UiSettings({required this.themeId, required this.brightness});
+  const UiSettings({
+    required this.themeId,
+    required this.brightness,
+    this.showWebsiteIcons = false,
+  });
   final String themeId;
   final String brightness;
+  final bool showWebsiteIcons;
 }
 
 final uiSettingsProvider = NotifierProvider<UiSettingsNotifier, UiSettings>(
@@ -569,16 +575,40 @@ class UiSettingsNotifier extends Notifier<UiSettings> {
   @override
   UiSettings build() {
     final p = ref.read(prefsProvider);
-    return UiSettings(themeId: p.themeId, brightness: p.brightness);
+    return UiSettings(
+      themeId: p.themeId,
+      brightness: p.brightness,
+      showWebsiteIcons: p.showWebsiteIcons,
+    );
   }
 
   void setTheme(String id) {
     ref.read(prefsProvider).themeId = id;
-    state = UiSettings(themeId: id, brightness: state.brightness);
+    state = UiSettings(
+      themeId: id,
+      brightness: state.brightness,
+      showWebsiteIcons: state.showWebsiteIcons,
+    );
   }
 
   void setBrightness(String b) {
     ref.read(prefsProvider).brightness = b;
-    state = UiSettings(themeId: state.themeId, brightness: b);
+    state = UiSettings(
+      themeId: state.themeId,
+      brightness: b,
+      showWebsiteIcons: state.showWebsiteIcons,
+    );
+  }
+
+  void setShowWebsiteIcons(bool enabled) {
+    ref.read(prefsProvider).showWebsiteIcons = enabled;
+    if (!enabled) {
+      unawaited(FaviconService.instance.clearCache());
+    }
+    state = UiSettings(
+      themeId: state.themeId,
+      brightness: state.brightness,
+      showWebsiteIcons: enabled,
+    );
   }
 }

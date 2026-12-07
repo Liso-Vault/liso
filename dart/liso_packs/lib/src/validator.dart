@@ -961,6 +961,14 @@ abstract final class PackValidator {
           }
         }
       }
+      for (final rule in (doc['rules'] as List<Object?>? ?? const [])
+          .cast<Map<String, Object?>>()) {
+        for (final domain in (rule['domains']! as List).cast<String>()) {
+          if (Psl.registrableDomain(domain) != domain) {
+            add('domain.not-registrable', err, 'rules: $domain is not registrable', path);
+          }
+        }
+      }
       final change = (doc['passwordChange'] as List<Object?>? ?? const [])
           .cast<Map<String, Object?>>();
       for (var i = 0; i < change.length; i++) {

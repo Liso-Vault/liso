@@ -87,7 +87,7 @@ class HealthService {
         if (vaultIds == null || vaultIds.contains(vi.vaultId)) vi,
     ];
     final issues = <HealthIssue>[];
-    final bySecret = <String, List<(String, String, String)>>{};
+    final bySecret = <String, List<(String, String, String, String)>>{};
     final auditItems = <AuditItem>[];
     final auditVault = <String, String>{};
 
@@ -100,7 +100,7 @@ class HealthService {
       ];
       for (final (fid, pw) in passwords) {
         final digest = h.sha256.convert(utf8.encode(pw)).toString();
-        (bySecret[digest] ??= []).add((vi.vaultId, i.id, i.title));
+        (bySecret[digest] ??= []).add((vi.vaultId, i.id, i.title, fid));
         final s = strength(pw);
         if (s < weakBelow) {
           issues.add(
@@ -188,6 +188,7 @@ class HealthService {
             vaultId: e.$1,
             itemId: e.$2,
             title: e.$3,
+            fieldId: e.$4,
             detail: 'used by ${distinct.length} items',
             severity: 'danger',
           ),

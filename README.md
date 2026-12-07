@@ -32,10 +32,10 @@
 </p>
 
 > [!NOTE]
-> **Liso is out on iPhone, iPad, Android, Mac, the web, and the `liso` CLI & MCP server: [get it here](https://lisovault.com/download).**
+> **Liso is out on iPhone, iPad, Android, Mac, Windows, Linux, the web, and the `liso` CLI & MCP server: [get it here](https://lisovault.com/download).**
 > This repository holds the complete rewrite: apps, browser extension, sync server, crypto spec,
-> SDKs, docs, and CLI. Anything marked _coming soon_ below (Windows, Linux, and browser extension
-> store listings) is not packaged yet (build from source today). Looking for Liso v1? See the
+> SDKs, docs, and CLI. Anything marked _coming soon_ below (browser extension store listings)
+> is still in review (build from source today). Looking for Liso v1? See the
 > [`v1` branch](https://github.com/Liso-Vault/liso/tree/v1).
 
 ## Why Liso
@@ -197,11 +197,11 @@ Get Liso for your device at **[lisovault.com/download](https://lisovault.com/dow
 | Platform           | Status                    | Get it                                                                 |
 | ------------------ | ------------------------- | ---------------------------------------------------------------------- |
 | iOS and iPadOS     | Available                 | [App Store](https://apps.apple.com/app/id1621225567)                   |
-| Android            | Available                 | [Google Play](https://play.google.com/store/apps/details?id=com.liso.app) |
-| macOS              | Available                 | [Mac App Store](https://apps.apple.com/app/id1621225567)               |
+| Android            | Available                 | [Google Play](https://play.google.com/store/apps/details?id=com.liso.app) · [FOSS APK (GitHub)](https://github.com/Liso-Vault/liso/releases/latest) |
+| macOS              | Available                 | [Mac App Store](https://apps.apple.com/app/id1621225567) · [Direct DMG (GitHub)](https://github.com/Liso-Vault/liso/releases/latest) |
 | Web                | Available                 | [app.lisovault.com](https://app.lisovault.com)                         |
-| Windows            | Coming soon               | [Build from source](#flutter-app)                                      |
-| Linux              | Coming soon               | [Build from source](#flutter-app)                                      |
+| Windows            | Available                 | [GitHub Releases (x64 zip)](https://github.com/Liso-Vault/liso/releases/latest) · Microsoft Store pending |
+| Linux              | Available                 | [GitHub Releases (x64 tar.gz)](https://github.com/Liso-Vault/liso/releases/latest) · [Build from source](#flutter-app) |
 | Chrome             | Coming soon               | Chrome Web Store · [build from source](#browser-extension)             |
 | Firefox            | Coming soon               | Firefox Add-ons · [build from source](#browser-extension)              |
 | `liso` CLI and MCP | Available                 | Homebrew (`brew install liso-vault/tap/liso`) · npm (`@liso-vault/cli`) · Scoop · [GitHub Releases](https://github.com/Liso-Vault/liso/releases) |

@@ -9,6 +9,7 @@ import '../../core/file_io.dart';
 import '../../core/secure_platform.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
+import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/snack.dart';
 import '../../ui/theme.dart';
@@ -119,16 +120,16 @@ Future<bool> rotateRecoveryPhraseFlow(
       }
     }
 
-    await showDialog<void>(
-      context: context,
+    await showResponsiveDialog<void>(
+      context,
       barrierDismissible: false,
-      builder: (c) => AlertDialog(
+      builder: (c, isSheet) => AdaptiveDialogSurface(
+        isSheet: isSheet,
+        dialogWidth: 480,
+        showTopPaddingWhenSheet: true,
         title: Text(t('new_recovery_phrase')),
-        content: SizedBox(
-          width: 480,
-          child: SingleChildScrollView(
-            child: PhraseGrid(words: phrase.split(' ')),
-          ),
+        content: SingleChildScrollView(
+          child: PhraseGrid(words: phrase.split(' ')),
         ),
         actions: [
           OutlinedButton.icon(

@@ -1,0 +1,43 @@
+Liso is de opensource wachtwoordmanager die alles op je apparaat versleutelt voordat het ergens naartoe gaat. Wachtwoorden, passkeys, 2FA-codes, notities en bestanden kan alleen jij lezen. Geen e-mail om je aan te melden, geen advertenties, geen tracking.
+
+<b>Jouw sleutels, niet de onze</b>
+• Zero-knowledge: de synchronisatieserver slaat alleen gegevens op die hij niet kan lezen. Het Liso-team kan je kluis niet inzien, resetten of herstellen.
+• Post-quantumversleuteling voor delen, noodtoegang en het koppelen van apparaten (X-Wing met ML-KEM-768), bovenop XChaCha20-Poly1305 en Argon2id.
+• Geen account-e-mail of gebruikersnaam. Een herstelzin van 24 woorden en een afdrukbare noodkit houden jou aan het roer.
+• Ontgrendel met je vingerafdruk, gezicht, een pincode of een passkey. Automatisch vergrendelen, klembord wissen en bescherming tegen schermafbeeldingen zijn ingebouwd.
+
+<b>Overal automatisch invullen</b>
+• Automatisch invullen van Android en Credential Manager vullen logins en passkeys in apps en browsers in.
+• Browserextensie voor Chrome en Firefox met automatisch invullen, opslagmeldingen en 2FA-codes.
+• Apps voor iPhone, iPad, Mac, Android, Windows, Linux en het web, in 34 talen.
+
+<b>Eén kluis voor alles</b>
+• Logins, kaarten, identiteiten, beveiligde notities, bankrekeningen, wifi, softwarelicenties en je eigen sjablonen.
+• Ingebouwde 2FA-authenticator: scan een QR-code en zie de codes naast het wachtwoord.
+• Versleutelde bestanden met privévoorbeelden op je apparaat.
+• Meerdere kluizen, mappen, labels, favorieten en een prullenbak van 30 dagen.
+
+<b>Blijf datalekken voor</b>
+• Wachtwoordgezondheid vindt zwakke, hergebruikte en oude wachtwoorden, ontbrekende 2FA en onveilige sites.
+• De lekcontrole stuurt alleen de eerste 5 tekens van een hash, nooit je wachtwoord.
+• Generator voor sterke wachtwoorden en wachtzinnen.
+
+<b>Delen en vooruitdenken</b>
+• Gedeelde kluizen met de rollen Eigenaar, Beheerder, Bewerker en Lezer. Veiligheidsnummers bevestigen met wie je deelt.
+• Noodtoegang geeft vertrouwde contacten alleen-lezen toegang na een wachttijd die jij kiest.
+• Liso Families: Premium voor maximaal 6 personen, elk met een privékluis.
+
+<b>Synchroniseer op jouw manier</b>
+• Liso Cloud: versleutelde realtimesynchronisatie op onbeperkt veel apparaten, gratis.
+• Zelf hosten: draai de opensource synchronisatieserver op je eigen Cloudflare-account, gratis en met alle functies ontgrendeld.
+• Alleen dit apparaat: een volledig offline kluis die je telefoon nooit verlaat.
+
+<b>Opensource, geen lock-in</b>
+• Apps, extensie en synchronisatieserver zijn opensource (AGPL-3.0). Iedereen kan de code controleren.
+• Importeer uit Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass of CSV.
+• Exporteer op elk moment als versleutelde back-up of als CSV/JSON.
+• Voor ontwikkelaars: de liso CLI injecteert geheimen in opdrachten, en AI-agents kunnen items alleen opvragen met jouw goedkeuring.
+
+Website: https://lisovault.com
+Gebruiksvoorwaarden: https://lisovault.com/terms
+Privacybeleid: https://lisovault.com/privacy

@@ -8,6 +8,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../state/vault_repository.dart';
+import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/snack.dart';
 
@@ -213,10 +214,12 @@ Future<(String?,)?> pickFolder(
       .read(folderTreeProvider)
       .where((n) => n.vaultId == vaultId)
       .toList();
-  return showDialog<(String?,)>(
-    context: context,
-    builder: (c) => SimpleDialog(
-      title: Text(t('move_to_folder')),
+  return showAdaptiveSheet<(String?,)>(
+    context,
+    title: t('move_to_folder'),
+    builder: (c) => ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.only(bottom: 12),
       children: [
         ListTile(
           leading: const Icon(Symbols.folder_off_rounded),

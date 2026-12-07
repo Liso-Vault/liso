@@ -1,0 +1,1 @@
+Gestor abierto y poscuántico con 2FA, claves de acceso y archivos.

@@ -12,6 +12,7 @@ import 'package:liso/features/migration/legacy_detect.dart';
 import 'package:liso/features/migration/migration_screen.dart';
 import 'package:liso/l10n/l10n.dart';
 import 'package:liso/state/providers.dart';
+import 'package:liso/ui/adaptive_sheet.dart';
 import 'package:liso/ui/theme.dart';
 import 'package:liso_legacy_v1/liso_legacy_v1.dart';
 import 'package:liso_sdk/liso_sdk.dart';
@@ -458,7 +459,7 @@ void main() {
         await settle(tester, rounds: 20);
 
         // Preview dialog should be open — confirm import.
-        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(AdaptiveDialogSurface), findsOneWidget);
         await tester.tap(find.byType(FilledButton).last);
         await settle(tester, rounds: 15);
 

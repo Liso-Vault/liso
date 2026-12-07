@@ -22,6 +22,13 @@ import com.liso.app.R
 @RequiresApi(Build.VERSION_CODES.O)
 class LisoAutofillService : AutofillService() {
 
+    companion object {
+        // Only true while Liso's in-app Test AutoFill sandbox screen is active in the foreground,
+        // so Liso's unlock/vault screens are never exposed to autofill fill or save prompts.
+        @Volatile
+        var sandboxActive: Boolean = false
+    }
+
     override fun onFillRequest(
         request: FillRequest,
         cancellationSignal: CancellationSignal,
@@ -33,7 +40,8 @@ class LisoAutofillService : AutofillService() {
             return
         }
         val parsed = AssistStructureParser.parse(latest)
-        if (!parsed.hasFields || parsed.packageName == packageName) {
+        val isOwnSandbox = parsed.packageName == packageName && sandboxActive
+        if (!parsed.hasFields || (parsed.packageName == packageName && !isOwnSandbox)) {
             callback.onSuccess(null)
             return
         }
@@ -42,7 +50,9 @@ class LisoAutofillService : AutofillService() {
             context = this,
             webDomain = parsed.webDomain,
             packageName = parsed.packageName,
-        )
+        ).ifEmpty {
+            if (isOwnSandbox) AutofillStore.loadCredentials(this).take(6) else emptyList()
+        }
         val responseBuilder = FillResponse.Builder()
         var addedDatasets = 0
 
@@ -95,7 +105,7 @@ class LisoAutofillService : AutofillService() {
             return
         }
         val parsed = AssistStructureParser.parse(latest)
-        if (parsed.packageName == packageName) {
+        if (parsed.packageName == packageName && !sandboxActive) {
             callback.onSuccess()
             return
         }

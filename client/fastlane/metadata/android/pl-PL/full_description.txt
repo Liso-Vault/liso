@@ -1,0 +1,43 @@
+Liso to menedżer haseł open source, który szyfruje wszystko na Twoim urządzeniu, zanim dane dokądkolwiek trafią. Hasła, klucze dostępu, kody 2FA, notatki i pliki może odczytać tylko Ty. Rejestracja bez e-maila, bez reklam, bez śledzenia.
+
+<b>Twoje klucze, nie nasze</b>
+• Zero-knowledge: serwer synchronizacji przechowuje wyłącznie dane, których nie potrafi odczytać. Zespół Liso nie może zobaczyć, zresetować ani odzyskać Twojego skarbca.
+• Szyfrowanie postkwantowe dla udostępniania, dostępu awaryjnego i parowania urządzeń (X-Wing z ML-KEM-768), a do tego XChaCha20-Poly1305 i Argon2id.
+• Bez e-maila i nazwy użytkownika. Fraza odzyskiwania z 24 słów i zestaw awaryjny do wydruku zapewniają Ci pełną kontrolę.
+• Odblokowuj odciskiem palca, twarzą, kodem PIN lub kluczem dostępu. Automatyczna blokada, czyszczenie schowka i ochrona przed zrzutami ekranu są wbudowane.
+
+<b>Autouzupełnianie wszędzie</b>
+• Autouzupełnianie Androida i Credential Manager wypełniają loginy i klucze dostępu w aplikacjach i przeglądarkach.
+• Rozszerzenie do Chrome i Firefox z autouzupełnianiem, podpowiedziami zapisu i kodami 2FA.
+• Aplikacje na iPhone’a, iPada, Maca, Androida, Windows, Linuksa i do przeglądarki, w 34 językach.
+
+<b>Jeden skarbiec na wszystko</b>
+• Loginy, karty, tożsamości, bezpieczne notatki, konta bankowe, Wi-Fi, licencje na oprogramowanie i Twoje własne szablony.
+• Wbudowany uwierzytelniacz 2FA: zeskanuj kod QR, a kody zobaczysz obok hasła.
+• Zaszyfrowane pliki z prywatnym podglądem na Twoim urządzeniu.
+• Wiele skarbców, foldery, tagi, ulubione i kosz przechowujący elementy przez 30 dni.
+
+<b>Wyprzedzaj wycieki</b>
+• Kondycja haseł wykrywa hasła słabe, powtarzające się i stare, brak 2FA oraz niezabezpieczone strony.
+• Sprawdzanie wycieków wysyła tylko pierwsze 5 znaków skrótu, nigdy samo hasło.
+• Generator silnych haseł i fraz hasłowych.
+
+<b>Udostępniaj i planuj z wyprzedzeniem</b>
+• Wspólne skarbce z rolami Właściciel, Administrator, Edytor i Przeglądający. Numery bezpieczeństwa potwierdzają, z kim się dzielisz.
+• Dostęp awaryjny daje zaufanym kontaktom wgląd tylko do odczytu po okresie oczekiwania, który sam wybierasz.
+• Liso Families: Premium dla maksymalnie 6 osób, każda z własnym prywatnym skarbcem.
+
+<b>Synchronizacja po Twojemu</b>
+• Liso Cloud: szyfrowana synchronizacja w czasie rzeczywistym na nieograniczonej liczbie urządzeń, za darmo.
+• Własny serwer: uruchom serwer synchronizacji open source na własnym koncie Cloudflare, za darmo, ze wszystkimi funkcjami.
+• Tylko to urządzenie: w pełni offline’owy skarbiec, który nigdy nie opuszcza Twojego telefonu.
+
+<b>Open source, bez uzależnienia</b>
+• Aplikacje, rozszerzenie i serwer synchronizacji mają otwarty kod (AGPL-3.0). Każdy może sprawdzić kod.
+• Import z Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass lub CSV.
+• Eksport w dowolnej chwili jako zaszyfrowana kopia zapasowa lub CSV/JSON.
+• Dla programistów: CLI liso wstawia sekrety do poleceń, a agenci AI mogą prosić o elementy tylko za Twoją zgodą.
+
+Strona: https://lisovault.com
+Warunki korzystania: https://lisovault.com/terms
+Polityka prywatności: https://lisovault.com/privacy

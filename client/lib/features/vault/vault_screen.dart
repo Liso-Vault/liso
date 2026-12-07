@@ -16,7 +16,7 @@ import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/edge_fade.dart';
 import '../../ui/icons.dart';
-import '../../ui/spinning.dart';
+import '../../ui/list_header.dart';
 import '../../ui/widgets.dart';
 import '../../ui/floating_tab_bar.dart';
 import '../../ui/snack.dart';
@@ -31,6 +31,7 @@ import '../settings/rotate_phrase.dart';
 import '../shell/sidebar.dart' show pointerDragsItems;
 import 'folder_actions.dart';
 import '../shell/adaptive_shell.dart';
+import '../shell/command_palette.dart';
 import 'item_detail_screen.dart';
 import 'template_picker.dart';
 import 'vault_state.dart';
@@ -312,18 +313,18 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                   ],
                 )
               : AppBar(
-                  title: Text(_title(f)),
-                  actions: [
-                    if (!isPhoneLayout(context) && items.isNotEmpty)
-                      IconButton(
-                        key: const Key('vault.select'),
-                        tooltip: t('select'),
-                        icon: const Icon(Symbols.checklist_rounded),
-                        onPressed: () => setState(() => _selection = {}),
-                      ),
-                    const SyncIndicator(),
-                    const ShellActions(),
-                  ],
+                  title: isPhoneLayout(context)
+                      ? Row(
+                          key: const Key('vault.brand_title'),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const LisoLogo(size: 28),
+                            const SizedBox(width: 10),
+                            Text(t('app_name')),
+                          ],
+                        )
+                      : Text(_title(f)),
+                  actions: const [ShellActions()],
                 ),
           floatingActionButtonLocation: FloatingTabBar.fabLocation(context),
           floatingActionButton: _selecting
@@ -381,47 +382,6 @@ class _ViewPref extends Notifier<String> {
   void set(String v) {
     ref.read(prefsProvider).setViewPref(key, v);
     state = v;
-  }
-}
-
-class SyncIndicator extends ConsumerWidget {
-  const SyncIndicator({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final liso = ref.watch(lisoOrNullProvider);
-    if (liso == null || liso.isLocalOnly) {
-      return Tooltip(
-        message: t('local_only'),
-        child: const Padding(
-          padding: EdgeInsets.all(12),
-          child: Icon(Symbols.phone_android_rounded, size: 20),
-        ),
-      );
-    }
-    final s = ref.watch(syncStatusProvider).socket;
-    final (icon, key) = switch (s) {
-      AccountSocketStatus.connected => (Symbols.cloud_done_rounded, 'synced'),
-      AccountSocketStatus.connecting => (Symbols.cloud_sync_rounded, 'syncing'),
-      _ => (Symbols.cloud_off_rounded, 'offline'),
-    };
-    final syncing = ref.watch(manualSyncProvider);
-    return IconButton(
-      key: const Key('vault.sync'),
-      tooltip: syncing ? t('syncing') : t(key),
-      icon: syncing
-          ? const Spinning(
-              spinning: true,
-              child: Icon(Symbols.sync_rounded, size: 20),
-            )
-          : Icon(icon, size: 20),
-      onPressed: syncing
-          ? null
-          : () => ref
-                .read(manualSyncProvider.notifier)
-                .run(liso.syncNow)
-                .catchError((Object _) {}),
-    );
   }
 }
 
@@ -527,262 +487,297 @@ class _ItemListState extends ConsumerState<_ItemList> {
         legacyInstall.found &&
         !prefs.legacyMigrationDone &&
         !prefs.legacyInPlaceImportedFor(accountId);
-    return Column(
-      children: [
-        if (!selecting) const MovedBanner(),
-        if (!selecting) const LegacyMigrationBanner(),
-        if (!selecting) const TrialEndingBanner(),
-        if (!selecting) const UpsellHost(),
-        if (!selecting) const EmergencyRequestBanner(),
-        if (!selecting) const PhraseUnconfirmedBanner(),
-        if (!selecting) const AgentApproverPhoneCard(), // phones, once (O3)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-          child: TextField(
-            key: const Key('vault.search'),
-            controller: _search,
-            autocorrect: false,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Symbols.search_rounded),
-              hintText: t('search_items'),
-              suffixIcon: f.query.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Symbols.clear_rounded),
-                      onPressed: () {
-                        _search.clear();
-                        setF(f.copyWith(query: ''));
-                      },
-                    ),
-            ).pill(context),
-            onChanged: (v) => setF(f.copyWith(query: v)),
-          ),
-        ),
-        SizedBox(
-          height: 48,
-          child: EdgeFade(
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+    return CustomScrollView(
+      controller: TabReselect.controllerFor(ShellBranch.vault),
+      slivers: [
+        if (!selecting)
+          const SliverToBoxAdapter(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                FilterChip(
-                  label: Text(t('favorites')),
-                  selected: f.favorites,
-                  onSelected: (v) => setF(f.copyWith(favorites: v)),
-                ),
-                const SizedBox(width: 8),
-                // A chip stays visible while its filter is set, even if the vault, folder or tag
-                // it points at is gone, so the user can always clear it.
-                if (vaults.length > 1 || f.vaultId != null) ...[
-                  _MenuChip<String?>(
-                    label: f.vaultId == null
-                        ? t('all_vaults')
-                        : repo?.vaultName(f.vaultId!) ?? t('all_vaults'),
-                    selected: f.vaultId != null,
-                    options: [
-                      (null, t('all_vaults')),
-                      for (final (v, name) in vaults) (v.vaultId, name),
-                    ],
-                    onSelected: (id) => setF(
-                      f.copyWith(
-                        vaultId: id,
-                        clearVault: id == null,
-                        clearFolder: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                if (folders.isNotEmpty || f.folderId != null) ...[
-                  _MenuChip<FolderNode?>(
-                    key: const Key('vault.folder_filter'),
-                    label: f.folderId == null
-                        ? t('all_folders')
-                        : folders
-                                  .where((x) => x.id == f.folderId)
-                                  .firstOrNull
-                                  ?.name ??
-                              t('all_folders'),
-                    selected: f.folderId != null,
-                    options: [
-                      (null, t('all_folders')),
-                      for (final n in folders)
-                        if (f.vaultId == null || n.vaultId == f.vaultId)
-                          (n, '${'    ' * n.depth}${n.name}'),
-                    ],
-                    onSelected: (n) => setF(
-                      n == null
-                          ? f.copyWith(clearFolder: true)
-                          : f.copyWith(
-                              folderId: n.id,
-                              vaultId: f.vaultId == null ? null : n.vaultId,
-                            ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                if (tags.isNotEmpty || f.tag != null) ...[
-                  _MenuChip<String?>(
-                    label: f.tag == null ? t('tags') : '#${f.tag}',
-                    selected: f.tag != null,
-                    options: [
-                      (null, t('all')),
-                      for (final tag in tags) (tag, '#$tag'),
-                    ],
-                    onSelected: (v) =>
-                        setF(f.copyWith(tag: v, clearTag: v == null)),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                Builder(
-                  builder: (context) {
-                    final usedTemplateIds = {
-                      for (final vi in ref.watch(
-                        itemsProvider(const ItemFilter()),
-                      ))
-                        vi.item.template.templateId,
-                    };
-                    if (usedTemplateIds.length < 2 && f.templateId == null) {
-                      return const SizedBox.shrink();
-                    }
-                    final entries = [
-                      for (final tid in usedTemplateIds)
-                        (tid, repo?.template(tid)?.title ?? tid),
-                    ]..sort((a, b) => a.$2.compareTo(b.$2));
-                    final currentLabel = f.templateId == null
-                        ? t('all_types')
-                        : (repo?.template(f.templateId!)?.title ??
-                              f.templateId!);
-                    return Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 8),
-                      child: _MenuChip<String?>(
-                        key: const Key('vault.template_filter'),
-                        label: currentLabel,
-                        selected: f.templateId != null,
-                        options: [
-                          (null, t('all_types')),
-                          for (final e in entries) e,
-                        ],
-                        onSelected: (tid) => setF(
-                          f.copyWith(
-                            templateId: tid,
-                            clearTemplate: tid == null,
-                          ),
-                        ),
-                      ),
-                    );
+                MovedBanner(),
+                LegacyMigrationBanner(),
+                TrialEndingBanner(),
+                UpsellHost(),
+                EmergencyRequestBanner(),
+                PhraseUnconfirmedBanner(),
+                AgentApproverPhoneCard(), // phones, once (O3)
+              ],
+            ),
+          ),
+        SliverFloatingHeader(
+          snapMode: FloatingHeaderSnapMode.overlay,
+          child: Material(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListSearchField(
+                  fieldKey: const Key('vault.search'),
+                  controller: _search,
+                  query: f.query,
+                  hintText: t('search_items'),
+                  onChanged: (v) => setF(f.copyWith(query: v)),
+                  onClear: () {
+                    _search.clear();
+                    setF(f.copyWith(query: ''));
                   },
                 ),
-                _SortChip(
-                  value: sort,
-                  onSelected: ref.read(_vaultSortProvider.notifier).set,
+                SizedBox(
+                  height: 48,
+                  child: EdgeFade(
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      children: [
+                        FilterChip(
+                          label: Text(t('favorites')),
+                          selected: f.favorites,
+                          onSelected: (v) => setF(f.copyWith(favorites: v)),
+                        ),
+                        const SizedBox(width: 8),
+                        // A chip stays visible while its filter is set, even if the vault, folder or tag
+                        // it points at is gone, so the user can always clear it.
+                        if (vaults.length > 1 || f.vaultId != null) ...[
+                          FilterMenuChip<String?>(
+                            label: f.vaultId == null
+                                ? t('all_vaults')
+                                : repo?.vaultName(f.vaultId!) ??
+                                      t('all_vaults'),
+                            selected: f.vaultId != null,
+                            currentValue: f.vaultId,
+                            options: [
+                              (null, t('all_vaults')),
+                              for (final (v, name) in vaults) (v.vaultId, name),
+                            ],
+                            onSelected: (id) => setF(
+                              f.copyWith(
+                                vaultId: id,
+                                clearVault: id == null,
+                                clearFolder: true,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        if (folders.isNotEmpty || f.folderId != null) ...[
+                          FilterMenuChip<String?>(
+                            key: const Key('vault.folder_filter'),
+                            label: f.folderId == null
+                                ? t('all_folders')
+                                : folders
+                                          .where((x) => x.id == f.folderId)
+                                          .firstOrNull
+                                          ?.name ??
+                                      t('all_folders'),
+                            selected: f.folderId != null,
+                            currentValue: f.folderId,
+                            options: [
+                              (null, t('all_folders')),
+                              for (final n in folders)
+                                if (f.vaultId == null || n.vaultId == f.vaultId)
+                                  (n.id, '${'    ' * n.depth}${n.name}'),
+                            ],
+                            onSelected: (id) {
+                              final n = id == null
+                                  ? null
+                                  : folders
+                                        .where((x) => x.id == id)
+                                        .firstOrNull;
+                              setF(
+                                n == null
+                                    ? f.copyWith(clearFolder: true)
+                                    : f.copyWith(
+                                        folderId: n.id,
+                                        vaultId: f.vaultId == null
+                                            ? null
+                                            : n.vaultId,
+                                      ),
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        if (tags.isNotEmpty || f.tag != null) ...[
+                          FilterMenuChip<String?>(
+                            label: f.tag == null ? t('tags') : '#${f.tag}',
+                            selected: f.tag != null,
+                            currentValue: f.tag,
+                            options: [
+                              (null, t('all')),
+                              for (final tag in tags) (tag, '#$tag'),
+                            ],
+                            onSelected: (v) =>
+                                setF(f.copyWith(tag: v, clearTag: v == null)),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Builder(
+                          builder: (context) {
+                            final usedTemplateIds = {
+                              for (final vi in ref.watch(
+                                itemsProvider(const ItemFilter()),
+                              ))
+                                vi.item.template.templateId,
+                            };
+                            if (usedTemplateIds.length < 2 &&
+                                f.templateId == null) {
+                              return const SizedBox.shrink();
+                            }
+                            final entries = [
+                              for (final tid in usedTemplateIds)
+                                (tid, repo?.template(tid)?.title ?? tid),
+                            ]..sort((a, b) => a.$2.compareTo(b.$2));
+                            final currentLabel = f.templateId == null
+                                ? t('all_types')
+                                : (repo?.template(f.templateId!)?.title ??
+                                      f.templateId!);
+                            return FilterMenuChip<String?>(
+                              key: const Key('vault.template_filter'),
+                              label: currentLabel,
+                              selected: f.templateId != null,
+                              currentValue: f.templateId,
+                              options: [
+                                (null, t('all_types')),
+                                for (final e in entries) e,
+                              ],
+                              onSelected: (tid) => setF(
+                                f.copyWith(
+                                  templateId: tid,
+                                  clearTemplate: tid == null,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
         ),
-        Expanded(
-          child: items.isEmpty
-              ? pendingLegacyEmpty
-                    ? EmptyState(
-                        icon: Symbols.history_rounded,
-                        title: t('legacy_empty_title'),
-                        message: t('legacy_empty_desc'),
-                        action: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            FilledButton.icon(
-                              key: const Key('vault.empty_import_v1'),
-                              onPressed: () =>
-                                  context.go('/settings/migration'),
-                              icon: const Icon(Symbols.upgrade_rounded),
-                              label: Text(t('import_v1_this_device')),
-                            ),
-                            const SizedBox(height: 8),
-                            TextButton.icon(
-                              key: const Key('vault.empty_add'),
-                              onPressed: widget.onAdd,
-                              icon: const Icon(Symbols.add_rounded),
-                              label: Text(t('add_item')),
-                            ),
-                          ],
-                        ),
-                      )
-                    : EmptyState(
-                        icon: f.folderId != null
-                            ? Symbols.folder_open_rounded
-                            : Symbols.inventory_2_rounded,
-                        title: f.query.isNotEmpty
-                            ? t('no_results')
-                            : f.folderId != null
-                            ? t('folder_empty')
-                            : t('no_items'),
-                        message: blank ? t('no_items_desc') : null,
-                        action: blank
-                            ? Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  FilledButton.icon(
-                                    key: const Key('vault.empty_add'),
-                                    onPressed: widget.onAdd,
-                                    icon: const Icon(Symbols.add_rounded),
-                                    label: Text(t('add_item')),
-                                  ),
-                                  // New users: the intro film, until watched or dismissed.
-                                  if (f.vaultId == null) const FilmTourCard(),
-                                ],
-                              )
-                            : null,
-                      )
-              : ListView.builder(
-                  controller: TabReselect.controllerFor(ShellBranch.vault),
-                  itemCount: items.length,
-                  padding: EdgeInsets.only(
-                    bottom: FloatingTabBar.listInset(context),
+        if (!(items.isEmpty && blank))
+          PinnedHeaderSliver(
+            child: ListMetaBar(
+              countKey: const Key('vault.count'),
+              countLabel: tp('items_count', items.length),
+              sort: SortMenuButton<String>(
+                buttonKey: const Key('vault.sort'),
+                value: sort,
+                options: [
+                  for (final s in itemSorts) (s, _vaultSortLabel(s)),
+                ],
+                onSelected: ref.read(_vaultSortProvider.notifier).set,
+              ),
+              trailing: [
+                if (!selecting && (items.isNotEmpty || phone))
+                  _VaultToolsMenu(
+                    hasItems: items.isNotEmpty,
+                    showPalette: phone,
+                    onSelect: widget.onSelectMode,
+                    onCleanup: () => context.push('/vault/cleanup'),
+                    onPalette: () => showCommandPalette(context, ref),
                   ),
-                  itemBuilder: (context, i) {
-                    final vi = items[i];
-                    Widget tile = ItemTile(
-                      key: ValueKey('item.${vi.item.id}'),
-                      item: vi,
-                      selected: widget.selected == (vi.vaultId, vi.item.id),
-                      checked: widget.selection?.contains(_key(vi)),
-                      onTap: () => widget.onOpen(vi),
-                      onLongPress: () => widget.onLongPress(vi),
-                    );
-                    if (phone &&
-                        !selecting &&
-                        repo?.canWrite(vi.vaultId) == true) {
-                      tile = _Swipeable(
-                        key: ValueKey('swipe.${vi.item.id}'),
-                        hint: i == 0 && _wantsSwipeHint(phone, selecting),
-                        onHintDone: _swipeHintDone,
-                        favorite: vi.item.favorite,
-                        onFavorite: () => ref
-                            .read(lisoProvider)
-                            .requireValue
-                            .items
-                            .setFavorite(
-                              vi.vaultId,
-                              vi.item.id,
-                              !vi.item.favorite,
-                            ),
-                        onTrash: () => _swipeTrash(vi),
-                        child: tile,
-                      );
-                    } else if (!phone && pointerDragsItems && !selecting) {
-                      tile = Draggable<VaultItem>(
-                        data: vi,
-                        dragAnchorStrategy: pointerDragAnchorStrategy,
-                        feedback: _DragChip(title: vi.item.title),
-                        child: tile,
-                      );
-                    }
-                    return tile;
-                  },
-                ),
-        ),
+              ],
+            ),
+          ),
+        if (items.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: pendingLegacyEmpty
+                ? EmptyState(
+                    icon: Symbols.history_rounded,
+                    title: t('legacy_empty_title'),
+                    message: t('legacy_empty_desc'),
+                    action: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        FilledButton.icon(
+                          key: const Key('vault.empty_import_v1'),
+                          onPressed: () => context.go('/settings/migration'),
+                          icon: const Icon(Symbols.upgrade_rounded),
+                          label: Text(t('import_v1_this_device')),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton.icon(
+                          key: const Key('vault.empty_add'),
+                          onPressed: widget.onAdd,
+                          icon: const Icon(Symbols.add_rounded),
+                          label: Text(t('add_item')),
+                        ),
+                      ],
+                    ),
+                  )
+                : EmptyState(
+                    icon: f.folderId != null
+                        ? Symbols.folder_open_rounded
+                        : Symbols.inventory_2_rounded,
+                    title: f.query.isNotEmpty
+                        ? t('no_results')
+                        : f.folderId != null
+                        ? t('folder_empty')
+                        : t('no_items'),
+                    message: blank ? t('no_items_desc') : null,
+                    action: blank
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FilledButton.icon(
+                                key: const Key('vault.empty_add'),
+                                onPressed: widget.onAdd,
+                                icon: const Icon(Symbols.add_rounded),
+                                label: Text(t('add_item')),
+                              ),
+                              // New users: the intro film, until watched or dismissed.
+                              if (f.vaultId == null) const FilmTourCard(),
+                            ],
+                          )
+                        : null,
+                  ),
+          )
+        else
+          SliverPadding(
+            padding: EdgeInsets.only(bottom: FloatingTabBar.listInset(context)),
+            sliver: SliverList.builder(
+              itemCount: items.length,
+              itemBuilder: (context, i) {
+                final vi = items[i];
+                Widget tile = ItemTile(
+                  key: ValueKey('item.${vi.item.id}'),
+                  item: vi,
+                  selected: widget.selected == (vi.vaultId, vi.item.id),
+                  checked: widget.selection?.contains(_key(vi)),
+                  onTap: () => widget.onOpen(vi),
+                  onLongPress: () => widget.onLongPress(vi),
+                );
+                if (phone && !selecting && repo?.canWrite(vi.vaultId) == true) {
+                  tile = _Swipeable(
+                    key: ValueKey('swipe.${vi.item.id}'),
+                    hint: i == 0 && _wantsSwipeHint(phone, selecting),
+                    onHintDone: _swipeHintDone,
+                    favorite: vi.item.favorite,
+                    onFavorite: () => ref
+                        .read(lisoProvider)
+                        .requireValue
+                        .items
+                        .setFavorite(vi.vaultId, vi.item.id, !vi.item.favorite),
+                    onTrash: () => _swipeTrash(vi),
+                    child: tile,
+                  );
+                } else if (!phone && pointerDragsItems && !selecting) {
+                  tile = Draggable<VaultItem>(
+                    data: vi,
+                    dragAnchorStrategy: pointerDragAnchorStrategy,
+                    feedback: _DragChip(title: vi.item.title),
+                    child: tile,
+                  );
+                }
+                return tile;
+              },
+            ),
+          ),
       ],
     );
   }
@@ -1022,64 +1017,59 @@ class _DragChip extends StatelessWidget {
   }
 }
 
-/// "Sort: Name ▾".
-class _SortChip extends StatelessWidget {
-  const _SortChip({required this.value, required this.onSelected});
-  final String value;
-  final ValueChanged<String> onSelected;
+String _vaultSortLabel(String s) => switch (s) {
+  'modified' => t('sort_modified'),
+  'created' => t('sort_created'),
+  _ => t('sort_name'),
+};
 
-  static String label(String s) => switch (s) {
-    'modified' => t('sort_modified'),
-    'created' => t('sort_created'),
-    _ => t('sort_name'),
-  };
-
-  @override
-  Widget build(BuildContext context) => MenuAnchor(
-    menuChildren: [
-      for (final s in itemSorts)
-        MenuItemButton(
-          leadingIcon: Icon(
-            s == value ? Symbols.check_rounded : null,
-            size: 18,
-          ),
-          onPressed: () => onSelected(s),
-          child: Text(label(s)),
-        ),
-    ],
-    builder: (context, ctl, _) => ActionChip(
-      key: const Key('vault.sort'),
-      avatar: const Icon(Symbols.swap_vert_rounded, size: 18),
-      label: Text(label(value)),
-      onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
-    ),
-  );
-}
-
-class _MenuChip<T> extends StatelessWidget {
-  const _MenuChip({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.options,
-    required this.onSelected,
+/// Overflow menu in Vault's [ListMetaBar] for list-level tools (Select, Smart Cleanup,
+/// and Command Palette on phones) so the AppBar stays clean and identical across tabs.
+class _VaultToolsMenu extends StatelessWidget {
+  const _VaultToolsMenu({
+    required this.hasItems,
+    required this.showPalette,
+    required this.onSelect,
+    required this.onCleanup,
+    required this.onPalette,
   });
 
-  final String label;
-  final bool selected;
-  final List<(T, String)> options;
-  final ValueChanged<T> onSelected;
+  final bool hasItems;
+  final bool showPalette;
+  final VoidCallback onSelect;
+  final VoidCallback onCleanup;
+  final VoidCallback onPalette;
 
   @override
   Widget build(BuildContext context) => MenuAnchor(
     menuChildren: [
-      for (final (v, l) in options)
-        MenuItemButton(onPressed: () => onSelected(v), child: Text(l)),
+      if (hasItems) ...[
+        MenuItemButton(
+          key: const Key('vault.select'),
+          leadingIcon: const Icon(Symbols.checklist_rounded, size: 20),
+          onPressed: onSelect,
+          child: Text(t('select')),
+        ),
+        MenuItemButton(
+          key: const Key('vault.cleanup'),
+          leadingIcon: const Icon(Symbols.fact_check_rounded, size: 20),
+          onPressed: onCleanup,
+          child: Text(t('smart_cleanup')),
+        ),
+      ],
+      if (showPalette)
+        MenuItemButton(
+          key: const Key('vault.palette'),
+          leadingIcon: const Icon(Symbols.search_rounded, size: 20),
+          onPressed: onPalette,
+          child: Text(t('command_palette')),
+        ),
     ],
-    builder: (context, ctl, _) => FilterChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => ctl.isOpen ? ctl.close() : ctl.open(),
+    builder: (context, ctl, _) => CompactBarIconButton(
+      key: const Key('vault.more'),
+      tooltip: t('more_options'),
+      icon: Symbols.more_vert_rounded,
+      onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
     ),
   );
 }
@@ -1130,7 +1120,12 @@ class ItemTile extends ConsumerWidget {
     final repo = ref.watch(vaultRepositoryProvider);
     final i = item.item;
     final scheme = Theme.of(context).colorScheme;
-    final avatar = ItemAvatar(template: repo?.templateFor(i), title: i.title);
+    final avatar = ItemAvatar(
+      template: repo?.templateFor(i),
+      title: i.title,
+      item: i,
+      vaultId: item.vaultId,
+    );
     return ListTile(
       selected: selected || (checked ?? false),
       onTap: onTap,

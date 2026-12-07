@@ -1,0 +1,1 @@
+Opensource post-quantum wachtwoordmanager met 2FA, passkeys en bestanden.

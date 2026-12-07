@@ -1,0 +1,1 @@
+Lösenordshanterare med öppen källkod och postkvant: 2FA, passkeys och filer.

@@ -1,0 +1,43 @@
+Liso est le gestionnaire de mots de passe open source qui chiffre tout sur votre appareil avant tout envoi. Mots de passe, passkeys, codes 2FA, notes et fichiers ne sont lisibles que par vous. Inscription sans e-mail, sans publicité, sans pistage.
+
+<b>Vos clés, pas les nôtres</b>
+• Zéro connaissance : le serveur ne stocke que des données qu'il ne peut pas lire. L'équipe Liso ne peut ni voir, ni réinitialiser, ni récupérer votre coffre.
+• Chiffrement post-quantique pour le partage, l'accès d'urgence et l'association d'appareils (X-Wing avec ML-KEM-768), en plus de XChaCha20-Poly1305 et Argon2id.
+• Ni e-mail ni nom d'utilisateur. Phrase de récupération de 24 mots et kit d'urgence imprimable : vous gardez la main.
+• Déverrouillage par empreinte, visage, code PIN ou passkey. Verrouillage auto, effacement du presse-papiers et protection des captures d'écran inclus.
+
+<b>Remplissage automatique partout</b>
+• Remplissage automatique Android et Credential Manager : identifiants et passkeys dans les apps et navigateurs.
+• Extension pour Chrome et Firefox : remplissage automatique, invites d'enregistrement et codes 2FA.
+• Apps pour iPhone, iPad, Mac, Android, Windows, Linux et le web, en 34 langues.
+
+<b>Un seul coffre pour tout</b>
+• Identifiants, cartes, identités, notes sécurisées, comptes bancaires, Wi-Fi, licences logicielles et vos propres modèles.
+• Authentificateur 2FA intégré : scannez un code QR, codes à côté du mot de passe.
+• Fichiers chiffrés avec aperçus privés sur votre appareil.
+• Plusieurs coffres, dossiers, étiquettes, favoris, corbeille de 30 jours.
+
+<b>Devancez les fuites</b>
+• La santé des mots de passe repère mots de passe faibles, réutilisés ou anciens, 2FA manquante et sites non sécurisés.
+• La vérification des fuites n'envoie que les 5 premiers caractères d'un hachage, jamais votre mot de passe.
+• Générateur de mots de passe et de phrases secrètes robustes.
+
+<b>Partagez et anticipez</b>
+• Coffres partagés avec rôles Propriétaire, Administrateur, Éditeur et Lecteur. Les numéros de sécurité confirment avec qui vous partagez.
+• L'accès d'urgence donne à vos contacts de confiance une lecture seule après le délai que vous choisissez.
+• Liso Families : Premium jusqu'à 6 personnes, chacune avec un coffre privé.
+
+<b>Synchronisez à votre façon</b>
+• Liso Cloud : synchronisation chiffrée en temps réel, appareils illimités, gratuite.
+• Auto-hébergement : le serveur de synchronisation open source tourne sur votre compte Cloudflare, gratuit, toutes fonctions débloquées.
+• Cet appareil uniquement : coffre entièrement hors ligne qui ne quitte jamais votre téléphone.
+
+<b>Open source, sans enfermement</b>
+• Apps, extension et serveur de synchronisation sont open source (AGPL-3.0). Chacun peut vérifier le code.
+• Import depuis Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass ou CSV.
+• Export à tout moment en sauvegarde chiffrée ou en CSV/JSON.
+• Pour les développeurs : la CLI liso injecte des secrets dans les commandes, et les agents IA ne demandent des éléments qu'avec votre accord.
+
+Site web : https://lisovault.com
+Conditions d'utilisation : https://lisovault.com/terms
+Politique de confidentialité : https://lisovault.com/privacy

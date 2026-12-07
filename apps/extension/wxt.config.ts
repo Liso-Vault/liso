@@ -41,7 +41,8 @@ export default defineConfig({
     const safari = browser === "safari";
     return {
       name: "__MSG_extStoreName__",
-      short_name: "__MSG_extName__",
+      // Literal brand name: Opera's validator enforces the 12-char short_name limit before expanding __MSG_*__ placeholders.
+      short_name: "Liso",
       description: "__MSG_extDescription__",
       default_locale: "en",
       permissions: [

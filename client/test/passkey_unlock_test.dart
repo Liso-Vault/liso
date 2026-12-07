@@ -11,6 +11,7 @@ import 'package:liso/features/unlock/unlock_screen.dart';
 import 'package:liso/features/vault/vault_screen.dart';
 import 'package:liso/l10n/l10n.dart';
 import 'package:liso/state/providers.dart';
+import 'package:liso/ui/adaptive_sheet.dart';
 import 'package:liso/ui/dialogs.dart';
 import 'package:liso_contracts/liso_contracts.dart' show DevicePlatform;
 import 'package:liso_crypto/liso_crypto.dart' as cr;
@@ -132,14 +133,17 @@ Future<void> _answerDialog(
 ) async {
   await tester.enterText(
     find.descendant(
-      of: find.byType(AlertDialog),
+      of: find.byType(AdaptiveDialogSurface),
       matching: find.byType(TextField),
     ),
     text,
   );
   await tester.pump();
   await tester.tap(
-    find.descendant(of: find.byType(AlertDialog), matching: find.text(button)),
+    find.descendant(
+      of: find.byType(AdaptiveDialogSurface),
+      matching: find.text(button),
+    ),
   );
   await settle(tester, rounds: 15);
 }
@@ -276,7 +280,7 @@ void main() {
     await settle(tester, rounds: 6);
     await tester.tap(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(AdaptiveDialogSurface),
         matching: find.text(t('remove')),
       ),
     );
@@ -348,7 +352,7 @@ void main() {
       );
       await settle(tester, rounds: 4);
       expect(fake.assertions, before + 2);
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(AdaptiveDialogSurface), findsOneWidget);
       await _answerDialog(tester, testPassword, t('confirm'));
       expect(await pending, isTrue);
     },

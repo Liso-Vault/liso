@@ -421,6 +421,8 @@ export const ItemRecord = def(
     id: Uuid,
     template: ItemTemplateRef,
     title: z.string().max(500),
+    /** Optional custom icon override (`brand:<slug>` or `icon:<name>`); omitted/null = automatic. */
+    icon: IconName.nullable().optional(),
     fields: z.array(ItemField).max(500),
     urls: z.array(ItemUrl).max(100),
     /** Android package names / Apple bundle ids for app autofill. */

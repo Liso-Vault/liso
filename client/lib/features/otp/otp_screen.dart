@@ -13,7 +13,8 @@ import '../../state/vault_repository.dart';
 import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/humane_time.dart';
-import '../../ui/segmented.dart';
+import '../../ui/icons.dart';
+import '../../ui/list_header.dart';
 import '../../ui/floating_tab_bar.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
@@ -51,8 +52,15 @@ class _OtpSort extends Notifier<String> {
 }
 
 class _OtpScreenState extends ConsumerState<OtpScreen> {
+  final _search = TextEditingController();
   String _q = '';
   String? _selected;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   Future<void> _add() async {
     final auths = await showOtpSetupMany(context);
@@ -114,84 +122,91 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final wide = isWide(context);
     final premium = ref.watch(premiumProvider);
     final selected = all.where((e) => _entryKey(e) == _selected).firstOrNull;
-    final list = ListView(
+    final list = CustomScrollView(
       controller: TabReselect.controllerFor(ShellBranch.otp),
-      padding: EdgeInsets.only(bottom: FloatingTabBar.listInset(context)),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-          child: TextField(
-            key: const Key('otp.search'),
-            autocorrect: false,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Symbols.search_rounded),
-              hintText: t('search_2fa'),
-            ).pill(context),
+      slivers: [
+        SliverFloatingHeader(
+          snapMode: FloatingHeaderSnapMode.overlay,
+          child: ListSearchField(
+            fieldKey: const Key('otp.search'),
+            controller: _search,
+            query: _q,
+            hintText: t('search_2fa'),
             onChanged: (v) => setState(() => _q = v),
+            onClear: () {
+              _search.clear();
+              setState(() => _q = '');
+            },
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  tp('codes_count', all.length),
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              Segmented<String>(
-                key: const Key('otp.sort'),
-                expand: false,
-                segments: {'name': t('sort_az'), 'added': t('sort_recent')},
-                value: sort,
-                onChanged: ref.read(_otpSortProvider.notifier).set,
-              ),
-            ],
-          ),
-        ),
-        for (final e in entries)
-          if (!premium)
-            _PremiumRow(
-              key: ValueKey(_entryKey(e)),
-              entry: e,
-              selected: wide && _entryKey(e) == _selected,
-              onSelect: wide
-                  ? () => setState(() => _selected = _entryKey(e))
-                  : null,
-              onLongPress: () => _onLongPress(e),
-            )
-          else if (e.item.protected)
-            _LockedRow(
-              key: ValueKey(_entryKey(e)),
-              entry: e,
-              selected: wide && _entryKey(e) == _selected,
-              onLongPress: () => _onLongPress(e),
-            )
-          else if (e.totp != null)
-            _TotpRow(
-              key: ValueKey(_entryKey(e)),
-              entry: e,
-              selected: wide && _entryKey(e) == _selected,
-              onSelect: wide
-                  ? () => setState(() => _selected = _entryKey(e))
-                  : null,
-              onLongPress: () => _onLongPress(e),
-            )
-          else
-            _HotpRow(
-              key: ValueKey(_entryKey(e)),
-              entry: e,
-              selected: wide && _entryKey(e) == _selected,
-              onLongPress: () => _onLongPress(e),
+        PinnedHeaderSliver(
+          child: ListMetaBar(
+            countKey: const Key('otp.count'),
+            countLabel: tp('codes_count', entries.length),
+            sort: SortMenuButton<String>(
+              buttonKey: const Key('otp.sort'),
+              value: sort,
+              options: [
+                ('name', t('sort_name')),
+                ('added', t('sort_date_added')),
+              ],
+              onSelected: ref.read(_otpSortProvider.notifier).set,
             ),
+          ),
+        ),
         if (entries.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(32),
-            child: Center(child: Text(t('no_results'))),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Center(child: Text(t('no_results'))),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: EdgeInsets.only(bottom: FloatingTabBar.listInset(context)),
+            sliver: SliverList.builder(
+              itemCount: entries.length,
+              itemBuilder: (context, i) {
+                final e = entries[i];
+                if (!premium) {
+                  return _PremiumRow(
+                    key: ValueKey(_entryKey(e)),
+                    entry: e,
+                    selected: wide && _entryKey(e) == _selected,
+                    onSelect: wide
+                        ? () => setState(() => _selected = _entryKey(e))
+                        : null,
+                    onLongPress: () => _onLongPress(e),
+                  );
+                }
+                if (e.item.protected) {
+                  return _LockedRow(
+                    key: ValueKey(_entryKey(e)),
+                    entry: e,
+                    selected: wide && _entryKey(e) == _selected,
+                    onLongPress: () => _onLongPress(e),
+                  );
+                }
+                if (e.totp != null) {
+                  return _TotpRow(
+                    key: ValueKey(_entryKey(e)),
+                    entry: e,
+                    selected: wide && _entryKey(e) == _selected,
+                    onSelect: wide
+                        ? () => setState(() => _selected = _entryKey(e))
+                        : null,
+                    onLongPress: () => _onLongPress(e),
+                  );
+                }
+                return _HotpRow(
+                  key: ValueKey(_entryKey(e)),
+                  entry: e,
+                  selected: wide && _entryKey(e) == _selected,
+                  onLongPress: () => _onLongPress(e),
+                );
+              },
+            ),
           ),
       ],
     );
@@ -258,7 +273,7 @@ String? _account(OtpEntry e) {
   return null;
 }
 
-class _Row extends StatelessWidget {
+class _Row extends ConsumerWidget {
   const _Row({
     required this.entry,
     required this.code,
@@ -277,8 +292,9 @@ class _Row extends StatelessWidget {
   final bool selected;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final repo = ref.watch(vaultRepositoryProvider);
     final account = _account(entry);
     return Material(
       color: selected
@@ -291,10 +307,13 @@ class _Row extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             children: [
-              Monogram(
-                _name(entry),
+              ItemAvatar(
+                template: repo?.templateFor(entry.item),
+                title: _name(entry),
+                item: entry.item,
+                vaultId: entry.vaultId,
+                issuer: entry.totp?.issuer,
                 size: 44,
-                fallbackIcon: Symbols.shield_lock_rounded,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -652,30 +671,32 @@ Future<void> runOtpAction(
           return;
         }
         if (!context.mounted) return;
-        FocusManager.instance.primaryFocus?.unfocus();
-        await showDialog<void>(
-          context: context,
-          builder: (c) => AlertDialog(
+        await showResponsiveDialog<void>(
+          context,
+          builder: (c, isSheet) => AdaptiveDialogSurface(
+            isSheet: isSheet,
             title: Text(t('transfer_2fa')),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(t('transfer_2fa_desc')),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(t('transfer_2fa_desc')),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: QrImageView(
+                      key: const Key('otp.qr'),
+                      data: otpUri(e),
+                      size: 220,
+                      backgroundColor: Colors.white,
+                    ),
                   ),
-                  child: QrImageView(
-                    key: const Key('otp.qr'),
-                    data: otpUri(e),
-                    size: 220,
-                    backgroundColor: Colors.white,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
             actions: [
               TextButton(
@@ -722,15 +743,20 @@ Future<(String, String)?> _renameDialog(
   String name,
   String account,
 ) {
-  FocusManager.instance.primaryFocus?.unfocus();
-  return showDialog<(String, String)>(
-    context: context,
-    builder: (c) => _RenameDialog(name: name, account: account),
+  return showResponsiveDialog<(String, String)>(
+    context,
+    builder: (c, isSheet) =>
+        _RenameDialog(isSheet: isSheet, name: name, account: account),
   );
 }
 
 class _RenameDialog extends StatefulWidget {
-  const _RenameDialog({required this.name, required this.account});
+  const _RenameDialog({
+    required this.isSheet,
+    required this.name,
+    required this.account,
+  });
+  final bool isSheet;
   final String name;
   final String account;
 
@@ -755,7 +781,8 @@ class _RenameDialogState extends State<_RenameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AdaptiveDialogSurface(
+    isSheet: widget.isSheet,
     title: Text(t('rename')),
     content: Column(
       mainAxisSize: MainAxisSize.min,
@@ -875,10 +902,13 @@ class _OtpDetail extends ConsumerWidget {
       children: [
         Row(
           children: [
-            Monogram(
-              _name(e),
+            ItemAvatar(
+              template: repo?.templateFor(e.item),
+              title: _name(e),
+              item: e.item,
+              vaultId: e.vaultId,
+              issuer: e.totp?.issuer,
               size: 64,
-              fallbackIcon: Symbols.shield_lock_rounded,
             ),
             const SizedBox(width: 18),
             Expanded(

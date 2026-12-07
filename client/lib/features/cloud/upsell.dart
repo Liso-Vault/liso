@@ -6,6 +6,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -440,40 +441,58 @@ class TrialEndedSheet extends StatelessWidget {
   }
 }
 
-/// A small "Premium" tag beside a Premium feature's title, shown only during the trial so
-/// people learn what the trial includes.
+/// A small tappable "Premium" tag beside a Premium feature's title (2FA, Files, Health),
+/// shown only during an active trial so people learn what the trial includes. Hidden once
+/// store billing reports an active purchase.
 class TrialPremiumTag extends ConsumerWidget {
   const TrialPremiumTag({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final info = ref.watch(cloudPlanProvider).value;
-    if (info == null || !info.inTrial) return const SizedBox.shrink();
+    final storeActive = ref.watch(billingStatusProvider).value?.active == true;
+    if (info == null || !info.inTrial || storeActive) {
+      return const SizedBox.shrink();
+    }
     final theme = Theme.of(context);
     final c = theme.colorScheme;
-    return Tooltip(
-      message: t('trial_premium_tag_tooltip'),
-      child: Container(
-        key: const Key('upsell.trial_tag'),
-        margin: const EdgeInsetsDirectional.only(start: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 8),
+      child: Tooltip(
+        message: t('trial_premium_tag_tooltip'),
+        child: Material(
+          key: const Key('upsell.trial_tag'),
           color: c.primary.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Symbols.workspace_premium_rounded, size: 14, color: c.primary),
-            const SizedBox(width: 4),
-            Text(
-              t('plan_premium'),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: c.primary,
-                fontWeight: FontWeight.w700,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () => GoRouter.maybeOf(context)?.go(
+              paywallLocation(context, reason: PaywallReason.upgradeButton),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Symbols.workspace_premium_rounded,
+                    size: 14,
+                    fill: 1,
+                    color: c.primary,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    t('plan_premium'),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: c.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

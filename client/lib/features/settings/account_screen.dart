@@ -194,11 +194,13 @@ Future<void> _invite(BuildContext context, WidgetRef ref) async {
       .requireValue
       .createRegistrationInvite(expiresInSeconds: 7 * 24 * 3600);
   if (!context.mounted) return;
-  await showDialog<void>(
-    context: context,
-    builder: (c) => AlertDialog(
+  await showResponsiveDialog<void>(
+    context,
+    builder: (c, isSheet) => AdaptiveDialogSurface(
+      isSheet: isSheet,
       title: Text(t('registration_invite')),
       content: ListTile(
+        contentPadding: EdgeInsets.zero,
         title: SelectableText(r.code),
         trailing: CopyButton(value: r.code, sensitive: false),
       ),

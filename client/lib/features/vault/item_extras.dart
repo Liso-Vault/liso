@@ -418,9 +418,9 @@ Future<void> showLargeTypeDialog(
   BuildContext context, {
   required String label,
   required String value,
-}) => showDialog<void>(
-  context: context,
-  builder: (c) {
+}) => showResponsiveDialog<void>(
+  context,
+  builder: (c, isSheet) {
     final theme = Theme.of(c);
     final scheme = theme.colorScheme;
     final chars = value.runes.map(String.fromCharCode).toList();
@@ -430,10 +430,12 @@ Future<void> showLargeTypeDialog(
       return scheme.tertiary;
     }
 
-    return AlertDialog(
+    return AdaptiveDialogSurface(
+      isSheet: isSheet,
+      dialogMaxWidth: 520,
       title: Text(label),
       content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 420),
+        constraints: const BoxConstraints(maxHeight: 420),
         child: SingleChildScrollView(
           child: Wrap(
             key: const Key('large_type.grid'),
@@ -533,29 +535,32 @@ String? wifiQrPayload(ItemRecord item) {
 Future<void> showWifiQrDialog(BuildContext context, ItemRecord item) async {
   final payload = wifiQrPayload(item);
   if (payload == null) return;
-  await showDialog<void>(
-    context: context,
-    builder: (c) => AlertDialog(
+  await showResponsiveDialog<void>(
+    context,
+    builder: (c, isSheet) => AdaptiveDialogSurface(
+      isSheet: isSheet,
       title: Text(t('wifi_qr')),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(t('wifi_qr_desc')),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(t('wifi_qr_desc')),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: QrImageView(
+                key: const Key('item.wifi_qr'),
+                data: payload,
+                size: 220,
+                backgroundColor: Colors.white,
+              ),
             ),
-            child: QrImageView(
-              key: const Key('item.wifi_qr'),
-              data: payload,
-              size: 220,
-              backgroundColor: Colors.white,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c), child: Text(t('done'))),

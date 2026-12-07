@@ -56,6 +56,11 @@ class AppLink {
 /// Domain knowledge from installed packs: equivalences (with trust), app links,
 /// password-change pages and two-factor support.
 class DomainMatcher {
+  final Map<String, ({String folder, List<String> tags})> _categories = {};
+
+  ({String folder, List<String> tags})? domainCategoryFor(String registrableDomain) =>
+      _categories[registrableDomain];
+
   final List<_Group> _groups = [];
   final List<AppLink> _apps = [];
   final Map<String, String> _change = {};
@@ -63,6 +68,7 @@ class DomainMatcher {
 
   /// Clears all loaded domain documents so the registry can rebuild after unloading a pack.
   void clear() {
+    _categories.clear();
     _groups.clear();
     _apps.clear();
     _change.clear();
@@ -71,6 +77,16 @@ class DomainMatcher {
 
   /// Adds one decoded `domains` document. [elevated] is true for first-party or reviewed packs.
   void addDocument(Map<String, Object?> doc, {required bool elevated}) {
+    for (final rule in (doc['rules'] as List<Object?>? ?? const [])
+        .cast<Map<String, Object?>>()) {
+      final entry = (
+        folder: (rule['folder']! as String).trim(),
+        tags: List<String>.unmodifiable((rule['tags']! as List).cast<String>().map((t) => t.trim())),
+      );
+      for (final domain in (rule['domains']! as List).cast<String>()) {
+        _categories.putIfAbsent(domain, () => entry);
+      }
+    }
     for (final g
         in (doc['equivalences'] as List<Object?>? ?? const [])
             .cast<Map<String, Object?>>()) {
@@ -154,6 +170,17 @@ class DomainMatcher {
   /// Domains linked to a native app id.
   List<AppLink> appLinks(String platform, String appId) =>
       _apps.where((l) => l.platform == platform && l.appId == appId).toList();
+
+  /// All elevated equivalent domains for [urlOrHost], if any.
+  Set<String> equivalentDomains(String urlOrHost) {
+    final site = siteOf(urlOrHost);
+    if (site == null) return const {};
+    final out = <String>{};
+    for (final g in _groups) {
+      if (g.autofill && g.domains.contains(site)) out.addAll(g.domains);
+    }
+    return out;
+  }
 
   /// Where to change the password for [url]: a pack-provided page on the same site, else the
   /// site's `/.well-known/change-password`. Null when the URL has no registrable domain.

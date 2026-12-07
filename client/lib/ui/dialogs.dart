@@ -11,6 +11,7 @@ import '../core/recent_auth.dart';
 import '../core/secure_platform.dart';
 import '../l10n/l10n.dart';
 import '../state/providers.dart';
+import 'adaptive_sheet.dart';
 import 'pin_entry.dart';
 import 'snack.dart';
 import 'widgets.dart';
@@ -63,11 +64,10 @@ Future<bool> confirmDialog(
   String? confirmLabel,
   bool destructive = false,
 }) async {
-  // Drop the keyboard first: closing the dialog must not refocus a field the user left.
-  FocusManager.instance.primaryFocus?.unfocus();
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (c) => AlertDialog(
+  final ok = await showResponsiveDialog<bool>(
+    context,
+    builder: (c, isSheet) => AdaptiveDialogSurface(
+      isSheet: isSheet,
       title: Text(title),
       content: Text(message),
       actions: [
@@ -110,10 +110,10 @@ Future<String?> textInputDialog(
   List<TextInputFormatter>? inputFormatters,
   bool monospace = false,
 }) {
-  FocusManager.instance.primaryFocus?.unfocus();
-  return showDialog<String>(
-    context: context,
-    builder: (c) => _TextInputDialog(
+  return showResponsiveDialog<String>(
+    context,
+    builder: (c, isSheet) => _TextInputDialog(
+      isSheet: isSheet,
       title: title,
       label: label,
       initial: initial,
@@ -136,6 +136,7 @@ Future<String?> textInputDialog(
 /// while the fading dialog still shows the field.
 class _TextInputDialog extends StatefulWidget {
   const _TextInputDialog({
+    required this.isSheet,
     required this.title,
     required this.label,
     required this.initial,
@@ -151,6 +152,7 @@ class _TextInputDialog extends StatefulWidget {
     required this.inputFormatters,
     required this.monospace,
   });
+  final bool isSheet;
   final String title;
   final String? label;
   final String initial;
@@ -182,7 +184,8 @@ class _TextInputDialogState extends State<_TextInputDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AdaptiveDialogSurface(
+    isSheet: widget.isSheet,
     title: Text(widget.title),
     content: widget.obscure
         ? PasswordField(
@@ -245,17 +248,15 @@ enum ReauthLevel {
   /// data on this device: protected items, codes, the tray panel.
   any,
 
-  /// Biometrics without the device-passcode fallback, a passkey or the master password; never
-  /// the PIN or the device passcode, which can be watched over a shoulder. For actions that
-  /// add a way in or move the vault elsewhere: enabling biometrics or a passkey, approving a
-  /// device, Move, export, account deletion.
+  /// Biometrics (including with device-passcode fallback / Windows Hello), a passkey or the
+  /// master password; never the Liso PIN. Matches a passkey's own OS user verification so
+  /// enabling "Allow Device Passcode" or Windows Hello does not force the master password on
+  /// routine actions (export, device approval, Move, adding a passkey, account deletion).
   strong,
 
   /// A sensitive agent approval or "Trust this agent": biometrics (also with the device
-  /// passcode fallback), a passkey or the master password; never the Liso PIN. The passcode
-  /// counts because a passkey's own user verification usually accepts that same passcode, so
-  /// refusing it only made approving slower. Nothing new is unlocked: the vault is open and
-  /// the answer is signed with this device's key.
+  /// passcode fallback), a passkey or the master password; never the Liso PIN. Nothing new
+  /// is unlocked: the vault is open and the answer is signed with this device's key.
   approval,
 
   /// The master password only. For actions that prove account ownership or defeat a safety
@@ -267,8 +268,8 @@ enum ReauthLevel {
 /// Fresh re-authentication for protected items, exports, account deletion and pairing approval
 /// (PLAN §5.3, §5.7, §9.1, K1b). Every path is backed by crypto, never by a PIN or passcode
 /// compared in Dart:
-/// - biometrics (or the device passcode, when the user allowed it) only through the
-///   hardware-bound biometric slot ([Liso.verifyBiometric] reads the biometric KEK and unwraps
+/// - biometrics (or the device passcode / Windows Hello, when the user allowed it) only through
+///   the hardware-bound biometric slot ([Liso.verifyBiometric] reads the biometric KEK and unwraps
 ///   the AMK, as biometric unlock does);
 /// - a passkey only by opening a device-local passkey slot with the authenticator's PRF output
 ///   ([Liso.verifyPasskey], SPEC §4.6);
@@ -277,11 +278,11 @@ enum ReauthLevel {
 /// - otherwise the master password, checked by opening the password slot.
 /// Passkey, PIN and passcode stop counting after [Liso.quickUnlockFreshness] without the
 /// master password ([Liso.quickUnlockNeedsPassword]); then the password is asked for.
-/// [level] limits which of these count ([ReauthLevel]). A biometric slot that also accepts the
-/// device passcode cannot tell the two apart, so it does not count for [ReauthLevel.strong]
-/// (it does for [ReauthLevel.approval]).
-/// Accounts without a master password accept every method at every level. Order: biometrics
-/// or passcode, passkey, PIN, password; cancelling one moves to the next.
+/// [level] limits which of these count ([ReauthLevel]).
+/// Accounts without a master password accept every method at every level. Fast path tries the
+/// strongest enabled OS method immediately (zero extra taps); cancelling or failing falls into
+/// [_ReauthDialog], where the user can enter their master password or pick any other allowed
+/// method (Biometrics, Passkey, PIN) directly.
 /// A success is remembered for a few seconds in [recentAuthProvider] (agent approvals at
 /// [ReauthLevel.any] use it to skip a second prompt right after an unlock).
 Future<bool> reauthenticate(
@@ -297,6 +298,40 @@ Future<bool> reauthenticate(
   return ok;
 }
 
+Future<bool> _verifyPinDialog(
+  BuildContext context,
+  Liso liso, {
+  required String reason,
+  required bool hasPassword,
+}) async {
+  if (!context.mounted) return false;
+  final pin = await pinInputDialog(
+    context,
+    title: t('enter_your_pin'),
+    label: reason,
+    icon: Symbols.lock_rounded,
+    alternativeLabel: hasPassword ? t('use_master_password') : null,
+    verify: (pin) async {
+      try {
+        if (await liso.verifyPin(pin)) return const PinCheck.accept();
+        return const PinCheck.fallback(); // the slot is gone or stale
+      } on LisoPinException catch (e) {
+        return e.slotDeleted
+            ? PinCheck.fallback(t('pin_disabled_too_many_attempts'))
+            : PinCheck.retry(
+                t(
+                  'wrong_pin_attempts_left',
+                  args: {'n': '${e.attemptsLeft}'},
+                ),
+              );
+      } on LisoInvalidPinException catch (e) {
+        return PinCheck.retry(pinProblemText(e.problem));
+      }
+    },
+  );
+  return pin != null && pin.isNotEmpty;
+}
+
 Future<bool> _reauthenticate(
   BuildContext context,
   WidgetRef ref, {
@@ -306,22 +341,19 @@ Future<bool> _reauthenticate(
   final liso = ref.read(lisoProvider).requireValue;
   final hasPassword = liso.hasPassword;
   final effective = hasPassword ? level : ReauthLevel.any;
-  final allowBiometric = switch (effective) {
-    ReauthLevel.any || ReauthLevel.approval => liso.biometricUsable,
-    ReauthLevel.strong =>
-      liso.biometricUsable && !liso.biometricAllowsDeviceCredential,
-    ReauthLevel.password => false,
-  };
+  final allowBiometric =
+      effective != ReauthLevel.password && liso.biometricUsable;
   final allowPasskey = effective != ReauthLevel.password && liso.passkeyUsable;
-  final allowPin = effective == ReauthLevel.any;
+  final allowPin = effective == ReauthLevel.any && liso.pinUsable;
+
+  // Fast path: fire the primary enabled quick method immediately with zero extra taps.
   if (allowBiometric) {
     try {
       if (await liso.verifyBiometric(reason: reason)) return true;
     } on Object {
-      // fall back to a passkey, the PIN or the password
+      // Cancelled or failed: fall through to the chooser / master password dialog.
     }
-  }
-  if (allowPasskey) {
+  } else if (allowPasskey) {
     try {
       if (await liso.verifyPasskey()) return true;
     } on LisoPasskeyPrfUnsupportedException {
@@ -329,10 +361,9 @@ Future<bool> _reauthenticate(
         showSnack(context, t('passkey_cannot_unlock'), kind: SnackKind.error);
       }
     } on Object {
-      // cancelled or failed: fall back to the PIN or the password
+      // Cancelled or failed: fall through to the chooser / master password dialog.
     }
-  }
-  if (allowPin && liso.pinUsable) {
+  } else if (allowPin) {
     if (!context.mounted) return false;
     final pin = await pinInputDialog(
       context,
@@ -343,7 +374,7 @@ Future<bool> _reauthenticate(
       verify: (pin) async {
         try {
           if (await liso.verifyPin(pin)) return const PinCheck.accept();
-          return const PinCheck.fallback(); // the slot is gone or stale
+          return const PinCheck.fallback();
         } on LisoPinException catch (e) {
           return e.slotDeleted
               ? PinCheck.fallback(t('pin_disabled_too_many_attempts'))
@@ -362,18 +393,269 @@ Future<bool> _reauthenticate(
     if (pin.isNotEmpty) return true;
     // "Use Master Password", or PIN entry could not continue
   }
-  if (!context.mounted || !hasPassword) return false;
-  final pw = await textInputDialog(
-    context,
-    title: t('authenticate'),
-    label: t('master_password'),
-    obscure: true,
-    confirmLabel: t('confirm'),
-  );
-  if (pw == null || pw.isEmpty) return false;
-  final ok = await liso.verifyPassword(pw);
-  if (!ok && context.mounted) {
-    showSnack(context, t('incorrect_master_password'), kind: SnackKind.error);
+
+  if (!context.mounted) return false;
+
+  // Passwordless account: if another method exists after cancelling the primary one, try it.
+  if (!hasPassword) {
+    if (allowBiometric && allowPasskey) {
+      try {
+        if (await liso.verifyPasskey()) return true;
+      } on Object {
+        // fall through to PIN if enabled
+      }
+    }
+    if ((allowBiometric || allowPasskey) && allowPin) {
+      if (!context.mounted) return false;
+      return _verifyPinDialog(
+        context,
+        liso,
+        reason: reason,
+        hasPassword: false,
+      );
+    }
+    return false;
   }
-  return ok;
+
+  final ok = await showResponsiveDialog<bool>(
+    context,
+    builder: (_, isSheet) => _ReauthDialog(
+      isSheet: isSheet,
+      liso: liso,
+      reason: reason,
+      allowBiometric: allowBiometric,
+      allowPasskey: allowPasskey,
+      allowPin: allowPin,
+    ),
+  );
+  return ok ?? false;
+}
+
+/// Unified re-authentication dialog: shows the action [reason], master password input with
+/// inline error feedback (stays open on typos), and one-tap chips to use any other enabled
+/// method allowed for this action (Biometrics / Windows Hello, Passkey, PIN).
+class _ReauthDialog extends StatefulWidget {
+  const _ReauthDialog({
+    required this.isSheet,
+    required this.liso,
+    required this.reason,
+    required this.allowBiometric,
+    required this.allowPasskey,
+    required this.allowPin,
+  });
+
+  final bool isSheet;
+  final Liso liso;
+  final String reason;
+  final bool allowBiometric;
+  final bool allowPasskey;
+  final bool allowPin;
+
+  @override
+  State<_ReauthDialog> createState() => _ReauthDialogState();
+}
+
+class _ReauthDialogState extends State<_ReauthDialog> {
+  final _ctl = TextEditingController();
+  bool _obscure = true;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submitPassword() async {
+    if (_busy) return;
+    final pw = _ctl.text;
+    if (pw.isEmpty) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final ok = await widget.liso.verifyPassword(pw);
+      if (!mounted) return;
+      if (ok) {
+        Navigator.pop(context, true);
+      } else {
+        setState(() {
+          _busy = false;
+          _error = t('incorrect_master_password');
+        });
+      }
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      showError(context, e);
+    }
+  }
+
+  Future<void> _tryBiometric() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final ok = await widget.liso.verifyBiometric(reason: widget.reason);
+      if (!mounted) return;
+      if (ok) {
+        Navigator.pop(context, true);
+        return;
+      }
+    } on Object {
+      // User cancelled or biometric failed; keep dialog open.
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _tryPasskey() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final ok = await widget.liso.verifyPasskey();
+      if (!mounted) return;
+      if (ok) {
+        Navigator.pop(context, true);
+        return;
+      }
+    } on LisoPasskeyPrfUnsupportedException {
+      if (mounted) {
+        showSnack(context, t('passkey_cannot_unlock'), kind: SnackKind.error);
+      }
+    } on Object {
+      // Cancelled or failed; keep dialog open.
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _tryPin() async {
+    if (_busy) return;
+    final ok = await _verifyPinDialog(
+      context,
+      widget.liso,
+      reason: widget.reason,
+      hasPassword: true,
+    );
+    if (ok && mounted) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final sc = theme.colorScheme;
+    final hasAlternatives =
+        widget.allowBiometric || widget.allowPasskey || widget.allowPin;
+
+    return AdaptiveDialogSurface(
+      isSheet: widget.isSheet,
+      dialogMaxWidth: 400,
+      title: Row(
+        children: [
+          Icon(Symbols.lock_rounded, size: 22, color: sc.primary),
+          const SizedBox(width: 10),
+          Expanded(child: Text(t('authenticate'))),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.reason.isNotEmpty) ...[
+            Text(
+              widget.reason,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: sc.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          TextField(
+            key: const Key('reauth.password'),
+            controller: _ctl,
+            autofocus: true,
+            obscureText: _obscure,
+            enabled: !_busy,
+            autocorrect: false,
+            enableSuggestions: false,
+            enableIMEPersonalizedLearning: false,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              labelText: t('master_password'),
+              errorText: _error,
+              suffixIcon: IconButton(
+                tooltip: _obscure ? t('show') : t('hide'),
+                icon: Icon(
+                  _obscure
+                      ? Symbols.visibility_rounded
+                      : Symbols.visibility_off_rounded,
+                ),
+                onPressed: () => setState(() => _obscure = !_obscure),
+              ),
+            ),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _submitPassword(),
+          ),
+          if (hasAlternatives) ...[
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (widget.allowBiometric)
+                  ActionChip(
+                    key: const Key('reauth.method.biometric'),
+                    avatar: const Icon(Symbols.fingerprint_rounded, size: 18),
+                    label: Text(
+                      SecurePlatform.windowsHello
+                          ? t('unlock_with_windows_hello')
+                          : t('biometrics'),
+                    ),
+                    onPressed: _busy ? null : _tryBiometric,
+                  ),
+                if (widget.allowPasskey)
+                  ActionChip(
+                    key: const Key('reauth.method.passkey'),
+                    avatar: const Icon(Symbols.passkey_rounded, size: 18),
+                    label: Text(t('passkey')),
+                    onPressed: _busy ? null : _tryPasskey,
+                  ),
+                if (widget.allowPin)
+                  ActionChip(
+                    key: const Key('reauth.method.pin'),
+                    avatar: const Icon(Symbols.dialpad_rounded, size: 18),
+                    label: Text(t('pin')),
+                    onPressed: _busy ? null : _tryPin,
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context, false),
+          child: Text(t('cancel')),
+        ),
+        FilledButton(
+          key: const Key('reauth.confirm'),
+          onPressed: _busy ? null : _submitPassword,
+          child: _busy
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(t('confirm')),
+        ),
+      ],
+    );
+  }
 }

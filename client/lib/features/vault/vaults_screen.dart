@@ -9,6 +9,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../state/vault_repository.dart';
+import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/safety_number.dart';
 import '../../ui/snack.dart';
@@ -379,19 +380,21 @@ class VaultDetailScreen extends ConsumerWidget {
         monospace: true,
       );
       if (lisoId == null || lisoId.trim().isEmpty || !context.mounted) return;
-      final role = await showDialog<VaultRole>(
-        context: context,
-        builder: (c) => SimpleDialog(
-          title: Text(t('choose_role')),
+      final role = await showAdaptiveSheet<VaultRole>(
+        context,
+        title: t('choose_role'),
+        builder: (c) => ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.only(bottom: 12),
           children: [
             for (final r in [
               VaultRole.viewer,
               VaultRole.editor,
               VaultRole.admin,
             ])
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(c, r),
-                child: Text(roleLabel(r.wire)),
+              ListTile(
+                title: Text(roleLabel(r.wire)),
+                onTap: () => Navigator.pop(c, r),
               ),
           ],
         ),
@@ -408,29 +411,32 @@ class VaultDetailScreen extends ConsumerWidget {
       final id = await liso.identities.resolve(accountId);
       final trust = id.trust;
       if (!context.mounted) return;
-      final verify = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
+      final verify = await showResponsiveDialog<bool>(
+        context,
+        builder: (c, isSheet) => AdaptiveDialogSurface(
+          isSheet: isSheet,
           title: Text(t('safety_number')),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (trust == IdentityTrust.changed) ...[
-                Text(
-                  t('safety_number_changed_desc'),
-                  style: TextStyle(color: Theme.of(c).colorScheme.error),
-                ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (trust == IdentityTrust.changed) ...[
+                  Text(
+                    t('safety_number_changed_desc'),
+                    style: TextStyle(color: Theme.of(c).colorScheme.error),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Text(t('liso_id'), style: Theme.of(c).textTheme.labelLarge),
+                SelectableText(displayLisoId(id.lisoId)),
                 const SizedBox(height: 12),
+                Text(t('safety_number'), style: Theme.of(c).textTheme.labelLarge),
+                SafetyNumberText(n),
+                const SizedBox(height: 12),
+                Text(t('safety_number_desc')),
               ],
-              Text(t('liso_id'), style: Theme.of(c).textTheme.labelLarge),
-              SelectableText(displayLisoId(id.lisoId)),
-              const SizedBox(height: 12),
-              Text(t('safety_number'), style: Theme.of(c).textTheme.labelLarge),
-              SafetyNumberText(n),
-              const SizedBox(height: 12),
-              Text(t('safety_number_desc')),
-            ],
+            ),
           ),
           actions: [
             TextButton(
@@ -587,22 +593,26 @@ class VaultDetailScreen extends ConsumerWidget {
                                         }
                                         if (a == 'role') {
                                           final role =
-                                              await showDialog<VaultRole>(
-                                                context: context,
-                                                builder: (c) => SimpleDialog(
-                                                  title: Text(t('choose_role')),
+                                              await showAdaptiveSheet<VaultRole>(
+                                                context,
+                                                title: t('choose_role'),
+                                                builder: (c) => ListView(
+                                                  shrinkWrap: true,
+                                                  padding: const EdgeInsets.only(
+                                                    bottom: 12,
+                                                  ),
                                                   children: [
                                                     for (final r in [
                                                       VaultRole.viewer,
                                                       VaultRole.editor,
                                                       VaultRole.admin,
                                                     ])
-                                                      SimpleDialogOption(
-                                                        onPressed: () =>
-                                                            Navigator.pop(c, r),
-                                                        child: Text(
+                                                      ListTile(
+                                                        title: Text(
                                                           roleLabel(r.wire),
                                                         ),
+                                                        onTap: () =>
+                                                            Navigator.pop(c, r),
                                                       ),
                                                   ],
                                                 ),

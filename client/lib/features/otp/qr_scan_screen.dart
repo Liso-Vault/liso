@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -12,6 +13,7 @@ import '../../core/build_flavor.dart';
 import '../../core/web/web_support_stub.dart'
     if (dart.library.js_interop) '../../core/web/web_support.dart';
 import '../../l10n/l10n.dart';
+import '../../ui/adaptive_sheet.dart';
 import '../../ui/widgets.dart';
 
 bool get _nativeCameraScan =>
@@ -33,6 +35,8 @@ final Uri? _cameraSettingsUri = kIsWeb
     ? Uri.parse(
         'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera',
       )
+    : Platform.isIOS
+    ? Uri.parse('app-settings:')
     : null;
 
 /// Camera scanning: iOS, Android and macOS, and browsers with the native `BarcodeDetector`
@@ -53,11 +57,15 @@ Future<bool> cameraScanSupported() async {
 /// (an `otpauth://` URI, or a pairing code copied from the other screen or the CLI). On
 /// desktops the paste dialog comes first, with the camera one tap away.
 ///
-/// [title] and [hint] label the paste dialog (default: generic QR wording).
+/// [title] and [hint] label the paste dialog (default: generic QR wording). When [validator]
+/// is supplied, camera reads that fail it stay on the scanner with [invalidMessage] instead of
+/// closing the screen on a stray QR code.
 Future<String?> scanQrCode(
   BuildContext context, {
   String? title,
   String? hint,
+  bool Function(String value)? validator,
+  String? invalidMessage,
 }) async {
   if (isFossAndroid) return _scanFoss(context, title, hint);
   final camera = await cameraScanSupported();
@@ -69,7 +77,12 @@ Future<String?> scanQrCode(
   }
   return Navigator.of(context, rootNavigator: true).push<String>(
     MaterialPageRoute(
-      builder: (_) => QrScanScreen(pasteTitle: title, pasteHint: hint),
+      builder: (_) => QrScanScreen(
+        pasteTitle: title,
+        pasteHint: hint,
+        validator: validator,
+        invalidMessage: invalidMessage,
+      ),
       fullscreenDialog: true,
     ),
   );
@@ -112,10 +125,10 @@ Future<String?> _askQrText(
   String? hint, {
   required bool canUseCamera,
 }) {
-  FocusManager.instance.primaryFocus?.unfocus();
-  return showDialog<String>(
-    context: context,
-    builder: (_) => _QrTextDialog(
+  return showResponsiveDialog<String>(
+    context,
+    builder: (_, isSheet) => _QrTextDialog(
+      isSheet: isSheet,
       title: title ?? t('paste_qr_text'),
       hint: hint ?? t('qr_paste_hint'),
       canUseCamera: canUseCamera,
@@ -125,10 +138,12 @@ Future<String?> _askQrText(
 
 class _QrTextDialog extends StatefulWidget {
   const _QrTextDialog({
+    required this.isSheet,
     required this.title,
     required this.hint,
     required this.canUseCamera,
   });
+  final bool isSheet;
   final String title;
   final String hint;
   final bool canUseCamera;
@@ -171,10 +186,11 @@ class _QrTextDialogState extends State<_QrTextDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return AlertDialog(
+    return AdaptiveDialogSurface(
+      isSheet: widget.isSheet,
+      dialogWidth: 440,
       title: Text(widget.title),
-      content: SizedBox(
-        width: 440,
+      content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -238,27 +254,150 @@ class _QrTextDialogState extends State<_QrTextDialog> {
   }
 }
 
+/// Extracts the first non-empty decoded string from a [BarcodeCapture].
+///
+/// On Apple platforms (iOS/macOS), `mobile_scanner` decodes UTF-8 QR payloads into
+/// `displayValue` via `CIQRCodeDescriptor` while `rawValue` is Vision's Latin-1 string, so
+/// [preferDisplayValue] picks `displayValue` first there and `rawValue` first elsewhere.
+@visibleForTesting
+String? extractQrBarcodeValue(
+  BarcodeCapture capture, {
+  bool preferDisplayValue = false,
+}) {
+  for (final b in capture.barcodes) {
+    final first = preferDisplayValue ? b.displayValue : b.rawValue;
+    final second = preferDisplayValue ? b.rawValue : b.displayValue;
+    final primary = first?.trim();
+    if (primary != null && primary.isNotEmpty) return primary;
+    final fallback = second?.trim();
+    if (fallback != null && fallback.isNotEmpty) return fallback;
+  }
+  return null;
+}
+
 class QrScanScreen extends StatefulWidget {
-  const QrScanScreen({super.key, this.pasteTitle, this.pasteHint});
+  const QrScanScreen({
+    super.key,
+    this.pasteTitle,
+    this.pasteHint,
+    this.validator,
+    this.invalidMessage,
+  });
 
   final String? pasteTitle;
   final String? pasteHint;
+  final bool Function(String value)? validator;
+  final String? invalidMessage;
 
   @override
   State<QrScanScreen> createState() => _QrScanScreenState();
 }
 
-class _QrScanScreenState extends State<QrScanScreen> {
-  final _ctl = MobileScannerController(formats: const [BarcodeFormat.qrCode]);
+class _QrScanScreenState extends State<QrScanScreen>
+    with WidgetsBindingObserver {
+  final _ctl = MobileScannerController(
+    formats: const [BarcodeFormat.qrCode],
+    detectionSpeed: DetectionSpeed.normal,
+    detectionTimeoutMs: 150,
+    autoZoom: true,
+  );
   bool _done = false;
+  bool _lensChecked = false;
+  String? _invalidNotice;
+  Timer? _invalidTimer;
+
+  bool get _preferDisplayValue =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.macOS);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _ctl.addListener(_onControllerChanged);
+  }
 
   @override
   void dispose() {
+    _invalidTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _ctl.removeListener(_onControllerChanged);
     _ctl.dispose();
     super.dispose();
   }
 
+  void _onControllerChanged() {
+    if (!mounted) return;
+    if (!_lensChecked && _ctl.value.isRunning) {
+      _lensChecked = true;
+      unawaited(_selectCloseRangeLens());
+    }
+  }
+
+  /// On iOS devices with multiple rear lenses (e.g. iPhone Pro triple-camera systems), the
+  /// default virtual camera starts at 0.5x and struggles to focus on close-up QR codes on a
+  /// screen. Pick the lens with the shortest minimum focus distance when available.
+  Future<void> _selectCloseRangeLens() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
+    try {
+      final bestLens = await _ctl.getBestCloseRangeScanningLens(
+        facing: CameraFacing.back,
+      );
+      if (!mounted || _done || bestLens == null) return;
+      final supported = await _ctl.getSupportedLenses(
+        facing: CameraFacing.back,
+      );
+      if (!mounted || _done || !supported.contains(bestLens)) return;
+      await _ctl.switchCamera(
+        SelectCamera(facingDirection: CameraFacing.back, lensType: bestLens),
+      );
+    } on Object {
+      // Keep the active default camera if lens querying/switching is unsupported.
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_done || !_ctl.value.hasCameraPermission) return;
+    switch (state) {
+      case AppLifecycleState.resumed:
+        unawaited(_ctl.start());
+      case AppLifecycleState.inactive ||
+          AppLifecycleState.paused ||
+          AppLifecycleState.hidden ||
+          AppLifecycleState.detached:
+        unawaited(_ctl.stop());
+    }
+  }
+
+  void _showInvalidNotice() {
+    final msg = widget.invalidMessage ?? t('invalid_otp_qr');
+    _invalidTimer?.cancel();
+    if (_invalidNotice != msg) setState(() => _invalidNotice = msg);
+    _invalidTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _invalidNotice = null);
+    });
+  }
+
+  void _onDetect(BarcodeCapture capture) {
+    if (_done) return;
+    final v = extractQrBarcodeValue(
+      capture,
+      preferDisplayValue: _preferDisplayValue,
+    );
+    if (v == null) return;
+    if (widget.validator != null && !widget.validator!(v)) {
+      _showInvalidNotice();
+      return;
+    }
+    _done = true;
+    unawaited(_ctl.stop());
+    Navigator.pop(context, v);
+  }
+
   Future<void> _paste(BuildContext context) async {
+    unawaited(_ctl.stop());
     final v = await _askQrText(
       context,
       widget.pasteTitle,
@@ -268,7 +407,9 @@ class _QrScanScreenState extends State<QrScanScreen> {
     if (v != null && v.isNotEmpty && context.mounted && !_done) {
       _done = true; // a barcode detected during the pop must not pop again
       Navigator.pop(context, v);
+      return;
     }
+    if (mounted && !_done) unawaited(_ctl.start());
   }
 
   Widget _settingsButton() => OutlinedButton.icon(
@@ -284,6 +425,38 @@ class _QrScanScreenState extends State<QrScanScreen> {
       appBar: AppBar(
         title: Text(t('scan_qr_code')),
         actions: [
+          ValueListenableBuilder<MobileScannerState>(
+            valueListenable: _ctl,
+            builder: (context, state, _) {
+              final showTorch =
+                  state.isRunning && state.torchState != TorchState.unavailable;
+              final showSwitch =
+                  state.isRunning && (state.availableCameras ?? 0) > 1;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (showTorch)
+                    IconButton(
+                      key: const Key('qr.torch'),
+                      tooltip: 'Flashlight',
+                      icon: Icon(
+                        state.torchState == TorchState.on
+                            ? Symbols.flash_on_rounded
+                            : Symbols.flash_off_rounded,
+                      ),
+                      onPressed: () => unawaited(_ctl.toggleTorch()),
+                    ),
+                  if (showSwitch)
+                    IconButton(
+                      key: const Key('qr.switch_camera'),
+                      tooltip: 'Switch camera',
+                      icon: const Icon(Symbols.cameraswitch_rounded),
+                      onPressed: () => unawaited(_ctl.switchCamera()),
+                    ),
+                ],
+              );
+            },
+          ),
           TextButton(onPressed: () => _paste(context), child: Text(t('paste'))),
         ],
       ),
@@ -292,6 +465,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
         children: [
           MobileScanner(
             controller: _ctl,
+            tapToFocus: true,
             placeholderBuilder: (_) =>
                 const Center(child: CircularProgressIndicator()),
             errorBuilder: (context, error) => EmptyState(
@@ -314,16 +488,50 @@ class _QrScanScreenState extends State<QrScanScreen> {
                 ],
               ),
             ),
-            onDetect: (capture) {
-              final v = capture.barcodes
-                  .map((b) => b.rawValue)
-                  .whereType<String>()
-                  .firstOrNull;
-              if (v == null || _done) return;
-              _done = true;
-              Navigator.pop(context, v);
-            },
+            onDetect: _onDetect,
           ),
+          // Non-blocking viewfinder guide so tap-to-focus reaches MobileScanner beneath it.
+          IgnorePointer(
+            child: Center(
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.8),
+                    width: 2.5,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (_invalidNotice != null)
+            Positioned(
+              top: 16,
+              left: 16,
+              right: 16,
+              child: Center(
+                child: Material(
+                  color: theme.colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(20),
+                  elevation: 2,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    child: Text(
+                      _invalidNotice!,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onErrorContainer,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           // Always offered: a camera can start and still show nothing (covered, in use by
           // another app, or a Continuity Camera the scanner does not pick).
           Positioned(

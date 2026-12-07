@@ -411,6 +411,14 @@ class _SettingsListState extends ConsumerState<SettingsList> {
     ];
 
     final toolsEntries = <_SettingsEntry>[
+      _SettingsEntry(
+        section: toolsLabel,
+        title: t('vault_organizer'),
+        subtitle: t('organizer_privacy'),
+        keywords: 'ai organizer ollama assistant',
+        buildRow: () =>
+            row(Symbols.auto_awesome_rounded, 'vault_organizer', 'organizer'),
+      ),
       // Tablets and desktops have these in the sidebar; phones reach them from here.
       if (phone) ...[
         _SettingsEntry(

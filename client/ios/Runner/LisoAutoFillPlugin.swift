@@ -15,6 +15,7 @@ final class LisoAutoFillPlugin: NSObject, FlutterPlugin {
   private static let pendingPasskeyAccount = "pending_passkey_saves_v1"
   private static let defaultsKey = "liso_autofill_credentials_v1"
   private static let passkeyDefaultsKey = "liso_autofill_passkeys_v1"
+  private var turnOnPromptDidNotEnable = false
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(
@@ -33,15 +34,7 @@ final class LisoAutoFillPlugin: NSObject, FlutterPlugin {
         }
       }
     case "openSettings":
-      DispatchQueue.main.async {
-        guard let url = URL(string: UIApplication.openSettingsURLString) else {
-          result(false)
-          return
-        }
-        UIApplication.shared.open(url, options: [:]) { ok in
-          result(ok)
-        }
-      }
+      openAutoFillSettings(result: result)
     case "syncCredentials":
       let args = call.arguments as? [String: Any]
       let creds = (args?["credentials"] as? [[String: Any]]) ?? []
@@ -71,6 +64,70 @@ final class LisoAutoFillPlugin: NSObject, FlutterPlugin {
       result(nil)
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func openAutoFillSettings(result: @escaping FlutterResult) {
+    ASCredentialIdentityStore.shared.getState { [weak self] state in
+      DispatchQueue.main.async {
+        guard let self = self else {
+          result(false)
+          return
+        }
+        if state.isEnabled {
+          self.turnOnPromptDidNotEnable = false
+        } else if !self.turnOnPromptDidNotEnable {
+          if #available(iOS 18.0, *) {
+            // If the inline prompt fails to enable (user dismissed or iOS hit the 3-provider
+            // limit), skip re-prompting on subsequent taps and open AutoFill & Passwords settings.
+            let startedAt = Date()
+            ASSettingsHelper.requestToTurnOnCredentialProviderExtension { enabled in
+              DispatchQueue.main.async {
+                if enabled {
+                  self.turnOnPromptDidNotEnable = false
+                  result(true)
+                } else {
+                  self.turnOnPromptDidNotEnable = true
+                  if Date().timeIntervalSince(startedAt) < 0.25 {
+                    // System suppressed the prompt instead of showing it; fall back directly.
+                    self.openCredentialProviderSettings(result: result)
+                  } else {
+                    result(false)
+                  }
+                }
+              }
+            }
+            return
+          }
+        }
+        self.openCredentialProviderSettings(result: result)
+      }
+    }
+  }
+
+  private func openCredentialProviderSettings(result: @escaping FlutterResult) {
+    if #available(iOS 17.0, *) {
+      ASSettingsHelper.openCredentialProviderAppSettings { error in
+        DispatchQueue.main.async {
+          if error == nil {
+            result(true)
+            return
+          }
+          self.openFallbackAppSettings(result: result)
+        }
+      }
+    } else {
+      openFallbackAppSettings(result: result)
+    }
+  }
+
+  private func openFallbackAppSettings(result: @escaping FlutterResult) {
+    guard let url = URL(string: UIApplication.openSettingsURLString) else {
+      result(false)
+      return
+    }
+    UIApplication.shared.open(url, options: [:]) { ok in
+      result(ok)
     }
   }
 

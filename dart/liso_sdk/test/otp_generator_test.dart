@@ -136,11 +136,56 @@ void main() {
       expect(Otp.parseUri(f).hotp!.counter, 5);
     });
 
+    test('parses real-world QR edge cases', () {
+      // Uppercase query keys, hyphenated algorithm, BOM prefix.
+      final a = Otp.parseUri(
+        '\uFEFFOTPAUTH://TOTP/GitHub:octo?SECRET=jbswy3dpehpk3pxp&ISSUER=GitHub&ALGORITHM=SHA-256&DIGITS=8&PERIOD=60',
+      );
+      expect(a.totp!.secret, 'JBSWY3DPEHPK3PXP');
+      expect(a.totp!.algorithm, OtpAlgorithm.sha256);
+      expect(a.totp!.digits, 8);
+      expect(a.totp!.period, 60);
+      expect(a.issuer, 'GitHub');
+      expect(a.label, 'octo');
+
+      // Empty algorithm param defaults to SHA1; HMAC-SHA512 is accepted.
+      expect(
+        Otp.parseUri(
+          'otpauth://totp/Example:a?secret=JBSWY3DPEHPK3PXP&algorithm=&digits=&period=',
+        ).totp!.algorithm,
+        OtpAlgorithm.sha1,
+      );
+      expect(
+        Otp.parseUri(
+          'otpauth://totp/Example:a?secret=JBSWY3DPEHPK3PXP&algorithm=HMAC-SHA512',
+        ).totp!.algorithm,
+        OtpAlgorithm.sha512,
+      );
+
+      // Raw `#` and unescaped `%` in label do not drop query parameters or throw.
+      final hashLabel = Otp.parseUri(
+        'otpauth://totp/Discord:user#1234?secret=JBSWY3DPEHPK3PXP&issuer=Discord',
+      );
+      expect(hashLabel.totp!.secret, 'JBSWY3DPEHPK3PXP');
+      expect(hashLabel.label, 'user#1234');
+
+      final pctLabel = Otp.parseUri(
+        'otpauth://totp/100%Safe:alice?secret=JBSWY3DPEHPK3PXP',
+      );
+      expect(pctLabel.totp!.secret, 'JBSWY3DPEHPK3PXP');
+      expect(pctLabel.issuer, '100%Safe');
+      expect(pctLabel.label, 'alice');
+    });
+
     test('rejects bad input', () {
       expect(() => Otp.parseUri('https://x'), throwsA(isA<LisoSdkException>()));
       expect(
         () => Otp.parseUri('otpauth://totp/x'),
         throwsA(isA<LisoSdkException>()),
+      );
+      expect(
+        () => Otp.parseUri('otpauth://totp/x?secret====='),
+        throwsFormatException,
       );
       expect(
         () => Otp.parseUri('otpauth://totp/x?secret=AAAA&algorithm=MD5'),

@@ -1,0 +1,43 @@
+Liso ist der Open-Source-Passwortmanager, der alles auf deinem Gerät verschlüsselt, bevor es irgendwohin gelangt. Passwörter, Passkeys, 2FA-Codes, Notizen und Dateien kann nur du lesen. Keine E-Mail zur Anmeldung, keine Werbung, kein Tracking.
+
+<b>Deine Schlüssel, nicht unsere</b>
+• Zero-Knowledge: Der Sync-Server speichert nur Daten, die er nicht lesen kann. Das Liso-Team kann deinen Tresor weder einsehen noch zurücksetzen oder wiederherstellen.
+• Post-Quanten-Verschlüsselung für Freigabe, Notfallzugriff und Gerätekopplung (X-Wing mit ML-KEM-768), zusätzlich zu XChaCha20-Poly1305 und Argon2id.
+• Keine Konto-E-Mail und kein Benutzername. Eine Wiederherstellungsphrase aus 24 Wörtern und ein druckbares Notfall-Kit geben dir die Kontrolle.
+• Entsperre per Fingerabdruck, Gesicht, PIN oder Passkey. Automatische Sperre, Löschen der Zwischenablage und Screenshot-Schutz sind integriert.
+
+<b>Autofill überall</b>
+• Android-Autofill und Credential Manager füllen Logins und Passkeys in Apps und Browsern aus.
+• Browser-Erweiterung für Chrome und Firefox mit Autofill, Speicher-Hinweisen und 2FA-Codes.
+• Apps für iPhone, iPad, Mac, Android, Windows, Linux und das Web, in 34 Sprachen.
+
+<b>Ein Tresor für alles</b>
+• Logins, Karten, Identitäten, sichere Notizen, Bankkonten, WLAN, Softwarelizenzen und deine eigenen Vorlagen.
+• Integrierter 2FA-Authenticator: QR-Code scannen und die Codes direkt neben dem Passwort sehen.
+• Verschlüsselte Dateien mit privaten Vorschauen auf deinem Gerät.
+• Mehrere Tresore, Ordner, Tags, Favoriten und ein Papierkorb mit 30 Tagen Aufbewahrung.
+
+<b>Datenlecks immer einen Schritt voraus</b>
+• Passwortzustand findet schwache, mehrfach verwendete und alte Passwörter, fehlende 2FA und unsichere Websites.
+• Die Datenleck-Prüfung sendet nur die ersten 5 Zeichen eines Hashs, niemals dein Passwort.
+• Generator für starke Passwörter und Passphrasen.
+
+<b>Teilen und vorsorgen</b>
+• Geteilte Tresore mit den Rollen Eigentümer, Admin, Bearbeiter und Betrachter. Sicherheitsnummern bestätigen, mit wem du teilst.
+• Notfallzugriff gibt vertrauenswürdigen Kontakten nach einer von dir gewählten Wartezeit reinen Lesezugriff.
+• Liso Families: Premium für bis zu 6 Personen, jede mit einem privaten Tresor.
+
+<b>Synchronisieren, wie du willst</b>
+• Liso Cloud: verschlüsselte Echtzeit-Synchronisierung über unbegrenzt viele Geräte, kostenlos.
+• Self-Hosting: Betreibe den Open-Source-Sync-Server in deinem eigenen Cloudflare-Konto, kostenlos und mit allen freigeschalteten Funktionen.
+• Nur dieses Gerät: ein komplett offline geführter Tresor, der dein Handy nie verlässt.
+
+<b>Open Source, kein Lock-in</b>
+• Apps, Erweiterung und Sync-Server sind Open Source (AGPL-3.0). Jeder kann den Code prüfen.
+• Import aus Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass oder CSV.
+• Export jederzeit als verschlüsseltes Backup oder als CSV/JSON.
+• Für Entwickler: Die liso CLI übergibt Geheimnisse an Befehle, und KI-Agenten können Einträge nur mit deiner Freigabe anfragen.
+
+Website: https://lisovault.com
+Nutzungsbedingungen: https://lisovault.com/terms
+Datenschutzerklärung: https://lisovault.com/privacy

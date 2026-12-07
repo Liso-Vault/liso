@@ -1,0 +1,43 @@
+Liso je open-source upravitelj lozinki koji sve šifrira na tvom uređaju prije nego što podaci uopće negdje stignu. Lozinke, passkey, 2FA kodove, bilješke i datoteke možeš čitati samo ti. Prijava bez e-pošte, bez oglasa, bez praćenja.
+
+<b>Tvoji ključevi, ne naši</b>
+• Nulto znanje: poslužitelj za sinkronizaciju pohranjuje samo podatke koje ne može pročitati. Tim Liso ne može vidjeti, resetirati ni oporaviti tvoj sef.
+• Postkvantno šifriranje za dijeljenje, hitni pristup i uparivanje uređaja (X-Wing s ML-KEM-768), povrh XChaCha20-Poly1305 i Argon2id.
+• Bez e-pošte i korisničkog imena. Fraza za oporavak od 24 riječi i komplet za hitne slučajeve za ispis daju ti kontrolu.
+• Otključaj otiskom prsta, licem, PIN-om ili passkeyjem. Automatsko zaključavanje, brisanje međuspremnika i zaštita od snimki zaslona ugrađeni su.
+
+<b>Automatsko popunjavanje posvuda</b>
+• Automatsko popunjavanje u Androidu i Credential Manager unose prijave i passkeyje u aplikacijama i preglednicima.
+• Proširenje za Chrome i Firefox s automatskim popunjavanjem, upitima za spremanje i 2FA kodovima.
+• Aplikacije za iPhone, iPad, Mac, Android, Windows, Linux i web, na 34 jezika.
+
+<b>Jedan sef za sve</b>
+• Prijave, kartice, identiteti, sigurne bilješke, bankovni računi, Wi-Fi, softverske licence i tvoji vlastiti predlošci.
+• Ugrađeni 2FA autentifikator: skeniraj QR kod i kodove vidiš pokraj lozinke.
+• Šifrirane datoteke s privatnim pregledom na tvom uređaju.
+• Više sefova, mape, oznake, favoriti i smeće u kojem se stavke čuvaju 30 dana.
+
+<b>Budi korak ispred curenja podataka</b>
+• Zdravlje lozinki pronalazi slabe, ponovno korištene i stare lozinke, nedostajući 2FA i nesigurne web-stranice.
+• Provjera curenja šalje samo prvih 5 znakova hasha, nikad lozinku.
+• Generator jakih lozinki i frazi lozinki.
+
+<b>Dijeli i planiraj unaprijed</b>
+• Dijeljeni sefovi s ulogama Vlasnik, Administrator, Urednik i Pregledavatelj. Sigurnosni brojevi potvrđuju s kim dijeliš.
+• Hitni pristup daje pouzdanim kontaktima pristup samo za pregled nakon razdoblja čekanja koje sam odabereš.
+• Liso Families: Premium za do 6 osoba, svaka sa svojim privatnim sefom.
+
+<b>Sinkronizacija na tvoj način</b>
+• Liso Cloud: šifrirana sinkronizacija u stvarnom vremenu na neograničenom broju uređaja, besplatno.
+• Vlastiti poslužitelj: pokreni open-source poslužitelj za sinkronizaciju na vlastitom Cloudflare računu, besplatno, uz sve otključane značajke.
+• Samo ovaj uređaj: potpuno offline sef koji nikad ne napušta tvoj telefon.
+
+<b>Otvoreni kod, bez zaključavanja</b>
+• Aplikacije, proširenje i poslužitelj za sinkronizaciju imaju otvoreni kod (AGPL-3.0). Kod može provjeriti svatko.
+• Uvoz iz Bitwardena, 1Passworda, LastPassa, KeePassa, Apple Passwords, Chromea, Firefoxa, Dashlanea, NordPassa, Proton Passa ili CSV-a.
+• Izvezi u bilo kojem trenutku kao šifriranu sigurnosnu kopiju ili CSV/JSON.
+• Za programere: liso CLI ubacuje tajne u naredbe, a AI agenti mogu tražiti stavke samo uz tvoje odobrenje.
+
+Web-stranica: https://lisovault.com
+Uvjeti korištenja: https://lisovault.com/terms
+Pravila privatnosti: https://lisovault.com/privacy

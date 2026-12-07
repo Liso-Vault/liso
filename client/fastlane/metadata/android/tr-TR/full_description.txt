@@ -1,0 +1,43 @@
+Liso, her şeyi cihazınızdan çıkmadan önce şifreleyen açık kaynaklı şifre yöneticisidir. Şifreler, geçiş anahtarları, 2FA kodları, notlar ve dosyalar yalnızca sizin tarafınızdan okunabilir. Kayıt için e-posta yok, reklam yok, takip yok.
+
+<b>Anahtarlar sizde, bizde değil</b>
+• Zero-knowledge: eşitleme sunucusu yalnızca okuyamadığı verileri saklar. Liso ekibi kasanızı göremez, sıfırlayamaz veya kurtaramaz.
+• Paylaşım, acil durum erişimi ve cihaz eşleştirme için kuantum sonrası şifreleme (ML-KEM-768 ile X-Wing), XChaCha20-Poly1305 ve Argon2id'nin üzerine eklenir.
+• Hesap için e-posta ya da kullanıcı adı yok. 24 kelimelik kurtarma ifadesi ve yazdırılabilir Acil Durum Kiti kontrolü size verir.
+• Parmak izi, yüz, PIN veya geçiş anahtarıyla kilidi açın. Otomatik kilit, panoyu temizleme ve ekran görüntüsü koruması yerleşik gelir.
+
+<b>Her yerde otomatik doldurma</b>
+• Android Otomatik Doldurma ve Credential Manager, uygulamalarda ve tarayıcılarda girişleri ve geçiş anahtarlarını doldurur.
+• Chrome ve Firefox için tarayıcı uzantısı: otomatik doldurma, kaydetme istemleri ve 2FA kodları.
+• iPhone, iPad, Mac, Android, Windows, Linux ve web için uygulamalar, 34 dilde.
+
+<b>Her şey için tek kasa</b>
+• Girişler, kartlar, kimlikler, güvenli notlar, banka hesapları, Wi-Fi, yazılım lisansları ve kendi şablonlarınız.
+• Yerleşik 2FA doğrulayıcı: QR kodunu tarayın, kodları şifrenin yanında görün.
+• Cihazınızda gizli önizlemeli şifreli dosyalar.
+• Birden çok kasa, klasör, etiket, favori ve 30 günlük çöp.
+
+<b>İhlallerin bir adım önünde olun</b>
+• Şifre Sağlığı zayıf, tekrar kullanılan ve eski şifreleri, eksik 2FA'yı ve güvenli olmayan siteleri bulur.
+• İhlal kontrolü bir hash'in yalnızca ilk 5 karakterini gönderir, şifrenizi asla.
+• Güçlü şifreler ve parolalar için oluşturucu.
+
+<b>Paylaşın ve önceden planlayın</b>
+• Sahip, Yönetici, Düzenleyici ve Görüntüleyici rollerine sahip paylaşılan kasalar. Güvenlik numaraları kiminle paylaştığınızı doğrular.
+• Acil Durum Erişimi, seçtiğiniz bekleme süresinden sonra güvenilir kişilere yalnızca görüntüleme erişimi verir.
+• Liso Families: 6 kişiye kadar Premium, her birinin kendi özel kasasıyla.
+
+<b>Eşitlemeyi istediğiniz gibi yapın</b>
+• Liso Cloud: sınırsız cihazda gerçek zamanlı şifreli eşitleme, ücretsiz.
+• Kendi sunucunuz: açık kaynaklı eşitleme sunucusunu kendi Cloudflare hesabınızda çalıştırın, ücretsiz, tüm özellikler açık.
+• Yalnızca Bu Cihaz: telefonunuzdan hiç çıkmayan tamamen çevrimdışı bir kasa.
+
+<b>Açık kaynak, bağımlılık yok</b>
+• Uygulamalar, uzantı ve eşitleme sunucusu açık kaynaklıdır (AGPL-3.0). Kodu herkes inceleyebilir.
+• Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass veya CSV'den içe aktarın.
+• İstediğiniz zaman şifreli yedek ya da CSV/JSON olarak dışa aktarın.
+• Geliştiriciler için: liso CLI sırları komutlara ekler, yapay zekâ ajanları ise öğeleri yalnızca sizin onayınızla isteyebilir.
+
+Web sitesi: https://lisovault.com
+Kullanım Koşulları: https://lisovault.com/terms
+Gizlilik Politikası: https://lisovault.com/privacy

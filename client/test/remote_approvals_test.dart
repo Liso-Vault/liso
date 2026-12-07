@@ -17,6 +17,7 @@ import 'package:liso/features/agents/live_activity.dart';
 import 'package:liso/features/agents/remote_approvals_controller.dart';
 import 'package:liso/l10n/l10n.dart';
 import 'package:liso/state/providers.dart';
+import 'package:liso/ui/adaptive_sheet.dart';
 import 'package:liso_contracts/liso_contracts.dart' as wire;
 import 'package:liso_push/liso_push.dart';
 import 'package:liso_sdk/liso_sdk.dart';
@@ -389,7 +390,7 @@ final _queueId = 'remote:$_approvalId';
 
 Future<void> _confirmPassword(WidgetTester tester) async {
   final field = find.descendant(
-    of: find.byType(AlertDialog),
+    of: find.byType(AdaptiveDialogSurface),
     matching: find.byType(TextField),
   );
   expect(field, findsOneWidget, reason: 'the password re-authentication');

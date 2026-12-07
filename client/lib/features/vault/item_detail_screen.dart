@@ -334,7 +334,13 @@ class ItemDetailView extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                 child: Row(
                   children: [
-                    ItemAvatar(template: tmpl, title: i.title, size: 60),
+                    ItemAvatar(
+                      template: tmpl,
+                      title: i.title,
+                      item: i,
+                      vaultId: vaultId,
+                      size: 60,
+                    ),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Column(

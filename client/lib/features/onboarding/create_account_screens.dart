@@ -19,6 +19,7 @@ import '../../core/secure_platform.dart';
 import '../../core/strength.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
+import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/snack.dart';
 import '../../ui/theme.dart';
@@ -654,10 +655,9 @@ Future<bool> promptSetMasterPassword(
   BuildContext context,
   WidgetRef ref,
 ) async {
-  FocusManager.instance.primaryFocus?.unfocus();
-  final pw = await showDialog<String>(
-    context: context,
-    builder: (_) => const _SetMasterPasswordDialog(),
+  final pw = await showResponsiveDialog<String>(
+    context,
+    builder: (_, isSheet) => _SetMasterPasswordDialog(isSheet: isSheet),
   );
   if (pw == null || !context.mounted) return false;
   final liso = ref.read(lisoProvider).requireValue;
@@ -674,7 +674,8 @@ Future<bool> promptSetMasterPassword(
 }
 
 class _SetMasterPasswordDialog extends StatefulWidget {
-  const _SetMasterPasswordDialog();
+  const _SetMasterPasswordDialog({required this.isSheet});
+  final bool isSheet;
 
   @override
   State<_SetMasterPasswordDialog> createState() =>
@@ -719,57 +720,56 @@ class _SetMasterPasswordDialogState extends State<_SetMasterPasswordDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AdaptiveDialogSurface(
+    isSheet: widget.isSheet,
+    dialogWidth: 400,
     title: Text(t('set_master_password')),
-    content: SizedBox(
-      width: 400,
-      child: Form(
-        key: _form,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PasswordField(
-                fieldKey: const Key('set_password.password'),
-                controller: _pw,
-                label: t('master_password'),
-                autofocus: true,
-                showStrength: true,
-                textInputAction: TextInputAction.next,
-                validator: (v) {
-                  if (v == null || v.length < minPasswordLength) {
-                    return t(
-                      'password_too_short',
-                      args: {'min': '$minPasswordLength'},
-                    );
-                  }
-                  if (Strength.score(v) < 2) return t('password_too_weak');
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              PasswordField(
-                fieldKey: const Key('set_password.confirm'),
-                controller: _confirm,
-                label: t('confirm_password'),
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _submit(),
-                validator: (v) =>
-                    v != _pw.text ? t('passwords_do_not_match') : null,
-              ),
-              const SizedBox(height: 12),
-              _Requirement(
-                met: _pw.text.length >= minPasswordLength,
-                label: t('req_min_chars', args: {'min': '$minPasswordLength'}),
-              ),
-              _Requirement(met: _strong, label: t('req_strong')),
-              _Requirement(
-                met: _confirm.text.isNotEmpty && _confirm.text == _pw.text,
-                label: t('req_match'),
-              ),
-            ],
-          ),
+    content: Form(
+      key: _form,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PasswordField(
+              fieldKey: const Key('set_password.password'),
+              controller: _pw,
+              label: t('master_password'),
+              autofocus: true,
+              showStrength: true,
+              textInputAction: TextInputAction.next,
+              validator: (v) {
+                if (v == null || v.length < minPasswordLength) {
+                  return t(
+                    'password_too_short',
+                    args: {'min': '$minPasswordLength'},
+                  );
+                }
+                if (Strength.score(v) < 2) return t('password_too_weak');
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            PasswordField(
+              fieldKey: const Key('set_password.confirm'),
+              controller: _confirm,
+              label: t('confirm_password'),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
+              validator: (v) =>
+                  v != _pw.text ? t('passwords_do_not_match') : null,
+            ),
+            const SizedBox(height: 12),
+            _Requirement(
+              met: _pw.text.length >= minPasswordLength,
+              label: t('req_min_chars', args: {'min': '$minPasswordLength'}),
+            ),
+            _Requirement(met: _strong, label: t('req_strong')),
+            _Requirement(
+              met: _confirm.text.isNotEmpty && _confirm.text == _pw.text,
+              label: t('req_match'),
+            ),
+          ],
         ),
       ),
     ),

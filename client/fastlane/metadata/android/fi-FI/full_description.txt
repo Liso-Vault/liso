@@ -1,0 +1,43 @@
+Liso on avoimen lähdekoodin salasanahallinta, joka salaa kaiken laitteellasi ennen kuin mitään lähtee sieltä. Salasanat, pääsyavaimet, 2FA-koodit, muistiinpanot ja tiedostot ovat vain sinun luettavissasi. Rekisteröityminen ei vaadi sähköpostia, ei mainoksia, ei seurantaa.
+
+<b>Sinun avaimesi, ei meidän</b>
+• Zero-knowledge: synkronointipalvelin tallentaa vain dataa, jota se ei voi lukea. Liso-tiimi ei voi nähdä, nollata tai palauttaa holviasi.
+• Kvanttiturvallinen salaus jakamiseen, hätäpääsyyn ja laitteiden pariliitokseen (X-Wing ja ML-KEM-768), XChaCha20-Poly1305:n ja Argon2id:n lisäksi.
+• Ei tilin sähköpostia eikä käyttäjätunnusta. 24 sanan palautuslause ja tulostettava hätäpaketti pitävät sinut ohjaimissa.
+• Avaa lukitus sormenjäljellä, kasvoilla, PIN-koodilla tai pääsyavaimella. Automaattilukitus, leikepöydän tyhjennys ja kuvakaappaussuoja ovat mukana.
+
+<b>Automaattinen täyttö kaikkialla</b>
+• Android Autofill ja Credential Manager täyttävät kirjautumistiedot ja pääsyavaimet sovelluksissa ja selaimissa.
+• Selainlaajennus Chromelle ja Firefoxille: automaattinen täyttö, tallennusehdotukset ja 2FA-koodit.
+• Sovellukset iPhonelle, iPadille, Macille, Androidille, Windowsille, Linuxille ja verkkoon, 34 kielellä.
+
+<b>Yksi holvi kaikelle</b>
+• Kirjautumistiedot, kortit, henkilöllisyydet, suojatut muistiinpanot, pankkitilit, Wi-Fi, ohjelmistolisenssit ja omat mallisi.
+• Sisäänrakennettu 2FA-todentaja: skannaa QR-koodi ja saat koodit salasanan viereen.
+• Salatut tiedostot yksityisillä esikatselukuvilla laitteellasi.
+• Useita holveja, kansioita, tunnisteita, suosikkeja ja 30 päivän roskakori.
+
+<b>Pysy tietovuotojen edellä</b>
+• Salasanojen terveys löytää heikot, uudelleenkäytetyt ja vanhat salasanat, puuttuvan 2FA:n ja suojaamattomat sivustot.
+• Vuototarkistus lähettää vain tiivisteen 5 ensimmäistä merkkiä, ei koskaan salasanaasi.
+• Generaattori vahvoille salasanoille ja salalauseille.
+
+<b>Jaa ja varaudu etukäteen</b>
+• Jaetut holvit rooleilla Omistaja, Ylläpitäjä, Muokkaaja ja Katselija. Turvanumerot vahvistavat, kenen kanssa jaat.
+• Hätäpääsy antaa luotetuille yhteyshenkilöille katseluoikeuden valitsemasi odotusajan jälkeen.
+• Liso Families: Premium jopa 6 henkilölle, jokaisella oma yksityinen holvi.
+
+<b>Synkronoi omalla tavallasi</b>
+• Liso Cloud: salattu reaaliaikainen synkronointi rajattomalle määrälle laitteita, ilmaiseksi.
+• Itse ylläpidetty: aja avointa synkronointipalvelinta omalla Cloudflare-tililläsi, ilmaiseksi ja kaikki ominaisuudet käytössä.
+• Vain tämä laite: täysin offline-holvi, joka ei koskaan poistu puhelimestasi.
+
+<b>Avoin lähdekoodi, ei lukkiutumista</b>
+• Sovellukset, laajennus ja synkronointipalvelin ovat avointa lähdekoodia (AGPL-3.0). Kuka tahansa voi tarkistaa koodin.
+• Tuo tiedot Bitwardenista, 1Passwordista, LastPassista, KeePassista, Apple Passwordsista, Chromesta, Firefoxista, Dashlanesta, NordPassista, Proton Passista tai CSV:stä.
+• Vie tiedot milloin tahansa salattuna varmuuskopiona tai CSV/JSON-tiedostona.
+• Kehittäjille: liso CLI syöttää salaisuudet komentoihin, ja tekoälyagentit voivat pyytää kohteita vain sinun hyväksynnälläsi.
+
+Verkkosivusto: https://lisovault.com
+Käyttöehdot: https://lisovault.com/terms
+Tietosuojakäytäntö: https://lisovault.com/privacy

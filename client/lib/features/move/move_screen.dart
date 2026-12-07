@@ -18,6 +18,7 @@ import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/humane_time.dart' show formatCount;
+import '../../ui/phrase_input.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../cloud/billing.dart';
@@ -652,28 +653,18 @@ class _MoveScreenState extends ConsumerState<MoveScreen> {
 
   List<Widget> _phraseStep(BuildContext context) => [
     _heading(t('move_phrase_title'), t('move_phrase_desc')),
-    TextField(
-      key: const Key('move.phrase'),
+    PhraseInputGrid(
       controller: _phrase,
+      fieldKey: const Key('move.phrase'),
+      keyPrefix: 'move.phrase',
+      initialWordCount: 24,
       autofocus: true,
-      minLines: 3,
-      maxLines: 5,
-      autocorrect: false,
-      enableSuggestions: false,
-      keyboardType: TextInputType.visiblePassword,
-      // No autofill: the browser must never offer to save the phrase, and on web an
-      // autofill-enabled field is kept in a hidden form after it closes.
-      autofillHints: null,
-      inputFormatters: [FilteringTextInputFormatter.deny(RegExp('[0-9]'))],
-      decoration: InputDecoration(
-        labelText: t('recovery_phrase'),
-        errorText: _phraseBad ? t('move_phrase_wrong') : null,
-        border: const OutlineInputBorder(),
-      ),
+      label: t('recovery_phrase'),
+      errorText: _phraseBad ? t('move_phrase_wrong') : null,
       onChanged: (_) {
         if (_phraseBad) setState(() => _phraseBad = false);
       },
-      onSubmitted: (_) => _checkPhrase(),
+      onSubmitted: _checkPhrase,
     ),
     const SizedBox(height: 8),
     Align(

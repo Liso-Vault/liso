@@ -8,3 +8,6 @@ add it to their own equivalence groups.
 Password-change URLs must stay on the same registrable domain as their site. Where a site's exact
 page is not known, the URL is its `/.well-known/change-password` path. Two-factor flags reflect public
 help pages as of late 2026 and should be refreshed from <https://2fa.directory> before each release.
+
+`domains/categories.json` provides registrable-domain rules for Smart Cleanup. Each rule suggests
+a folder name and tags. Liso previews those suggestions before applying any vault edits.

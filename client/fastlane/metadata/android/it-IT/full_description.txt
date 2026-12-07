@@ -1,0 +1,43 @@
+Liso è il password manager open source che cifra tutto sul tuo dispositivo prima che esca da lì. Password, passkey, codici 2FA, note e file restano leggibili solo da te. Nessuna email per registrarti, nessuna pubblicità, nessun tracciamento.
+
+<b>Le tue chiavi, non le nostre</b>
+• Zero-knowledge: il server di sincronizzazione conserva solo dati che non può leggere. Il team di Liso non può vedere, reimpostare né recuperare la tua cassaforte.
+• Crittografia post-quantistica per condivisione, accesso di emergenza e abbinamento dei dispositivi (X-Wing con ML-KEM-768), oltre a XChaCha20-Poly1305 e Argon2id.
+• Nessuna email o nome utente. Una frase di recupero di 24 parole e un kit di emergenza stampabile ti lasciano il controllo.
+• Sblocca con impronta digitale, volto, un PIN o una passkey. Blocco automatico, cancellazione degli appunti e protezione degli screenshot sono integrati.
+
+<b>Compilazione automatica ovunque</b>
+• La compilazione automatica di Android e Credential Manager inseriscono accessi e passkey in app e browser.
+• Estensione per Chrome e Firefox con compilazione automatica, richieste di salvataggio e codici 2FA.
+• App per iPhone, iPad, Mac, Android, Windows, Linux e web, in 34 lingue.
+
+<b>Una sola cassaforte per tutto</b>
+• Accessi, carte, identità, note sicure, conti bancari, Wi-Fi, licenze software e i tuoi modelli.
+• Autenticatore 2FA integrato: inquadra un codice QR e ottieni i codici accanto alla password.
+• File cifrati con anteprime private sul tuo dispositivo.
+• Più casseforti, cartelle, tag, preferiti e cestino di 30 giorni.
+
+<b>Sempre un passo avanti alle violazioni</b>
+• Sicurezza delle password trova password deboli, riutilizzate e vecchie, 2FA mancante e siti non sicuri.
+• Il controllo delle violazioni invia solo i primi 5 caratteri di un hash, mai la tua password.
+• Generatore di password e passphrase forti.
+
+<b>Condividi e pensa al futuro</b>
+• Casseforti condivise con i ruoli Proprietario, Amministratore, Editor e Visualizzatore. I numeri di sicurezza confermano con chi condividi.
+• L'accesso di emergenza dà ai contatti fidati accesso in sola lettura dopo un periodo di attesa che scegli tu.
+• Liso Families: Premium fino a 6 persone, ognuna con una cassaforte privata.
+
+<b>Sincronizza a modo tuo</b>
+• Liso Cloud: sincronizzazione cifrata in tempo reale su dispositivi illimitati, gratis.
+• Self-hosting: il server di sincronizzazione open source sul tuo account Cloudflare, gratis e con tutte le funzioni.
+• Solo questo dispositivo: una cassaforte completamente offline che non lascia mai il tuo telefono.
+
+<b>Open source, nessun vincolo</b>
+• App, estensione e server di sincronizzazione sono open source (AGPL-3.0). Chiunque può controllare il codice.
+• Importa da Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass o CSV.
+• Esporta in qualsiasi momento come backup cifrato o CSV/JSON.
+• Per gli sviluppatori: la CLI liso inserisce i segreti nei comandi e gli agenti IA possono richiedere elementi solo con la tua approvazione.
+
+Sito web: https://lisovault.com
+Termini di utilizzo: https://lisovault.com/terms
+Informativa sulla privacy: https://lisovault.com/privacy

@@ -72,9 +72,15 @@ class _MarkdownPreviewState extends State<MarkdownPreview> {
 /// Markdown blocks as widgets. [scrollable] lays them out in a lazy list; otherwise in a
 /// column (for markdown cells inside a notebook).
 class MarkdownBody extends StatefulWidget {
-  const MarkdownBody({super.key, required this.text, this.scrollable = false});
+  const MarkdownBody({
+    super.key,
+    required this.text,
+    this.scrollable = false,
+    this.externalLinks = true,
+  });
   final String text;
   final bool scrollable;
+  final bool externalLinks;
 
   @override
   State<MarkdownBody> createState() => _MarkdownBodyState();
@@ -119,7 +125,7 @@ class _MarkdownBodyState extends State<MarkdownBody> {
       r.dispose();
     }
     _recognizers.clear();
-    final r = _MdRenderer(context, _recognizers);
+    final r = _MdRenderer(context, _recognizers, widget.externalLinks);
     final blocks = [for (final n in nodes) r.block(n)];
     final compact = PreviewScope.compactOf(context);
     final pad = compact ? 12.0 : 20.0;
@@ -143,12 +149,13 @@ class _MarkdownBodyState extends State<MarkdownBody> {
 }
 
 class _MdRenderer {
-  _MdRenderer(this.context, this.recognizers)
+  _MdRenderer(this.context, this.recognizers, this.externalLinks)
     : theme = Theme.of(context),
       scheme = Theme.of(context).colorScheme;
 
   final BuildContext context;
   final List<TapGestureRecognizer> recognizers;
+  final bool externalLinks;
   final ThemeData theme;
   final ColorScheme scheme;
 
@@ -425,6 +432,7 @@ class _MdRenderer {
       case 'br':
         return const [TextSpan(text: '\n')];
       case 'a':
+        if (!externalLinks) return inlines(kids, style);
         final href = n.attributes['href'] ?? '';
         final s = style.copyWith(
           color: scheme.primary,

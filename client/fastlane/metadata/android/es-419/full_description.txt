@@ -1,0 +1,43 @@
+Liso es el administrador de contraseñas de código abierto que cifra todo en tu dispositivo antes de enviarlo a cualquier lugar. Contraseñas, claves de acceso, códigos 2FA, notas y archivos que solo tú puedes leer. Sin correo electrónico para registrarte, sin anuncios, sin rastreo.
+
+<b>Tus claves, no las nuestras</b>
+• Conocimiento cero: el servidor solo guarda datos que no puede leer. El equipo de Liso no puede ver, restablecer ni recuperar tu bóveda.
+• Cifrado poscuántico para compartir, el acceso de emergencia y el emparejamiento de dispositivos (X-Wing con ML-KEM-768), además de XChaCha20-Poly1305 y Argon2id.
+• Sin correo ni nombre de usuario. Una frase de recuperación de 24 palabras y un Kit de emergencia imprimible te dan el control.
+• Desbloquea con tu huella, tu rostro, un PIN o una clave de acceso. Incluye bloqueo automático, borrado del portapapeles y protección contra capturas de pantalla.
+
+<b>Autocompletado en todas partes</b>
+• El Autocompletado de Android y el Administrador de credenciales llenan inicios de sesión y claves de acceso en apps y navegadores.
+• Extensión de navegador para Chrome y Firefox con autocompletado, avisos para guardar y códigos 2FA.
+• Apps para iPhone, iPad, Mac, Android, Windows, Linux y la web, en 34 idiomas.
+
+<b>Una bóveda para todo</b>
+• Inicios de sesión, tarjetas, identidades, notas seguras, cuentas bancarias, Wi-Fi, licencias de software y tus propias plantillas.
+• Autenticador 2FA integrado: escanea un código QR y ve los códigos junto a la contraseña.
+• Archivos cifrados con vistas previas privadas en tu dispositivo.
+• Varias bóvedas, carpetas, etiquetas, favoritos y una papelera de 30 días.
+
+<b>Adelántate a las filtraciones</b>
+• Salud de las contraseñas detecta contraseñas débiles, repetidas y antiguas, falta de 2FA y sitios inseguros.
+• La revisión de filtraciones envía solo los primeros 5 caracteres de un hash, nunca tu contraseña.
+• Generador de contraseñas y frases de contraseña seguras.
+
+<b>Comparte y prevé</b>
+• Bóvedas compartidas con roles de Propietario, Administrador, Editor y Lector. Los números de seguridad confirman con quién compartes.
+• El Acceso de emergencia da a tus contactos de confianza acceso de solo lectura después del periodo de espera que elijas.
+• Liso Families: Premium para hasta 6 personas, cada una con su bóveda privada.
+
+<b>Sincroniza a tu manera</b>
+• Liso Cloud: sincronización cifrada en tiempo real en dispositivos ilimitados, gratis.
+• Autoalojado: ejecuta el servidor de código abierto en tu cuenta de Cloudflare, gratis y con todas las funciones desbloqueadas.
+• Solo este dispositivo: una bóveda totalmente sin conexión que nunca sale de tu celular.
+
+<b>Código abierto, sin ataduras</b>
+• Las apps, la extensión y el servidor de sincronización son de código abierto (AGPL-3.0).
+• Importa desde Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass o CSV.
+• Exporta cuando quieras como respaldo cifrado o en CSV/JSON.
+• Para desarrolladores: la CLI de liso inyecta secretos en los comandos y los agentes de IA solo pueden pedir elementos con tu aprobación.
+
+Sitio web: https://lisovault.com
+Términos de uso: https://lisovault.com/terms
+Política de privacidad: https://lisovault.com/privacy

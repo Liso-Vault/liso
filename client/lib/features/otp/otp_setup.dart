@@ -19,10 +19,13 @@ import '../../ui/insets.dart';
 /// Which kinds of code a setup may produce: a login's 2FA field is time-based only.
 enum OtpKinds { any, timeOnly, counterOnly }
 
+String _cleanOtpInput(String input) =>
+    input.replaceAll(RegExp(r'[\uFEFF\u200B-\u200D\u2060]'), '').trim();
+
 /// Parses what a user scanned or pasted: an `otpauth://` link, or the bare setup key that sites
 /// show under "Can't scan the code?" (a time-based, 6-digit, 30-second code).
 OtpAuth parseOtpInput(String input) {
-  final s = input.trim();
+  final s = _cleanOtpInput(input);
   if (s.toLowerCase().startsWith('otpauth:')) return Otp.parseUri(s);
   final secret = Otp.normalizeSecret(s);
   if (secret.isEmpty) throw const FormatException('empty secret');
@@ -32,7 +35,7 @@ OtpAuth parseOtpInput(String input) {
 /// Parses either a single `otpauth://` / bare secret OR a Google Authenticator bulk export QR
 /// (`otpauth-migration://offline?data=...`) into one or more [OtpAuth] entries.
 List<OtpAuth> parseOtpInputMany(String input) {
-  final s = input.trim();
+  final s = _cleanOtpInput(input);
   if (s.toLowerCase().startsWith('otpauth-migration:')) {
     return Otp.parseMigrationUri(s);
   }
@@ -98,7 +101,24 @@ Future<List<OtpAuth>> showOtpSetupMany(
   );
   if (choice == null || !context.mounted) return const [];
   if (choice == 'key') return manual();
-  final text = await scanQrCode(context);
+  bool accepts(String value) {
+    try {
+      final list = parseOtpInputMany(value);
+      return list.any(
+        (a) =>
+            (kinds != OtpKinds.timeOnly || a.isTotp) &&
+            (kinds != OtpKinds.counterOnly || !a.isTotp),
+      );
+    } on Object {
+      return false;
+    }
+  }
+
+  final text = await scanQrCode(
+    context,
+    validator: accepts,
+    invalidMessage: t('invalid_otp_qr'),
+  );
   if (text == null || !context.mounted) return const [];
   try {
     final list = parseOtpInputMany(text);
@@ -220,7 +240,7 @@ class _OtpEntryScreenState extends State<OtpEntryScreen> {
 
   /// A pasted `otpauth://` link fills in everything it carries; `otpauth-migration://` bulk-imports.
   void _onSecretChanged(String v) {
-    final trimmed = v.trim();
+    final trimmed = _cleanOtpInput(v);
     final lower = trimmed.toLowerCase();
     if (lower.startsWith('otpauth-migration:')) {
       if (widget.allowMigrationBatch) {
@@ -273,7 +293,12 @@ class _OtpEntryScreenState extends State<OtpEntryScreen> {
           _counter.text = '${hotp.counter}';
           _algorithm = hotp.algorithm;
         }
-        _advanced = _advanced || _digits != 6 || _period != 30 || _counterBased;
+        _advanced =
+            _advanced ||
+            _digits != 6 ||
+            _period != 30 ||
+            _counterBased ||
+            _algorithm != OtpAlgorithm.sha1;
       });
     } on Object {
       setState(() {});

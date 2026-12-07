@@ -405,6 +405,7 @@ final class _Ctx {
 /// written with `folder_id: null` compare equal. Mirrors `NULL_IS_ABSENT` in merge.ts.
 const Map<String, List<String>> _nullIsAbsent = {
   'file_manifest': ['folder_id'],
+  'item': ['icon'],
 };
 
 Map<String, Object?> _dropNulls(String type, Map<String, Object?> v) {

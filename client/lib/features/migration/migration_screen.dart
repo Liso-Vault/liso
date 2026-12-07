@@ -11,8 +11,10 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/file_io.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
+import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/humane_time.dart' show formatCount;
+import '../../ui/phrase_input.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../cloud/cloud_plan.dart' show cloudPlanProvider;
@@ -122,15 +124,11 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
       );
     } on LegacyException {
       if (!mounted) return;
-      final phrase = await textInputDialog(
+      final phrase = await phraseInputDialog(
         context,
         title: t('v1_recovery_phrase'),
-        label: t('v1_phrase_needed'),
-        maxLines: 3,
-        autocorrect: false,
-        enableSuggestions: false,
-        enableIMEPersonalizedLearning: false,
-        monospace: true,
+        helperText: t('v1_phrase_needed'),
+        initialWordCount: 12,
       );
       if (phrase == null || phrase.trim().isEmpty) return;
       fallbackPhrase = LegacyCloudService.normalizeMnemonic(phrase);
@@ -169,16 +167,12 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
 
   /// Path 2: restore v1 encrypted vault & files from Liso Cloud using the v1 recovery phrase.
   Future<void> _fromCloud() async {
-    final phrase = await textInputDialog(
+    final phrase = await phraseInputDialog(
       context,
       title: t('v1_recovery_phrase'),
-      label: t('v1_phrase_needed'),
+      helperText: t('v1_phrase_needed'),
       confirmLabel: t('restore'),
-      maxLines: 3,
-      autocorrect: false,
-      enableSuggestions: false,
-      enableIMEPersonalizedLearning: false,
-      monospace: true,
+      initialWordCount: 12,
     );
     if (phrase == null || phrase.trim().isEmpty || !mounted) return;
     final words = LegacyCloudService.normalizeMnemonic(phrase);
@@ -258,42 +252,32 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
   }
 
   Future<LegacyCloudObject?> _pickCloudVault(LegacyRestoreManifest manifest) =>
-      showDialog<LegacyCloudObject>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(t('v1_cloud_pick_source')),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                if (manifest.vault != null)
-                  ListTile(
-                    key: const Key('migration.cloud_source.vault'),
-                    leading: const Icon(Symbols.cloud_download_rounded),
-                    title: Text(t('v1_cloud_current_vault')),
-                    onTap: () => Navigator.pop(c, manifest.vault),
+      showAdaptiveSheet<LegacyCloudObject>(
+        context,
+        title: t('v1_cloud_pick_source'),
+        builder: (c) => ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.only(bottom: 12),
+          children: [
+            if (manifest.vault != null)
+              ListTile(
+                key: const Key('migration.cloud_source.vault'),
+                leading: const Icon(Symbols.cloud_download_rounded),
+                title: Text(t('v1_cloud_current_vault')),
+                onTap: () => Navigator.pop(c, manifest.vault),
+              ),
+            for (var i = 0; i < manifest.backups.length; i++)
+              ListTile(
+                key: Key('migration.cloud_source.backup.$i'),
+                leading: const Icon(Symbols.history_rounded),
+                title: Text(
+                  t(
+                    'v1_cloud_backup_item',
+                    args: {'name': manifest.backups[i].displayName},
                   ),
-                for (var i = 0; i < manifest.backups.length; i++)
-                  ListTile(
-                    key: Key('migration.cloud_source.backup.$i'),
-                    leading: const Icon(Symbols.history_rounded),
-                    title: Text(
-                      t(
-                        'v1_cloud_backup_item',
-                        args: {'name': manifest.backups[i].displayName},
-                      ),
-                    ),
-                    onTap: () => Navigator.pop(c, manifest.backups[i]),
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c),
-              child: Text(t('cancel')),
-            ),
+                ),
+                onTap: () => Navigator.pop(c, manifest.backups[i]),
+              ),
           ],
         ),
       );
@@ -305,9 +289,9 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
       showSnack(context, t('v1_pro_sign_in_needed'));
       return;
     }
-    final input = await showDialog<({String phrase, String gumroadKey})>(
-      context: context,
-      builder: (_) => const ClaimProDialog(),
+    final input = await showResponsiveDialog<({String phrase, String gumroadKey})>(
+      context,
+      builder: (_, isSheet) => ClaimProDialog(isSheet: isSheet),
     );
     if (input == null || input.phrase.trim().isEmpty || !mounted) return;
 
@@ -369,15 +353,11 @@ class _MigrationScreenState extends ConsumerState<MigrationScreen> {
   }
 
   Future<void> _encryptedFile(PickedFile f) async {
-    final phrase = await textInputDialog(
+    final phrase = await phraseInputDialog(
       context,
       title: t('v1_recovery_phrase'),
-      label: t('v1_recovery_phrase_help'),
-      maxLines: 3,
-      autocorrect: false,
-      enableSuggestions: false,
-      enableIMEPersonalizedLearning: false,
-      monospace: true,
+      helperText: t('v1_recovery_phrase_help'),
+      initialWordCount: 12,
     );
     if (phrase == null || phrase.trim().isEmpty) return;
     final words = phrase.trim().split(RegExp(r'\s+')).join(' ');

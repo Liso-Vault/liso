@@ -8,6 +8,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
+import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/humane_time.dart';
 import '../../ui/snack.dart';
@@ -36,108 +37,29 @@ Future<CreatedSend?> showCreateSendDialog(
 }) async {
   final liso = ref.read(lisoOrNullProvider);
   if (liso == null || !liso.isUnlocked || liso.isLocalOnly) return null;
-  final titleCtl = TextEditingController(text: initialTitle);
-  final textCtl = TextEditingController(text: initialText);
-  final passCtl = TextEditingController();
-  var maxViews = 1;
-  var ttlHours = 24;
 
-  FocusManager.instance.primaryFocus?.unfocus();
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (c) => StatefulBuilder(
-      builder: (c, setDlg) => AlertDialog(
-        title: Text(t('create_send')),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                key: const Key('send.title'),
-                controller: titleCtl,
-                decoration: InputDecoration(labelText: t('title')),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('send.text'),
-                controller: textCtl,
-                maxLines: 4,
-                onChanged: (_) => setDlg(() {}),
-                decoration: InputDecoration(labelText: t('send_secret_text')),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('send.password'),
-                controller: passCtl,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: t('send_optional_password'),
-                ),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<int>(
-                initialValue: maxViews,
-                decoration: InputDecoration(labelText: t('send_max_views')),
-                items: [
-                  DropdownMenuItem(value: 1, child: Text('1')),
-                  DropdownMenuItem(value: 5, child: Text('5')),
-                  DropdownMenuItem(value: 10, child: Text('10')),
-                  DropdownMenuItem(value: 0, child: Text(t('unlimited'))),
-                ],
-                onChanged: (v) {
-                  if (v != null) setDlg(() => maxViews = v);
-                },
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<int>(
-                initialValue: ttlHours,
-                decoration: InputDecoration(labelText: t('send_expires_in')),
-                items: [
-                  DropdownMenuItem(value: 1, child: Text('1h')),
-                  DropdownMenuItem(value: 24, child: Text('24h')),
-                  DropdownMenuItem(value: 168, child: Text('7d')),
-                  DropdownMenuItem(value: 720, child: Text('30d')),
-                ],
-                onChanged: (v) {
-                  if (v != null) setDlg(() => ttlHours = v);
-                },
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(t('cancel')),
-          ),
-          FilledButton(
-            key: const Key('send.submit'),
-            onPressed: textCtl.text.trim().isEmpty
-                ? null
-                : () => Navigator.pop(c, true),
-            child: Text(t('create')),
-          ),
-        ],
-      ),
+  final draft = await showResponsiveDialog<
+    ({String title, String text, String pass, int maxViews, int ttlHours})
+  >(
+    context,
+    builder: (_, isSheet) => _CreateSendDialog(
+      isSheet: isSheet,
+      initialTitle: initialTitle,
+      initialText: initialText,
     ),
   );
-  final title = titleCtl.text.trim();
-  final text = textCtl.text;
-  final pass = passCtl.text;
-  titleCtl.dispose();
-  textCtl.dispose();
-  passCtl.dispose();
-  if (confirmed != true || text.trim().isEmpty || !context.mounted) return null;
+  if (draft == null || draft.text.trim().isEmpty || !context.mounted) {
+    return null;
+  }
 
   try {
     final created = await liso.sends.create(
-      title: title.isEmpty ? t('liso_send') : title,
-      text: text,
+      title: draft.title.isEmpty ? t('liso_send') : draft.title,
+      text: draft.text,
       notes: initialNotes,
-      password: pass.isEmpty ? null : pass,
-      maxViews: maxViews == 0 ? null : maxViews,
-      ttl: Duration(hours: ttlHours),
+      password: draft.pass.isEmpty ? null : draft.pass,
+      maxViews: draft.maxViews == 0 ? null : draft.maxViews,
+      ttl: Duration(hours: draft.ttlHours),
     );
     if (!context.mounted) return created;
     await ref.read(clipboardProvider).copy(created.shareUrl);
@@ -149,6 +71,179 @@ Future<CreatedSend?> showCreateSendDialog(
     if (context.mounted) showError(context, e);
     return null;
   }
+}
+
+class _CreateSendDialog extends StatefulWidget {
+  const _CreateSendDialog({
+    required this.isSheet,
+    required this.initialTitle,
+    required this.initialText,
+  });
+
+  final bool isSheet;
+  final String initialTitle;
+  final String initialText;
+
+  @override
+  State<_CreateSendDialog> createState() => _CreateSendDialogState();
+}
+
+class _CreateSendDialogState extends State<_CreateSendDialog> {
+  late final _titleCtl = TextEditingController(text: widget.initialTitle);
+  late final _textCtl = TextEditingController(text: widget.initialText);
+  final _passCtl = TextEditingController();
+  var _maxViews = 1;
+  var _ttlHours = 24;
+
+  @override
+  void dispose() {
+    _titleCtl.dispose();
+    _textCtl.dispose();
+    _passCtl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AdaptiveDialogSurface(
+    isSheet: widget.isSheet,
+    title: Text(t('create_send')),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const Key('send.title'),
+            controller: _titleCtl,
+            decoration: InputDecoration(labelText: t('title')),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('send.text'),
+            controller: _textCtl,
+            maxLines: 4,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: t('send_secret_text')),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('send.password'),
+            controller: _passCtl,
+            obscureText: true,
+            decoration: InputDecoration(labelText: t('send_optional_password')),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<int>(
+            initialValue: _maxViews,
+            decoration: InputDecoration(labelText: t('send_max_views')),
+            items: [
+              const DropdownMenuItem(value: 1, child: Text('1')),
+              const DropdownMenuItem(value: 5, child: Text('5')),
+              const DropdownMenuItem(value: 10, child: Text('10')),
+              DropdownMenuItem(value: 0, child: Text(t('unlimited'))),
+            ],
+            onChanged: (v) {
+              if (v != null) setState(() => _maxViews = v);
+            },
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<int>(
+            initialValue: _ttlHours,
+            decoration: InputDecoration(labelText: t('send_expires_in')),
+            items: const [
+              DropdownMenuItem(value: 1, child: Text('1h')),
+              DropdownMenuItem(value: 24, child: Text('24h')),
+              DropdownMenuItem(value: 168, child: Text('7d')),
+              DropdownMenuItem(value: 720, child: Text('30d')),
+            ],
+            onChanged: (v) {
+              if (v != null) setState(() => _ttlHours = v);
+            },
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(t('cancel')),
+      ),
+      FilledButton(
+        key: const Key('send.submit'),
+        onPressed: _textCtl.text.trim().isEmpty
+            ? null
+            : () => Navigator.pop(context, (
+                title: _titleCtl.text.trim(),
+                text: _textCtl.text,
+                pass: _passCtl.text,
+                maxViews: _maxViews,
+                ttlHours: _ttlHours,
+              )),
+        child: Text(t('create')),
+      ),
+    ],
+  );
+}
+
+class _OpenSendDialog extends StatefulWidget {
+  const _OpenSendDialog({required this.isSheet});
+  final bool isSheet;
+
+  @override
+  State<_OpenSendDialog> createState() => _OpenSendDialogState();
+}
+
+class _OpenSendDialogState extends State<_OpenSendDialog> {
+  final _urlCtl = TextEditingController();
+  final _passCtl = TextEditingController();
+
+  @override
+  void dispose() {
+    _urlCtl.dispose();
+    _passCtl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AdaptiveDialogSurface(
+    isSheet: widget.isSheet,
+    title: Text(t('open_send_link')),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            key: const Key('send.open_url'),
+            controller: _urlCtl,
+            decoration: InputDecoration(
+              labelText: t('website'),
+              hintText: 'https://.../v1/sends/...#k=...',
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('send.open_password'),
+            controller: _passCtl,
+            obscureText: true,
+            decoration: InputDecoration(labelText: t('send_optional_password')),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(t('cancel')),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, (
+          url: _urlCtl.text.trim(),
+          pass: _passCtl.text,
+        )),
+        child: Text(t('open')),
+      ),
+    ],
+  );
 }
 
 class _SendsScreenState extends ConsumerState<SendsScreen> {
@@ -194,54 +289,13 @@ class _SendsScreenState extends ConsumerState<SendsScreen> {
   }
 
   Future<void> _openSend() async {
-    final urlCtl = TextEditingController();
-    final passCtl = TextEditingController();
-    FocusManager.instance.primaryFocus?.unfocus();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(t('open_send_link')),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                key: const Key('send.open_url'),
-                controller: urlCtl,
-                decoration: InputDecoration(
-                  labelText: t('website'),
-                  hintText: 'https://.../v1/sends/...#k=...',
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('send.open_password'),
-                controller: passCtl,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: t('send_optional_password'),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(t('cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(t('open')),
-          ),
-        ],
-      ),
+    final input = await showResponsiveDialog<({String url, String pass})>(
+      context,
+      builder: (_, isSheet) => _OpenSendDialog(isSheet: isSheet),
     );
-    final url = urlCtl.text.trim();
-    final pass = passCtl.text;
-    urlCtl.dispose();
-    passCtl.dispose();
-    if (ok != true || url.isEmpty || !mounted) return;
+    if (input == null || input.url.isEmpty || !mounted) return;
+    final url = input.url;
+    final pass = input.pass;
 
     try {
       // Opening a Send uses up one of its views, so block the screen while it loads: a user
@@ -267,9 +321,10 @@ class _SendsScreenState extends ConsumerState<SendsScreen> {
         nav.pop();
       }
       if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (c) => AlertDialog(
+      await showResponsiveDialog<void>(
+        context,
+        builder: (c, isSheet) => AdaptiveDialogSurface(
+          isSheet: isSheet,
           title: Text(payload.title.isEmpty ? t('liso_send') : payload.title),
           content: SingleChildScrollView(
             child: Column(

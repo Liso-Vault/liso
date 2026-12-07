@@ -18,6 +18,7 @@ import 'package:liso/features/agents/approval_island.dart';
 import 'package:liso/features/agents/approval_queue.dart';
 import 'package:liso/features/agents/approval_sheet.dart' show approvalHeadline;
 import 'package:liso/features/tray/desktop_bridge.dart';
+import 'package:liso/ui/adaptive_sheet.dart';
 import 'package:liso/features/tray/quick_panel_controller.dart';
 import 'package:liso/features/tray/system_notifier.dart';
 import 'package:liso/l10n/l10n.dart';
@@ -145,7 +146,7 @@ final _sheet = find.byKey(const Key('agent_approval.sheet'));
 
 Future<void> _confirmPassword(WidgetTester tester) async {
   final field = find.descendant(
-    of: find.byType(AlertDialog),
+    of: find.byType(AdaptiveDialogSurface),
     matching: find.byType(TextField),
   );
   expect(field, findsOneWidget, reason: 'the password re-authentication');
@@ -474,7 +475,7 @@ void main() {
     await tester.tap(find.byKey(const Key('agent_approval.approve')));
     await settle(tester);
     expect(answers, [(ApprovalDecision.approve, 0, 0)], reason: 'no prompt');
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(AdaptiveDialogSurface), findsNothing);
     // The grace was used up: the next approval asks again.
     final more = <_Answer>[];
     _queue(c).add(_prompt(more, id: 'local:2', action: 'write'));

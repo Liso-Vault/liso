@@ -119,50 +119,85 @@ abstract final class Otp {
     counter: v.counter + 1,
   );
 
+  /// Strips invisible leading/trailing characters (BOM, zero-width spaces) and whitespace.
+  static String _cleanInput(String s) =>
+      s.replaceAll(RegExp(r'[\uFEFF\u200B-\u200D\u2060]'), '').trim();
+
+  /// Encodes any raw `#` inside the label/path (before `?`) so `Uri.tryParse` does not
+  /// mistake it for a fragment and drop the query parameters (`?secret=...`).
+  static String _escapePathHash(String s) {
+    final qIdx = s.indexOf('?');
+    final hashIdx = s.indexOf('#');
+    if (hashIdx < 0 || (qIdx >= 0 && hashIdx > qIdx)) return s;
+    final prefix = s.substring(0, qIdx >= 0 ? qIdx : s.length);
+    final suffix = qIdx >= 0 ? s.substring(qIdx) : '';
+    return '${prefix.replaceAll('#', '%23')}$suffix';
+  }
+
+  static String _safeDecodeComponent(String s) {
+    try {
+      return Uri.decodeComponent(s);
+    } on ArgumentError {
+      return s;
+    }
+  }
+
   /// Normalizes a user-entered secret to uppercase base32 without spaces or padding.
   static String normalizeSecret(String s) {
-    final n = s.toUpperCase().replaceAll(RegExp(r'[\s=-]'), '');
-    base32Decode(n);
+    final n = _cleanInput(s).toUpperCase().replaceAll(RegExp(r'[\s=-]'), '');
+    if (n.isEmpty || base32Decode(n).isEmpty) {
+      throw const FormatException('empty secret');
+    }
     return n;
   }
 
   /// Parses `otpauth://totp/...` or `otpauth://hotp/...` (Key URI format).
   static OtpAuth parseUri(String uri) {
-    final u = Uri.tryParse(uri.trim());
+    final cleaned = _escapePathHash(_cleanInput(uri));
+    final u = Uri.tryParse(cleaned);
     if (u == null || u.scheme.toLowerCase() != 'otpauth') {
       throw const LisoSdkException('not an otpauth:// URI');
     }
     final kind = u.host.toLowerCase();
-    final q = u.queryParameters;
+    // Case-insensitive query parameter lookup (some issuers emit SECRET=, Algorithm=, etc.).
+    final q = <String, String>{
+      for (final e in u.queryParameters.entries) e.key.toLowerCase(): e.value,
+    };
     final secret = q['secret'];
     if (secret == null || secret.isEmpty) {
       throw const LisoSdkException('otpauth URI has no secret');
     }
     final norm = normalizeSecret(secret);
-    final alg = switch ((q['algorithm'] ?? 'SHA1').toUpperCase()) {
+    final rawAlg = (q['algorithm'] ?? '')
+        .trim()
+        .toUpperCase()
+        .replaceAll(RegExp(r'[\s_-]'), '')
+        .replaceFirst(RegExp(r'^HMAC'), '');
+    final alg = switch (rawAlg.isEmpty ? 'SHA1' : rawAlg) {
       'SHA1' => OtpAlgorithm.sha1,
       'SHA256' => OtpAlgorithm.sha256,
       'SHA512' => OtpAlgorithm.sha512,
       final a => throw LisoSdkException('unsupported OTP algorithm $a'),
     };
-    final digits = int.tryParse(q['digits'] ?? '6') ?? 6;
+    final digits = int.tryParse((q['digits'] ?? '').trim()) ?? 6;
     if (digits < 6 || digits > 10) {
       throw const LisoSdkException('OTP digits must be 6-10');
     }
-    var path = Uri.decodeComponent(u.path);
+    var path = _safeDecodeComponent(u.path);
     if (path.startsWith('/')) path = path.substring(1);
-    String? issuer = q['issuer'];
-    String? label = path.isEmpty ? null : path;
+    String? issuer = q['issuer']?.trim();
+    String? label = path.isEmpty ? null : path.trim();
     final colon = path.indexOf(':');
     if (colon >= 0) {
-      issuer ??= path.substring(0, colon).trim();
+      final pathIssuer = path.substring(0, colon).trim();
+      if (issuer == null || issuer.isEmpty) issuer = pathIssuer;
       label = path.substring(colon + 1).trim();
     }
     if (issuer != null && issuer.isEmpty) issuer = null;
     if (label != null && label.isEmpty) label = null;
     switch (kind) {
       case 'totp':
-        final period = int.tryParse(q['period'] ?? '30') ?? 30;
+        final period = int.tryParse((q['period'] ?? '').trim()) ?? 30;
         if (period <= 0) {
           throw const LisoSdkException('OTP period must be positive');
         }
@@ -184,7 +219,7 @@ abstract final class Otp {
             secret: norm,
             algorithm: alg,
             digits: digits,
-            counter: int.tryParse(q['counter'] ?? '0') ?? 0,
+            counter: int.tryParse((q['counter'] ?? '').trim()) ?? 0,
           ),
           issuer: issuer,
           label: label,
@@ -234,20 +269,25 @@ abstract final class Otp {
   /// Decodes the standard protobuf `MigrationPayload` (OtpParameters list) with zero external
   /// dependencies. Throws [LisoSdkException] if malformed or empty.
   static List<OtpAuth> parseMigrationUri(String uri) {
-    final u = Uri.tryParse(uri.trim());
+    final u = Uri.tryParse(_cleanInput(uri));
     if (u == null || u.scheme.toLowerCase() != 'otpauth-migration') {
       throw const LisoSdkException('not an otpauth-migration:// URI');
     }
-    final dataParam = u.queryParameters['data'];
+    final q = <String, String>{
+      for (final e in u.queryParameters.entries) e.key.toLowerCase(): e.value,
+    };
+    final dataParam = q['data'];
     if (dataParam == null || dataParam.isEmpty) {
       throw const LisoSdkException('otpauth-migration URI has no data');
     }
     final Uint8List bytes;
     try {
       final norm = dataParam
+          .replaceAll(RegExp(r'[\r\n]'), '')
           .replaceAll(' ', '+')
           .replaceAll('-', '+')
-          .replaceAll('_', '/');
+          .replaceAll('_', '/')
+          .replaceAll('=', '');
       final pad = (4 - norm.length % 4) % 4;
       bytes = base64.decode(norm + '=' * pad);
     } on FormatException {

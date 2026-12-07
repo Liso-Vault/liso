@@ -76,6 +76,26 @@ class _BrandLogoState extends State<BrandLogo> {
   );
 }
 
+/// Synchronous vector paint for an already-parsed 24x24 [Path] (used by [BrandCatalog]).
+class BrandMark extends StatelessWidget {
+  const BrandMark({
+    super.key,
+    required this.path,
+    required this.color,
+    this.size = 24,
+  });
+
+  final Path path;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(painter: _BrandPainter(path, color)),
+  );
+}
+
 class _BrandPainter extends CustomPainter {
   _BrandPainter(this.path, this.color);
 

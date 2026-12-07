@@ -1,0 +1,43 @@
+Liso er passordbehandleren med åpen kildekode som krypterer alt på enheten din før det forlater den. Passord, passnøkler, 2FA-koder, notater og filer kan bare leses av deg. Ingen e-postadresse for å registrere deg, ingen reklame, ingen sporing.
+
+<b>Dine nøkler, ikke våre</b>
+• Zero-knowledge: synkroniseringsserveren lagrer bare data den ikke kan lese. Liso-teamet kan ikke se, tilbakestille eller gjenopprette hvelvet ditt.
+• Postkvantekryptering for deling, nødtilgang og sammenkobling av enheter (X-Wing med ML-KEM-768), på toppen av XChaCha20-Poly1305 og Argon2id.
+• Ingen e-postadresse eller brukernavn for kontoen. En gjenopprettingsfrase på 24 ord og et utskrivbart nødsett gir deg kontrollen.
+• Lås opp med fingeravtrykk, ansikt, en PIN-kode eller en passnøkkel. Autolås, tømming av utklippstavlen og skjermbildebeskyttelse er innebygd.
+
+<b>Autofyll overalt</b>
+• Android Autofill og Credential Manager fyller ut innlogginger og passnøkler i apper og nettlesere.
+• Nettleserutvidelse for Chrome og Firefox med autofyll, lagringsforslag og 2FA-koder.
+• Apper for iPhone, iPad, Mac, Android, Windows, Linux og nettet, på 34 språk.
+
+<b>Ett hvelv for alt</b>
+• Innlogginger, kort, identiteter, sikre notater, bankkontoer, Wi-Fi, programvarelisenser og dine egne maler.
+• Innebygd 2FA-autentisator: skann en QR-kode og få kodene ved siden av passordet.
+• Krypterte filer med private forhåndsvisninger på enheten din.
+• Flere hvelv, mapper, etiketter, favoritter og en papirkurv i 30 dager.
+
+<b>Ligg i forkant av datalekkasjer</b>
+• Passordhelse finner svake, gjenbrukte og gamle passord, manglende 2FA og usikre nettsteder.
+• Lekkasjesjekken sender bare de første 5 tegnene av en hash, aldri passordet ditt.
+• Generator for sterke passord og passfraser.
+
+<b>Del og planlegg på forhånd</b>
+• Delte hvelv med rollene Eier, Administrator, Redaktør og Leser. Sikkerhetsnumre bekrefter hvem du deler med.
+• Nødtilgang gir betrodde kontakter lesetilgang etter en ventetid du velger.
+• Liso Families: Premium for opptil 6 personer, hver med sitt private hvelv.
+
+<b>Synkroniser som du vil</b>
+• Liso Cloud: kryptert synkronisering i sanntid på ubegrenset mange enheter, gratis.
+• Selvdrift: kjør den åpne synkroniseringsserveren på din egen Cloudflare-konto, gratis, med alle funksjoner åpnet.
+• Bare denne enheten: et helt frakoblet hvelv som aldri forlater telefonen din.
+
+<b>Åpen kildekode, ingen innlåsing</b>
+• Apper, utvidelse og synkroniseringsserver har åpen kildekode (AGPL-3.0). Hvem som helst kan se gjennom koden.
+• Importer fra Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass eller CSV.
+• Eksporter når som helst som kryptert sikkerhetskopi eller CSV/JSON.
+• For utviklere: liso CLI setter inn hemmeligheter i kommandoer, og AI-agenter kan bare be om elementer med din godkjenning.
+
+Nettsted: https://lisovault.com
+Brukervilkår: https://lisovault.com/terms
+Personvernerklæring: https://lisovault.com/privacy

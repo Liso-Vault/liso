@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liso/core/prefs.dart';
 import 'package:liso/features/support/support.dart';
+import 'package:liso/features/support/support_chat_screen.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -125,6 +130,43 @@ void main() {
     expect(find.byKey(const Key('support.email')), findsOneWidget);
     expect(find.byKey(const Key('support.website')), findsOneWidget);
     expect(find.byKey(const Key('support.diagnostics')), findsNothing);
+  });
+
+  testWidgets('chat sends only after Send and keeps email available', (
+    tester,
+  ) async {
+    var requests = 0;
+    await pumpLisoApp(tester, [
+      ...testOverrides(prefs: await testPrefs()),
+      supportHttpClientProvider.overrideWithValue(
+        () => MockClient((request) async {
+          requests++;
+          final body = jsonDecode(request.body) as Map<String, Object?>;
+          expect(body.keys, unorderedEquals(['messages', 'clientContext']));
+          return http.Response(
+            '{"reply":"Fixture answer","sources":[],"suggestEmail":true}',
+            200,
+          );
+        }),
+      ),
+    ]);
+    await tapKey(tester, 'support.help');
+    await tapKey(tester, 'support.chat');
+    expect(requests, 0);
+    await enterKey(tester, 'support.question', 'la1synthetic_test_fixture');
+    await tester.tap(find.byTooltip('Send'));
+    await settle(tester);
+    expect(requests, 0);
+    expect(
+      find.text('Remove the possible secret before sending.'),
+      findsOneWidget,
+    );
+    await enterKey(tester, 'support.question', 'How do I restore a vault?');
+    await tester.tap(find.byTooltip('Send'));
+    await settle(tester);
+    expect(requests, 1);
+    expect(find.text('Fixture answer', findRichText: true), findsOneWidget);
+    expect(find.byTooltip('Email Support'), findsOneWidget);
   });
 
   testWidgets('unlock screen shows help and the version', (tester) async {

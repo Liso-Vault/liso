@@ -37,6 +37,13 @@ class AppPrefs {
   String get brightness => _p.getString('brightness') ?? 'system';
   set brightness(String v) => _p.setString('brightness', v);
 
+  bool get organizerEnabled => _p.getBool('organizer_enabled') ?? false;
+  set organizerEnabled(bool value) => _p.setBool('organizer_enabled', value);
+
+  /// Opt-in Tier 3 website icons for sites not in the offline brand catalog (OFF by default).
+  bool get showWebsiteIcons => _p.getBool('show_website_icons') ?? false;
+  set showWebsiteIcons(bool v) => _p.setBool('show_website_icons', v);
+
   /// Auto-lock after this many seconds without interaction (0 = never).
   int get autoLockSeconds => _p.getInt('auto_lock_seconds') ?? 300;
   set autoLockSeconds(int v) => _p.setInt('auto_lock_seconds', v);

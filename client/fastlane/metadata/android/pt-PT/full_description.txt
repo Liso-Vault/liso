@@ -1,0 +1,43 @@
+O Liso é o gestor de palavras-passe de código aberto que cifra tudo no seu dispositivo antes de enviar o que quer que seja. Palavras-passe, passkeys, códigos 2FA, notas e ficheiros que só você lê. Sem e-mail para se registar, sem anúncios, sem rastreio.
+
+<b>As suas chaves, não as nossas</b>
+• Conhecimento zero: o servidor de sincronização guarda apenas dados que não consegue ler. A equipa do Liso não pode ver, repor nem recuperar o seu cofre.
+• Cifragem pós-quântica para partilha, acesso de emergência e emparelhamento de dispositivos (X-Wing com ML-KEM-768), além de XChaCha20-Poly1305 e Argon2id.
+• Sem e-mail nem nome de utilizador. Uma frase de recuperação de 24 palavras e um Kit de emergência imprimível dão-lhe o controlo.
+• Desbloqueie com a impressão digital, o rosto, um PIN ou uma passkey. Bloqueio automático, limpeza da área de transferência e proteção contra capturas de ecrã incluídos.
+
+<b>Preenchimento automático em todo o lado</b>
+• O Preenchimento automático do Android e o Gestor de credenciais preenchem inícios de sessão e passkeys em aplicações e navegadores.
+• Extensão de navegador para Chrome e Firefox com preenchimento automático, avisos para guardar e códigos 2FA.
+• Apps para iPhone, iPad, Mac, Android, Windows, Linux e web, em 34 idiomas.
+
+<b>Um cofre para tudo</b>
+• Inícios de sessão, cartões, identidades, notas seguras, contas bancárias, Wi-Fi, licenças de software e os seus próprios modelos.
+• Autenticador 2FA integrado: digitalize um código QR e veja os códigos junto à palavra-passe.
+• Ficheiros cifrados com pré-visualizações privadas no seu dispositivo.
+• Vários cofres, pastas, tags, favoritos e uma reciclagem de 30 dias.
+
+<b>Antecipe-se às fugas de dados</b>
+• A Saúde das palavras-passe deteta as fracas, repetidas e antigas, 2FA em falta e sites inseguros.
+• A verificação de fugas envia só os 5 primeiros carateres de um hash, nunca a sua palavra-passe.
+• Gerador de palavras-passe e frases-passe fortes.
+
+<b>Partilhe e planeie</b>
+• Cofres partilhados com as funções de Proprietário, Administrador, Editor e Leitor. Os números de segurança confirmam com quem partilha.
+• O Acesso de emergência dá a contactos de confiança acesso só de leitura após um período de espera à sua escolha.
+• Liso Families: Premium para até 6 pessoas, cada uma com um cofre privado.
+
+<b>Sincronize à sua maneira</b>
+• Liso Cloud: sincronização cifrada em tempo real em dispositivos ilimitados, grátis.
+• Servidor próprio: execute o servidor de código aberto na sua conta Cloudflare, grátis com tudo desbloqueado.
+• Somente este dispositivo: um cofre totalmente offline que nunca sai do seu telemóvel.
+
+<b>Código aberto, sem dependências</b>
+• As apps, a extensão e o servidor de sincronização são de código aberto (AGPL-3.0). Qualquer um pode verificar o código.
+• Importe do Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass ou CSV.
+• Exporte quando quiser como cópia de segurança cifrada ou CSV/JSON.
+• Para programadores: a CLI do liso injeta segredos em comandos, e os agentes de IA só podem pedir itens com a sua aprovação.
+
+Site: https://lisovault.com
+Termos de Utilização: https://lisovault.com/terms
+Política de Privacidade: https://lisovault.com/privacy

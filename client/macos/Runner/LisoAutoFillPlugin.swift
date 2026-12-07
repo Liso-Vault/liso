@@ -10,6 +10,7 @@ final class LisoAutoFillPlugin: NSObject, FlutterPlugin {
   private static let keychainService = "com.liso.app.autofill"
   private static let keychainAccount = "credentials_v1"
   private static let passkeyAccount = "passkeys_v1"
+  private var turnOnPromptDidNotEnable = false
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(
@@ -36,17 +37,7 @@ final class LisoAutoFillPlugin: NSObject, FlutterPlugin {
         result(false)
       }
     case "openSettings":
-      let urls = [
-        "x-apple.systempreferences:com.apple.Passwords-Settings.extension",
-        "x-apple.systempreferences:com.apple.preference.security",
-      ]
-      for raw in urls {
-        if let url = URL(string: raw), NSWorkspace.shared.open(url) {
-          result(true)
-          return
-        }
-      }
-      result(false)
+      openAutoFillSettings(result: result)
     case "syncCredentials":
       let args = call.arguments as? [String: Any]
       let creds = (args?["credentials"] as? [[String: Any]]) ?? []
@@ -75,6 +66,75 @@ final class LisoAutoFillPlugin: NSObject, FlutterPlugin {
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  private func openAutoFillSettings(result: @escaping FlutterResult) {
+    guard #available(macOS 11.0, *) else {
+      openFallbackSystemSettings(result: result)
+      return
+    }
+    ASCredentialIdentityStore.shared.getState { [weak self] state in
+      DispatchQueue.main.async {
+        guard let self = self else {
+          result(false)
+          return
+        }
+        if state.isEnabled {
+          self.turnOnPromptDidNotEnable = false
+        } else if !self.turnOnPromptDidNotEnable {
+          if #available(macOS 15.0, *) {
+            let startedAt = Date()
+            ASSettingsHelper.requestToTurnOnCredentialProviderExtension { enabled in
+              DispatchQueue.main.async {
+                if enabled {
+                  self.turnOnPromptDidNotEnable = false
+                  result(true)
+                } else {
+                  self.turnOnPromptDidNotEnable = true
+                  if Date().timeIntervalSince(startedAt) < 0.25 {
+                    self.openCredentialProviderSettings(result: result)
+                  } else {
+                    result(false)
+                  }
+                }
+              }
+            }
+            return
+          }
+        }
+        self.openCredentialProviderSettings(result: result)
+      }
+    }
+  }
+
+  private func openCredentialProviderSettings(result: @escaping FlutterResult) {
+    if #available(macOS 14.0, *) {
+      ASSettingsHelper.openCredentialProviderAppSettings { error in
+        DispatchQueue.main.async {
+          if error == nil {
+            result(true)
+            return
+          }
+          self.openFallbackSystemSettings(result: result)
+        }
+      }
+    } else {
+      openFallbackSystemSettings(result: result)
+    }
+  }
+
+  private func openFallbackSystemSettings(result: @escaping FlutterResult) {
+    let urls = [
+      "x-apple.systempreferences:com.apple.Passwords-Settings.extension",
+      "x-apple.systempreferences:com.apple.preference.security",
+    ]
+    for raw in urls {
+      if let url = URL(string: raw), NSWorkspace.shared.open(url) {
+        result(true)
+        return
+      }
+    }
+    result(false)
   }
 
   private func saveCredentials(

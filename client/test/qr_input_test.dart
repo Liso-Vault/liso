@@ -9,6 +9,7 @@ import 'package:liso/core/build_flavor.dart';
 import 'package:liso/features/otp/qr_scan_screen.dart';
 import 'package:liso/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _pump(WidgetTester tester, void Function(String?) onResult) async {
@@ -186,6 +187,39 @@ void main() {
       expect(isFossAndroid, isTrue);
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       expect(isFossAndroid, isFalse);
+    });
+  });
+
+  group('extractQrBarcodeValue', () {
+    test('skips empty barcodes and falls back between rawValue and displayValue', () {
+      const empty = BarcodeCapture(
+        barcodes: [Barcode(rawValue: '   ', displayValue: '')],
+      );
+      expect(extractQrBarcodeValue(empty), isNull);
+
+      const displayOnly = BarcodeCapture(
+        barcodes: [
+          Barcode(
+            rawValue: null,
+            displayValue: 'otpauth://totp/Liso:me?secret=JBSWY3DPEHPK3PXP',
+          ),
+        ],
+      );
+      expect(
+        extractQrBarcodeValue(displayOnly),
+        'otpauth://totp/Liso:me?secret=JBSWY3DPEHPK3PXP',
+      );
+
+      const both = BarcodeCapture(
+        barcodes: [
+          Barcode(
+            rawValue: 'raw-latin1',
+            displayValue: 'utf8-decoded',
+          ),
+        ],
+      );
+      expect(extractQrBarcodeValue(both, preferDisplayValue: false), 'raw-latin1');
+      expect(extractQrBarcodeValue(both, preferDisplayValue: true), 'utf8-decoded');
     });
   });
 }

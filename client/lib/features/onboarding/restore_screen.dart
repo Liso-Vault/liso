@@ -7,6 +7,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
+import '../../ui/phrase_input.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import 'create_account_screens.dart';
@@ -112,22 +113,14 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
       ),
     ],
     children: [
-      TextField(
-        key: const Key('restore.phrase'),
+      PhraseInputGrid(
         controller: _phrase,
+        fieldKey: const Key('restore.phrase'),
+        keyPrefix: 'restore.phrase',
+        initialWordCount: 24,
         autofocus: true,
-        minLines: 3,
-        maxLines: 4,
-        keyboardType: TextInputType.multiline,
-        textCapitalization: TextCapitalization.none,
-        autocorrect: false,
-        enableSuggestions: false,
-        enableIMEPersonalizedLearning: false,
-        style: const TextStyle(fontFamily: 'monospace', fontSize: 16),
-        decoration: InputDecoration(
-          labelText: t('recovery_phrase'),
-          alignLabelWithHint: true,
-        ),
+        label: t('recovery_phrase'),
+        onSubmitted: _submit,
       ),
       if (_notFoundHint) ...[
         const SizedBox(height: 16),

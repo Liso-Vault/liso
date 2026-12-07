@@ -4702,6 +4702,7 @@ final class ItemRecord implements RecordPayload {
     required this.id,
     required this.template,
     required this.title,
+    this.icon,
     required this.fields,
     required this.urls,
     required this.appIds,
@@ -4730,6 +4731,7 @@ final class ItemRecord implements RecordPayload {
         json['template'] as Map<String, Object?>,
       ),
       title: json['title'] as String,
+      icon: json['icon'] == null ? null : json['icon'] as String,
       fields: [
         for (final e0 in json['fields'] as List<Object?>)
           ItemField.fromJson(e0 as Map<String, Object?>),
@@ -4780,6 +4782,8 @@ final class ItemRecord implements RecordPayload {
 
   final String title;
 
+  final String? icon;
+
   final List<ItemField> fields;
 
   final List<ItemUrl> urls;
@@ -4818,6 +4822,7 @@ final class ItemRecord implements RecordPayload {
     'id': id,
     'template': template.toJson(),
     'title': title,
+    'icon': ?icon,
     'fields': fields.map((e0) => e0.toJson()).toList(),
     'urls': urls.map((e0) => e0.toJson()).toList(),
     'app_ids': appIds,

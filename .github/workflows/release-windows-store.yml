@@ -1,0 +1,306 @@
+# Builds the Windows x64 zip and unsigned Microsoft Store MSIX on Windows runners when a `v*`
+# tag is pushed or when triggered manually. Official builds use `secrets.LISO_RELEASE_DEFINES_JSON`;
+# without it, the workflow falls back to `client/dart_defines/liso.release.example.json` so PR/manual
+# packaging checks still run cleanly.
+#
+# Optional Partner Center auto-submission (environment `release` or repository secrets/vars):
+#   MSSTORE_APPLICATION_ID  (var) Microsoft Store Partner Center application ID (e.g. 9N...)
+#   MSSTORE_TENANT_ID       (secret) Entra ID tenant ID
+#   MSSTORE_CLIENT_ID       (secret) Entra ID app registration client ID
+#   MSSTORE_CLIENT_SECRET   (secret) Entra ID client secret
+#   MSSTORE_COMMIT          (var, optional) "true" to commit the Partner Center submission instead of leaving a draft
+name: Release Windows & Microsoft Store
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      submit_store:
+        description: "Submit built MSIX to Microsoft Partner Center (requires MSSTORE_* secrets)"
+        type: boolean
+        required: false
+        default: false
+      commit_submission:
+        description: "Commit the Partner Center submission (false leaves it as a draft)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+  MSSTORE_IDENTITY_NAME: "31714NemOry.Liso-CryptoVaultWallet"
+  MSSTORE_PUBLISHER: "CN=AA4F9964-5824-4DF0-9755-23327BFD5B6D"
+  MSSTORE_PUBLISHER_DISPLAY_NAME: "Stackwares"
+
+jobs:
+  build_windows:
+    name: Build Windows ZIP & Store MSIX
+    runs-on: windows-2025
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      msix_version: ${{ steps.meta.outputs.msix_version }}
+      msix_name: ${{ steps.meta.outputs.msix_name }}
+      zip_name: ${{ steps.meta.outputs.zip_name }}
+      official_defines: ${{ steps.defines.outputs.official }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Read version from client/pubspec.yaml
+        id: meta
+        shell: pwsh
+        run: |
+          $raw = Get-Content -Raw client/pubspec.yaml
+          if ($raw -notmatch '(?m)^version:\s*(\d+)\.(\d+)\.(\d+)\+(\d+)') {
+            throw "Could not parse version from client/pubspec.yaml"
+          }
+          $ver = "$($Matches[1]).$($Matches[2]).$($Matches[3])"
+          $msixVer = "$($Matches[1]).$($Matches[2]).$($Matches[4]).0"
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$ver") {
+            throw "Tag ${{ github.ref_name }} does not match client/pubspec.yaml version v$ver"
+          }
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "msix_version=$msixVer" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "msix_name=Liso-$msixVer-msstore.msix" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "zip_name=Liso-$ver-windows-x64.zip" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Prepare dart_defines/liso.release.json
+        id: defines
+        shell: pwsh
+        env:
+          LISO_RELEASE_DEFINES_JSON: ${{ secrets.LISO_RELEASE_DEFINES_JSON }}
+        run: |
+          if (-not [string]::IsNullOrWhiteSpace($env:LISO_RELEASE_DEFINES_JSON)) {
+            [System.IO.File]::WriteAllText(
+              (Join-Path (Resolve-Path client).Path "dart_defines\liso.release.json"),
+              $env:LISO_RELEASE_DEFINES_JSON,
+              (New-Object System.Text.UTF8Encoding $false)
+            )
+            "official=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          } else {
+            Copy-Item "client/dart_defines/liso.release.example.json" "client/dart_defines/liso.release.json" -Force
+            Write-Host "::warning::LISO_RELEASE_DEFINES_JSON secret is unset; using liso.release.example.json"
+            "official=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          }
+
+      - name: Build Windows release binary
+        working-directory: client
+        shell: pwsh
+        run: |
+          flutter pub get
+          flutter build windows --release --dart-define-from-file=dart_defines/liso.release.json
+
+      - name: Package portable zip & unsigned Microsoft Store MSIX
+        working-directory: client
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.meta.outputs.version }}"
+          $msixVer = "${{ steps.meta.outputs.msix_version }}"
+          $msixOut = "Liso-$msixVer-msstore"
+          $zipOut = Join-Path (Resolve-Path ..).Path "dist\Liso-$ver-windows-x64.zip"
+          New-Item -ItemType Directory -Force -Path ..\dist | Out-Null
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          if (Test-Path $zipOut) { Remove-Item -Force $zipOut }
+          $releaseDir = (Resolve-Path "build\windows\x64\runner\Release").Path
+          [System.IO.Compression.ZipFile]::CreateFromDirectory($releaseDir, $zipOut, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+
+          $dart = Join-Path (Split-Path (Get-Command flutter).Source) "dart.bat"
+          if (-not (Test-Path $dart)) { $dart = "dart" }
+          & $dart run msix:create --build-windows false --store --sign-msix false `
+            --version $msixVer `
+            --identity-name $env:MSSTORE_IDENTITY_NAME `
+            --publisher $env:MSSTORE_PUBLISHER `
+            --publisher-display-name $env:MSSTORE_PUBLISHER_DISPLAY_NAME `
+            --output-path ..\dist --output-name $msixOut
+          if ($LASTEXITCODE -ne 0) { throw "msix:create failed ($LASTEXITCODE)" }
+
+          $msixPath = Join-Path (Resolve-Path ..\dist).Path "$msixOut.msix"
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($msixPath)
+          try {
+            $entry = $zip.GetEntry("AppxManifest.xml")
+            if (-not $entry) { throw "Missing AppxManifest.xml in $msixPath" }
+            $reader = New-Object System.IO.StreamReader($entry.Open())
+            $manifest = $reader.ReadToEnd()
+            $reader.Dispose()
+          } finally {
+            $zip.Dispose()
+          }
+          foreach ($needle in @("Name=`"$env:MSSTORE_IDENTITY_NAME`"", "Publisher=`"$env:MSSTORE_PUBLISHER`"", "Version=`"$msixVer`"")) {
+            if (-not $manifest.Contains($needle)) {
+              throw "AppxManifest.xml missing $needle"
+            }
+          }
+
+      - name: Generate SHA256SUMS
+        working-directory: dist
+        shell: pwsh
+        run: |
+          $lines = Get-ChildItem -File | Sort-Object Name | ForEach-Object {
+            $h = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant()
+            "$h  $($_.Name)"
+          }
+          [System.IO.File]::WriteAllLines((Join-Path (Get-Location) "SHA256SUMS-windows.txt"), $lines)
+
+      - name: Attest Windows build provenance
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.msix
+            dist/*.zip
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: liso-windows-release
+          path: dist/*
+          if-no-files-found: error
+
+  submit_msstore:
+    name: Submit MSIX to Microsoft Partner Center
+    needs: build_windows
+    if: >-
+      (github.ref_type == 'tag' || inputs.submit_store == true) &&
+      needs.build_windows.outputs.official_defines == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: liso-windows-release
+          path: dist
+
+      - name: Submit to Partner Center (if configured)
+        env:
+          MSSTORE_APPLICATION_ID: ${{ vars.MSSTORE_APPLICATION_ID }}
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+          MSSTORE_COMMIT: ${{ inputs.commit_submission || vars.MSSTORE_COMMIT == 'true' }}
+          MSIX_PATH: dist/${{ needs.build_windows.outputs.msix_name }}
+        run: |
+          if [[ -z "$MSSTORE_APPLICATION_ID" || -z "$MSSTORE_TENANT_ID" || -z "$MSSTORE_CLIENT_ID" || -z "$MSSTORE_CLIENT_SECRET" ]]; then
+            echo "::notice::Partner Center credentials/application ID are not configured; skipping automated store submission. Download $MSIX_PATH from the workflow artifacts."
+            exit 0
+          fi
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const { execFileSync } = require("node:child_process");
+
+            async function main() {
+              const appId = process.env.MSSTORE_APPLICATION_ID;
+              const tenant = process.env.MSSTORE_TENANT_ID;
+              const clientId = process.env.MSSTORE_CLIENT_ID;
+              const clientSecret = process.env.MSSTORE_CLIENT_SECRET;
+              const msixPath = process.env.MSIX_PATH;
+              const commit = process.env.MSSTORE_COMMIT === "true";
+
+              const tokenRes = await fetch(`https://login.microsoftonline.com/${tenant}/oauth2/token`, {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: new URLSearchParams({
+                  grant_type: "client_credentials",
+                  client_id: clientId,
+                  client_secret: clientSecret,
+                  resource: "https://manage.devcenter.microsoft.com",
+                }),
+              });
+              if (!tokenRes.ok) throw new Error(`Auth failed: ${tokenRes.status} ${await tokenRes.text()}`);
+              const { access_token: token } = await tokenRes.json();
+
+              const api = async (method, urlPath, body) => {
+                const res = await fetch(`https://manage.devcenter.microsoft.com/v1.0/my${urlPath}`, {
+                  method,
+                  headers: {
+                    Authorization: `Bearer ${token}`,
+                    ...(body ? { "Content-Type": "application/json" } : { "Content-Length": "0" }),
+                  },
+                  body: body ? JSON.stringify(body) : undefined,
+                });
+                const text = await res.text();
+                if (!res.ok) throw new Error(`${method} ${urlPath} -> ${res.status}: ${text}`);
+                return text ? JSON.parse(text) : null;
+              };
+
+              const app = await api("GET", `/applications/${appId}`);
+              if (app.pendingApplicationSubmission?.id) {
+                throw new Error(`Submission ${app.pendingApplicationSubmission.id} is already pending in Partner Center.`);
+              }
+
+              const sub = await api("POST", `/applications/${appId}/submissions`);
+              const uploadUrl = sub.fileUploadUrl;
+              delete sub.fileUploadUrl;
+              const msixName = path.basename(msixPath);
+              const zipPath = "/tmp/msstore-upload.zip";
+              execFileSync("zip", ["-j", zipPath, msixPath], { stdio: "inherit" });
+              const zipBytes = fs.readFileSync(zipPath);
+
+              for (const pkg of sub.applicationPackages || []) {
+                pkg.fileStatus = "PendingDelete";
+              }
+              sub.applicationPackages = sub.applicationPackages || [];
+              sub.applicationPackages.push({
+                fileName: msixName,
+                fileStatus: "PendingUpload",
+                minimumDirectXVersion: "None",
+                minimumSystemRam: "None",
+              });
+              sub.packageDeliveryOptions = {
+                ...(sub.packageDeliveryOptions || {}),
+                packageRollout: { isPackageRollout: false, packageRolloutPercentage: 0 },
+              };
+              sub.targetPublishMode = "Immediate";
+
+              const uploadRes = await fetch(uploadUrl, {
+                method: "PUT",
+                headers: {
+                  "x-ms-blob-type": "BlockBlob",
+                  "Content-Type": "application/zip",
+                },
+                body: zipBytes,
+              });
+              if (uploadRes.status !== 201 && !uploadRes.ok) {
+                throw new Error(`Blob upload failed: ${uploadRes.status} ${await uploadRes.text()}`);
+              }
+
+              try {
+                await api("PUT", `/applications/${appId}/submissions/${sub.id}`, sub);
+              } catch {
+                await new Promise((r) => setTimeout(r, 5000));
+                await api("PUT", `/applications/${appId}/submissions/${sub.id}`, sub);
+              }
+              console.log(`Uploaded ${msixName} to Partner Center draft submission ${sub.id}`);
+
+              if (commit) {
+                await api("POST", `/applications/${appId}/submissions/${sub.id}/commit`);
+                console.log(`Committed Partner Center submission ${sub.id}`);
+              }
+            }
+            main().catch((err) => { console.error(err); process.exit(1); });
+          '

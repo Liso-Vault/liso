@@ -1,0 +1,43 @@
+Liso és el gestor de contrasenyes de codi obert que xifra tot al teu dispositiu abans que surti enlloc. Contrasenyes, claus d'accés, codis 2FA, notes i fitxers que només tu pots llegir. Sense correu per registrar-te, sense anuncis ni rastreig.
+
+<b>Les teves claus, no les nostres</b>
+• Coneixement zero: el servidor de sincronització només desa dades que no pot llegir. L'equip de Liso no pot veure, restablir ni recuperar el teu cofre.
+• Xifratge postquàntic per compartir, per a l'accés d'emergència i l'aparellament de dispositius (X-Wing amb ML-KEM-768), a més de XChaCha20-Poly1305 i Argon2id.
+• Sense correu ni nom d'usuari. Una frase de recuperació de 24 paraules i un Kit d'emergència imprimible et mantenen al comandament.
+• Desbloqueja amb l'empremta, la cara, un PIN o una clau d'accés. Bloqueig automàtic, esborrat del porta-retalls i protecció de captures inclosos.
+
+<b>Emplenament automàtic arreu</b>
+• L'Emplenament automàtic d'Android i el Gestor de credencials omplen inicis de sessió i claus d'accés a apps i navegadors.
+• Extensió de navegador per a Chrome i Firefox amb emplenament automàtic, avisos per desar i codis 2FA.
+• Apps per a iPhone, iPad, Mac, Android, Windows, Linux i web, en 34 idiomes.
+
+<b>Un cofre per a tot</b>
+• Inicis de sessió, targetes, identitats, notes segures, comptes bancaris, Wi-Fi, llicències de programari i les teves plantilles.
+• Autenticador 2FA integrat: escaneja un codi QR i consulta els codis al costat de la contrasenya.
+• Fitxers xifrats amb previsualitzacions privades al teu dispositiu.
+• Diversos cofres, carpetes, etiquetes, preferits i una paperera de 30 dies.
+
+<b>Avança't a les filtracions</b>
+• Salut de les contrasenyes detecta les febles, repetides i antigues, 2FA que falta i llocs insegurs.
+• La comprovació de filtracions només envia els 5 primers caràcters d'un hash, mai la teva contrasenya.
+• Generador de contrasenyes i frases de contrasenya segures.
+
+<b>Comparteix i planifica</b>
+• Cofres compartits amb rols de Propietari, Administrador, Editor i Lector. Els números de seguretat confirmen amb qui comparteixes.
+• L'Accés d'emergència dona als contactes de confiança accés de només lectura després d'un període d'espera que tries.
+• Liso Families: Premium per a fins a 6 persones, cadascuna amb un cofre privat.
+
+<b>Sincronitza a la teva manera</b>
+• Liso Cloud: sincronització xifrada en temps real amb dispositius il·limitats, gratis.
+• Autoallotjament: executa el servidor de codi obert al teu compte de Cloudflare, gratis i amb totes les funcions.
+• Només aquest dispositiu: un cofre totalment sense connexió que mai surt del teu telèfon.
+
+<b>Codi obert, sense dependències</b>
+• Les apps, l'extensió i el servidor de sincronització són de codi obert (AGPL-3.0). Tothom pot revisar el codi.
+• Importa des de Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass o CSV.
+• Exporta quan vulguis com a còpia de seguretat xifrada o en CSV/JSON.
+• Per a desenvolupadors: la CLI de liso injecta secrets a les ordres, i els agents d'IA només poden demanar elements amb la teva aprovació.
+
+Lloc web: https://lisovault.com
+Condicions d'ús: https://lisovault.com/terms
+Política de privadesa: https://lisovault.com/privacy

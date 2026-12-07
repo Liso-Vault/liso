@@ -1,0 +1,43 @@
+Liso là trình quản lý mật khẩu mã nguồn mở, mã hóa mọi thứ ngay trên thiết bị của bạn trước khi gửi đi bất cứ đâu. Mật khẩu, passkey, mã 2FA, ghi chú và tệp chỉ mình bạn đọc được. Đăng ký không cần email, không quảng cáo, không theo dõi.
+
+<b>Chìa khóa là của bạn, không phải của chúng tôi</b>
+• Không tri thức: máy chủ đồng bộ chỉ lưu dữ liệu mà chính nó không đọc được. Đội ngũ Liso không thể xem, đặt lại hay khôi phục kho bảo mật của bạn.
+• Mã hóa hậu lượng tử cho chia sẻ, truy cập khẩn cấp và ghép nối thiết bị (X-Wing với ML-KEM-768), cùng với XChaCha20-Poly1305 và Argon2id.
+• Không cần email hay tên người dùng. Cụm từ khôi phục 24 từ và Bộ khẩn cấp có thể in giúp bạn luôn nắm quyền kiểm soát.
+• Mở khóa bằng vân tay, khuôn mặt, mã PIN hoặc passkey. Tự động khóa, xóa clipboard và chống chụp màn hình được tích hợp sẵn.
+
+<b>Tự động điền ở mọi nơi</b>
+• Tự động điền của Android và Credential Manager điền thông tin đăng nhập và passkey trong ứng dụng và trình duyệt.
+• Tiện ích mở rộng trình duyệt cho Chrome và Firefox với tự động điền, nhắc lưu và mã 2FA.
+• Ứng dụng cho iPhone, iPad, Mac, Android, Windows, Linux và web, hỗ trợ 34 ngôn ngữ.
+
+<b>Một kho bảo mật cho mọi thứ</b>
+• Thông tin đăng nhập, thẻ, danh tính, ghi chú bảo mật, tài khoản ngân hàng, Wi-Fi, giấy phép phần mềm và các mẫu do bạn tự tạo.
+• Trình xác thực 2FA tích hợp: quét mã QR và nhận mã ngay cạnh mật khẩu.
+• Tệp được mã hóa, xem trước riêng tư ngay trên thiết bị của bạn.
+• Nhiều kho bảo mật, thư mục, thẻ, mục yêu thích và thùng rác lưu 30 ngày.
+
+<b>Đi trước các vụ rò rỉ</b>
+• Sức khỏe mật khẩu phát hiện mật khẩu yếu, trùng lặp và cũ, tài khoản chưa bật 2FA và các trang web không an toàn.
+• Kiểm tra rò rỉ chỉ gửi 5 ký tự đầu của mã băm, không bao giờ gửi mật khẩu của bạn.
+• Trình tạo mật khẩu và cụm mật khẩu mạnh.
+
+<b>Chia sẻ và lên kế hoạch trước</b>
+• Kho bảo mật chia sẻ với các vai trò Chủ sở hữu, Quản trị viên, Biên tập viên và Người xem. Số an toàn giúp xác nhận bạn đang chia sẻ với ai.
+• Truy cập khẩn cấp cho phép người liên hệ tin cậy chỉ xem sau một thời gian chờ do bạn chọn.
+• Liso Families: Premium cho tối đa 6 người, mỗi người có một kho bảo mật riêng.
+
+<b>Đồng bộ theo cách của bạn</b>
+• Liso Cloud: đồng bộ mã hóa theo thời gian thực trên số thiết bị không giới hạn, miễn phí.
+• Tự lưu trữ: chạy máy chủ đồng bộ mã nguồn mở trên tài khoản Cloudflare của riêng bạn, miễn phí, mở khóa mọi tính năng.
+• Chỉ trên thiết bị này: kho bảo mật hoàn toàn ngoại tuyến, không bao giờ rời khỏi điện thoại của bạn.
+
+<b>Mã nguồn mở, không bị ràng buộc</b>
+• Ứng dụng, tiện ích mở rộng và máy chủ đồng bộ đều là mã nguồn mở (AGPL-3.0). Ai cũng có thể kiểm tra mã.
+• Nhập từ Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass hoặc CSV.
+• Xuất bất cứ lúc nào dưới dạng bản sao lưu mã hóa hoặc CSV/JSON.
+• Dành cho nhà phát triển: liso CLI đưa bí mật vào lệnh, và tác nhân AI chỉ có thể yêu cầu mục khi bạn chấp thuận.
+
+Trang web: https://lisovault.com
+Điều khoản sử dụng: https://lisovault.com/terms
+Chính sách quyền riêng tư: https://lisovault.com/privacy

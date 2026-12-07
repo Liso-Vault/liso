@@ -15,6 +15,7 @@ import '../../state/providers.dart';
 import '../../ui/adaptive_sheet.dart';
 import '../../ui/floating_tab_bar.dart';
 import '../../ui/snack.dart';
+import '../../ui/spinning.dart';
 import '../whats_new/whats_new_sheet.dart';
 import 'command_palette.dart';
 import 'sidebar.dart';
@@ -121,33 +122,78 @@ void leaveSettings(BuildContext context) =>
     StatefulNavigationShell.maybeOf(context)
         ?.goBranch(ShellBranch.lastPhoneTab);
 
-/// Top-right actions of the main screens: the Settings gear on phones (Settings has no tab
-/// there) and Lock on tablets and desktops (the sidebar has no room for it at the bottom).
-class ShellActions extends ConsumerWidget {
-  const ShellActions({super.key});
+/// Cloud/self-host sync status button in the main screens' app bars. Hidden in local-only mode.
+class SyncIndicator extends ConsumerWidget {
+  const SyncIndicator({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!isPhoneLayout(context)) {
-      return Padding(
-        padding: const EdgeInsetsDirectional.only(end: 8),
-        child: IconButton(
-          key: const Key('shell.lock'),
-          tooltip: t('lock_vault'),
-          icon: const Icon(Symbols.lock_rounded),
-          onPressed: () => ref.read(lisoOrNullProvider)?.lock(),
-        ),
-      );
-    }
+    final liso = ref.watch(lisoOrNullProvider);
+    if (liso == null || liso.isLocalOnly) return const SizedBox.shrink();
+    final s = ref.watch(syncStatusProvider).socket;
+    final (icon, key) = switch (s) {
+      AccountSocketStatus.connected => (Symbols.cloud_done_rounded, 'synced'),
+      AccountSocketStatus.connecting => (Symbols.cloud_sync_rounded, 'syncing'),
+      _ => (Symbols.cloud_off_rounded, 'offline'),
+    };
+    final syncing = ref.watch(manualSyncProvider);
+    final offline = !syncing && s != AccountSocketStatus.connected && s != AccountSocketStatus.connecting;
+    return IconButton(
+      key: const Key('vault.sync'),
+      tooltip: syncing ? t('syncing') : t(key),
+      icon: syncing
+          ? const Spinning(
+              spinning: true,
+              child: Icon(Symbols.sync_rounded, size: 22),
+            )
+          : Icon(
+              icon,
+              size: 22,
+              color: offline ? Theme.of(context).colorScheme.error : null,
+            ),
+      onPressed: syncing
+          ? null
+          : () => ref
+                .read(manualSyncProvider.notifier)
+                .run(liso.syncNow)
+                .catchError((Object _) {}),
+    );
+  }
+}
+
+/// Top-right actions of the main screens: Sync status (when syncing with a server) plus the
+/// Settings gear on phones (Settings has no tab there) or Lock on tablets and desktops.
+class ShellActions extends ConsumerWidget {
+  const ShellActions({super.key, this.showSync = true});
+
+  final bool showSync;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final phone = isPhoneLayout(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.only(end: 8),
-      child: IconButton(
-        key: const Key('shell.settings'),
-        tooltip: t('settings'),
-        icon: const Icon(Symbols.settings_rounded),
-        onPressed: () =>
-            StatefulNavigationShell.maybeOf(context)
-                ?.goBranch(ShellBranch.settings),
+      padding: const EdgeInsetsDirectional.only(end: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showSync) const SyncIndicator(),
+          if (phone)
+            IconButton(
+              key: const Key('shell.settings'),
+              tooltip: t('settings'),
+              icon: const Icon(Symbols.settings_rounded),
+              onPressed: () => StatefulNavigationShell.maybeOf(
+                context,
+              )?.goBranch(ShellBranch.settings),
+            )
+          else
+            IconButton(
+              key: const Key('shell.lock'),
+              tooltip: t('lock_vault'),
+              icon: const Icon(Symbols.lock_rounded),
+              onPressed: () => ref.read(lisoOrNullProvider)?.lock(),
+            ),
+        ],
       ),
     );
   }

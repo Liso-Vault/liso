@@ -921,6 +921,9 @@ class QuickRow extends ConsumerWidget {
                   ItemAvatar(
                     template: repo?.templateFor(e.item),
                     title: e.item.title,
+                    item: e.item,
+                    vaultId: e.vi.vaultId,
+                    issuer: e.otp?.totp?.issuer,
                     size: 32,
                   ),
                   const SizedBox(width: 10),

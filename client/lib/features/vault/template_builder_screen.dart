@@ -7,6 +7,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../state/vault_repository.dart';
+import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/icons.dart';
 import '../../ui/snack.dart';
@@ -205,16 +206,17 @@ class _TemplateBuilderScreenState extends ConsumerState<TemplateBuilderScreen> {
   }
 
   Future<void> _addField() async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    final type = await showDialog<String>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: Text(t('add_field')),
+    final type = await showAdaptiveSheet<String>(
+      context,
+      title: t('add_field'),
+      builder: (c) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.only(bottom: 12),
         children: [
           for (final ty in addableFieldTypes)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, ty),
-              child: Text(t('field_$ty')),
+            ListTile(
+              title: Text(t('field_$ty')),
+              onTap: () => Navigator.pop(c, ty),
             ),
         ],
       ),
@@ -247,50 +249,69 @@ class _TemplateBuilderScreenState extends ConsumerState<TemplateBuilderScreen> {
         child: const Icon(Symbols.add_rounded),
       ),
       body: PageBody(
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            12,
-            20,
-            bottomInset(context, extra: 16),
-          ),
-          children: [
-            TextField(
-              key: const Key('template.title'),
-              controller: _title,
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(labelText: t('template_name')),
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      key: const Key('template.title'),
+                      controller: _title,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(labelText: t('template_name')),
+                    ),
+                    SettingsSectionHeader(
+                      t('icon'),
+                      topPadding: 20,
+                      horizontalPadding: 0,
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final i in builderIcons)
+                          ChoiceChip(
+                            label: Icon(packIcon(i), size: 20),
+                            selected: _icon == i,
+                            onSelected: (_) => setState(() => _icon = i),
+                          ),
+                      ],
+                    ),
+                    SettingsSectionHeader(t('fields'), horizontalPadding: 0),
+                  ],
+                ),
+              ),
             ),
-            SettingsSectionHeader(
-              t('icon'),
-              topPadding: 20,
-              horizontalPadding: 0,
-            ),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final i in builderIcons)
-                  ChoiceChip(
-                    label: Icon(packIcon(i), size: 20),
-                    selected: _icon == i,
-                    onSelected: (_) => setState(() => _icon = i),
-                  ),
-              ],
-            ),
-            SettingsSectionHeader(t('fields'), horizontalPadding: 0),
-            const SizedBox(height: 4),
-            ReorderableListView(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              buildDefaultDragHandles: false,
-              onReorderItem: (a, b) =>
-                  setState(() => _fields.insert(b, _fields.removeAt(a))),
-              children: [
-                for (final (i, f) in _fields.indexed)
-                  Card(
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                0,
+                20,
+                bottomInset(context, extra: 96),
+              ),
+              sliver: SliverReorderableList(
+                itemCount: _fields.length,
+                onReorderItem: (a, b) =>
+                    setState(() => _fields.insert(b, _fields.removeAt(a))),
+                proxyDecorator: (child, _, animation) => AnimatedBuilder(
+                  animation: animation,
+                  builder: (context, child) {
+                    final t = Curves.easeInOut.transform(animation.value);
+                    return Material(
+                      type: MaterialType.transparency,
+                      child: Transform.scale(scale: 1 + 0.02 * t, child: child),
+                    );
+                  },
+                  child: child,
+                ),
+                itemBuilder: (context, i) {
+                  final f = _fields[i];
+                  return Card(
                     key: ValueKey(f.key),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
@@ -341,10 +362,10 @@ class _TemplateBuilderScreenState extends ConsumerState<TemplateBuilderScreen> {
                         ],
                       ),
                     ),
-                  ),
-              ],
+                  );
+                },
+              ),
             ),
-            const SizedBox(height: 80),
           ],
         ),
       ),

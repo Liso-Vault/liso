@@ -19,6 +19,8 @@ import '../features/emergency/emergency_screen.dart';
 import '../features/files/files_screen.dart';
 import '../features/generator/generator_screen.dart';
 import '../features/health/health_screen.dart';
+import '../features/assistant/organizer_screen.dart';
+import '../features/vault/smart_cleanup.dart';
 import '../features/import_export/export_screen.dart' deferred as export_screen;
 import '../features/import_export/import_screen.dart' deferred as import_screen;
 import '../features/migration/migration_screen.dart' deferred as migration;
@@ -253,6 +255,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, _) => const VaultScreen(),
                 routes: [
                   GoRoute(
+                    path: 'cleanup',
+                    builder: (_, _) => const SmartCleanupScreen(),
+                  ),
+                  GoRoute(
                     path: 'item/:vaultId/:itemId',
                     builder: (_, s) => ItemDetailScreen(
                       vaultId: s.pathParameters['vaultId']!,
@@ -289,7 +295,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/health', builder: (_, _) => const HealthScreen()),
+              GoRoute(
+                path: '/health',
+                builder: (_, s) => HealthScreen(
+                  startRotation: s.uri.queryParameters['rotate'] == '1',
+                ),
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -307,6 +318,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                         (_) => const GeneratorScreen(),
                       ),
                       settingsRoute('trash', (_) => const TrashScreen()),
+                      settingsRoute(
+                        'organizer',
+                        (_) => const OrganizerScreen(),
+                      ),
                       settingsRoute(
                         'vaults',
                         (_) => const VaultsScreen(),
@@ -369,7 +384,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                         ),
                       ),
                       // Phones reach Password Health from Settings (no tab for it there).
-                      settingsRoute('health', (_) => const HealthScreen()),
+                      settingsRoute(
+                        'health',
+                        (s) => HealthScreen(
+                          startRotation: s.uri.queryParameters['rotate'] == '1',
+                        ),
+                      ),
                       settingsRoute(
                         'appearance',
                         (_) => const AppearanceScreen(),

@@ -18,11 +18,13 @@ class _FakeAutofillBridge extends AutofillBridge {
   _FakeAutofillBridge({
     this.supported = true,
     this.enabled = true,
+    this.openSettingsResult = true,
     List<AutofillPendingSave>? pending,
   }) : _pending = List.of(pending ?? const []);
 
   bool supported;
   bool enabled;
+  bool openSettingsResult;
   bool openedSettings = false;
   bool cleared = false;
   List<AutofillCredential> synced = const [];
@@ -38,7 +40,7 @@ class _FakeAutofillBridge extends AutofillBridge {
   @override
   Future<bool> openSettings() async {
     openedSettings = true;
-    return true;
+    return openSettingsResult;
   }
 
   @override
@@ -298,6 +300,103 @@ void main() {
       await tester.pumpAndSettle();
       expect(bridge.cleared, isTrue);
     });
+
+    testWidgets(
+      'renders cleanly on narrow phone screens without overflow when disabled',
+      (tester) async {
+        await testPrefs();
+        await initLocalization(quiet: true);
+        final bridge = _FakeAutofillBridge(supported: true, enabled: false);
+
+        for (final size in const [Size(360, 640), Size(320, 568)]) {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
+
+          await tester.runAsync(() async {
+            await tester.pumpWidget(
+              LisoLocalization(
+                child: ProviderScope(
+                  overrides: [
+                    autofillBridgeProvider.overrideWithValue(bridge),
+                    lisoOrNullProvider.overrideWithValue(null),
+                    packsProvider.overrideWithValue(PackRegistry()),
+                  ],
+                  child: Builder(
+                    builder: (context) => MaterialApp(
+                      localizationsDelegates: context.l10nDelegates,
+                      supportedLocales: supportedLocales,
+                      locale: context.l10nLocale,
+                      home: const AutofillScreen(),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            for (var i = 0; i < 6; i++) {
+              await Future<void>.delayed(const Duration(milliseconds: 20));
+              await tester.pump();
+            }
+          });
+          await tester.pumpAndSettle();
+
+          expect(find.text('Enable Liso AutoFill'), findsOneWidget);
+          expect(find.byKey(const Key('autofill.open_settings')), findsOneWidget);
+          expect(find.byKey(const Key('autofill.sync_now')), findsOneWidget);
+          expect(find.byKey(const Key('autofill.clear_cache')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+
+    testWidgets(
+      'shows Apple provider limit hint and switches button to AutoFill settings when prompt does not enable',
+      (tester) async {
+        await testPrefs();
+        await initLocalization(quiet: true);
+        final bridge = _FakeAutofillBridge(
+          supported: true,
+          enabled: false,
+          openSettingsResult: false,
+        );
+        await tester.runAsync(() async {
+          await tester.pumpWidget(
+            LisoLocalization(
+              child: ProviderScope(
+                overrides: [
+                  autofillBridgeProvider.overrideWithValue(bridge),
+                  lisoOrNullProvider.overrideWithValue(null),
+                  packsProvider.overrideWithValue(PackRegistry()),
+                ],
+                child: Builder(
+                  builder: (context) => MaterialApp(
+                    localizationsDelegates: context.l10nDelegates,
+                    supportedLocales: supportedLocales,
+                    locale: context.l10nLocale,
+                    home: const AutofillScreen(),
+                  ),
+                ),
+              ),
+            ),
+          );
+          for (var i = 0; i < 6; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+            await tester.pump();
+          }
+        });
+        await tester.pumpAndSettle();
+
+        expect(find.text('Enable AutoFill'), findsOneWidget);
+        expect(find.byKey(const Key('autofill.apple_limit_hint')), findsNothing);
+
+        await tester.tap(find.byKey(const Key('autofill.open_settings')));
+        await tester.pumpAndSettle();
+
+        expect(bridge.openedSettings, isTrue);
+        expect(find.byKey(const Key('autofill.apple_limit_hint')), findsOneWidget);
+        expect(find.text('AutoFill settings'), findsOneWidget);
+      },
+    );
   });
 
   group('AutofillController passkey persistence, pending saves, and Travel Mode', () {

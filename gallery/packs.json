@@ -31,7 +31,7 @@
       "summary": "Which sites share a sign-in, where to change passwords and which sites offer 2FA.",
       "icon": "globe",
       "kinds": {
-        "domains": 4
+        "domains": 5
       },
       "trust": "first-party",
       "bundled": true,

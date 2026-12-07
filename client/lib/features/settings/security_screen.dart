@@ -646,17 +646,17 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       if (!mounted) return;
     }
     final vaults = ref.read(allVaultsProvider);
-    FocusManager.instance.primaryFocus?.unfocus();
-    await showDialog<void>(
-      context: context,
+    await showAdaptiveSheet<void>(
+      context,
+      title: t('travel_safe_vaults'),
       builder: (c) => StatefulBuilder(
-        builder: (c, setDlg) => AlertDialog(
-          title: Text(t('travel_safe_vaults')),
-          content: SizedBox(
-            width: 360,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+        builder: (c, setDlg) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
                 children: [
                   for (final (v, name) in vaults)
                     CheckboxListTile(
@@ -678,11 +678,15 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                 ],
               ),
             ),
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(c),
-              child: Text(t('done')),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(c),
+                  child: Text(t('done')),
+                ),
+              ),
             ),
           ],
         ),

@@ -137,7 +137,7 @@ class _AgentsScreenState extends ConsumerState<AgentsScreen> {
             icon: const Icon(Symbols.refresh_rounded),
             onPressed: () => ref.read(agentsProvider.notifier).refresh(),
           ),
-          const ShellActions(),
+          const ShellActions(showSync: false),
         ],
       ),
       body: LayoutBuilder(

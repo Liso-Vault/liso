@@ -83,31 +83,48 @@ export function hotpCode(value: HotpValue): string {
  * (Key Uri Format) or a bare base32 secret into a record `totp` value.
  */
 export function parseOtpauth(input: string): TotpValue {
-  const s = input.trim();
+  const s = input.replace(/[\uFEFF\u200B-\u200D\u2060]/g, "").trim();
   if (!/^otpauth:\/\//i.test(s)) {
     const secret = s.toUpperCase().replace(/[\s=-]/g, "");
-    base32Decode(secret);
+    if (!secret || base32Decode(secret).length === 0) throw new Error("empty base32 secret");
     return { secret, algorithm: "sha1", digits: 6, period: 30 };
   }
-  const u = new URL(s);
+  const qIdx = s.indexOf("?");
+  const hashIdx = s.indexOf("#");
+  const safeUri =
+    hashIdx >= 0 && (qIdx < 0 || hashIdx < qIdx)
+      ? s.slice(0, qIdx >= 0 ? qIdx : s.length).replace(/#/g, "%23") +
+        (qIdx >= 0 ? s.slice(qIdx) : "")
+      : s;
+  const u = new URL(safeUri);
   if (u.host.toLowerCase() !== "totp") throw new Error("only otpauth://totp is supported here");
-  const p = u.searchParams;
+  const p = new Map<string, string>();
+  for (const [k, v] of u.searchParams) p.set(k.toLowerCase(), v);
   const secret = (p.get("secret") ?? "").toUpperCase().replace(/[\s=-]/g, "");
-  if (!secret) throw new Error("otpauth URI has no secret");
-  base32Decode(secret);
-  const alg = (p.get("algorithm") ?? "SHA1").toLowerCase();
-  const algorithm: OtpAlgorithm = alg === "sha256" || alg === "sha512" ? alg : "sha1";
-  const digits = Number(p.get("digits") ?? 6);
-  const period = Number(p.get("period") ?? 30);
-  const label = decodeURIComponent(u.pathname.replace(/^\//, ""));
-  const issuer = p.get("issuer") ?? (label.includes(":") ? label.split(":")[0] : undefined);
+  if (!secret || base32Decode(secret).length === 0) throw new Error("otpauth URI has no secret");
+  const rawAlg = (p.get("algorithm") ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]/g, "")
+    .replace(/^hmac/, "");
+  const algorithm: OtpAlgorithm = rawAlg === "sha256" || rawAlg === "sha512" ? rawAlg : "sha1";
+  const digits = Number(p.get("digits") || 6);
+  const period = Number(p.get("period") || 30);
+  const rawPath = u.pathname.replace(/^\//, "");
+  let label = rawPath;
+  try {
+    label = decodeURIComponent(rawPath);
+  } catch {
+    label = rawPath;
+  }
+  const issuer = p.get("issuer")?.trim() || (label.includes(":") ? label.split(":")[0] : undefined);
   const name = label.includes(":") ? label.slice(label.indexOf(":") + 1) : label;
   return {
     secret,
     algorithm,
     digits: Number.isInteger(digits) && digits >= 6 && digits <= 10 ? digits : 6,
     period: Number.isInteger(period) && period > 0 ? period : 30,
-    ...(issuer ? { issuer: issuer.trim() } : {}),
-    ...(name ? { label: name.trim() } : {}),
+    ...(issuer?.trim() ? { issuer: issuer.trim() } : {}),
+    ...(name.trim() ? { label: name.trim() } : {}),
   };
 }

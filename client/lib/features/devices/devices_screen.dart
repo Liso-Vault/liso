@@ -146,10 +146,13 @@ class DevicesScreen extends ConsumerWidget {
         await s.cancel();
         return;
       }
-      await showDialog<void>(
-        context: context,
+      await showResponsiveDialog<void>(
+        context,
         barrierDismissible: false,
-        builder: (_) => OfferPairingDialog(session: s),
+        builder: (_, isSheet) => OfferPairingDialog(
+          session: s,
+          isSheet: isSheet,
+        ),
       );
       ref.invalidate(devicesProvider);
     } on Object catch (e) {
@@ -186,10 +189,13 @@ class DevicesScreen extends ConsumerWidget {
         await s.cancel();
         return;
       }
-      await showDialog<void>(
-        context: context,
+      await showResponsiveDialog<void>(
+        context,
         barrierDismissible: false,
-        builder: (_) => ApprovePairingDialog(session: s),
+        builder: (_, isSheet) => ApprovePairingDialog(
+          session: s,
+          isSheet: isSheet,
+        ),
       );
       ref.invalidate(devicesProvider);
     } on Object catch (e) {
@@ -884,8 +890,13 @@ class _PairingClosedView extends StatelessWidget {
 /// Approver side (PLAN §5.3): warning with the new device's platform and location, then the
 /// 6-digit code to type there.
 class ApprovePairingDialog extends StatefulWidget {
-  const ApprovePairingDialog({super.key, required this.session});
+  const ApprovePairingDialog({
+    super.key,
+    required this.session,
+    this.isSheet = false,
+  });
   final PairingApproverSession session;
+  final bool isSheet;
 
   @override
   State<ApprovePairingDialog> createState() => _ApprovePairingDialogState();
@@ -933,10 +944,12 @@ class _ApprovePairingDialogState extends State<ApprovePairingDialog> {
     final p = _peer;
     final closed =
         _status == PairingStatus.closed || _status == PairingStatus.failed;
-    return AlertDialog(
+    return AdaptiveDialogSurface(
+      isSheet: widget.isSheet,
+      dialogWidth: 400,
+      showTopPaddingWhenSheet: true,
       title: _finished || closed ? null : Text(t('approve_new_device')),
-      content: SizedBox(
-        width: 400,
+      content: SingleChildScrollView(
         child: _finished
             ? _PairingSuccessView(peer: p, onDone: _cancel)
             : closed
@@ -986,8 +999,13 @@ class _ApprovePairingDialogState extends State<ApprovePairingDialog> {
 /// Approver-initiated (`offer`) pairing dialog (SPEC §15.7): shows a QR code for the new
 /// device to scan, then confirms the joining device's platform and location before approving.
 class OfferPairingDialog extends StatefulWidget {
-  const OfferPairingDialog({super.key, required this.session});
+  const OfferPairingDialog({
+    super.key,
+    required this.session,
+    this.isSheet = false,
+  });
   final PairingOfferSession session;
+  final bool isSheet;
 
   @override
   State<OfferPairingDialog> createState() => _OfferPairingDialogState();
@@ -1049,10 +1067,12 @@ class _OfferPairingDialogState extends State<OfferPairingDialog> {
         _error != null ||
         _status == PairingStatus.closed ||
         _status == PairingStatus.failed;
-    return AlertDialog(
+    return AdaptiveDialogSurface(
+      isSheet: widget.isSheet,
+      dialogWidth: 400,
+      showTopPaddingWhenSheet: true,
       title: _finished || closed ? null : Text(t('approve_new_device')),
-      content: SizedBox(
-        width: 400,
+      content: SingleChildScrollView(
         child: _finished
             ? _PairingSuccessView(peer: p, onDone: _cancel)
             : closed

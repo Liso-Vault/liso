@@ -1,0 +1,1 @@
+Open-source správce hesel s postkvantovou ochranou, 2FA, passkey a soubory.

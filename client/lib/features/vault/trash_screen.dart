@@ -95,6 +95,8 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
                           leading: ItemAvatar(
                             template: repo?.templateFor(vi.item),
                             title: vi.item.title,
+                            item: vi.item,
+                            vaultId: vi.vaultId,
                             size: 40,
                           ),
                           title: vi.item.title.isEmpty

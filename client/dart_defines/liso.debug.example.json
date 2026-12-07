@@ -1,4 +1,5 @@
 {
+  "LISO_SUPPORT_CHAT_URL": "https://lisovault.com/api/support/chat",
   "LISO_API_URL": "http://localhost:8787",
   "LISO_OFFICIAL_BUILD": "false",
   "REVENUECAT_API_KEY_APPLE": "",

@@ -195,6 +195,9 @@ add it to their own equivalence groups.
 Password-change URLs must stay on the same registrable domain as their site. Where a site's exact
 page is not known, the URL is its `/.well-known/change-password` path. Two-factor flags reflect public
 help pages as of late 2026 and should be refreshed from <https://2fa.directory> before each release.
+
+`domains/categories.json` provides registrable-domain rules for Smart Cleanup. Each rule suggests
+a folder name and tags. Liso previews those suggestions before applying any vault edits.
 ''',
     r'''dev.liso/domains/apps.json''': r'''{
   "id": "liso.domains.apps",
@@ -370,6 +373,379 @@ help pages as of late 2026 and should be refreshed from <https://2fa.directory> 
       "platform": "ios",
       "id": "ch.protonmail.protonmail",
       "domain": "proton.me"
+    }
+  ]
+}
+''',
+    r'''dev.liso/domains/categories.json''': r'''{
+  "id": "liso.domains.categories",
+  "version": 1,
+  "title": "Domain categories and tags",
+  "rules": [
+    {
+      "domains": [
+        "anthropic.com",
+        "atlassian.com",
+        "bitbucket.org",
+        "cloudflare.com",
+        "codepen.io",
+        "codesandbox.io",
+        "crates.io",
+        "datadoghq.com",
+        "digitalocean.com",
+        "docker.com",
+        "fly.io",
+        "github.com",
+        "gitlab.com",
+        "glitch.com",
+        "grafana.com",
+        "hashicorp.com",
+        "heroku.com",
+        "huggingface.co",
+        "jetbrains.com",
+        "linode.com",
+        "maven.org",
+        "netlify.com",
+        "newrelic.com",
+        "ngrok.com",
+        "npmjs.com",
+        "nuget.org",
+        "openai.com",
+        "postman.com",
+        "pub.dev",
+        "pypi.org",
+        "railway.com",
+        "render.com",
+        "replicate.com",
+        "replit.com",
+        "rubygems.org",
+        "sentry.io",
+        "stackexchange.com",
+        "stackoverflow.com",
+        "supabase.com",
+        "tailscale.com",
+        "terraform.io",
+        "vercel.com",
+        "vultr.com"
+      ],
+      "folder": "Developer",
+      "tags": [
+        "dev"
+      ]
+    },
+    {
+      "domains": [
+        "adyen.com",
+        "affirm.com",
+        "afterpay.com",
+        "americanexpress.com",
+        "bankofamerica.com",
+        "bdo.com.ph",
+        "binance.com",
+        "bpi.com.ph",
+        "capitalone.com",
+        "chase.com",
+        "citi.com",
+        "citibank.com",
+        "coinbase.com",
+        "discover.com",
+        "etrade.com",
+        "fidelity.com",
+        "gcash.com",
+        "intuit.com",
+        "klarna.com",
+        "kraken.com",
+        "maya.ph",
+        "metrobank.com.ph",
+        "monzo.com",
+        "n26.com",
+        "paypal.com",
+        "plaid.com",
+        "remitly.com",
+        "revolut.com",
+        "robinhood.com",
+        "schwab.com",
+        "stripe.com",
+        "unionbankph.com",
+        "vanguard.com",
+        "wellsfargo.com",
+        "westernunion.com",
+        "wise.com",
+        "xoom.com"
+      ],
+      "folder": "Finance",
+      "tags": [
+        "finance"
+      ]
+    },
+    {
+      "domains": [
+        "blueskyweb.xyz",
+        "bsky.app",
+        "discord.com",
+        "facebook.com",
+        "instagram.com",
+        "linkedin.com",
+        "mastodon.social",
+        "medium.com",
+        "meetup.com",
+        "nextdoor.com",
+        "patreon.com",
+        "pinterest.com",
+        "quora.com",
+        "reddit.com",
+        "signal.org",
+        "snapchat.com",
+        "substack.com",
+        "telegram.org",
+        "threads.net",
+        "tiktok.com",
+        "tumblr.com",
+        "twitch.tv",
+        "twitter.com",
+        "whatsapp.com",
+        "x.com"
+      ],
+      "folder": "Social",
+      "tags": [
+        "social"
+      ]
+    },
+    {
+      "domains": [
+        "adidas.com",
+        "aliexpress.com",
+        "amazon.co.jp",
+        "amazon.co.uk",
+        "amazon.com",
+        "amazon.de",
+        "bestbuy.com",
+        "costco.com",
+        "depop.com",
+        "ebay.com",
+        "etsy.com",
+        "homedepot.com",
+        "ikea.com",
+        "lazada.com.ph",
+        "lowes.com",
+        "mercari.com",
+        "nike.com",
+        "poshmark.com",
+        "shein.com",
+        "shop.app",
+        "shopee.ph",
+        "shopify.com",
+        "target.com",
+        "temu.com",
+        "uniqlo.com",
+        "vinted.com",
+        "walmart.com",
+        "wayfair.com",
+        "zalora.com.ph"
+      ],
+      "folder": "Shopping",
+      "tags": [
+        "shopping"
+      ]
+    },
+    {
+      "domains": [
+        "adobe.com",
+        "airtable.com",
+        "asana.com",
+        "bamboohr.com",
+        "basecamp.com",
+        "calendly.com",
+        "canva.com",
+        "clickup.com",
+        "docusign.com",
+        "figma.com",
+        "freshdesk.com",
+        "grammarly.com",
+        "hubspot.com",
+        "intercom.com",
+        "linear.app",
+        "miro.com",
+        "monday.com",
+        "notion.so",
+        "salesforce.com",
+        "slack.com",
+        "smartsheet.com",
+        "surveymonkey.com",
+        "trello.com",
+        "typeform.com",
+        "workday.com",
+        "zendesk.com",
+        "zoom.us"
+      ],
+      "folder": "Work",
+      "tags": [
+        "work"
+      ]
+    },
+    {
+      "domains": [
+        "apple.com",
+        "box.com",
+        "dropbox.com",
+        "fastmail.com",
+        "gmail.com",
+        "gmx.com",
+        "google.com",
+        "hey.com",
+        "icloud.com",
+        "live.com",
+        "mail.com",
+        "mega.nz",
+        "microsoft.com",
+        "nextcloud.com",
+        "office.com",
+        "onedrive.com",
+        "outlook.com",
+        "pcloud.com",
+        "proton.me",
+        "protonmail.com",
+        "sync.com",
+        "tuta.com",
+        "tutanota.com",
+        "yahoo.com",
+        "yandex.com",
+        "zoho.com"
+      ],
+      "folder": "Email & Cloud",
+      "tags": [
+        "cloud"
+      ]
+    },
+    {
+      "domains": [
+        "audible.com",
+        "bandcamp.com",
+        "crunchyroll.com",
+        "dailymotion.com",
+        "deezer.com",
+        "disneyplus.com",
+        "goodreads.com",
+        "hbomax.com",
+        "hulu.com",
+        "imdb.com",
+        "letterboxd.com",
+        "max.com",
+        "netflix.com",
+        "paramountplus.com",
+        "peacocktv.com",
+        "plex.tv",
+        "primevideo.com",
+        "soundcloud.com",
+        "spotify.com",
+        "tidal.com",
+        "trakt.tv",
+        "vimeo.com",
+        "youtube.com"
+      ],
+      "folder": "Entertainment",
+      "tags": [
+        "entertainment"
+      ]
+    },
+    {
+      "domains": [
+        "aa.com",
+        "accor.com",
+        "agoda.com",
+        "airasia.com",
+        "airbnb.com",
+        "alaskaair.com",
+        "booking.com",
+        "cathaypacific.com",
+        "cebupacificair.com",
+        "delta.com",
+        "emirates.com",
+        "expedia.com",
+        "grab.com",
+        "hilton.com",
+        "hopper.com",
+        "hotels.com",
+        "hyatt.com",
+        "jetblue.com",
+        "kayak.com",
+        "lyft.com",
+        "marriott.com",
+        "orbitz.com",
+        "philippineairlines.com",
+        "priceline.com",
+        "qatarairways.com",
+        "singaporeair.com",
+        "skyscanner.net",
+        "southwest.com",
+        "trip.com",
+        "tripadvisor.com",
+        "uber.com",
+        "united.com"
+      ],
+      "folder": "Travel",
+      "tags": [
+        "travel"
+      ]
+    },
+    {
+      "domains": [
+        "battle.net",
+        "blizzard.com",
+        "bungie.net",
+        "chess.com",
+        "ea.com",
+        "epicgames.com",
+        "gog.com",
+        "humblebundle.com",
+        "itch.io",
+        "lichess.org",
+        "minecraft.net",
+        "nintendo.com",
+        "playstation.com",
+        "riotgames.com",
+        "roblox.com",
+        "rockstargames.com",
+        "square-enix.com",
+        "steamcommunity.com",
+        "steampowered.com",
+        "ubisoft.com",
+        "xbox.com"
+      ],
+      "folder": "Gaming",
+      "tags": [
+        "gaming"
+      ]
+    },
+    {
+      "domains": [
+        "att.com",
+        "coned.com",
+        "convergeict.com",
+        "dhl.com",
+        "duke-energy.com",
+        "ee.co.uk",
+        "fedex.com",
+        "globe.com.ph",
+        "manilawater.com",
+        "mayniladwater.com.ph",
+        "meralco.com.ph",
+        "pldt.com",
+        "royalmail.com",
+        "sce.com",
+        "smart.com.ph",
+        "spectrum.com",
+        "t-mobile.com",
+        "ups.com",
+        "usps.com",
+        "verizon.com",
+        "vodafone.com",
+        "xfinity.com"
+      ],
+      "folder": "Utilities",
+      "tags": [
+        "utilities"
+      ]
     }
   ]
 }
@@ -850,7 +1226,7 @@ help pages as of late 2026 and should be refreshed from <https://2fa.directory> 
   "summary": "Which sites share a sign-in, where to change passwords and which sites offer 2FA.",
   "icon": "globe",
   "kinds": {
-    "domains": 4
+    "domains": 5
   }
 }
 ''',

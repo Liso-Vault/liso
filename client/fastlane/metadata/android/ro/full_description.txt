@@ -1,0 +1,43 @@
+Liso este managerul de parole open source care criptează tot pe dispozitivul tău înainte să plece oriunde. Parole, passkeys, coduri 2FA, notițe și fișiere pe care doar tu le poți citi. Fără e-mail pentru înscriere, fără reclame, fără urmărire.
+
+<b>Cheile tale, nu ale noastre</b>
+• Zero-knowledge: serverul de sincronizare stochează doar date pe care nu le poate citi. Echipa Liso nu îți poate vedea, reseta sau recupera seiful.
+• Criptare post-cuantică pentru partajare, accesul de urgență și asocierea dispozitivelor (X-Wing cu ML-KEM-768), pe lângă XChaCha20-Poly1305 și Argon2id.
+• Fără e-mail sau nume de utilizator. O frază de recuperare de 24 de cuvinte și un Kit de urgență imprimabil te țin la control.
+• Deblochează cu amprenta, fața, un PIN sau un passkey. Blocarea automată, ștergerea clipboardului și protecția împotriva capturilor de ecran sunt incluse.
+
+<b>Completare automată peste tot</b>
+• Completarea automată din Android și Managerul de credențiale introduc conectările și passkeys în aplicații și browsere.
+• Extensie de browser pentru Chrome și Firefox, cu completare automată, solicitări de salvare și coduri 2FA.
+• Aplicații pentru iPhone, iPad, Mac, Android, Windows, Linux și web, în 34 de limbi.
+
+<b>Un seif pentru tot</b>
+• Conectări, carduri, identități, notițe securizate, conturi bancare, Wi-Fi, licențe software și propriile șabloane.
+• Autentificator 2FA integrat: scanează un cod QR și vezi codurile lângă parolă.
+• Fișiere criptate, cu previzualizări private pe dispozitivul tău.
+• Mai multe seifuri, foldere, etichete, favorite și un coș de 30 de zile.
+
+<b>Fii cu un pas înaintea breșelor</b>
+• Sănătatea parolelor găsește parole slabe, reutilizate și vechi, 2FA lipsă și site-uri nesigure.
+• Verificarea breșelor trimite doar primele 5 caractere ale unui hash, niciodată parola ta.
+• Generator de parole și fraze de acces puternice.
+
+<b>Partajează și planifică din timp</b>
+• Seifuri partajate cu rolurile Proprietar, Administrator, Editor și Cititor. Numerele de securitate confirmă cu cine partajezi.
+• Accesul de urgență oferă contactelor de încredere acces doar pentru vizualizare, după o perioadă de așteptare pe care o alegi.
+• Liso Families: Premium pentru până la 6 persoane, fiecare cu un seif privat.
+
+<b>Sincronizează cum vrei</b>
+• Liso Cloud: sincronizare criptată în timp real pe dispozitive nelimitate, gratuit.
+• Autogăzduire: rulează serverul de sincronizare open source în propriul cont Cloudflare, gratuit, cu toate funcțiile deblocate.
+• Doar acest dispozitiv: un seif complet offline, care nu părăsește niciodată telefonul tău.
+
+<b>Open source, fără blocare</b>
+• Aplicațiile, extensia și serverul de sincronizare sunt open source (AGPL-3.0). Oricine poate verifica codul.
+• Importă din Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass sau CSV.
+• Exportă oricând ca backup criptat sau CSV/JSON.
+• Pentru dezvoltatori: CLI-ul liso injectează secrete în comenzi, iar agenții AI pot cere elemente doar cu aprobarea ta.
+
+Site web: https://lisovault.com
+Termeni de utilizare: https://lisovault.com/terms
+Politica de confidențialitate: https://lisovault.com/privacy

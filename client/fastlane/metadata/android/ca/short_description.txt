@@ -1,0 +1,1 @@
+Gestor obert i postquàntic amb 2FA, claus d'accés i fitxers.

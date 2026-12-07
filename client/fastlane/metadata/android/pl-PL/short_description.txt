@@ -1,0 +1,1 @@
+Menedżer haseł open source: ochrona postkwantowa, 2FA, klucze dostępu i pliki.

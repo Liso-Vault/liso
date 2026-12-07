@@ -1,0 +1,43 @@
+Liso adalah pengelola kata sandi sumber terbuka yang mengenkripsi semuanya di perangkat Anda sebelum dikirim ke mana pun. Kata sandi, passkey, kode 2FA, catatan, dan file hanya bisa dibaca oleh Anda. Daftar tanpa email, tanpa iklan, tanpa pelacakan.
+
+<b>Kunci milik Anda, bukan kami</b>
+• Zero-knowledge: server sinkronisasi hanya menyimpan data yang tidak bisa dibacanya. Tim Liso tidak dapat melihat, mereset, atau memulihkan brankas Anda.
+• Enkripsi pasca-kuantum untuk berbagi, akses darurat, dan penautan perangkat (X-Wing dengan ML-KEM-768), di atas XChaCha20-Poly1305 dan Argon2id.
+• Tanpa email atau nama pengguna akun. Frasa pemulihan 24 kata dan Kit Darurat yang bisa dicetak membuat Anda tetap memegang kendali.
+• Buka kunci dengan sidik jari, wajah, PIN, atau passkey. Kunci otomatis, pembersihan papan klip, dan perlindungan tangkapan layar sudah tersedia.
+
+<b>Isi otomatis di mana saja</b>
+• Android Autofill dan Credential Manager mengisi login dan passkey di aplikasi dan browser.
+• Ekstensi browser untuk Chrome dan Firefox dengan isi otomatis, perintah simpan, dan kode 2FA.
+• Aplikasi untuk iPhone, iPad, Mac, Android, Windows, Linux, dan web, dalam 34 bahasa.
+
+<b>Satu brankas untuk semuanya</b>
+• Login, kartu, identitas, catatan aman, rekening bank, Wi-Fi, lisensi perangkat lunak, dan templat Anda sendiri.
+• Autentikator 2FA bawaan: pindai kode QR dan dapatkan kode tepat di samping kata sandi.
+• File terenkripsi dengan pratinjau privat di perangkat Anda.
+• Banyak brankas, folder, tag, favorit, dan sampah 30 hari.
+
+<b>Selangkah di depan kebocoran data</b>
+• Kesehatan Kata Sandi menemukan kata sandi yang lemah, dipakai ulang, dan lama, 2FA yang belum aktif, serta situs tidak aman.
+• Pemeriksaan kebocoran hanya mengirim 5 karakter pertama dari hash, tidak pernah kata sandi Anda.
+• Generator kata sandi dan frasa sandi yang kuat.
+
+<b>Berbagi dan bersiap lebih dulu</b>
+• Brankas bersama dengan peran Pemilik, Admin, Editor, dan Pelihat. Nomor keamanan memastikan dengan siapa Anda berbagi.
+• Akses Darurat memberi kontak tepercaya akses hanya-lihat setelah masa tunggu yang Anda tentukan.
+• Liso Families: Premium untuk hingga 6 orang, masing-masing dengan brankas pribadi.
+
+<b>Sinkronisasi sesuai cara Anda</b>
+• Liso Cloud: sinkronisasi terenkripsi realtime di perangkat tanpa batas, gratis.
+• Hosting mandiri: jalankan server sinkronisasi sumber terbuka di akun Cloudflare Anda sendiri, gratis, dengan semua fitur terbuka.
+• Hanya Perangkat Ini: brankas yang sepenuhnya offline dan tidak pernah meninggalkan ponsel Anda.
+
+<b>Sumber terbuka, tanpa jebakan vendor</b>
+• Aplikasi, ekstensi, dan server sinkronisasi bersumber terbuka (AGPL-3.0). Siapa pun bisa memeriksa kodenya.
+• Impor dari Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass, atau CSV.
+• Ekspor kapan saja sebagai cadangan terenkripsi atau CSV/JSON.
+• Untuk developer: CLI liso menyuntikkan rahasia ke perintah, dan agen AI hanya dapat meminta item dengan persetujuan Anda.
+
+Situs web: https://lisovault.com
+Ketentuan Penggunaan: https://lisovault.com/terms
+Kebijakan Privasi: https://lisovault.com/privacy

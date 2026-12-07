@@ -598,6 +598,11 @@ export function checkPackFiles(
           `formHints[${i}]: ${h.domain} is a public suffix`,
           path,
         );
+    for (const rule of doc.rules ?? [])
+      for (const domain of rule.domains)
+        if (registrableDomain(domain) !== domain) {
+          add("domain.not-registrable", "error", `rules: ${domain} is not registrable`, path);
+        }
     for (const [i, t] of (doc.twoFactor ?? []).entries())
       if (registrableDomain(t.domain) === null)
         add(

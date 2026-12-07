@@ -19,6 +19,8 @@ import '../../ui/adaptive_sheet.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../cloud/cloud_plan.dart' show privacyUrl, termsUrl;
+import 'support_chat_client.dart' show supportChatEnabled;
+import 'support_chat_screen.dart';
 
 /// Official Liso support email (README.md, SUPPORT.md).
 const String supportEmail = 'hello@lisovault.com';
@@ -149,6 +151,7 @@ Uri buildSupportEmailUri({
   SupportContext context = SupportContext.settings,
   SupportDetails details = const SupportDetails(),
   String? diagnosticsJson,
+  String? questionSummary,
   String? bodyPrompt,
   String? tryingPrompt,
   String? detailsNote,
@@ -160,6 +163,11 @@ Uri buildSupportEmailUri({
     ?details.platformShort,
   ].join(' · ');
   final b = StringBuffer();
+  if (questionSummary != null && questionSummary.isNotEmpty) {
+    b
+      ..writeln(questionSummary)
+      ..writeln();
+  }
   for (final prompt in [bodyPrompt, tryingPrompt]) {
     if (prompt == null || prompt.isEmpty) continue;
     b
@@ -280,6 +288,7 @@ Future<void> emailSupport(
   WidgetRef ref, {
   required SupportContext supportContext,
   String? diagnosticsJson,
+  String? questionSummary,
   Future<bool> Function(Uri uri)? launcher,
 }) async {
   final details = await collectSupportDetails(context, ref);
@@ -287,6 +296,7 @@ Future<void> emailSupport(
     context: supportContext,
     details: details,
     diagnosticsJson: diagnosticsJson,
+    questionSummary: questionSummary,
     bodyPrompt: t('support_email_prompt'),
     tryingPrompt: t('support_email_trying'),
     detailsNote: t('support_email_details_note'),
@@ -332,6 +342,22 @@ Future<void> showSupportSheet(
       shrinkWrap: true,
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
       children: [
+        if (supportChatEnabled)
+          ListTile(
+            key: const Key('support.chat'),
+            leading: const Icon(Symbols.chat_rounded),
+            title: Text(t('ask_liso_help')),
+            onTap: () {
+              Navigator.of(sheetCtx).pop();
+              unawaited(
+                showSupportChat(
+                  context,
+                  supportContext: sc,
+                  onDiagnostics: onDiagnostics,
+                ),
+              );
+            },
+          ),
         ListTile(
           key: const Key('support.email'),
           leading: const Icon(Symbols.mail_rounded),

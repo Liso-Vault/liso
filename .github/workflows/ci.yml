@@ -197,6 +197,34 @@ jobs:
       - name: Test
         run: flutter test
 
+  foss_android:
+    name: Android FOSS build (F-Droid check)
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true' || github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Build Android FOSS APK without closed defines
+        run: flutter build apk --release --flavor foss
+      - name: Check APK contains zero proprietary Google code
+        run: bash tool/check_foss_apk.sh build/app/outputs/flutter-apk/app-foss-release.apk
+
   packs:
     name: Packs
     needs: changes
@@ -220,7 +248,7 @@ jobs:
   result:
     name: CI result
     if: always()
-    needs: [changes, typescript, sync, dart, flutter, packs]
+    needs: [changes, typescript, sync, dart, flutter, foss_android, packs]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

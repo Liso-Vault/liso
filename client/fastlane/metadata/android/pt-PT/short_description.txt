@@ -1,0 +1,1 @@
+Gestor aberto e pós-quântico com 2FA, passkeys e ficheiros.

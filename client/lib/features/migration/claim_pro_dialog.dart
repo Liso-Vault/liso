@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
+import '../../ui/adaptive_sheet.dart';
+import '../../ui/phrase_input.dart';
 
 /// Dialog for Path 4 (v1 Pro / Lifetime carry-over): v1 recovery phrase + optional Gumroad key.
 /// Whether the dialog offers the Gumroad license key field. Not on iOS or macOS: App Store
@@ -14,9 +16,14 @@ bool get showGumroadKeyField =>
         defaultTargetPlatform != TargetPlatform.macOS);
 
 class ClaimProDialog extends StatefulWidget {
-  const ClaimProDialog({super.key, this.initialPhrase = ''});
+  const ClaimProDialog({
+    super.key,
+    this.initialPhrase = '',
+    this.isSheet = false,
+  });
 
   final String initialPhrase;
+  final bool isSheet;
 
   @override
   State<ClaimProDialog> createState() => _ClaimProDialogState();
@@ -44,29 +51,30 @@ class _ClaimProDialogState extends State<ClaimProDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AdaptiveDialogSurface(
+    isSheet: widget.isSheet,
+    dialogWidth: 480,
     title: Text(t('v1_pro_claim')),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            key: const Key('migration.pro_claim.phrase'),
-            controller: _phrase,
-            autofocus: true,
-            maxLines: 3,
-            keyboardType: TextInputType.multiline,
-            textCapitalization: TextCapitalization.none,
-            autocorrect: false,
-            enableSuggestions: false,
-            enableIMEPersonalizedLearning: false,
-            textInputAction: TextInputAction.next,
-            style: const TextStyle(fontFamily: 'monospace'),
-            decoration: InputDecoration(
-              labelText: t('v1_recovery_phrase'),
-              helperText: t('v1_phrase_needed'),
+          Text(
+            t('v1_phrase_needed'),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
+          ),
+          const SizedBox(height: 12),
+          PhraseInputGrid(
+            controller: _phrase,
+            fieldKey: const Key('migration.pro_claim.phrase'),
+            keyPrefix: 'migration.pro_claim.phrase',
+            initialWordCount: 12,
+            autofocus: true,
+            label: t('v1_recovery_phrase'),
+            onSubmitted: showGumroadKeyField ? null : _submit,
           ),
           if (showGumroadKeyField) const SizedBox(height: 16),
           if (showGumroadKeyField)

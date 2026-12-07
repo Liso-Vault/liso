@@ -1,0 +1,168 @@
+# Builds the Google-free `foss` Android APK from public source, verifies zero proprietary Google
+# code via `client/tool/check_foss_apk.sh`, and builds an F-Droid repository artifact (with
+# `client/fastlane/metadata/android/`). When `FDROID_KEYSTORE_BASE64`, `FDROID_KEY_PASS`, and
+# `FDROID_REPO_URL` are configured, it can also publish a self-hosted F-Droid repository.
+name: Release Android FOSS & F-Droid
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      official_build:
+        description: "Set LISO_OFFICIAL_BUILD=true (web checkout) instead of pure FOSS defaults"
+        type: boolean
+        required: false
+        default: false
+      publish_fdroid_repo:
+        description: "Publish signed F-Droid repo to gh-pages (requires FDROID_* secrets)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-fdroid-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+
+jobs:
+  build_foss_apk:
+    name: Build & verify Android FOSS APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      apk_name: ${{ steps.meta.outputs.apk_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Read version from client/pubspec.yaml
+        id: meta
+        run: |
+          ver=$(sed -n 's/^version:[[:space:]]*\([0-9.]*\)+.*/\1/p' client/pubspec.yaml | tr -d '\r')
+          if [[ -z "$ver" ]]; then
+            echo "::error::Could not parse version from client/pubspec.yaml"
+            exit 1
+          fi
+          if [[ "${{ github.ref_type }}" == "tag" && "${{ github.ref_name }}" != "v$ver" ]]; then
+            echo "::error::Tag ${{ github.ref_name }} does not match client/pubspec.yaml version v$ver"
+            exit 1
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "apk_name=Liso-${ver}-android-foss.apk" >> "$GITHUB_OUTPUT"
+
+      - name: Build Android FOSS APK
+        working-directory: client
+        env:
+          OFFICIAL_BUILD: ${{ inputs.official_build }}
+        run: |
+          flutter pub get
+          defines=(
+            "--dart-define=LISO_API_URL=https://api.lisovault.com"
+            "--dart-define=LISO_PASSKEY_RP_ID=lisovault.com"
+            "--dart-define=LISO_OFFICIAL_BUILD=${OFFICIAL_BUILD:-false}"
+          )
+          flutter build apk --release --flavor foss "${defines[@]}"
+
+      - name: Verify APK contains zero proprietary Google code
+        working-directory: client
+        run: bash tool/check_foss_apk.sh build/app/outputs/flutter-apk/app-foss-release.apk
+
+      - name: Stage APK and SHA256SUMS
+        run: |
+          mkdir -p dist
+          cp client/build/app/outputs/flutter-apk/app-foss-release.apk "dist/${{ steps.meta.outputs.apk_name }}"
+          (cd dist && sha256sum "${{ steps.meta.outputs.apk_name }}" > SHA256SUMS-android-foss.txt)
+
+      - name: Attest FOSS APK provenance
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.apk
+
+      - name: Upload FOSS APK artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: liso-android-foss
+          path: dist/*
+          if-no-files-found: error
+
+  fdroid_repo:
+    name: Build self-hosted F-Droid repo
+    needs: build_foss_apk
+    if: github.ref_type == 'tag' || inputs.publish_fdroid_repo == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: liso-android-foss
+          path: dist
+
+      - name: Build F-Droid repo metadata (when FDROID_KEYSTORE_BASE64 is configured)
+        env:
+          FDROID_KEYSTORE_BASE64: ${{ secrets.FDROID_KEYSTORE_BASE64 }}
+          FDROID_KEY_ALIAS: ${{ vars.FDROID_KEY_ALIAS || 'liso-fdroid' }}
+          FDROID_KEY_PASS: ${{ secrets.FDROID_KEY_PASS }}
+          FDROID_REPO_URL: ${{ vars.FDROID_REPO_URL }}
+          APK_NAME: ${{ needs.build_foss_apk.outputs.apk_name }}
+        run: |
+          if [[ -z "$FDROID_KEYSTORE_BASE64" || -z "$FDROID_KEY_PASS" || -z "$FDROID_REPO_URL" ]]; then
+            echo "::notice::FDROID_KEYSTORE_BASE64 / FDROID_KEY_PASS / FDROID_REPO_URL not configured; skipping self-hosted F-Droid repo index."
+            exit 0
+          fi
+          python3 -m pip install --user fdroidserver
+          export PATH="$HOME/.local/bin:$PATH"
+          mkdir -p fdroid-site/fdroid/repo
+          echo "$FDROID_KEYSTORE_BASE64" | base64 -d > fdroid-site/fdroid/keystore.p12
+          chmod 600 fdroid-site/fdroid/keystore.p12
+          cp "dist/$APK_NAME" fdroid-site/fdroid/repo/
+          cp -R client/fastlane/metadata/android fdroid-site/fdroid/metadata
+          cat > fdroid-site/fdroid/config.yml <<EOF
+          repo_url: "$FDROID_REPO_URL"
+          repo_name: "Liso F-Droid Repository"
+          repo_description: "Official Google-free FOSS builds of Liso Password Manager."
+          keystore: "keystore.p12"
+          repo_keyalias: "$FDROID_KEY_ALIAS"
+          keypass: "$FDROID_KEY_PASS"
+          keystorepass: "$FDROID_KEY_PASS"
+          EOF
+          (cd fdroid-site/fdroid && fdroid update --create-metadata --use-date-from-apk)
+          rm -f fdroid-site/fdroid/keystore.p12 fdroid-site/fdroid/config.yml
+          echo "F-Droid repo generated under fdroid-site/fdroid/repo"
+
+      - name: Upload F-Droid repo artifact
+        if: hashFiles('fdroid-site/fdroid/repo/index-v2.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: liso-fdroid-repo
+          path: fdroid-site/fdroid/repo/**

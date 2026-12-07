@@ -1,0 +1,43 @@
+Liso ialah pengurus kata laluan sumber terbuka yang menyulitkan semuanya pada peranti anda sebelum dihantar ke mana-mana. Kata laluan, passkey, kod 2FA, nota dan fail hanya boleh dibaca oleh anda. Tiada e-mel untuk mendaftar, tiada iklan, tiada penjejakan.
+
+<b>Kunci anda, bukan kunci kami</b>
+• Zero-knowledge: pelayan penyelarasan hanya menyimpan data yang tidak dapat dibacanya. Pasukan Liso tidak dapat melihat, menetapkan semula atau memulihkan peti besi anda.
+• Penyulitan pasca-kuantum untuk perkongsian, akses kecemasan dan penggandingan peranti (X-Wing dengan ML-KEM-768), di atas XChaCha20-Poly1305 dan Argon2id.
+• Tiada e-mel atau nama pengguna akaun. Frasa pemulihan 24 perkataan dan Kit Kecemasan yang boleh dicetak memastikan anda terus mengawal.
+• Buka kunci dengan cap jari, wajah, PIN atau passkey. Kunci automatik, pengosongan papan klip dan perlindungan tangkapan skrin sudah disertakan.
+
+<b>Autolengkap di mana-mana</b>
+• Android Autofill dan Credential Manager melengkapkan log masuk dan passkey dalam aplikasi dan pelayar.
+• Sambungan pelayar untuk Chrome dan Firefox dengan autolengkap, gesaan simpan dan kod 2FA.
+• Aplikasi untuk iPhone, iPad, Mac, Android, Windows, Linux dan web, dalam 34 bahasa.
+
+<b>Satu peti besi untuk semuanya</b>
+• Log masuk, kad, identiti, nota selamat, akaun bank, Wi-Fi, lesen perisian dan templat anda sendiri.
+• Pengesah 2FA terbina dalam: imbas kod QR dan dapatkan kod bersebelahan kata laluan.
+• Fail tersulit dengan pratonton peribadi pada peranti anda.
+• Berbilang peti besi, folder, tag, kegemaran dan sampah 30 hari.
+
+<b>Selangkah di hadapan pelanggaran data</b>
+• Kesihatan Kata Laluan mengesan kata laluan yang lemah, digunakan semula dan lama, 2FA yang tiada, serta tapak tidak selamat.
+• Semakan pelanggaran hanya menghantar 5 aksara pertama cincangan (hash), tidak sekali-kali kata laluan anda.
+• Penjana kata laluan dan frasa laluan yang kukuh.
+
+<b>Kongsi dan bersedia awal</b>
+• Peti besi dikongsi dengan peranan Pemilik, Pentadbir, Editor dan Penonton. Nombor keselamatan mengesahkan dengan siapa anda berkongsi.
+• Akses Kecemasan memberi kenalan dipercayai akses lihat sahaja selepas tempoh menunggu yang anda pilih.
+• Liso Families: Premium untuk sehingga 6 orang, masing-masing dengan peti besi peribadi.
+
+<b>Penyelarasan mengikut cara anda</b>
+• Liso Cloud: penyelarasan tersulit masa nyata merentas peranti tanpa had, percuma.
+• Hos sendiri: jalankan pelayan penyelarasan sumber terbuka pada akaun Cloudflare anda sendiri, percuma, dengan semua ciri dibuka.
+• Peranti Ini Sahaja: peti besi luar talian sepenuhnya yang tidak pernah meninggalkan telefon anda.
+
+<b>Sumber terbuka, tanpa penguncian vendor</b>
+• Aplikasi, sambungan dan pelayan penyelarasan bersumber terbuka (AGPL-3.0). Sesiapa sahaja boleh menyemak kodnya.
+• Import daripada Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass atau CSV.
+• Eksport pada bila-bila masa sebagai sandaran tersulit atau CSV/JSON.
+• Untuk pembangun: CLI liso menyuntik rahsia ke dalam arahan, dan ejen AI hanya boleh meminta item dengan kelulusan anda.
+
+Laman web: https://lisovault.com
+Terma Penggunaan: https://lisovault.com/terms
+Dasar Privasi: https://lisovault.com/privacy

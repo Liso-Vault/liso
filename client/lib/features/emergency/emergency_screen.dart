@@ -15,6 +15,7 @@ import '../../core/file_io.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../state/vault_repository.dart';
+import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/humane_time.dart';
 import '../../ui/safety_number.dart';
@@ -176,29 +177,32 @@ Future<bool> _compareSafetyNumber(
     return false;
   }
   if (!context.mounted) return false;
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (c) => AlertDialog(
+  final ok = await showResponsiveDialog<bool>(
+    context,
+    builder: (c, isSheet) => AdaptiveDialogSurface(
+      isSheet: isSheet,
       title: Text(t('safety_number')),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (id.trust == IdentityTrust.changed) ...[
-            Text(
-              t('safety_number_changed_desc'),
-              style: TextStyle(color: Theme.of(c).colorScheme.error),
-            ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (id.trust == IdentityTrust.changed) ...[
+              Text(
+                t('safety_number_changed_desc'),
+                style: TextStyle(color: Theme.of(c).colorScheme.error),
+              ),
+              const SizedBox(height: 12),
+            ],
+            Text(t('liso_id'), style: Theme.of(c).textTheme.labelLarge),
+            SelectableText(displayLisoId(id.lisoId)),
             const SizedBox(height: 12),
+            Text(t('safety_number'), style: Theme.of(c).textTheme.labelLarge),
+            SafetyNumberText(n),
+            const SizedBox(height: 12),
+            Text(message),
           ],
-          Text(t('liso_id'), style: Theme.of(c).textTheme.labelLarge),
-          SelectableText(displayLisoId(id.lisoId)),
-          const SizedBox(height: 12),
-          Text(t('safety_number'), style: Theme.of(c).textTheme.labelLarge),
-          SafetyNumberText(n),
-          const SizedBox(height: 12),
-          Text(message),
-        ],
+        ),
       ),
       actions: [
         TextButton(
@@ -225,20 +229,18 @@ Future<bool> _compareSafetyNumber(
 
 /// Asks for a wait period of 1–30 days.
 Future<int?> _pickWaitDays(BuildContext context, {int initial = 7}) =>
-    showDialog<int>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: Text(t('emergency_wait_period')),
+    showAdaptiveSheet<int>(
+      context,
+      title: t('emergency_wait_period'),
+      builder: (c) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.only(bottom: 12),
         children: [
           for (final d in const [1, 2, 3, 5, 7, 14, 21, 30])
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, d),
-              child: Row(
-                children: [
-                  Expanded(child: Text(tp('emergency_wait_days', d))),
-                  if (d == initial) const Icon(Symbols.check_rounded),
-                ],
-              ),
+            ListTile(
+              title: Text(tp('emergency_wait_days', d)),
+              trailing: d == initial ? const Icon(Symbols.check_rounded) : null,
+              onTap: () => Navigator.pop(c, d),
             ),
         ],
       ),
@@ -273,7 +275,7 @@ class EmergencyAccessScreen extends ConsumerWidget {
             icon: const Icon(Symbols.refresh_rounded),
             onPressed: () => _refresh(ref),
           ),
-          if (!isPhoneLayout(context)) const ShellActions(),
+          if (!isPhoneLayout(context)) const ShellActions(showSync: false),
         ],
       ),
       body: LayoutBuilder(

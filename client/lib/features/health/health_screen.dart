@@ -14,6 +14,7 @@ import '../../state/vault_repository.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/adaptive_sheet.dart';
 import '../../ui/humane_time.dart';
+import '../../ui/icons.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../cloud/cloud_plan.dart';
@@ -21,6 +22,7 @@ import '../cloud/upsell.dart' show TitleWithTrialTag;
 import '../shell/adaptive_shell.dart';
 import '../vault/field_views.dart';
 import '../vault/item_extras.dart' show bestPasswordChangeUrl;
+import 'guided_rotation.dart';
 import '../vault/vault_state.dart';
 import '../../ui/insets.dart';
 
@@ -48,6 +50,7 @@ class BreachHit {
     this.title,
     this.count, {
     this.updatedAt,
+    this.fieldId,
   });
   final String vaultId;
   final String itemId;
@@ -56,6 +59,7 @@ class BreachHit {
 
   /// The item's `updatedAt` when it was scanned; a later edit drops the hit until a rescan.
   final int? updatedAt;
+  final String? fieldId;
 }
 
 /// Checks every password with the HIBP range API (k-anonymity: only 5 hex chars of the SHA-1
@@ -83,6 +87,7 @@ Future<List<BreachHit>> checkBreaches(Liso liso, {HibpClient? client}) async {
               vi.item.title,
               n,
               updatedAt: vi.item.updatedAt,
+              fieldId: f.id,
             ),
           );
           break;
@@ -96,7 +101,9 @@ Future<List<BreachHit>> checkBreaches(Liso liso, {HibpClient? client}) async {
 }
 
 class HealthScreen extends ConsumerStatefulWidget {
-  const HealthScreen({super.key});
+  const HealthScreen({super.key, this.startRotation = false});
+
+  final bool startRotation;
 
   @override
   ConsumerState<HealthScreen> createState() => _HealthScreenState();
@@ -123,7 +130,14 @@ IconData _kindIcon(HealthIssueKind k) => switch (k) {
 
 /// One row of a category's detail list.
 class _Affected {
-  const _Affected(this.vaultId, this.itemId, this.title, this.detail);
+  const _Affected(
+    this.vaultId,
+    this.itemId,
+    this.title,
+    this.detail,
+    this.target,
+  );
+  final RotationTarget? target;
   final String vaultId;
   final String itemId;
   final String title;
@@ -137,6 +151,32 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
 
   /// Wide screens: the category shown on the right (a kind name, or 'breaches').
   String? _selected;
+
+  bool _startedRotation = false;
+
+  @override
+  void didUpdateWidget(covariant HealthScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.startRotation) _startedRotation = false;
+  }
+
+  List<RotationTarget> _rotationQueue(HealthReport report) {
+    final repo = ref.read(vaultRepositoryProvider);
+    if (repo == null) return [];
+    final seen = <(String, String, String)>{};
+    return [
+      for (final (vault, id, field) in [
+        for (final b in _visibleBreaches() ?? const <BreachHit>[])
+          (b.vaultId, b.itemId, b.fieldId),
+        for (final kind in [HealthIssueKind.reused, HealthIssueKind.weak])
+          for (final i in report.of(kind)) (i.vaultId, i.itemId, i.fieldId),
+      ])
+        if (canRotate(repo, (vault, id, field)))
+          if (rotationField(repo.find(vault, id)!.item, field)
+              case final actual?)
+            if (seen.add((vault, id, actual.id))) (vault, id, actual.id),
+    ];
+  }
 
   Future<void> _checkBreaches() async {
     if (_scanning || _confirmingScan) return;
@@ -207,6 +247,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
               b.itemId,
               b.title,
               t('breach_count', args: {'n': formatCount(b.count)}),
+              (b.vaultId, b.itemId, b.fieldId),
             ),
         ],
       );
@@ -217,7 +258,15 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
       _kindIcon(kind),
       [
         for (final i in r.of(kind))
-          _Affected(i.vaultId, i.itemId, i.title, i.detail),
+          _Affected(
+            i.vaultId,
+            i.itemId,
+            i.title,
+            i.detail,
+            kind == HealthIssueKind.weak || kind == HealthIssueKind.reused
+                ? (i.vaultId, i.itemId, i.fieldId)
+                : null,
+          ),
       ],
     );
   }
@@ -274,6 +323,13 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
         _selected ?? (wide && kinds.isNotEmpty ? kinds.first.name : null);
 
     final visibleBreaches = _visibleBreaches();
+    final queue = _rotationQueue(r);
+    if (widget.startRotation && !_startedRotation) {
+      _startedRotation = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && queue.isNotEmpty) showGuidedRotation(context, queue);
+      });
+    }
     // The Health tab's own list (not the copy under Settings) scrolls to the top on reselect.
     final overview = ListView(
       controller: GoRouterState.of(context).matchedLocation == '/health'
@@ -281,6 +337,18 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
           : null,
       padding: EdgeInsets.only(bottom: bottomInset(context, extra: 32)),
       children: [
+        if (queue.isNotEmpty)
+          ListTile(
+            leading: const Icon(Symbols.password_rounded),
+            title: Text(t('guided_rotation')),
+            trailing: Text('${queue.length}'),
+            onTap: () => showGuidedRotation(context, queue),
+          ),
+        ListTile(
+          leading: const Icon(Symbols.fact_check_rounded),
+          title: Text(t('smart_cleanup')),
+          onTap: () => context.push('/vault/cleanup'),
+        ),
         Padding(
           padding: const EdgeInsets.all(24),
           child: Row(
@@ -541,14 +609,36 @@ class _AffectedList extends ConsumerWidget {
               final changeUrl = item == null
                   ? null
                   : bestPasswordChangeUrl(item, packs);
+              final target = a.target;
+              final canFix =
+                  target != null && repo != null && canRotate(repo, target);
               return ListTile(
-                leading: Monogram(a.title.isEmpty ? '?' : a.title, size: 40),
+                leading: item == null
+                    ? ItemAvatar(
+                        template: null,
+                        title: a.title,
+                        vaultId: a.vaultId,
+                        size: 40,
+                      )
+                    : ItemAvatar(
+                        template: repo?.templateFor(item),
+                        title: item.title,
+                        item: item,
+                        vaultId: a.vaultId,
+                        size: 40,
+                      ),
                 title: Text(a.title.isEmpty ? t('untitled') : a.title),
                 subtitle: a.detail == null ? null : Text(a.detail!),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (changeUrl != null)
+                    if (canFix)
+                      IconButton(
+                        tooltip: t('guided_rotation'),
+                        icon: const Icon(Symbols.password_rounded, size: 20),
+                        onPressed: () => showGuidedRotation(context, [target]),
+                      ),
+                    if (!canFix && changeUrl != null)
                       IconButton(
                         tooltip: t('change_password_site'),
                         icon: const Icon(Symbols.open_in_new_rounded, size: 20),

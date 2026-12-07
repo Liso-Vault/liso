@@ -392,11 +392,51 @@ class VaultEngine {
     () => putLocked(vaultId, payload, recordId: recordId, fileIds: fileIds),
   );
 
+  /// Writes a prepared batch while holding the engine lock. The builder can check current
+  /// record snapshots before producing writes. Publish the index changes only after commit.
+  Future<T> writeBatch<T>(
+    T Function(
+      List<(String, RecordPayload)> writes,
+      List<(String, String)> deletes,
+    )
+    prepare,
+  ) => exclusive(() async {
+    if (_closed) throw const LisoStateException('vault engine is closed');
+    final writes = <(String, RecordPayload)>[];
+    final deletes = <(String, String)>[];
+    final publish = <void Function()>[];
+    final result = prepare(writes, deletes);
+    if (writes.isEmpty && deletes.isEmpty) return result;
+    await store.transaction(() async {
+      for (final (vaultId, payload) in writes) {
+        await _putLocked(vaultId, payload, publish: publish);
+      }
+      for (final (vaultId, recordId) in deletes) {
+        await _deleteLocked(vaultId, recordId, publish: publish);
+      }
+    });
+    for (final change in publish) {
+      change();
+    }
+    return result;
+  });
+
   Future<DecryptedRecord> putLocked(
     String vaultId,
     RecordPayload payload, {
     String? recordId,
     List<String> fileIds = const [],
+  }) async {
+    await _putLocked(vaultId, payload, recordId: recordId, fileIds: fileIds);
+    return _index[vaultId]![recordId ?? recordIdOf(payload)]!;
+  }
+
+  Future<void> _putLocked(
+    String vaultId,
+    RecordPayload payload, {
+    String? recordId,
+    List<String> fileIds = const [],
+    List<void Function()>? publish,
   }) async {
     final v =
         _vaults[vaultId] ??
@@ -456,10 +496,17 @@ class VaultEngine {
     next.fileIds = {...next.fileIds, ...fileIds}.toList();
     await _dropUnsentMutation(vaultId, id);
     await store.putRecords([next]);
-    _index1(next, payload);
-    _emit(VaultChange(VaultChangeKind.upsert, vaultId, recordId: id));
-    if (!v.localOnly) onLocalWrite?.call(vaultId);
-    return _index[vaultId]![id]!;
+    void updateIndex() {
+      _index1(next, payload);
+      _emit(VaultChange(VaultChangeKind.upsert, vaultId, recordId: id));
+      if (!v.localOnly) onLocalWrite?.call(vaultId);
+    }
+
+    if (publish == null) {
+      updateIndex();
+    } else {
+      publish.add(updateIndex);
+    }
   }
 
   Future<void> _dropUnsentMutation(String vaultId, String recordId) async {
@@ -473,7 +520,22 @@ class VaultEngine {
   Future<void> delete(String vaultId, String recordId) =>
       exclusive(() => deleteLocked(vaultId, recordId));
 
-  Future<void> deleteLocked(String vaultId, String recordId) async {
+  Future<void> deleteLocked(String vaultId, String recordId) =>
+      _deleteLocked(vaultId, recordId);
+
+  Future<void> _deleteLocked(
+    String vaultId,
+    String recordId, {
+    List<void Function()>? publish,
+  }) async {
+    void deliver(void Function() change) {
+      if (publish == null) {
+        change();
+      } else {
+        publish.add(change);
+      }
+    }
+
     final v =
         _vaults[vaultId] ??
         (throw LisoNotFoundException('unknown vault $vaultId'));
@@ -487,8 +549,10 @@ class VaultEngine {
         (row.serverRev == 0 && (pm == null || pm.attempts == 0))) {
       await store.deletePendingMutation(vaultId, recordId);
       await store.deleteRecord(vaultId, recordId);
-      _index[vaultId]?.remove(recordId);
-      _emit(VaultChange(VaultChangeKind.delete, vaultId, recordId: recordId));
+      deliver(() {
+        _index[vaultId]?.remove(recordId);
+        _emit(VaultChange(VaultChangeKind.delete, vaultId, recordId: recordId));
+      });
       return;
     }
     if (!row.dirty) {
@@ -503,9 +567,11 @@ class VaultEngine {
     row.updatedByDevice = deviceId;
     await _dropUnsentMutation(vaultId, recordId);
     await store.putRecords([row]);
-    _index1(row, null);
-    _emit(VaultChange(VaultChangeKind.delete, vaultId, recordId: recordId));
-    onLocalWrite?.call(vaultId);
+    deliver(() {
+      _index1(row, null);
+      _emit(VaultChange(VaultChangeKind.delete, vaultId, recordId: recordId));
+      onLocalWrite?.call(vaultId);
+    });
   }
 
   /// Re-encrypts the local version of a dirty record under the vault's current epoch (after a
@@ -900,7 +966,7 @@ class VaultEngine {
 
   Future<void> close() async {
     _closed = true;
-    clear();
+    await exclusive(() async => clear());
     await _changes.close();
     await _warnings.close();
   }

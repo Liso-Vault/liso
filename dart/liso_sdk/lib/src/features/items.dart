@@ -180,6 +180,7 @@ class ItemService {
   ItemRecord newItem({
     required String templateId,
     required String title,
+    String? icon,
     Map<String, Object?> values = const {},
     String? folderId,
     List<String> tags = const [],
@@ -229,6 +230,7 @@ class ItemService {
         templateVersion: t.version,
       ),
       title: title,
+      icon: icon,
       fields: fields,
       urls: urls,
       appIds: const [],
@@ -250,6 +252,7 @@ class ItemService {
     String? vaultId,
     required String templateId,
     required String title,
+    String? icon,
     Map<String, Object?> values = const {},
     String? folderId,
     List<String> tags = const [],
@@ -261,6 +264,7 @@ class ItemService {
     final item = newItem(
       templateId: templateId,
       title: title,
+      icon: icon,
       values: values,
       folderId: folderId,
       tags: tags,
@@ -277,8 +281,15 @@ class ItemService {
 
   /// Saves [item] (insert or update). Bumps `updated_at` and records replaced secret values in
   /// `password_history` (newest first, at most 50).
-  Future<ItemRecord> save(String vaultId, ItemRecord item) async {
+  Future<ItemRecord> save(
+    String vaultId,
+    ItemRecord item, {
+    ItemRecord? expected,
+  }) => liso.engine.exclusive(() async {
     final old = get(vaultId, item.id);
+    if (expected != null && !identical(expected, old)) {
+      throw const LisoStateException('item changed before save');
+    }
     final now = liso.clock.nowMs();
     var history = item.passwordHistory;
     if (old != null) {
@@ -302,9 +313,9 @@ class ItemService {
       'updated_at': now,
       'password_history': [for (final h in history) h.toJson()],
     });
-    await liso.engine.put(vaultId, saved);
+    await liso.engine.putLocked(vaultId, saved);
     return saved;
-  }
+  });
 
   /// Sets one field value by field id and saves.
   Future<ItemRecord> setField(

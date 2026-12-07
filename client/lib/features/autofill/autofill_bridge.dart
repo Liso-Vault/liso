@@ -89,6 +89,19 @@ class AutofillBridge {
     }
   }
 
+  /// Marks Liso's in-app Test AutoFill sandbox form as active on Android so
+  /// [LisoAutofillService] allows filling/saving there while keeping vault screens blocked.
+  Future<void> setSandboxActive(bool active) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _channel.invokeMethod<void>('setSandboxActive', {'active': active});
+    } on MissingPluginException {
+      // Tests or unsupported targets.
+    } on PlatformException {
+      // Non-fatal.
+    }
+  }
+
   /// Pending native saves (passwords from `onSaveRequest`, passkeys created by the provider).
   /// They stay queued natively until [ackPendingSaves] removes them, so nothing is lost if the
   /// vault write fails or the app is killed first.

@@ -330,7 +330,20 @@ describe("TOTP / HOTP", () => {
       digits: 6,
       period: 30,
     });
+    expect(
+      parseOtpauth(
+        "\uFEFFotpauth://totp/Discord:user#1234?SECRET=jbswy3dpehpk3pxp&ALGORITHM=SHA-256&ISSUER=Discord",
+      ),
+    ).toEqual({
+      secret: "JBSWY3DPEHPK3PXP",
+      algorithm: "sha256",
+      digits: 6,
+      period: 30,
+      issuer: "Discord",
+      label: "user#1234",
+    });
     expect(() => parseOtpauth("not!base32")).toThrow();
+    expect(() => parseOtpauth("====")).toThrow();
   });
 });
 

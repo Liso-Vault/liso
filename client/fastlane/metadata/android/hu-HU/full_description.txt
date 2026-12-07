@@ -1,0 +1,43 @@
+A Liso a nyílt forráskódú jelszókezelő, amely mindent titkosít az eszközén, mielőtt bármi elhagyná azt. A jelszavakat, passkey-ket, 2FA-kódokat, jegyzeteket és fájlokat csak Ön olvashatja. Regisztrációhoz nem kell e-mail-cím, nincsenek hirdetések, nincs követés.
+
+<b>Az Ön kulcsai, nem a miénk</b>
+• Zero-knowledge: a szinkronszerver csak olvashatatlan adatot tárol. A Liso csapata nem láthatja, nem állíthatja vissza és nem állíthatja helyre az Ön széfjét.
+• Kvantumbiztos titkosítás a megosztáshoz, a vészhozzáféréshez és az eszközök párosításához (X-Wing ML-KEM-768-cal), az XChaCha20-Poly1305 és az Argon2id mellett.
+• Nincs fiókhoz e-mail-cím vagy felhasználónév. A 24 szavas helyreállítási kifejezés és a kinyomtatható vészhelyzeti csomag biztosítja az irányítást.
+• Feloldás ujjlenyomattal, arccal, PIN-kóddal vagy passkey-jel. Az automatikus zárolás, a vágólap törlése és a képernyőkép-védelem beépített.
+
+<b>Automatikus kitöltés mindenhol</b>
+• Az Android Autofill és a Credential Manager kitölti a bejelentkezéseket és a passkey-ket az alkalmazásokban és a böngészőkben.
+• Böngészőbővítmény Chrome-hoz és Firefoxhoz automatikus kitöltéssel, mentési felajánlásokkal és 2FA-kódokkal.
+• Alkalmazások iPhone-ra, iPadre, Macre, Androidra, Windowsra, Linuxra és weben, 34 nyelven.
+
+<b>Egyetlen széf mindenhez</b>
+• Bejelentkezések, kártyák, személyazonosságok, biztonságos jegyzetek, bankszámlák, Wi-Fi, szoftverlicencek és saját sablonok.
+• Beépített 2FA-hitelesítő: olvasson be egy QR-kódot, és a kódok a jelszó mellett vannak.
+• Titkosított fájlok privát előnézettel az eszközén.
+• Több széf, mappák, címkék, kedvencek és 30 napos kuka.
+
+<b>Maradjon az adatszivárgások előtt</b>
+• A Jelszóegészség megtalálja a gyenge, újrahasznált és régi jelszavakat, a hiányzó 2FA-t és a nem biztonságos oldalakat.
+• A szivárgásellenőrzés a hash-nek csak az első 5 karakterét küldi el, soha nem a jelszavát.
+• Generátor erős jelszavakhoz és jelmondatokhoz.
+
+<b>Megosztás és előrelátás</b>
+• Megosztott széfek Tulajdonos, Rendszergazda, Szerkesztő és Megtekintő szerepkörrel. A biztonsági számok igazolják, kivel oszt meg.
+• A Vészhozzáférés a választott várakozási idő után megtekintési hozzáférést ad a megbízható kapcsolatoknak.
+• Liso Families: Premium akár 6 embernek, mindenkinek saját, privát széffel.
+
+<b>Szinkronizálás az Ön módján</b>
+• Liso Cloud: valós idejű, titkosított szinkron korlátlan számú eszközön, ingyen.
+• Saját üzemeltetés: a nyílt forráskódú szinkronszerver a saját Cloudflare-fiókján, ingyen, minden funkcióval.
+• Csak ez az eszköz: teljesen offline széf, amely soha nem hagyja el a telefonját.
+
+<b>Nyílt forráskód, bezártság nélkül</b>
+• Az alkalmazások, a bővítmény és a szinkronszerver nyílt forráskódúak (AGPL-3.0). Bárki ellenőrizheti a kódot.
+• Importálás: Bitwarden, 1Password, LastPass, KeePass, Apple Passwords, Chrome, Firefox, Dashlane, NordPass, Proton Pass vagy CSV.
+• Exportálás bármikor titkosított biztonsági mentésként vagy CSV/JSON formátumban.
+• Fejlesztőknek: a liso CLI titkos adatokat ad a parancsoknak, az AI-ügynökök pedig csak az Ön jóváhagyásával kérhetnek elemeket.
+
+Weboldal: https://lisovault.com
+Felhasználási feltételek: https://lisovault.com/terms
+Adatvédelmi irányelvek: https://lisovault.com/privacy

@@ -1,0 +1,1 @@
+Trình quản lý mật khẩu mã nguồn mở, hậu lượng tử, có 2FA, passkey và tệp.

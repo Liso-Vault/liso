@@ -9,6 +9,7 @@ import 'package:liso/features/onboarding/welcome_screen.dart';
 import 'package:liso/features/unlock/unlock_screen.dart';
 import 'package:liso/features/vault/vault_screen.dart';
 import 'package:liso/state/providers.dart';
+import 'package:liso/ui/adaptive_sheet.dart';
 import 'package:liso_contracts/liso_contracts.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 import 'package:material_ui/material_ui.dart';
@@ -335,7 +336,7 @@ void main() {
     await settle(tester, rounds: 5);
     // Confirm the sign-out dialog.
     await tester.tap(find.descendant(
-      of: find.byType(AlertDialog),
+      of: find.byType(AdaptiveDialogSurface),
       matching: find.byType(FilledButton),
     ));
     await settle(tester, rounds: 15);

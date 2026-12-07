@@ -14,6 +14,7 @@ import android.provider.Settings
 import android.view.WindowManager
 import android.view.autofill.AutofillManager
 import com.liso.app.autofill.AutofillStore
+import com.liso.app.autofill.LisoAutofillService
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -125,6 +126,14 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     "clearCredentials" -> {
                         AutofillStore.clearCredentials(applicationContext)
+                        result.success(null)
+                    }
+                    "setSandboxActive" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            val args = call.arguments as? Map<*, *>
+                            LisoAutofillService.sandboxActive =
+                                (args?.get("active") as? Boolean) ?: false
+                        }
                         result.success(null)
                     }
                     "peekPendingSaves" -> {

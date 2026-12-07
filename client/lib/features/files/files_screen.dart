@@ -12,11 +12,13 @@ import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../state/vault_repository.dart';
 import '../../ui/dialogs.dart';
+import '../../ui/list_header.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../../ui/floating_tab_bar.dart';
 import '../../ui/adaptive_sheet.dart';
 import '../../ui/theme.dart';
+import '../cloud/upsell.dart' show TitleWithTrialTag;
 import '../shell/adaptive_shell.dart';
 import '../shell/sidebar.dart' show pointerDragsItems;
 import '../vault/field_views.dart';
@@ -300,99 +302,117 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
       }
     }
 
-    final toolbar = Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+    final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
+    final empty = subfolders.isEmpty && files.isEmpty;
+    final totalEntries = subfolders.length + files.length;
+    final searchHeader = Material(
+      color: scaffoldBg,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(
-            key: const Key('files.search'),
+          ListSearchField(
+            fieldKey: const Key('files.search'),
             controller: _search,
-            autocorrect: false,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Symbols.search_rounded),
-              hintText: t('search_files'),
-              suffixIcon: _q.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Symbols.clear_rounded),
-                      onPressed: () {
-                        _search.clear();
-                        setState(() => _q = '');
-                      },
-                    ),
-            ).pill(context),
+            query: _q,
+            hintText: t('search_files'),
             onChanged: (v) => setState(() => _q = v),
+            onClear: () {
+              _search.clear();
+              setState(() => _q = '');
+            },
           ),
-          const SizedBox(height: 4),
-          SizedBox(
-            height: 48,
-            child: Row(
-              children: [
-                Expanded(
-                  child: _Breadcrumbs(
-                    vaultId: vaultId,
-                    path: path,
-                    searching: q.isNotEmpty,
-                    onOpen: _openFolder,
-                  ),
-                ),
-                MenuAnchor(
-                  menuChildren: [
-                    for (final (v, label) in [
-                      ('name', t('sort_name')),
-                      ('date', t('sort_date_added')),
-                      ('size', t('sort_size')),
-                    ])
-                      MenuItemButton(
-                        leadingIcon: Icon(
-                          v == view.sort ? Symbols.check_rounded : null,
-                          size: 18,
-                        ),
-                        onPressed: () =>
-                            ref.read(filesViewProvider.notifier).setSort(v),
-                        child: Text(label),
-                      ),
+          if (vaults.length > 1)
+            SizedBox(
+              height: 48,
+              child: EdgeFade(
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  children: [
+                    FilterMenuChip<String>(
+                      key: const Key('files.vault_filter'),
+                      label:
+                          vaults
+                              .where((v) => v.$1.vaultId == vaultId)
+                              .firstOrNull
+                              ?.$2 ??
+                          t('vault'),
+                      selected:
+                          vaults.isNotEmpty &&
+                          vaultId != vaults.first.$1.vaultId,
+                      currentValue: vaultId,
+                      options: [
+                        for (final (v, name) in vaults) (v.vaultId, name),
+                      ],
+                      onSelected: ref.read(filesVaultProvider.notifier).set,
+                    ),
                   ],
-                  builder: (context, ctl, _) => IconButton(
-                    key: const Key('files.sort'),
-                    tooltip: t('sort'),
-                    icon: const Icon(Symbols.swap_vert_rounded),
-                    onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
-                  ),
                 ),
-                IconButton(
-                  key: const Key('files.layout'),
-                  tooltip: view.layout == 'grid'
-                      ? t('list_view')
-                      : t('grid_view'),
-                  icon: Icon(
-                    view.layout == 'grid'
-                        ? Symbols.view_list_rounded
-                        : Symbols.grid_view_rounded,
-                  ),
-                  onPressed: () => ref
-                      .read(filesViewProvider.notifier)
-                      .setLayout(view.layout == 'grid' ? 'list' : 'grid'),
-                ),
-                if (writable)
-                  IconButton(
-                    key: const Key('files.new_folder'),
-                    tooltip: t('new_folder'),
-                    icon: const Icon(Symbols.create_new_folder_rounded),
-                    onPressed: () async {
-                      final id = await newFolderDialog(
-                        context,
-                        ref,
-                        vaultId: vaultId,
-                        parentId: folderId,
-                      );
-                      if (id != null) _openFolder(id);
-                    },
-                  ),
-              ],
+              ),
             ),
+        ],
+      ),
+    );
+    final pinnedHeader = Material(
+      color: scaffoldBg,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (path.isNotEmpty || q.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: SizedBox(
+                height: 40,
+                child: _Breadcrumbs(
+                  vaultId: vaultId,
+                  path: path,
+                  searching: q.isNotEmpty,
+                  onOpen: _openFolder,
+                ),
+              ),
+            ),
+          ListMetaBar(
+            countKey: const Key('files.count'),
+            countLabel: tp('items_count', totalEntries),
+            sort: SortMenuButton<String>(
+              buttonKey: const Key('files.sort'),
+              value: view.sort,
+              options: [
+                ('name', t('sort_name')),
+                ('date', t('sort_date_added')),
+                ('size', t('sort_size')),
+              ],
+              onSelected: ref.read(filesViewProvider.notifier).setSort,
+            ),
+            trailing: [
+              CompactBarIconButton(
+                key: const Key('files.layout'),
+                tooltip: view.layout == 'grid'
+                    ? t('list_view')
+                    : t('grid_view'),
+                icon: view.layout == 'grid'
+                    ? Symbols.view_list_rounded
+                    : Symbols.grid_view_rounded,
+                onPressed: () => ref
+                    .read(filesViewProvider.notifier)
+                    .setLayout(view.layout == 'grid' ? 'list' : 'grid'),
+              ),
+              if (writable)
+                CompactBarIconButton(
+                  key: const Key('files.new_folder'),
+                  tooltip: t('new_folder'),
+                  icon: Symbols.create_new_folder_rounded,
+                  onPressed: () async {
+                    final id = await newFolderDialog(
+                      context,
+                      ref,
+                      vaultId: vaultId,
+                      parentId: folderId,
+                    );
+                    if (id != null) _openFolder(id);
+                  },
+                ),
+            ],
           ),
         ],
       ),
@@ -491,64 +511,72 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
       return tile;
     }
 
-    final empty = subfolders.isEmpty && files.isEmpty;
-    final Widget content = empty
-        ? EmptyState(
-            icon: q.isNotEmpty
-                ? Symbols.search_off_rounded
-                : Symbols.folder_open_rounded,
-            title: q.isNotEmpty
-                ? t('no_results')
-                : current != null
-                ? t('folder_empty')
-                : t('no_files'),
-            message: q.isNotEmpty || current != null
-                ? null
-                : t('no_files_desc'),
-            action: q.isEmpty && writable
-                ? FilledButton.icon(
-                    key: const Key('files.empty_upload'),
-                    onPressed: _progress == null
-                        ? () => _upload(vaultId, folderId)
-                        : null,
-                    icon: const Icon(Symbols.upload_rounded),
-                    label: Text(t('upload')),
-                  )
-                : null,
+    Widget entryAt(int i) => i < subfolders.length
+        ? folderTile(subfolders[i])
+        : fileTile(files[i - subfolders.length]);
+
+    final browser = CustomScrollView(
+      controller: TabReselect.controllerFor(ShellBranch.files),
+      slivers: [
+        SliverFloatingHeader(
+          snapMode: FloatingHeaderSnapMode.overlay,
+          child: searchHeader,
+        ),
+        PinnedHeaderSliver(child: pinnedHeader),
+        if (empty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: EmptyState(
+              icon: q.isNotEmpty
+                  ? Symbols.search_off_rounded
+                  : Symbols.folder_open_rounded,
+              title: q.isNotEmpty
+                  ? t('no_results')
+                  : current != null
+                  ? t('folder_empty')
+                  : t('no_files'),
+              message: q.isNotEmpty || current != null
+                  ? null
+                  : t('no_files_desc'),
+              action: q.isEmpty && writable
+                  ? FilledButton.icon(
+                      key: const Key('files.empty_upload'),
+                      onPressed: _progress == null
+                          ? () => _upload(vaultId, folderId)
+                          : null,
+                      icon: const Icon(Symbols.upload_rounded),
+                      label: Text(t('upload')),
+                    )
+                  : null,
+            ),
           )
-        : view.layout == 'grid'
-        ? GridView(
-            controller: TabReselect.controllerFor(ShellBranch.files),
+        else if (view.layout == 'grid')
+          SliverPadding(
             padding: EdgeInsets.fromLTRB(
               12,
               4,
               12,
               FloatingTabBar.listInset(context) + 12,
             ),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 180,
-              mainAxisExtent: 160,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 180,
+                mainAxisExtent: 160,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+              ),
+              itemCount: totalEntries,
+              itemBuilder: (_, i) => entryAt(i),
             ),
-            children: [
-              for (final n in subfolders) folderTile(n),
-              for (final f in files) fileTile(f),
-            ],
           )
-        : ListView(
-            controller: TabReselect.controllerFor(ShellBranch.files),
+        else
+          SliverPadding(
             padding: EdgeInsets.only(bottom: FloatingTabBar.listInset(context)),
-            children: [
-              for (final n in subfolders) folderTile(n),
-              for (final f in files) fileTile(f),
-            ],
-          );
-
-    final browser = Column(
-      children: [
-        toolbar,
-        Expanded(child: content),
+            sliver: SliverList.builder(
+              itemCount: totalEntries,
+              itemBuilder: (_, i) => entryAt(i),
+            ),
+          ),
       ],
     );
 
@@ -610,24 +638,10 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
                           key: const Key('files.up'),
                           onPressed: () => _openFolder(current.parentId),
                         ),
-                  title: Text(current?.nameValue ?? t('files')),
-                  actions: [
-                    if (vaults.length > 1)
-                      PopupMenuButton<String>(
-                        tooltip: t('vault'),
-                        icon: const Icon(Symbols.shield_lock_rounded),
-                        onSelected: ref.read(filesVaultProvider.notifier).set,
-                        itemBuilder: (_) => [
-                          for (final (v, name) in vaults)
-                            CheckedPopupMenuItem(
-                              value: v.vaultId,
-                              checked: v.vaultId == vaultId,
-                              child: Text(name),
-                            ),
-                        ],
-                      ),
-                    const ShellActions(),
-                  ],
+                  title: current == null
+                      ? TitleWithTrialTag(t('files'))
+                      : Text(current.nameValue),
+                  actions: const [ShellActions()],
                   bottom: _progress == null
                       ? null
                       : PreferredSize(

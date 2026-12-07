@@ -211,6 +211,11 @@ export const Domains = z.strictObject({
     .array(z.strictObject({ domain: DomainName, url: HttpsUrl }))
     .max(5000)
     .optional(),
+  rules: z.array(z.strictObject({
+    domains: z.array(DomainName).min(1).max(100),
+    folder: z.string().trim().min(1).max(80),
+    tags: z.array(z.string().trim().min(1).max(50)).min(1).max(12),
+  })).max(100).optional(),
   twoFactor: z
     .array(
       z.strictObject({

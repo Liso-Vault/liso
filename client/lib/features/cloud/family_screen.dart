@@ -14,6 +14,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../../state/vault_repository.dart';
+import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/humane_time.dart' show formatCount;
 import '../../ui/display_text.dart';
@@ -307,10 +308,11 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
     await _run((api) async => created = await api.invite());
     final c = created;
     if (c == null || !mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (d) => AlertDialog(
-        key: const Key('family.code_dialog'),
+    await showResponsiveDialog<void>(
+      context,
+      builder: (d, isSheet) => AdaptiveDialogSurface(
+        isSheet: isSheet,
+        dialogKey: const Key('family.code_dialog'),
         title: Text(t('family_code_title')),
         content: Column(
           mainAxisSize: MainAxisSize.min,

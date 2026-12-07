@@ -48,6 +48,19 @@ class AppearanceScreen extends ConsumerWidget {
               ),
             ),
             SettingsSection(
+              title: t('icons'),
+              children: [
+                SettingsSwitchRow(
+                  tileKey: const Key('appearance.website_icons'),
+                  icon: Symbols.language_rounded,
+                  title: t('show_website_icons'),
+                  subtitle: t('show_website_icons_desc'),
+                  value: ui.showWebsiteIcons,
+                  onChanged: n.setShowWebsiteIcons,
+                ),
+              ],
+            ),
+            SettingsSection(
               title: t('theme'),
               children: [
                 for (final th in themes)

@@ -95,7 +95,10 @@ export const MERGE_STRATEGIES: Record<string, Strategy> = {
  * when null before merging, so a schema 1 manifest (no `folder_id`) and a root manifest written
  * with `folder_id: null` compare equal.
  */
-const NULL_IS_ABSENT: Record<string, readonly string[]> = { file_manifest: ["folder_id"] };
+const NULL_IS_ABSENT: Record<string, readonly string[]> = {
+  file_manifest: ["folder_id"],
+  item: ["icon"],
+};
 
 function dropNulls(type: string, v: Obj): Obj {
   const keys = NULL_IS_ABSENT[type];

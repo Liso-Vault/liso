@@ -12,8 +12,10 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/file_io.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
+import '../../ui/adaptive_sheet.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/humane_time.dart' show formatCount;
+import '../../ui/phrase_input.dart';
 import '../../ui/snack.dart';
 import '../../ui/widgets.dart';
 import '../cloud/cloud_plan.dart' show cloudPlanProvider;
@@ -139,17 +141,13 @@ class _OnboardingMigrateScreenState
 
   Future<void> _fromCloud() async {
     final hint = _phraseCtl.text.trim();
-    final phrase = await textInputDialog(
+    final phrase = await phraseInputDialog(
       context,
       title: t('v1_recovery_phrase'),
-      label: t('v1_phrase_needed'),
+      helperText: t('v1_phrase_needed'),
       initial: hint,
       confirmLabel: t('restore'),
-      maxLines: 3,
-      autocorrect: false,
-      enableSuggestions: false,
-      enableIMEPersonalizedLearning: false,
-      monospace: true,
+      initialWordCount: 12,
     );
     if (phrase == null || phrase.trim().isEmpty || !mounted) return;
     final words = LegacyCloudService.normalizeMnemonic(phrase);
@@ -225,40 +223,30 @@ class _OnboardingMigrateScreenState
   }
 
   Future<LegacyCloudObject?> _pickCloudVault(LegacyRestoreManifest manifest) =>
-      showDialog<LegacyCloudObject>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(t('v1_cloud_pick_source')),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                if (manifest.vault != null)
-                  ListTile(
-                    leading: const Icon(Symbols.cloud_download_rounded),
-                    title: Text(t('v1_cloud_current_vault')),
-                    onTap: () => Navigator.pop(c, manifest.vault),
+      showAdaptiveSheet<LegacyCloudObject>(
+        context,
+        title: t('v1_cloud_pick_source'),
+        builder: (c) => ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.only(bottom: 12),
+          children: [
+            if (manifest.vault != null)
+              ListTile(
+                leading: const Icon(Symbols.cloud_download_rounded),
+                title: Text(t('v1_cloud_current_vault')),
+                onTap: () => Navigator.pop(c, manifest.vault),
+              ),
+            for (var i = 0; i < manifest.backups.length; i++)
+              ListTile(
+                leading: const Icon(Symbols.history_rounded),
+                title: Text(
+                  t(
+                    'v1_cloud_backup_item',
+                    args: {'name': manifest.backups[i].displayName},
                   ),
-                for (var i = 0; i < manifest.backups.length; i++)
-                  ListTile(
-                    leading: const Icon(Symbols.history_rounded),
-                    title: Text(
-                      t(
-                        'v1_cloud_backup_item',
-                        args: {'name': manifest.backups[i].displayName},
-                      ),
-                    ),
-                    onTap: () => Navigator.pop(c, manifest.backups[i]),
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c),
-              child: Text(t('cancel')),
-            ),
+                ),
+                onTap: () => Navigator.pop(c, manifest.backups[i]),
+              ),
           ],
         ),
       );
@@ -274,16 +262,12 @@ class _OnboardingMigrateScreenState
         case LegacyFileKind.plainVaultJson:
           vault = _liso.legacy.readPlainJson(f.bytes);
         case LegacyFileKind.encrypted:
-          final phrase = await textInputDialog(
+          final phrase = await phraseInputDialog(
             context,
             title: t('v1_recovery_phrase'),
-            label: t('v1_recovery_phrase_help'),
+            helperText: t('v1_recovery_phrase_help'),
             initial: _phraseCtl.text.trim(),
-            maxLines: 3,
-            autocorrect: false,
-            enableSuggestions: false,
-            enableIMEPersonalizedLearning: false,
-            monospace: true,
+            initialWordCount: 12,
           );
           if (phrase == null || phrase.trim().isEmpty) return;
           v1Mnemonic = LegacyCloudService.normalizeMnemonic(phrase);
@@ -357,11 +341,11 @@ class _OnboardingMigrateScreenState
       showSnack(context, t('v1_pro_sign_in_needed'));
       return;
     }
-    FocusManager.instance.primaryFocus?.unfocus();
-    final input = await showDialog<({String phrase, String gumroadKey})>(
-      context: context,
-      builder: (_) => ClaimProDialog(
+    final input = await showResponsiveDialog<({String phrase, String gumroadKey})>(
+      context,
+      builder: (_, isSheet) => ClaimProDialog(
         initialPhrase: _usedV1Phrase ?? _phraseCtl.text.trim(),
+        isSheet: isSheet,
       ),
     );
     if (input == null || input.phrase.trim().isEmpty || !mounted) return;
@@ -515,22 +499,14 @@ class _OnboardingMigrateScreenState
                 text: t('v1_phrase_unlock_desc'),
               ),
               const SizedBox(height: 16),
-              TextField(
-                key: const Key('onboarding.migrate.v1_phrase'),
+              PhraseInputGrid(
                 controller: _phraseCtl,
+                fieldKey: const Key('onboarding.migrate.v1_phrase'),
+                keyPrefix: 'onboarding.migrate.v1_phrase',
+                initialWordCount: 12,
                 autofocus: true,
-                minLines: 3,
-                maxLines: 4,
-                keyboardType: TextInputType.multiline,
-                textCapitalization: TextCapitalization.none,
-                autocorrect: false,
-                enableSuggestions: false,
-                enableIMEPersonalizedLearning: false,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 16),
-                decoration: InputDecoration(
-                  labelText: t('v1_recovery_phrase'),
-                  alignLabelWithHint: true,
-                ),
+                label: t('v1_recovery_phrase'),
+                onSubmitted: _unlockLocalWithPhrase,
               ),
             ],
           ),
