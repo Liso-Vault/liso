@@ -4,6 +4,13 @@
  * request (inline menu, `Cmd/Ctrl+Shift+L`, context menu, popup), and offers to save logins
  * after a submit. It never sees a secret it did not ask the background for, and the background
  * only answers for this frame's own (browser-reported) URL.
+ *
+ * Save detection: a submit is a form `submit` event, Enter in a login field, or a click on a
+ * control that reads like a submit ("Sign in", "Next", "Create account", ...); reveal toggles,
+ * "Forgot password?", social sign-in and similar controls are not. As a fallback for pages that
+ * sign in with `fetch`, an ambiguous click followed by the password field disappearing (or the
+ * page unloading) counts too. The bar then waits for the sign-in to look successful: the form
+ * goes away, or the next page has no sign-in form for that site.
  */
 
 import type { FillKind } from "../lib/fill-policy.ts";
@@ -14,18 +21,31 @@ import type {
   FillResult,
   PendingSaveView,
   Response,
+  TabFillResult,
   TabMessage,
 } from "../lib/messages.ts";
+import { confirmMismatch } from "../lib/save-decision.ts";
 import { fillLogin, fillSlotted, setValue } from "./fill.ts";
 import {
+  classifyControl,
   classifyField,
+  collectFields,
+  composedClosest,
+  composedContains,
+  deepActiveElement,
+  deepQueryAll,
   detectLoginForms,
   detectSlottedFields,
   isPasswordField,
+  isSubmitButton,
   type LoginForm,
+  type LoginFormKind,
+  rememberPasswordField,
   type SlottedField,
+  stepUsername,
 } from "./form-detect.ts";
 import { InlineMenu, type MenuEntry, SaveBar } from "./ui.ts";
+import { allVisible, checkVisible } from "./visibility.ts";
 
 /** A field Liso may write into: not a hidden input, not disabled or read-only. */
 function isFillable(el: Element): boolean {
@@ -35,14 +55,34 @@ function isFillable(el: Element): boolean {
   return false;
 }
 
-import { allVisible } from "./visibility.ts";
+/** The element an event really happened on, inside open shadow roots too. */
+function targetOf(e: Event): Element | null {
+  const path = typeof e.composedPath === "function" ? e.composedPath() : [];
+  const first = path[0] ?? e.target;
+  return first instanceof Element ? first : null;
+}
 
 /** How recent a trusted input must be for a focus to open the inline menu. */
 export const USER_FOCUS_WINDOW_MS = 1000;
+/** How long after a submit the same page may still turn out to be a successful sign-in. */
+export const SUCCESS_WAIT_MS = 10_000;
+/** An ambiguous click counts as a submit only if the form goes away within this time. */
+export const INTENT_WINDOW_MS = 10_000;
+/** After a click on "Forgot password?", "Cancel", ... a vanishing form is not a submit. */
+const AWAY_GRACE_MS = 2000;
+/** The page loaded: wait for it to render before deciding whether the sign-in worked. */
+const NAV_CHECK_DELAY_MS = 700;
+/** Step one of a two-step sign-in, remembered for the password step in this page. */
+const STEP_USER_TTL_MS = 5 * 60_000;
+/** Liso's own writes: their focus events must not reopen the inline menu. */
+const FILLING_MS = 600;
+
+const CONTROL_SELECTOR =
+  'button, input[type="submit"], input[type="button"], input[type="image"], [role="button"], [role="link"], a[href]';
 
 export interface ContentTransport {
   send<T>(req: ContentRequest): Promise<Response<T>>;
-  onMessage(fn: (msg: TabMessage) => void): void;
+  onMessage(fn: (msg: TabMessage) => Promise<unknown> | undefined): void;
 }
 
 interface State {
@@ -60,15 +100,29 @@ export class ContentController {
   private scanTimer: ReturnType<typeof setTimeout> | null = null;
   private lastSubmit = "";
   private observer: MutationObserver | null = null;
+  private readonly watchedRoots = new WeakSet<ShadowRoot>();
   /** Time of the last trusted pointer / key / touch input (page scripts cannot fake these). */
   private lastUserInput = Number.NEGATIVE_INFINITY;
+  /** Last value seen in each field: some pages clear a field before they remove it. */
+  private readonly lastValues = new WeakMap<HTMLInputElement, string>();
+  /** Password fields the user typed into (or Liso filled). */
+  private readonly touched = new WeakSet<HTMLInputElement>();
+  /** The value already sent for a field: one sign-in, one prompt. */
+  private readonly capturedValue = new WeakMap<HTMLInputElement, string>();
+  /** An ambiguous click in a form that may have submitted it. */
+  private intent: { root: Element; at: number } | null = null;
+  private lastAway = Number.NEGATIVE_INFINITY;
+  private stepUser: { value: string; at: number } | null = null;
+  private fillingUntil = 0;
+  private successTimer: number | null = null;
+  private intentTimer: number | null = null;
 
   constructor(
     private readonly transport: ContentTransport,
     private readonly win: Window = window,
-    opts: { iframeUrl?: string } = {},
+    opts: { iframeUrl?: string; iframeOrigins?: string[] } = {},
   ) {
-    this.menu = new InlineMenu(win.document, opts.iframeUrl);
+    this.menu = new InlineMenu(win.document, opts.iframeUrl, opts.iframeOrigins);
     this.bar = new SaveBar(win.document);
   }
 
@@ -78,14 +132,9 @@ export class ContentController {
 
   start(): void {
     const doc = this.win.document;
-    this.scan();
     this.observer = new MutationObserver(() => this.scheduleScan());
-    this.observer.observe(doc.documentElement, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["type"],
-    });
+    this.watch(doc.documentElement);
+    this.scan();
     const noteInput = (e: Event) => {
       if (e.isTrusted) this.lastUserInput = Date.now();
     };
@@ -98,26 +147,62 @@ export class ContentController {
       true,
     );
     doc.addEventListener("keydown", (e) => this.onKey(e), true);
-    doc.addEventListener("submit", (e) => this.onSubmit(e.target), true);
+    doc.addEventListener("submit", (e) => this.onSubmit(e), true);
     doc.addEventListener("click", (e) => this.onClick(e), true);
-    this.transport.onMessage((m) => void this.onTabMessage(m));
-    if (this.win.top === this.win) void this.checkPendingSave();
+    doc.addEventListener("input", (e) => this.onInput(e), true);
+    doc.addEventListener("change", (e) => this.onInput(e), true);
+    // `pagehide` (not `beforeunload`, which would cost the page its back/forward cache).
+    this.win.addEventListener("pagehide", () => this.onPageHide());
+    this.transport.onMessage((m) => this.onTabMessage(m));
+    if (this.win.top === this.win)
+      this.win.setTimeout(() => void this.checkPendingAfterLoad(), NAV_CHECK_DELAY_MS);
   }
 
   stop(): void {
     this.observer?.disconnect();
+    this.stopTimers();
     this.menu.hide();
     this.bar.hide();
   }
 
+  private stopTimers(): void {
+    if (this.successTimer) this.win.clearInterval(this.successTimer);
+    if (this.intentTimer) this.win.clearInterval(this.intentTimer);
+    this.successTimer = null;
+    this.intentTimer = null;
+  }
+
   // ------------------------------------------------------------------- detection
+
+  /** Observes a tree (the document, or an open shadow root) for new or changed fields. */
+  private watch(root: Node): void {
+    this.observer?.observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["type"],
+    });
+  }
+
+  /** Shadow roots: `submit` and `change` do not cross their boundary, so listen on each root. */
+  private watchShadowRoot(root: ShadowRoot): void {
+    if (this.watchedRoots.has(root)) return;
+    this.watchedRoots.add(root);
+    this.watch(root);
+    root.addEventListener("submit", (e) => this.onSubmit(e), true);
+    root.addEventListener("change", (e) => this.onInput(e), true);
+  }
 
   scan(): void {
     const doc = this.win.document;
-    this.st.logins = detectLoginForms(doc);
-    const slotted = detectSlottedFields(doc);
+    const prev = this.st.logins;
+    const fields = collectFields(doc);
+    for (const r of fields.roots) this.watchShadowRoot(r);
+    this.st.logins = detectLoginForms(doc, fields);
+    const slotted = detectSlottedFields(doc, fields);
     this.st.cards = slotted.cards;
     this.st.identity = slotted.identity;
+    this.checkVanished(prev);
   }
 
   private scheduleScan(): void {
@@ -128,12 +213,17 @@ export class ContentController {
     }, 300);
   }
 
-  private formOf(el: Element | null): LoginForm | undefined {
+  private formOf(el: Element | null, rescan = false): LoginForm | undefined {
     if (!el) return undefined;
-    return this.st.logins.find(
-      (f) =>
-        f.username === el || f.password === el || f.newPasswords.includes(el as HTMLInputElement),
-    );
+    const find = () =>
+      this.st.logins.find(
+        (f) =>
+          f.username === el || f.password === el || f.newPasswords.includes(el as HTMLInputElement),
+      );
+    const hit = find();
+    if (hit || !rescan || !(el instanceof HTMLInputElement)) return hit;
+    this.scan();
+    return find();
   }
 
   private async matches(force = false): Promise<ContentMatches | null> {
@@ -155,6 +245,14 @@ export class ContentController {
     return e.isTrusted && Date.now() - this.lastUserInput <= USER_FOCUS_WINDOW_MS;
   }
 
+  private isFilling(): boolean {
+    return Date.now() < this.fillingUntil;
+  }
+
+  private markFilling(): void {
+    this.fillingUntil = Date.now() + FILLING_MS;
+  }
+
   private isTotpInput(el: HTMLInputElement): boolean {
     if (el.type === "password" || el.type === "hidden" || el.disabled || el.readOnly) return false;
     const ac = (el.getAttribute("autocomplete") ?? "").toLowerCase();
@@ -164,10 +262,10 @@ export class ContentController {
   }
 
   private async onFocus(e: Event, fromCommand = false): Promise<void> {
-    const el = e.target as Element | null;
+    const el = targetOf(e);
     if (this.menu.owns(el)) return;
     if (!(el instanceof HTMLInputElement)) return;
-    if (!fromCommand && !this.focusIsFromUser(e)) return;
+    if (!fromCommand && (!this.focusIsFromUser(e) || this.isFilling())) return;
     const form = this.formOf(el);
     const isTotp = !form && this.isTotpInput(el);
     const slot = form || isTotp ? null : classifyField(el);
@@ -175,6 +273,8 @@ export class ContentController {
     const inIdentity = !form && !isTotp && slot && this.st.identity.some((f) => f.el === el);
     if (!form && !isTotp && !inCards && !inIdentity) return;
     const m = await this.matches();
+    // Liso filled a field meanwhile (its own focus events): do not reopen the menu.
+    if (!fromCommand && this.isFilling()) return;
     if (!m?.allowed || !m.inlineMenu) return;
     if (!m.unlocked) {
       this.menu.show(el, {
@@ -210,6 +310,7 @@ export class ContentController {
               recordId: l.recordId,
             });
             if (res.ok && res.data.code && isFillable(anchor)) {
+              this.markFilling();
               setValue(anchor, res.data.code);
               this.menu.hide();
             }
@@ -240,7 +341,12 @@ export class ContentController {
                 void (async () => {
                   const res = await this.transport.send<string>({ type: "cs.generate" });
                   if (res.ok && res.data && isFillable(anchor)) {
+                    this.markFilling();
                     setValue(anchor, res.data);
+                    // Fill the confirmation field of the same form too.
+                    const form = this.formOf(anchor);
+                    for (const p of form?.newPasswords ?? [])
+                      if (p !== anchor && isFillable(p)) setValue(p, res.data);
                     this.menu.hide();
                   }
                 })();
@@ -304,7 +410,7 @@ export class ContentController {
   }
 
   private maybeCloseMenu(): void {
-    const active = this.win.document.activeElement;
+    const active = deepActiveElement(this.win.document);
     if (this.menu.owns(active)) return;
     if (active instanceof HTMLInputElement && (this.formOf(active) || classifyField(active)))
       return;
@@ -312,11 +418,17 @@ export class ContentController {
   }
 
   private onKey(e: KeyboardEvent): void {
-    if (e.key === "Escape" && this.menu.open) this.menu.hide();
-    if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
-      const form = this.formOf(e.target);
-      if (form) this.captureSubmit(form);
+    if (e.key === "Escape") {
+      if (this.menu.open) this.menu.hide();
+      // Escape usually closes a sign-in dialog: a form vanishing now is not a submit.
+      else this.lastAway = Date.now();
+      return;
     }
+    if (e.key !== "Enter" || e.isComposing) return;
+    const el = targetOf(e);
+    if (!(el instanceof HTMLInputElement)) return;
+    const form = this.formOf(el, true);
+    if (form) this.captureSubmit(form);
   }
 
   // ------------------------------------------------------------------- filling
@@ -325,21 +437,24 @@ export class ContentController {
     return [this.menu.hostElement, this.bar.hostElement];
   }
 
+  private visible(el: Element | null | undefined): el is HTMLInputElement {
+    return !!el && allVisible([el], this.win, this.ownHosts());
+  }
+
   private async requestFill(
     anchor: HTMLElement | null,
     kind: FillKind,
     vaultId: string,
     recordId: string,
-    fields: (Element | null | undefined)[],
+    fieldsVisible: () => boolean,
     confirm: { insecure?: boolean; homograph?: boolean; site?: boolean } = {},
   ): Promise<FillResult | null> {
-    const fieldsVisible = fields.some(Boolean) && allVisible(fields, this.win, this.ownHosts());
     const r = await this.transport.send<FillResult>({
       type: "cs.fill",
       vaultId,
       recordId,
       kind,
-      fieldsVisible,
+      fieldsVisible: fieldsVisible(),
       ...(confirm.insecure ? { confirmInsecure: true } : {}),
       ...(confirm.homograph ? { confirmHomograph: true } : {}),
       ...(confirm.site ? { confirmSite: true } : {}),
@@ -377,7 +492,9 @@ export class ContentController {
             resolve(res);
           },
           onConfirm: () => {
-            void this.requestFill(anchor, kind, vaultId, recordId, fields, view.next).then(resolve);
+            void this.requestFill(anchor, kind, vaultId, recordId, fieldsVisible, view.next).then(
+              resolve,
+            );
           },
         });
       });
@@ -386,6 +503,11 @@ export class ContentController {
     return res;
   }
 
+  /**
+   * Fills a login form. Only visible fields are written: a hidden password field means the page
+   * may be harvesting, so nothing is filled; a hidden username field (the password step of a
+   * two-step sign-in) is just skipped.
+   */
   async fillLoginItem(
     anchor: HTMLElement | null,
     form: LoginForm,
@@ -393,16 +515,23 @@ export class ContentController {
     recordId: string,
     confirmInsecure = false,
   ): Promise<boolean> {
+    const fieldsVisible = () => {
+      if (form.password && !this.visible(form.password)) return false;
+      return this.visible(form.username) || this.visible(form.password);
+    };
     const res = await this.requestFill(
       anchor,
       "login",
       vaultId,
       recordId,
-      [form.username, form.password],
+      fieldsVisible,
       confirmInsecure ? { insecure: true } : {},
     );
     if (!res?.filled) return false;
-    fillLogin(form, res.values);
+    // Re-check right before writing: a field hidden since the request gets nothing.
+    if (form.password && !this.visible(form.password)) return false;
+    this.markFilling();
+    fillLogin(form, res.values, (el) => isFillable(el) && this.visible(el));
     this.menu.hide();
     return true;
   }
@@ -418,15 +547,17 @@ export class ContentController {
     const all = kind === "card" ? this.st.cards : this.st.identity;
     const scope = anchor instanceof HTMLInputElement ? anchor.form : null;
     const fields = all.filter((f) => f.el.form === scope);
+    const els = fields.map((f) => f.el);
     const res = await this.requestFill(
       anchor,
       kind,
       vaultId,
       recordId,
-      fields.map((f) => f.el),
+      () => els.length > 0 && allVisible(els, this.win, this.ownHosts()),
     );
     if (!res?.filled) return false;
     // Re-check right before writing: a field hidden since the request gets nothing.
+    this.markFilling();
     fillSlotted(
       fields.filter((f) => isFillable(f.el) && allVisible([f.el], this.win, this.ownHosts())),
       res.values,
@@ -435,42 +566,51 @@ export class ContentController {
     return true;
   }
 
-  /** Should this frame act on a tab-wide command? The focused frame does; else the top frame. */
-  private actsOnCommand(): boolean {
-    const doc = this.win.document;
-    const focused = doc.hasFocus();
-    const activeIsFrame = doc.activeElement instanceof HTMLIFrameElement;
-    if (this.win.top === this.win) return !activeIsFrame;
-    return focused && !activeIsFrame;
+  /** Is focus inside a child frame of this document? */
+  private focusInChildFrame(): boolean {
+    return deepActiveElement(this.win.document) instanceof HTMLIFrameElement;
   }
 
-  async onTabMessage(m: TabMessage): Promise<void> {
+  /** Should this frame act on a tab-wide command? The focused frame does; else the top frame. */
+  private actsOnCommand(): boolean {
+    if (this.win.top === this.win) return !this.focusInChildFrame();
+    return this.win.document.hasFocus() && !this.focusInChildFrame();
+  }
+
+  async onTabMessage(m: TabMessage): Promise<TabFillResult> {
+    const isTop = this.win.top === this.win;
     if (m.type === "tab.generateAndFill") {
-      if (!this.actsOnCommand()) return;
-      const el = this.win.document.activeElement;
-      if (!(el instanceof HTMLInputElement) || !allVisible([el], this.win, this.ownHosts())) return;
+      if (!this.actsOnCommand()) return { handled: false };
+      const el = deepActiveElement(this.win.document);
+      if (!(el instanceof HTMLInputElement) || !isFillable(el) || !this.visible(el))
+        return { handled: false };
       const r = await this.transport.send<string>({ type: "cs.generate" });
-      if (!r.ok) return;
+      if (!r.ok) return { handled: false };
+      this.markFilling();
       setValue(el, r.data);
-      const form = this.formOf(el);
-      for (const p of form?.newPasswords ?? []) if (p !== el) setValue(p, r.data);
-      return;
+      const form = this.formOf(el, true);
+      for (const p of form?.newPasswords ?? []) if (p !== el && isFillable(p)) setValue(p, r.data);
+      return { handled: true };
     }
+    // Second round after the top frame found nothing to fill: subframes only.
+    if (m.frames && isTop) return { handled: false };
+    if (m.frames === "focused" && !this.actsOnCommand()) return { handled: false };
     this.scan();
     if (m.vaultId && m.recordId) {
       const form = this.pickForm();
-      if (form)
-        await this.fillLoginItem(
-          this.anchorOf(form),
-          form,
-          m.vaultId,
-          m.recordId,
-          m.confirmInsecure ?? false,
-        );
-      return;
+      if (!form) return { handled: false };
+      await this.fillLoginItem(
+        this.anchorOf(form),
+        form,
+        m.vaultId,
+        m.recordId,
+        m.confirmInsecure ?? false,
+      );
+      return { handled: true };
     }
-    if (!this.actsOnCommand()) return;
-    const active = this.win.document.activeElement;
+    if (!m.frames && !this.actsOnCommand())
+      return { handled: false, ...(isTop ? { delegate: "focused" as const } : {}) };
+    const active = deepActiveElement(this.win.document);
     const form = this.formOf(active) ?? this.pickForm();
     if (form) {
       const matches = await this.matches(true);
@@ -478,77 +618,358 @@ export class ContentController {
       const anchor = this.anchorOf(form);
       if (best) await this.fillLoginItem(anchor, form, best.vaultId, best.recordId);
       else if (matches && anchor) this.showLoginMenu(anchor, form, matches);
-      return;
+      return { handled: true };
     }
     // Card / identity forms fill only from an explicit pick in the inline menu.
-    if (active instanceof HTMLInputElement)
+    if (active instanceof HTMLInputElement && classifyField(active)) {
       await this.onFocus({ target: active } as unknown as Event, true);
+      return { handled: true };
+    }
+    return { handled: false, ...(isTop ? { delegate: "sub" as const } : {}) };
   }
 
   private pickForm(): LoginForm | undefined {
-    const own = this.ownHosts();
+    const shown = (f: LoginForm) =>
+      [f.password, f.username, ...f.newPasswords].some((el) => this.visible(el));
     return (
-      this.st.logins.find(
-        (f) => f.kind === "login" && allVisible([f.password ?? f.username], this.win, own),
-      ) ?? this.st.logins.find((f) => allVisible([f.password ?? f.username], this.win, own))
+      this.st.logins.find((f) => f.kind === "login" && shown(f)) ??
+      this.st.logins.find((f) => shown(f))
     );
   }
 
+  /** Where the inline menu opens for a form: its first visible field. */
   private anchorOf(form: LoginForm): HTMLElement | null {
-    return form.username ?? form.password ?? form.newPasswords[0] ?? null;
+    const fields = [form.username, form.password, ...form.newPasswords];
+    return fields.find((el) => this.visible(el)) ?? fields.find(Boolean) ?? null;
   }
 
   // ------------------------------------------------------------------- save / update
 
-  private onSubmit(target: EventTarget | null): void {
+  private onInput(e: Event): void {
+    const el = targetOf(e);
+    if (!(el instanceof HTMLInputElement)) return;
+    const type = el.type.toLowerCase();
+    if (!["", "text", "email", "tel", "password", "number", "url"].includes(type)) return;
+    this.lastValues.set(el, el.value);
+    if (el.value && isPasswordField(el)) this.touched.add(el);
+  }
+
+  /** The field's value, or the last one seen if the page has since cleared it. */
+  private valueOf(el: HTMLInputElement | null | undefined): string {
+    if (!el) return "";
+    return el.value || this.lastValues.get(el) || "";
+  }
+
+  /** Gone from the page: removed, or hidden (not merely covered by a loading overlay). */
+  private gone(el: HTMLInputElement): boolean {
+    if (!el.isConnected) return true;
+    const v = checkVisible(el, this.win, this.ownHosts());
+    return !v.visible && v.reason !== "covered" && v.reason !== "offscreen";
+  }
+
+  private primaryOf(form: LoginForm): HTMLInputElement | null {
+    return form.password ?? form.newPasswords[0] ?? null;
+  }
+
+  private hasVisibleForm(kind: LoginFormKind): boolean {
+    return this.st.logins.some((f) => {
+      const p = this.primaryOf(f);
+      return f.kind === kind && !!p && !this.gone(p);
+    });
+  }
+
+  private onSubmit(e: Event): void {
+    const target = targetOf(e) ?? (e.target as Element | null);
     if (!(target instanceof HTMLFormElement)) return;
-    const form = this.st.logins.find((f) => f.form === target);
-    if (form) this.captureSubmit(form);
+    let form = this.st.logins.find((f) => f.form === target);
+    if (!form) {
+      this.scan();
+      form = this.st.logins.find((f) => f.form === target);
+    }
+    if (!form) return;
+    const submitter = (e as SubmitEvent).submitter;
+    if (submitter) {
+      const role = classifyControl(submitter, form.kind);
+      // A "Sign in with Google" or reveal button that happens to submit the form.
+      if (role === "toggle" || role === "away") return;
+    }
+    this.captureSubmit(form);
   }
 
   private onClick(e: Event): void {
-    const el =
-      e.target instanceof Element
-        ? e.target.closest("button, input[type=submit], [role=button]")
-        : null;
-    if (!el) return;
-    const scope = el.closest("form") ?? null;
-    const form =
-      this.st.logins.find((f) => f.form && f.form === scope) ??
-      this.st.logins.find((f) => !f.form && (f.password?.value || f.newPasswords[0]?.value));
-    if (form) this.captureSubmit(form);
+    const path = typeof e.composedPath === "function" ? e.composedPath() : [e.target];
+    const els = path.filter((n): n is Element => n instanceof Element).slice(0, 8);
+    const first = els[0];
+    if (!first) return;
+    if (this.ownHosts().some((h) => h && composedContains(h, first))) return;
+    const ctrl = els.find((el) => el.matches(CONTROL_SELECTOR)) ?? null;
+    const target = ctrl ?? first;
+    const inForm = this.st.logins.find((f) => f.form && composedContains(f.form, target));
+    // A control of some other form (a search box, a newsletter) is not about the login.
+    if (!inForm && composedClosest(target, "form")) return;
+    const formless = inForm ? undefined : this.st.logins.find((f) => !f.form && this.hasValues(f));
+    const form = inForm ?? formless;
+    if (!form) return;
+    if (!ctrl) {
+      // A plain element inside a <form> (custom buttons): maybe a submit, if the form goes away.
+      if (inForm && !first.closest("input, select, textarea, label, option"))
+        this.noteIntent(inForm);
+      return;
+    }
+    let role = classifyControl(ctrl, form.kind);
+    // A link that is not a sign-in action leaves the page.
+    if (
+      role === "unknown" &&
+      ctrl.matches("a[href]") &&
+      !/^(#|javascript:)/i.test(ctrl.getAttribute("href") ?? "")
+    )
+      role = "away";
+    if (role === "toggle") return;
+    if (role === "away") {
+      this.lastAway = Date.now();
+      this.intent = null;
+      return;
+    }
+    if (role === "submit" || isSubmitButton(ctrl)) {
+      this.captureSubmit(form);
+      return;
+    }
+    // Ambiguous: only inside the form, or inside a form-less login's own field group.
+    if (inForm || (formless && composedContains(this.loginBox(formless), ctrl)))
+      this.noteIntent(form);
+  }
+
+  /**
+   * A form-less login's own area: the closest element holding all its fields. Ambiguous clicks
+   * elsewhere on the page (menus, navigation) are not about this login.
+   */
+  private loginBox(f: LoginForm): Element {
+    const fields = [f.username, f.password, ...f.newPasswords].filter(
+      (x): x is HTMLInputElement => !!x,
+    );
+    const first = fields[0];
+    if (!first) return f.root;
+    let box: Element | null = first.parentElement;
+    while (box && !fields.every((x) => composedContains(box as Element, x)))
+      box = box.parentElement;
+    return box ?? f.root;
+  }
+
+  private hasValues(f: LoginForm): boolean {
+    if (f.kind === "username") return !!this.valueOf(f.username);
+    return !!(this.valueOf(f.password) || f.newPasswords.some((p) => this.valueOf(p)));
+  }
+
+  /** An ambiguous click: watch the form for a few seconds; if it goes away, it was a submit. */
+  private noteIntent(form: LoginForm): void {
+    this.intent = { root: form.root, at: Date.now() };
+    if (this.intentTimer) this.win.clearInterval(this.intentTimer);
+    const started = Date.now();
+    this.intentTimer = this.win.setInterval(() => {
+      if (Date.now() - started > INTENT_WINDOW_MS / 2) {
+        if (this.intentTimer) this.win.clearInterval(this.intentTimer);
+        this.intentTimer = null;
+        return;
+      }
+      this.scan();
+    }, 300);
+  }
+
+  private intentFor(root: Element): boolean {
+    const i = this.intent;
+    return (
+      !!i &&
+      Date.now() - i.at <= INTENT_WINDOW_MS &&
+      (i.root === root || composedContains(i.root, root) || composedContains(root, i.root))
+    );
+  }
+
+  /**
+   * Forms from the previous scan whose (typed) password field has since been removed or hidden:
+   * after an ambiguous click in that form, that is how `fetch` sign-ins look.
+   */
+  private checkVanished(prev: readonly LoginForm[]): void {
+    for (const f of prev) {
+      if (!this.intentFor(f.root) || Date.now() - this.lastAway < AWAY_GRACE_MS) continue;
+      if (f.kind === "username") {
+        if (f.username && this.gone(f.username) && this.valueOf(f.username))
+          this.rememberStepUser(this.valueOf(f.username));
+        continue;
+      }
+      const primary = this.primaryOf(f);
+      if (!primary || !this.touched.has(primary)) continue;
+      const value = this.valueOf(primary);
+      if (!value || this.capturedValue.get(primary) === value || !this.gone(primary)) continue;
+      // The page swapped in a new input holding the same password ("show password"): no submit.
+      if (this.adoptReplacement(f, primary, value)) continue;
+      this.captureSubmit(f);
+    }
+  }
+
+  private adoptReplacement(form: LoginForm, old: HTMLInputElement, value: string): boolean {
+    const root = form.root.isConnected ? form.root : this.win.document.body;
+    if (!root) return false;
+    const twin = deepQueryAll<HTMLInputElement>(root, "input").find(
+      (i) => i !== old && i.value === value && !this.gone(i),
+    );
+    if (!twin) return false;
+    if (!isPasswordField(twin)) {
+      rememberPasswordField(twin);
+      this.scheduleScan();
+    }
+    this.touched.add(twin);
+    this.lastValues.set(twin, value);
+    return true;
+  }
+
+  private onPageHide(): void {
+    if (Date.now() - this.lastAway < AWAY_GRACE_MS) return;
+    for (const f of this.st.logins) {
+      if (!this.intentFor(f.root)) continue;
+      const primary = this.primaryOf(f);
+      if (f.kind === "username" || (primary && this.touched.has(primary))) this.captureSubmit(f);
+    }
+  }
+
+  private rememberStepUser(value: string): void {
+    const v = value.trim();
+    if (!v || v.length > 512) return;
+    if (this.stepUser?.value === v && Date.now() - this.stepUser.at < 1000) return;
+    this.stepUser = { value: v, at: Date.now() };
+    void this.transport.send({ type: "cs.stepUsername", username: v });
+  }
+
+  /**
+   * The username for a submit: the username field, else what a password-only step shows (a
+   * hidden or read-only input, or the address printed by the form), else step one's username.
+   * Left empty, the background fills in step one's username from an earlier page of this tab.
+   */
+  private usernameFor(form: LoginForm): string {
+    const typed = this.valueOf(form.username).trim();
+    if (typed) return typed;
+    const shown = stepUsername(form);
+    if (shown) return shown;
+    if (this.stepUser && Date.now() - this.stepUser.at < STEP_USER_TTL_MS)
+      return this.stepUser.value;
+    return "";
   }
 
   captureSubmit(form: LoginForm): void {
-    const password = form.password?.value ?? "";
-    const newPassword = form.newPasswords[0]?.value ?? "";
+    if (form.kind === "username") {
+      const u = this.valueOf(form.username);
+      if (u) this.rememberStepUser(u);
+      return;
+    }
+    const password = this.valueOf(form.password);
+    const fresh = form.newPasswords.map((p) => this.valueOf(p));
+    const newPassword = fresh[0] ?? "";
     if (!password && !newPassword) return;
     if (form.password && !isPasswordField(form.password)) return;
-    const username = form.username?.value.trim() ?? "";
+    // Only the current password so far: the change form is not complete.
+    if (form.kind === "change" && !newPassword) return;
+    // A confirmation that differs from the new password: the page will refuse it.
+    if (confirmMismatch(fresh)) return;
+    const username = this.usernameFor(form);
+    for (const el of [form.password, ...form.newPasswords])
+      if (el) this.capturedValue.set(el, this.valueOf(el));
     const key = `${username}\u0000${password}\u0000${newPassword}`;
     if (key === this.lastSubmit) return;
     this.lastSubmit = key;
+    this.intent = null;
+    const kind = form.kind === "change" || form.kind === "signup" ? form.kind : "login";
     void this.transport
       .send<{ show: boolean }>({
         type: "cs.submitted",
         username,
         password,
         ...(newPassword ? { newPassword } : {}),
+        kind,
       })
       .then((r) => {
-        // Single-page apps do not navigate: show the bar right away.
-        if (r.ok && r.data.show && this.win.top === this.win)
-          this.win.setTimeout(() => void this.checkPendingSave(), 800);
+        // Pages that do not navigate: show the bar once the sign-in looks done.
+        if (r.ok && r.data.show && this.win.top === this.win) this.watchForSuccess(form);
       });
+  }
+
+  /**
+   * After a submit on a page that stays: the bar appears once the form is gone (or, for sign-up
+   * and change forms, emptied). A form still showing after SUCCESS_WAIT_MS most likely failed;
+   * if the page navigates instead, the next page decides.
+   */
+  private watchForSuccess(form: LoginForm): void {
+    if (this.successTimer) this.win.clearInterval(this.successTimer);
+    const started = Date.now();
+    const stop = () => {
+      if (this.successTimer) this.win.clearInterval(this.successTimer);
+      this.successTimer = null;
+    };
+    const tick = () => {
+      if (this.bar.open) return stop();
+      if (this.signInLooksDone(form)) {
+        stop();
+        void this.checkPendingSave();
+      } else if (Date.now() - started > SUCCESS_WAIT_MS) {
+        // The sign-in form is still (or again) on screen: the attempt most likely failed.
+        stop();
+        this.dropPending();
+      }
+    };
+    this.successTimer = this.win.setInterval(tick, 400);
+  }
+
+  /** Forgets this tab's pending login (a failed attempt), so no later page offers it. */
+  private dropPending(): void {
+    void this.transport.send({ type: "cs.saveAction", action: "dismiss" });
+  }
+
+  private signInLooksDone(form: LoginForm): boolean {
+    const fields = (form.kind === "login" ? [form.password] : form.newPasswords).filter(
+      (f): f is HTMLInputElement => !!f,
+    );
+    if (!fields.length) return true;
+    if (form.kind !== "login" && fields.every((f) => f.isConnected && !f.value)) return true;
+    if (!fields.every((f) => this.gone(f))) return false;
+    // Re-rendered with a fresh form of the same kind (an error message, a new attempt).
+    this.scan();
+    return !this.hasVisibleForm(form.kind);
+  }
+
+  private async fetchPending(): Promise<PendingSaveView | null> {
+    const r = await this.transport.send<PendingSaveView | null>({ type: "cs.pendingSave" });
+    return r.ok ? r.data : null;
+  }
+
+  /**
+   * A new page in this tab: show the bar for a login submitted on the previous page, unless the
+   * same site shows its sign-in form again (the attempt most likely failed: forget it, so a
+   * later page doesn't offer the wrong password).
+   */
+  private async checkPendingAfterLoad(): Promise<void> {
+    // A login submitted on this page already has its own success watch.
+    if (this.bar.open || this.lastSubmit) return;
+    this.scan();
+    const v = await this.fetchPending();
+    if (!v || this.bar.open || this.lastSubmit) return;
+    if (v.kind === "login" && !v.crossSite && this.hasVisibleForm("login")) {
+      this.dropPending();
+      return;
+    }
+    this.showBar(v);
   }
 
   async checkPendingSave(): Promise<void> {
     if (this.bar.open) return;
-    const r = await this.transport.send<PendingSaveView | null>({ type: "cs.pendingSave" });
-    if (!r.ok || !r.data) return;
-    const v = r.data;
+    const v = await this.fetchPending();
+    if (v && !this.bar.open) this.showBar(v);
+  }
+
+  private showBar(v: PendingSaveView): void {
     this.bar.show({
-      ...v,
+      mode: v.mode,
+      title: v.title,
+      username: v.username,
+      host: v.host,
+      crossSite: v.crossSite,
       onAction: (action) => void this.transport.send({ type: "cs.saveAction", action }),
     });
   }

@@ -2000,5 +2000,7 @@
   "organizer_preset_titles": "Elemcímek rendezése",
   "organizer_preset_health": "Jelszójavítások előnyben részesítése",
   "organizer_no_changes": "A modell nem adott vissza módosításokat.",
-  "organizer_error": "A rendszerező nem tudta végrehajtani a kérést. Ellenőrizd a modellt, a végpontot és a válasz formátumát."
+  "organizer_error": "A rendszerező nem tudta végrehajtani a kérést. Ellenőrizd a modellt, a végpontot és a válasz formátumát.",
+  "autofill_saved_login": "{name} mentve a Lisóba",
+  "autofill_updated_login": "{name} jelszava frissítve"
 }

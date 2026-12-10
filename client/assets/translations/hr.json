@@ -2066,5 +2066,7 @@
   "organizer_preset_titles": "Uredi naslove stavki",
   "organizer_preset_health": "Daj prednost popravcima lozinki",
   "organizer_no_changes": "Model nije vratio promjene.",
-  "organizer_error": "Organizator nije mogao dovršiti ovaj zahtjev. Provjeri model, krajnju točku i format odgovora."
+  "organizer_error": "Organizator nije mogao dovršiti ovaj zahtjev. Provjeri model, krajnju točku i format odgovora.",
+  "autofill_saved_login": "Spremljeno: {name} u Liso",
+  "autofill_updated_login": "Lozinka za {name} ažurirana"
 }

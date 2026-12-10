@@ -14,58 +14,83 @@ private struct StoredMacPasskey {
   let signCount: UInt32
 }
 
-private struct StoredMacCredential {
-  let id: String
-  let title: String
-  let username: String
-  let password: String
-  let domains: [String]
-}
-
 /// Native macOS AutoFill Credential Provider Extension (`ASCredentialProviderViewController`).
+///
+/// Fills logins and passkeys the Liso app synced to the shared Keychain (see
+/// client/apple/AutoFillShared/LisoAutoFillStore.swift). macOS has no password-save API for
+/// credential providers, so new passwords are saved from the Liso app or browser extension.
 @available(macOS 11.0, *)
 final class CredentialProviderViewController: ASCredentialProviderViewController,
   NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate
 {
-  private static let keychainService = "com.liso.app.autofill"
-  private static let keychainAccount = "credentials_v1"
+  private enum Row {
+    case header(String)
+    case password(LisoAutoFillCredential)
+    case passkey(StoredMacPasskey)
 
-  private var allCredentials: [StoredMacCredential] = []
-  private var filteredCredentials: [StoredMacCredential] = []
+    var isSelectable: Bool {
+      if case .header = self { return false }
+      return true
+    }
+  }
+
+  private struct PasskeyListRequest {
+    let rpId: String
+    let clientDataHash: Data
+    let allowedCredentials: [Data]
+  }
+
+  private var target = LisoAutoFillTarget(hosts: [])
+  private var passkeyRequest: PasskeyListRequest?
+  private var credentials: [LisoAutoFillCredential] = []
+  private var passkeys: [StoredMacPasskey] = []
+  private var rows: [Row] = []
+  private var isAuthenticating = false
 
   private let searchField = NSSearchField()
   private let tableView = NSTableView()
   private let scrollView = NSScrollView()
-  private let cancelButton = NSButton(title: "Cancel", target: nil, action: nil)
+  private let emptyLabel = NSTextField(wrappingLabelWithString: "")
+  private let cancelButton = NSButton(title: "", target: nil, action: nil)
 
   override func loadView() {
-    self.view = NSView(frame: NSRect(x: 0, y: 0, width: 380, height: 340))
+    self.view = NSView(frame: NSRect(x: 0, y: 0, width: 420, height: 380))
   }
 
   override func viewDidLoad() {
     super.viewDidLoad()
 
     searchField.translatesAutoresizingMaskIntoConstraints = false
-    searchField.placeholderString = "Search Liso logins"
+    searchField.placeholderString = LisoAutoFillText.searchPlaceholder
     searchField.delegate = self
     view.addSubview(searchField)
 
     let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("cred"))
-    column.title = "Logins"
     tableView.addTableColumn(column)
     tableView.headerView = nil
-    tableView.rowHeight = 44
+    tableView.style = .inset
+    tableView.usesAutomaticRowHeights = true
     tableView.dataSource = self
     tableView.delegate = self
     tableView.target = self
-    tableView.doubleAction = #selector(rowActivated)
+    tableView.action = #selector(rowClicked)
 
     scrollView.translatesAutoresizingMaskIntoConstraints = false
     scrollView.documentView = tableView
     scrollView.hasVerticalScroller = true
+    scrollView.drawsBackground = false
     view.addSubview(scrollView)
 
+    emptyLabel.translatesAutoresizingMaskIntoConstraints = false
+    emptyLabel.alignment = .center
+    emptyLabel.textColor = .secondaryLabelColor
+    emptyLabel.isHidden = true
+    view.addSubview(emptyLabel)
+
     cancelButton.translatesAutoresizingMaskIntoConstraints = false
+    cancelButton.title = LisoAutoFillText.cancel
+    cancelButton.bezelStyle = .rounded
+    cancelButton.keyEquivalent = "\u{1b}"
     cancelButton.target = self
     cancelButton.action = #selector(cancelTapped)
     view.addSubview(cancelButton)
@@ -76,108 +101,290 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
       searchField.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
 
       scrollView.topAnchor.constraint(equalTo: searchField.bottomAnchor, constant: 8),
-      scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
-      scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+      scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       scrollView.bottomAnchor.constraint(equalTo: cancelButton.topAnchor, constant: -8),
+
+      emptyLabel.centerYAnchor.constraint(equalTo: scrollView.centerYAnchor),
+      emptyLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
+      emptyLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
 
       cancelButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
       cancelButton.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -12),
     ])
+    reloadRows()
   }
 
   @objc private func cancelTapped() {
+    cancel(.userCanceled)
+  }
+
+  private func cancel(_ code: ASExtensionError.Code, message: String? = nil) {
+    var info: [String: Any] = [:]
+    if let message = message { info[NSLocalizedDescriptionKey] = message }
     extensionContext.cancelRequest(
-      withError: NSError(
-        domain: ASExtensionErrorDomain, code: ASExtensionError.userCanceled.rawValue))
+      withError: NSError(domain: ASExtensionErrorDomain, code: code.rawValue, userInfo: info))
   }
 
-  @objc private func rowActivated() {
-    let row = tableView.selectedRow
-    guard row >= 0 && row < filteredCredentials.count else { return }
-    let cred = filteredCredentials[row]
-    authenticateThen { [weak self] ok, _ in
-      guard let self = self, ok else { return }
-      let passwordCred = ASPasswordCredential(user: cred.username, password: cred.password)
-      self.extensionContext.completeRequest(
-        withSelectedCredential: passwordCred, completionHandler: nil)
-    }
-  }
-
-  // MARK: - ASCredentialProviderViewController
+  // MARK: - Credential list
 
   override func prepareCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
-    let loaded = loadCredentials()
-    let domains = serviceIdentifiers.map { Self.extractDomain(from: $0) }
-    allCredentials = loaded.sorted { a, b in
-      let aMatch = matchesAny(a.domains, targets: domains)
-      let bMatch = matchesAny(b.domains, targets: domains)
-      if aMatch != bMatch { return aMatch }
-      return a.title.localizedCaseInsensitiveCompare(b.title) == .orderedAscending
-    }
-    filteredCredentials = allCredentials
-    DispatchQueue.main.async {
-      self.tableView.reloadData()
-    }
+    showList(serviceIdentifiers: serviceIdentifiers, passkeyRequest: nil)
   }
 
-  private static func extractDomain(from serviceId: ASCredentialServiceIdentifier) -> String {
-    let raw: String
-    if serviceId.type == .URL, let host = URL(string: serviceId.identifier)?.host, !host.isEmpty {
-      raw = host
+  @available(macOS 14.0, *)
+  override func prepareCredentialList(
+    for serviceIdentifiers: [ASCredentialServiceIdentifier],
+    requestParameters: ASPasskeyCredentialRequestParameters
+  ) {
+    let rpId = requestParameters.relyingPartyIdentifier
+      .trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    var ids = serviceIdentifiers
+    if !rpId.isEmpty {
+      ids.append(ASCredentialServiceIdentifier(identifier: rpId, type: .domain))
+    }
+    showList(
+      serviceIdentifiers: ids,
+      passkeyRequest: PasskeyListRequest(
+        rpId: rpId, clientDataHash: requestParameters.clientDataHash,
+        allowedCredentials: requestParameters.allowedCredentials))
+  }
+
+  private func showList(
+    serviceIdentifiers: [ASCredentialServiceIdentifier], passkeyRequest: PasskeyListRequest?
+  ) {
+    target = LisoAutoFillTarget(serviceIdentifiers: serviceIdentifiers)
+    self.passkeyRequest = passkeyRequest
+    credentials = LisoAutoFillStore.fillableCredentials()
+    if let req = passkeyRequest, !req.rpId.isEmpty {
+      let allowed = Set(req.allowedCredentials)
+      passkeys = loadPasskeys().filter {
+        $0.rpId == req.rpId && (allowed.isEmpty || allowed.contains($0.credentialId))
+      }
     } else {
-      raw = serviceId.identifier
+      passkeys = []
     }
-    let lowered = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-    return lowered.hasPrefix("www.") ? String(lowered.dropFirst(4)) : lowered
+    DispatchQueue.main.async { self.reloadRows() }
   }
 
+  private func reloadRows() {
+    guard isViewLoaded else { return }
+    let q = searchField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    func matchesQuery(_ c: LisoAutoFillCredential) -> Bool {
+      q.isEmpty || c.title.lowercased().contains(q) || c.username.lowercased().contains(q)
+        || c.domains.contains(where: { $0.contains(q) })
+        || c.appIds.contains(where: { $0.lowercased().contains(q) })
+    }
+    func byTitle(_ a: LisoAutoFillCredential, _ b: LisoAutoFillCredential) -> Bool {
+      let order = a.displayTitle.localizedCaseInsensitiveCompare(b.displayTitle)
+      if order != .orderedSame { return order == .orderedAscending }
+      return a.username.localizedCaseInsensitiveCompare(b.username) == .orderedAscending
+    }
+
+    var suggested: [(LisoAutoFillCredential, LisoAutoFillMatch)] = []
+    var others: [LisoAutoFillCredential] = []
+    for c in credentials where matchesQuery(c) {
+      if let m = c.match(target) { suggested.append((c, m)) } else { others.append(c) }
+    }
+    suggested.sort { a, b in a.1 != b.1 ? a.1 < b.1 : byTitle(a.0, b.0) }
+    others.sort(by: byTitle)
+    let keys = passkeys.filter {
+      q.isEmpty || $0.userName.lowercased().contains(q) || $0.rpId.contains(q)
+    }
+
+    var out: [Row] = []
+    if !keys.isEmpty {
+      out.append(.header(LisoAutoFillText.sectionPasskeys))
+      out.append(contentsOf: keys.map { .passkey($0) })
+    }
+    if !suggested.isEmpty {
+      out.append(.header(LisoAutoFillText.sectionSuggested))
+      out.append(contentsOf: suggested.map { .password($0.0) })
+    }
+    if !others.isEmpty {
+      out.append(.header(out.isEmpty ? LisoAutoFillText.sectionAll : LisoAutoFillText.sectionOther))
+      out.append(contentsOf: others.map { .password($0) })
+    }
+    rows = out
+    emptyLabel.stringValue =
+      credentials.isEmpty && passkeys.isEmpty
+      ? LisoAutoFillText.emptyNoLogins : LisoAutoFillText.emptyNoResults
+    emptyLabel.isHidden = !rows.isEmpty
+    tableView.reloadData()
+  }
+
+  // MARK: - NSTableView
+
+  func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
+
+  func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool {
+    !rows[row].isSelectable
+  }
+
+  func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
+    rows[row].isSelectable
+  }
+
+  func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int)
+    -> NSView?
+  {
+    switch rows[row] {
+    case .header(let title):
+      let label = NSTextField(labelWithString: title)
+      label.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
+      label.textColor = .secondaryLabelColor
+      return label
+    case .password(let c):
+      var detail = c.username.isEmpty ? LisoAutoFillText.noUsername : c.username
+      if c.isPending || c.hasPendingUpdate { detail += " · " + LisoAutoFillText.pendingNote }
+      return makeCell(title: c.displayTitle, detail: detail, symbol: "key.fill")
+    case .passkey(let pk):
+      return makeCell(
+        title: pk.userName.isEmpty ? LisoAutoFillText.noUsername : pk.userName, detail: pk.rpId,
+        symbol: "person.badge.key.fill")
+    }
+  }
+
+  private func makeCell(title: String, detail: String, symbol: String) -> NSView {
+    let cell = NSTableCellView()
+    let titleLabel = NSTextField(labelWithString: title)
+    titleLabel.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
+    titleLabel.lineBreakMode = .byTruncatingTail
+    let detailLabel = NSTextField(labelWithString: detail)
+    detailLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+    detailLabel.textColor = .secondaryLabelColor
+    detailLabel.lineBreakMode = .byTruncatingTail
+    let text = NSStackView(views: [titleLabel, detailLabel])
+    text.orientation = .vertical
+    text.alignment = .leading
+    text.spacing = 2
+    let icon = NSImageView()
+    icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+    icon.contentTintColor = .secondaryLabelColor
+    icon.setContentHuggingPriority(.required, for: .horizontal)
+    let stack = NSStackView(views: [icon, text])
+    stack.orientation = .horizontal
+    stack.alignment = .centerY
+    stack.spacing = 8
+    stack.edgeInsets = NSEdgeInsets(top: 6, left: 4, bottom: 6, right: 4)
+    stack.translatesAutoresizingMaskIntoConstraints = false
+    cell.addSubview(stack)
+    NSLayoutConstraint.activate([
+      stack.leadingAnchor.constraint(equalTo: cell.leadingAnchor),
+      stack.trailingAnchor.constraint(equalTo: cell.trailingAnchor),
+      stack.topAnchor.constraint(equalTo: cell.topAnchor),
+      stack.bottomAnchor.constraint(equalTo: cell.bottomAnchor),
+    ])
+    return cell
+  }
+
+  /// A click picks the row. Selection alone (arrow keys) never fills; Return does.
+  @objc private func rowClicked() {
+    let row = tableView.clickedRow
+    guard row >= 0 else { return }
+    activate(row: row)
+  }
+
+  private func activate(row: Int) {
+    guard row >= 0, row < rows.count, rows[row].isSelectable else { return }
+    let picked = rows[row]
+    authenticate { [weak self] in
+      guard let self = self else { return }
+      switch picked {
+      case .password(let c):
+        self.extensionContext.completeRequest(
+          withSelectedCredential: ASPasswordCredential(user: c.username, password: c.password),
+          completionHandler: nil)
+      case .passkey(let pk):
+        guard #available(macOS 14.0, *), let req = self.passkeyRequest,
+          let assertion = self.buildPasskeyAssertion(
+            pk, clientDataHash: req.clientDataHash, userVerified: true)
+        else {
+          self.cancel(.failed)
+          return
+        }
+        self.extensionContext.completeAssertionRequest(using: assertion, completionHandler: nil)
+      case .header:
+        break
+      }
+    }
+  }
+
+  // MARK: - Search field keys
+
+  func controlTextDidChange(_ obj: Notification) {
+    reloadRows()
+  }
+
+  func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+    switch selector {
+    case #selector(NSResponder.moveDown(_:)):
+      moveSelection(by: 1)
+      return true
+    case #selector(NSResponder.moveUp(_:)):
+      moveSelection(by: -1)
+      return true
+    case #selector(NSResponder.insertNewline(_:)):
+      let selected = tableView.selectedRow
+      activate(row: selected >= 0 ? selected : (rows.firstIndex { $0.isSelectable } ?? -1))
+      return true
+    case #selector(NSResponder.cancelOperation(_:)):
+      cancelTapped()
+      return true
+    default:
+      return false
+    }
+  }
+
+  private func moveSelection(by delta: Int) {
+    guard !rows.isEmpty else { return }
+    var i = tableView.selectedRow
+    repeat {
+      i += delta
+    } while i >= 0 && i < rows.count && !rows[i].isSelectable
+    guard i >= 0, i < rows.count else { return }
+    tableView.selectRowIndexes(IndexSet(integer: i), byExtendingSelection: false)
+    tableView.scrollRowToVisible(i)
+  }
+
+  // MARK: - Filling a chosen suggestion
+
+  /// A QuickType suggestion the user tapped: fill it straight away. The system already guards
+  /// these with its own AutoFill authentication (iOS: Settings → Face ID & Passcode → Password
+  /// AutoFill; macOS: Touch ID for AutoFill), so asking here too would mean two prompts.
+  /// Picking from Liso's list and passkeys still ask for Touch ID or the login password.
+  /// A record that no longer exists (deleted, or a save Liso already imported) is reported so
+  /// the system drops the suggestion.
   override func provideCredentialWithoutUserInteraction(
     for credentialIdentity: ASPasswordCredentialIdentity
   ) {
-    guard let id = credentialIdentity.recordIdentifier,
-      let cred = loadCredentials().first(where: { $0.id == id })
-    else {
-      extensionContext.cancelRequest(
-        withError: NSError(
-          domain: ASExtensionErrorDomain, code: ASExtensionError.userInteractionRequired.rawValue))
+    guard let id = credentialIdentity.recordIdentifier, let cred = credential(withId: id) else {
+      cancel(.credentialIdentityNotFound)
       return
     }
-    let passwordCred = ASPasswordCredential(user: cred.username, password: cred.password)
-    extensionContext.completeRequest(withSelectedCredential: passwordCred, completionHandler: nil)
+    extensionContext.completeRequest(
+      withSelectedCredential: ASPasswordCredential(user: cred.username, password: cred.password),
+      completionHandler: nil)
   }
 
   override func prepareInterfaceToProvideCredential(
     for credentialIdentity: ASPasswordCredentialIdentity
   ) {
-    authenticateThen { [weak self] ok, _ in
-      guard let self = self else { return }
-      guard ok,
-        let id = credentialIdentity.recordIdentifier,
-        let cred = self.loadCredentials().first(where: { $0.id == id })
-      else {
-        self.cancelTapped()
-        return
-      }
-      let passwordCred = ASPasswordCredential(user: cred.username, password: cred.password)
-      self.extensionContext.completeRequest(
-        withSelectedCredential: passwordCred, completionHandler: nil)
-    }
+    fillPassword(recordId: credentialIdentity.recordIdentifier)
   }
 
   @available(macOS 14.0, *)
   override func provideCredentialWithoutUserInteraction(for credentialRequest: ASCredentialRequest) {
     if let passkeyReq = credentialRequest as? ASPasskeyCredentialRequest {
       guard let identity = passkeyReq.credentialIdentity as? ASPasskeyCredentialIdentity,
-        let assertion = buildPasskeyAssertion(
-          for: identity, clientDataHash: passkeyReq.clientDataHash, userVerified: true)
+        passkey(for: identity) != nil
       else {
-        extensionContext.cancelRequest(
-          withError: NSError(
-            domain: ASExtensionErrorDomain,
-            code: ASExtensionError.userInteractionRequired.rawValue))
+        cancel(.credentialIdentityNotFound)
         return
       }
-      extensionContext.completeAssertionRequest(using: assertion, completionHandler: nil)
+      // A passkey assertion claims user verification, so it is only made after Touch ID or the
+      // login password.
+      cancel(.userInteractionRequired)
       return
     }
     if let pwdReq = credentialRequest as? ASPasswordCredentialRequest,
@@ -186,9 +393,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
       provideCredentialWithoutUserInteraction(for: pwdId)
       return
     }
-    extensionContext.cancelRequest(
-      withError: NSError(
-        domain: ASExtensionErrorDomain, code: ASExtensionError.userInteractionRequired.rawValue))
+    cancel(.userInteractionRequired)
   }
 
   @available(macOS 14.0, *)
@@ -196,12 +401,16 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     if let passkeyReq = credentialRequest as? ASPasskeyCredentialRequest,
       let identity = passkeyReq.credentialIdentity as? ASPasskeyCredentialIdentity
     {
-      authenticateThen { [weak self] ok, uv in
-        guard let self = self, ok,
+      guard let pk = passkey(for: identity) else {
+        cancel(.credentialIdentityNotFound)
+        return
+      }
+      authenticate(onFailure: { [weak self] in self?.cancel(.userCanceled) }) { [weak self] in
+        guard let self = self,
           let assertion = self.buildPasskeyAssertion(
-            for: identity, clientDataHash: passkeyReq.clientDataHash, userVerified: uv)
+            pk, clientDataHash: passkeyReq.clientDataHash, userVerified: true)
         else {
-          self?.cancelTapped()
+          self?.cancel(.failed)
           return
         }
         self.extensionContext.completeAssertionRequest(using: assertion, completionHandler: nil)
@@ -211,25 +420,48 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     if let pwdReq = credentialRequest as? ASPasswordCredentialRequest,
       let pwdId = pwdReq.credentialIdentity as? ASPasswordCredentialIdentity
     {
-      prepareInterfaceToProvideCredential(for: pwdId)
+      fillPassword(recordId: pwdId.recordIdentifier)
       return
     }
-    cancelTapped()
+    cancel(.failed)
+  }
+
+  private func fillPassword(recordId: String?) {
+    guard let id = recordId, credential(withId: id) != nil else {
+      cancel(.credentialIdentityNotFound)
+      return
+    }
+    authenticate(onFailure: { [weak self] in self?.cancel(.userCanceled) }) { [weak self] in
+      guard let self = self else { return }
+      guard let cred = self.credential(withId: id) else {
+        self.cancel(.credentialIdentityNotFound)
+        return
+      }
+      self.extensionContext.completeRequest(
+        withSelectedCredential: ASPasswordCredential(user: cred.username, password: cred.password),
+        completionHandler: nil)
+    }
+  }
+
+  private func credential(withId id: String) -> LisoAutoFillCredential? {
+    LisoAutoFillStore.fillableCredentials().first { $0.id == id }
+  }
+
+  @available(macOS 14.0, *)
+  private func passkey(for identity: ASPasskeyCredentialIdentity) -> StoredMacPasskey? {
+    let rp = identity.relyingPartyIdentifier.lowercased()
+    return loadPasskeys().first {
+      ($0.id == identity.recordIdentifier || $0.credentialId == identity.credentialID)
+        && $0.rpId == rp
+    }
   }
 
   @available(macOS 14.0, *)
   private func buildPasskeyAssertion(
-    for identity: ASPasskeyCredentialIdentity,
+    _ pk: StoredMacPasskey,
     clientDataHash: Data,
     userVerified: Bool
   ) -> ASPasskeyAssertionCredential? {
-    let passkeys = loadPasskeys()
-    guard
-      let pk = passkeys.first(where: {
-        ($0.id == identity.recordIdentifier) || ($0.credentialId == identity.credentialID)
-      })
-    else { return nil }
-    guard identity.relyingPartyIdentifier.lowercased() == pk.rpId.lowercased() else { return nil }
     let privKey: P256.Signing.PrivateKey
     if let rawKey = try? P256.Signing.PrivateKey(rawRepresentation: pk.privateKey) {
       privKey = rawKey
@@ -255,92 +487,20 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     )
   }
 
-  private static let resolvedAccessGroup: String? = {
-    if let raw = Bundle.main.object(forInfoDictionaryKey: "AppIdentifierPrefix") as? String {
-      let prefix = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-      if !prefix.isEmpty && !prefix.contains("$(") {
-        return prefix.hasSuffix(".")
-          ? "\(prefix)\(keychainService)"
-          : "\(prefix).\(keychainService)"
-      }
-    }
-    let probeAccount = "__liso_access_group_probe__"
-    var query: [String: Any] = [
-      kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: keychainService,
-      kSecAttrAccount as String: probeAccount,
-      kSecUseDataProtectionKeychain as String: true,
-      kSecReturnAttributes as String: true,
-      kSecMatchLimit as String: kSecMatchLimitOne,
-    ]
-    var item: CFTypeRef?
-    var status = SecItemCopyMatching(query as CFDictionary, &item)
-    if status == errSecItemNotFound {
-      var addQuery = query
-      addQuery.removeValue(forKey: kSecReturnAttributes as String)
-      addQuery.removeValue(forKey: kSecMatchLimit as String)
-      addQuery[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-      addQuery[kSecValueData as String] = Data([0])
-      if SecItemAdd(addQuery as CFDictionary, nil) == errSecSuccess {
-        status = SecItemCopyMatching(query as CFDictionary, &item)
-        var delQuery = addQuery
-        delQuery.removeValue(forKey: kSecAttrAccessible as String)
-        delQuery.removeValue(forKey: kSecValueData as String)
-        SecItemDelete(delQuery as CFDictionary)
-      }
-    }
-    if status == errSecSuccess,
-      let attrs = item as? [String: Any],
-      let defaultGroup = attrs[kSecAttrAccessGroup as String] as? String,
-      let dotIdx = defaultGroup.firstIndex(of: ".")
-    {
-      let prefix = String(defaultGroup[..<dotIdx])
-      if !prefix.isEmpty && prefix != "test" {
-        return "\(prefix).\(keychainService)"
-      }
-    }
-    return nil
-  }()
-
-  private func baseKeychainQuery(account: String) -> [String: Any] {
-    var query: [String: Any] = [
-      kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: Self.keychainService,
-      kSecAttrAccount as String: account,
-      kSecUseDataProtectionKeychain as String: true,
-    ]
-    if let group = Self.resolvedAccessGroup {
-      query[kSecAttrAccessGroup as String] = group
-    }
-    return query
-  }
-
-  private func readKeychain(account: String) -> Data? {
-    var query = baseKeychainQuery(account: account)
-    query[kSecReturnData as String] = true
-    query[kSecMatchLimit as String] = kSecMatchLimitOne
-    var item: CFTypeRef?
-    return SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess
-      ? (item as? Data) : nil
-  }
-
   private func loadPasskeys() -> [StoredMacPasskey] {
-    guard let data = readKeychain(account: "passkeys_v1"),
-      let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
-    else { return [] }
-    return arr.compactMap { obj in
+    LisoAutoFillKeychain.readArray(account: LisoAutoFillKeychain.passkeysAccount).compactMap { obj in
       guard let id = obj["id"] as? String,
         let rpId = obj["rpId"] as? String,
         !rpId.isEmpty,
-        let credId = Self.decodeBase64Url(obj["credentialId"] as? String ?? ""),
+        let credId = LisoBase64Url.decode(obj["credentialId"] as? String ?? ""),
         !credId.isEmpty,
-        let userHandle = Self.decodeBase64Url(obj["userHandle"] as? String ?? ""),
-        let privKey = Self.decodeBase64Url(obj["privateKey"] as? String ?? ""),
+        let userHandle = LisoBase64Url.decode(obj["userHandle"] as? String ?? ""),
+        let privKey = LisoBase64Url.decode(obj["privateKey"] as? String ?? ""),
         !privKey.isEmpty
       else { return nil }
       return StoredMacPasskey(
         id: id,
-        rpId: rpId,
+        rpId: rpId.lowercased(),
         userName: obj["userName"] as? String ?? "",
         userHandle: userHandle,
         credentialId: credId,
@@ -350,105 +510,29 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     }
   }
 
-  private static func decodeBase64Url(_ raw: String) -> Data? {
-    var s = raw.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
-    while s.count % 4 != 0 { s.append("=") }
-    return Data(base64Encoded: s)
-  }
+  // MARK: - Authentication
 
-  // MARK: - NSTableView
-
-  func numberOfRows(in tableView: NSTableView) -> Int {
-    filteredCredentials.count
-  }
-
-  func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int)
-    -> NSView?
-  {
-    let cred = filteredCredentials[row]
-    let cell = NSTableCellView()
-    let label = NSTextField(
-      labelWithString: "\(cred.title.isEmpty ? cred.username : cred.title)\n\(cred.username)")
-    label.translatesAutoresizingMaskIntoConstraints = false
-    label.maximumNumberOfLines = 2
-    cell.addSubview(label)
-    NSLayoutConstraint.activate([
-      label.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 6),
-      label.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -6),
-      label.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-    ])
-    return cell
-  }
-
-  func tableViewSelectionDidChange(_ notification: Notification) {
-    rowActivated()
-  }
-
-  // MARK: - Search
-
-  func controlTextDidChange(_ obj: Notification) {
-    let q = searchField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-    if q.isEmpty {
-      filteredCredentials = allCredentials
-    } else {
-      filteredCredentials = allCredentials.filter {
-        $0.title.lowercased().contains(q)
-          || $0.username.lowercased().contains(q)
-          || $0.domains.contains(where: { $0.contains(q) })
-      }
-    }
-    tableView.reloadData()
-  }
-
-  // MARK: - Helpers
-
-  private func authenticateThen(_ completion: @escaping (_ ok: Bool, _ userVerified: Bool) -> Void) {
+  /// Touch ID or the login password. Refuses on a Mac without a login password.
+  private func authenticate(onFailure: (() -> Void)? = nil, _ success: @escaping () -> Void) {
+    guard !isAuthenticating else { return }
     let ctx = LAContext()
     var err: NSError?
-    if ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err) {
-      ctx.evaluatePolicy(
-        .deviceOwnerAuthentication, localizedReason: "Unlock Liso AutoFill"
-      ) { success, _ in
-        DispatchQueue.main.async { completion(success, success) }
-      }
-    } else {
-      // No passcode / login password: anyone holding the device could fill passwords or use
-      // passkeys, so refuse instead of skipping verification.
-      extensionContext.cancelRequest(
-        withError: NSError(
-          domain: ASExtensionErrorDomain, code: ASExtensionError.failed.rawValue,
-          userInfo: [
-            NSLocalizedDescriptionKey:
-              "Set a device passcode to use Liso passwords and passkeys"
-          ]))
+    guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err) else {
+      cancel(.failed, message: LisoAutoFillText.passcodeRequired)
+      return
     }
-  }
-
-  private func loadCredentials() -> [StoredMacCredential] {
-    guard let data = readKeychain(account: Self.keychainAccount),
-      let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
-    else {
-      return []
-    }
-    return arr.map { obj in
-      StoredMacCredential(
-        id: obj["id"] as? String ?? "",
-        title: obj["title"] as? String ?? "",
-        username: obj["username"] as? String ?? "",
-        password: obj["password"] as? String ?? "",
-        domains: (obj["domains"] as? [String]) ?? []
-      )
-    }
-  }
-
-  private func matchesAny(_ domains: [String], targets: [String]) -> Bool {
-    for t in targets {
-      for d in domains {
-        if d == t || t.hasSuffix(".\(d)") || d.hasSuffix(".\(t)") {
-          return true
+    isAuthenticating = true
+    ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: LisoAutoFillText.authReason) {
+      ok, _ in
+      DispatchQueue.main.async {
+        self.isAuthenticating = false
+        if ok {
+          success()
+        } else {
+          self.tableView.deselectAll(nil)
+          onFailure?()
         }
       }
     }
-    return false
   }
 }

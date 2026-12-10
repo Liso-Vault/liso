@@ -563,6 +563,14 @@
   "refusal_suggestion_unconfirmed": {
     "message": "Najprv potvrďte túto položku pre túto stránku v Liso."
   },
+  "saveBarEnteredOn": {
+    "message": "Zadané na $1",
+    "description": "$1 the website (host name) where the user typed the login. Shown under the save prompt when it appears on a different site after a sign-in redirect."
+  },
+  "saveBarLocked": {
+    "message": "Odomknite Liso a uložte toto prihlásenie pre $1.",
+    "description": "$1 the website (host name). Shown in the save prompt while the vault is locked; the button next to it says Unlock."
+  },
   "saveBarSave": {
     "message": "Uložiť toto prihlásenie pre $1?",
     "description": "$1 site"

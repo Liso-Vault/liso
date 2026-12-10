@@ -2066,5 +2066,7 @@
   "organizer_preset_titles": "סידור כותרות הפריטים",
   "organizer_preset_health": "העדפת תיקוני סיסמאות",
   "organizer_no_changes": "המודל לא החזיר שינויים.",
-  "organizer_error": "המארגן לא הצליח להשלים את הבקשה. יש לבדוק את המודל, נקודת הקצה ופורמט התגובה."
+  "organizer_error": "המארגן לא הצליח להשלים את הבקשה. יש לבדוק את המודל, נקודת הקצה ופורמט התגובה.",
+  "autofill_saved_login": "{name} נשמר ב-Liso",
+  "autofill_updated_login": "הסיסמה ל-{name} עודכנה"
 }

@@ -563,6 +563,14 @@
   "refusal_suggestion_unconfirmed": {
     "message": "Επιβεβαιώστε πρώτα αυτό το στοιχείο για αυτόν τον ιστότοπο στο Liso."
   },
+  "saveBarEnteredOn": {
+    "message": "Καταχωρίστηκε στο $1",
+    "description": "$1 the website (host name) where the user typed the login. Shown under the save prompt when it appears on a different site after a sign-in redirect."
+  },
+  "saveBarLocked": {
+    "message": "Ξεκλειδώστε το Liso για να αποθηκεύσετε αυτή τη σύνδεση για το $1.",
+    "description": "$1 the website (host name). Shown in the save prompt while the vault is locked; the button next to it says Unlock."
+  },
   "saveBarSave": {
     "message": "Αποθήκευση αυτής της σύνδεσης για το $1;",
     "description": "$1 site"

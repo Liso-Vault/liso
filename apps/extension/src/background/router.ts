@@ -179,10 +179,16 @@ async function dispatch(e: BackgroundEngine, req: Request, sender: Sender): Prom
       return e.contentFill(req, sender);
     case "cs.submitted":
       return e.contentSubmitted(req, sender);
+    case "cs.stepUsername":
+      return e.contentStepUsername(req.username, sender);
     case "cs.pendingSave":
       return e.contentPendingSave(sender);
-    case "cs.saveAction":
-      return e.contentSaveAction(req.action, sender);
+    case "cs.saveAction": {
+      const r = await e.contentSaveAction(req.action, sender);
+      // Saving while locked: unlock in the popup; the engine saves right after the unlock.
+      if (r.unlock) await openPopup().catch(() => undefined);
+      return r;
+    }
     case "cs.generate":
       return e.contentGenerate(sender);
     case "cs.totp":

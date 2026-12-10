@@ -42,6 +42,11 @@ data class PendingSave(
     val domain: String?,
     val packageName: String?,
     val createdAtMs: Long,
+    /**
+     * False when [domain] was claimed by an app Liso can't verify (not a trusted browser and no
+     * Digital Asset Links match). Such a save never updates an existing login.
+     */
+    val domainVerified: Boolean = true,
 )
 
 data class PendingPasskeySave(
@@ -188,7 +193,9 @@ object AutofillStore {
         val exact = mutableListOf<StoredCredential>()
         val related = mutableListOf<StoredCredential>()
         for (c in all) {
-            if (normPkg != null && c.packageNames.contains(normPkg)) {
+            // On a website the package is the browser's, shared by every site: match by
+            // domain only.
+            if (normDomain == null && normPkg != null && c.packageNames.contains(normPkg)) {
                 exact.add(c)
                 continue
             }
@@ -332,7 +339,11 @@ object AutofillStore {
 
     fun addPendingSave(context: Context, save: PendingSave) {
         synchronized(this) {
-            writePendingSaves(context, loadPendingSaves(context) + save)
+            val kept = loadPendingSaves(context).filterNot {
+                it.domain == save.domain && it.packageName == save.packageName &&
+                    it.username.equals(save.username, ignoreCase = true)
+            }
+            writePendingSaves(context, kept + save)
         }
     }
 
@@ -352,6 +363,7 @@ object AutofillStore {
             if (s.domain != null) obj.put("domain", s.domain)
             if (s.packageName != null) obj.put("packageName", s.packageName)
             obj.put("createdAtMs", s.createdAtMs)
+            obj.put("domainVerified", s.domainVerified)
             arr.put(obj)
         }
         prefs.edit().putString(KEY_PENDING, encrypt(arr.toString())).apply()
@@ -406,6 +418,7 @@ object AutofillStore {
                 "domain" to s.domain,
                 "packageName" to s.packageName,
                 "createdAtMs" to s.createdAtMs,
+                "domainVerified" to s.domainVerified,
             )
         }
         val passkeyMaps = loadPendingPasskeySaves(context).map { s ->
@@ -495,6 +508,7 @@ object AutofillStore {
                     domain = obj.optString("domain").takeIf { it.isNotBlank() },
                     packageName = obj.optString("packageName").takeIf { it.isNotBlank() },
                     createdAtMs = createdAtMs,
+                    domainVerified = obj.optBoolean("domainVerified", true),
                 )
             }
         } catch (_: Exception) {
@@ -525,101 +539,14 @@ object AutofillStore {
     }
 
     /**
-     * Allowlist of trusted Android browsers permitted to supply a web origin on behalf of
-     * websites via Jetpack Credential Manager's `CallingAppInfo.getOrigin(allowlist)`.
+     * The website origin a browser vouches for, via Credential Manager's `CallingAppInfo`
+     * checked against [TrustedBrowsers]' allowlist (package + signing certificate).
      */
-    private const val PRIVILEGED_BROWSER_ALLOWLIST = """
-        {
-          "apps": [
-            {
-              "type": "android",
-              "info": {
-                "package_name": "com.android.chrome",
-                "signatures": [
-                  {"build": "release", "cert_fingerprint_sha256": "F0:FD:6C:5B:41:0F:25:CB:25:C3:B5:33:46:C8:97:2F:AE:30:F8:EE:74:11:DF:91:04:80:AD:6B:2D:60:DB:83"}
-                ]
-              }
-            },
-            {
-              "type": "android",
-              "info": {
-                "package_name": "com.chrome.beta",
-                "signatures": [
-                  {"build": "release", "cert_fingerprint_sha256": "DA:63:3D:34:2F:C2:C4:F7:36:C8:A3:22:7A:4F:15:1C:12:41:C3:CE:0D:0D:69:7B:81:99:75:61:4B:18:3A:74"}
-                ]
-              }
-            },
-            {
-              "type": "android",
-              "info": {
-                "package_name": "com.chrome.dev",
-                "signatures": [
-                  {"build": "release", "cert_fingerprint_sha256": "19:75:B2:F1:71:77:BC:89:A5:DF:F3:1F:9E:64:A6:CA:E2:81:A5:3D:C1:D1:D5:9B:1D:14:7F:E1:C8:2A:FA:00"}
-                ]
-              }
-            },
-            {
-              "type": "android",
-              "info": {
-                "package_name": "com.chrome.canary",
-                "signatures": [
-                  {"build": "release", "cert_fingerprint_sha256": "20:9B:60:40:63:51:89:F7:54:69:99:23:18:2D:6F:15:36:25:34:E4:20:F8:80:0E:79:12:94:57:04:1F:0C:E7"}
-                ]
-              }
-            },
-            {
-              "type": "android",
-              "info": {
-                "package_name": "com.brave.browser",
-                "signatures": [
-                  {"build": "release", "cert_fingerprint_sha256": "9C:2D:B7:05:13:51:5F:DB:BB:B6:70:FC:98:87:93:68:57:7F:93:E4:5F:71:74:0B:9B:19:42:79:27:47:8F:0D"}
-                ]
-              }
-            },
-            {
-              "type": "android",
-              "info": {
-                "package_name": "org.mozilla.firefox",
-                "signatures": [
-                  {"build": "release", "cert_fingerprint_sha256": "A7:8B:62:A5:16:5B:44:94:B2:FE:AD:9E:76:A2:80:D2:2D:93:7F:EE:62:51:AE:CE:59:94:46:B2:EA:31:9B:04"}
-                ]
-              }
-            },
-            {
-              "type": "android",
-              "info": {
-                "package_name": "com.microsoft.emmx",
-                "signatures": [
-                  {"build": "release", "cert_fingerprint_sha256": "BF:F3:F2:F2:04:6E:5E:8C:68:14:D3:C3:14:37:B4:7F:87:9B:42:53:D9:1A:DF:16:6B:E2:93:67:C0:24:D7:57"}
-                ]
-              }
-            },
-            {
-              "type": "android",
-              "info": {
-                "package_name": "com.sec.android.app.sbrowser",
-                "signatures": [
-                  {"build": "release", "cert_fingerprint_sha256": "C8:A2:E9:BC:CF:59:7C:2F:B6:DC:66:BE:E2:93:FC:13:F2:FC:47:EC:77:BC:6B:2B:0D:52:C1:1F:51:19:2A:B8"}
-                ]
-              }
-            },
-            {
-              "type": "android",
-              "info": {
-                "package_name": "com.duckduckgo.mobile.android",
-                "signatures": [
-                  {"build": "release", "cert_fingerprint_sha256": "BB:7B:B3:1C:57:3C:46:A1:DA:7F:C5:C5:28:A6:AC:F4:32:10:84:56:FE:EC:50:81:0C:7F:33:69:4E:BF:3D:2D"}
-                ]
-              }
-            }
-          ]
-        }
-    """
-
-    fun resolvePrivilegedOrigin(callingAppInfo: CallingAppInfo?): String? {
+    fun resolvePrivilegedOrigin(context: Context, callingAppInfo: CallingAppInfo?): String? {
         if (callingAppInfo == null || !callingAppInfo.isOriginPopulated()) return null
         return try {
-            callingAppInfo.getOrigin(PRIVILEGED_BROWSER_ALLOWLIST)?.takeIf { it.isNotBlank() }
+            callingAppInfo.getOrigin(TrustedBrowsers.allowlistJson(context))
+                ?.takeIf { it.isNotBlank() }
         } catch (_: Exception) {
             null
         }

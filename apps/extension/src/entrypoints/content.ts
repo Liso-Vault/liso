@@ -12,6 +12,23 @@ export default defineContentScript({
   runAt: "document_idle",
   main() {
     const iframeUrl = browser.runtime?.getURL?.("/inline-menu.html");
-    new ContentController(runtimeTransport(), window, iframeUrl ? { iframeUrl } : {}).start();
+    new ContentController(
+      runtimeTransport(),
+      window,
+      iframeUrl ? { iframeUrl, iframeOrigins: menuOrigins(iframeUrl) } : {},
+    ).start();
   },
 });
+
+/**
+ * Where the inline menu page can live. Chrome hands content scripts a per-session dynamic URL
+ * for web-accessible pages (`use_dynamic_url`), but the loaded document keeps the origin
+ * chrome-extension://<extension id>. Firefox and Safari use the URL's own origin.
+ */
+function menuOrigins(iframeUrl: string): string[] {
+  const u = new URL(iframeUrl);
+  const out = new Set([u.origin]);
+  if (u.protocol === "chrome-extension:" && browser.runtime?.id)
+    out.add(`chrome-extension://${browser.runtime.id}`);
+  return [...out];
+}

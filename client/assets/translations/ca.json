@@ -2000,5 +2000,7 @@
   "organizer_preset_titles": "Endreça els títols dels elements",
   "organizer_preset_health": "Prioritza les correccions de contrasenyes",
   "organizer_no_changes": "El model no ha retornat cap canvi.",
-  "organizer_error": "L’organitzador no ha pogut completar aquesta sol·licitud. Comprova el model, el punt final i el format de resposta."
+  "organizer_error": "L’organitzador no ha pogut completar aquesta sol·licitud. Comprova el model, el punt final i el format de resposta.",
+  "autofill_saved_login": "S'ha desat {name} a Liso",
+  "autofill_updated_login": "S'ha actualitzat la contrasenya de {name}"
 }

@@ -1961,5 +1961,7 @@
   "organizer_preset_titles": "項目のタイトルを整える",
   "organizer_preset_health": "パスワードの修正を優先",
   "organizer_no_changes": "モデルから変更は返されませんでした。",
-  "organizer_error": "オーガナイザーはリクエストを完了できませんでした。モデル、エンドポイント、応答形式を確認してください。"
+  "organizer_error": "オーガナイザーはリクエストを完了できませんでした。モデル、エンドポイント、応答形式を確認してください。",
+  "autofill_saved_login": "{name} を Liso に保存しました",
+  "autofill_updated_login": "{name} のパスワードを更新しました"
 }

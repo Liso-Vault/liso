@@ -2000,5 +2000,7 @@
   "organizer_preset_titles": "Melhorar títulos dos itens",
   "organizer_preset_health": "Dar prioridade a correções de palavras-passe",
   "organizer_no_changes": "O modelo não devolveu alterações.",
-  "organizer_error": "O organizador não conseguiu concluir este pedido. Verifique o modelo, o ponto de ligação e o formato da resposta."
+  "organizer_error": "O organizador não conseguiu concluir este pedido. Verifique o modelo, o ponto de ligação e o formato da resposta.",
+  "autofill_saved_login": "{name} guardado no Liso",
+  "autofill_updated_login": "Palavra-passe de {name} atualizada"
 }

@@ -563,6 +563,14 @@
   "refusal_suggestion_unconfirmed": {
     "message": "请先在 Liso 中确认此项目适用于此网站。"
   },
+  "saveBarEnteredOn": {
+    "message": "在 $1 上输入",
+    "description": "$1 the website (host name) where the user typed the login. Shown under the save prompt when it appears on a different site after a sign-in redirect."
+  },
+  "saveBarLocked": {
+    "message": "解锁 Liso 以为 $1 保存此登录信息。",
+    "description": "$1 the website (host name). Shown in the save prompt while the vault is locked; the button next to it says Unlock."
+  },
   "saveBarSave": {
     "message": "为 $1 保存此登录信息？",
     "description": "$1 site"

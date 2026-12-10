@@ -35,6 +35,25 @@ bool FlutterWindow::OnCreate() {
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(), "com.liso.app/secure",
           &flutter::StandardMethodCodec::GetInstance());
+  window_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "com.liso.app/window",
+          &flutter::StandardMethodCodec::GetInstance());
+  window_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+                 result) {
+        if (call.method_name() == "setInterceptClose") {
+          if (const auto* on = std::get_if<bool>(call.arguments())) {
+            intercept_close_ = *on;
+          } else {
+            intercept_close_ = false;
+          }
+          result->Success();
+        } else {
+          result->NotImplemented();
+        }
+      });
   wts_registered_ =
       ::WTSRegisterSessionNotification(GetHandle(), NOTIFY_FOR_THIS_SESSION) !=
       FALSE;
@@ -57,6 +76,7 @@ void FlutterWindow::OnDestroy() {
     wts_registered_ = false;
   }
   secure_channel_ = nullptr;
+  window_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -90,6 +110,24 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     case WM_POWERBROADCAST:
       if (wparam == PBT_APMSUSPEND && secure_channel_) {
         secure_channel_->InvokeMethod("osLocked", nullptr);
+      }
+      break;
+    case WM_QUERYENDSESSION:
+      session_ending_ = true;
+      break;
+    case WM_ENDSESSION:
+      if (!wparam) {
+        session_ending_ = false;
+      }
+      break;
+    case WM_CLOSE:
+      // Catch raw WM_CLOSE too (e.g. taskbar "Close window"), which bypasses
+      // libnativeapi's WM_SYSCOMMAND/SC_CLOSE hook.
+      if (intercept_close_ && !session_ending_) {
+        if (window_channel_) {
+          window_channel_->InvokeMethod("windowCloseIntercepted", nullptr);
+        }
+        return 0;
       }
       break;
     case WM_GETMINMAXINFO: {

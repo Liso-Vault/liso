@@ -283,9 +283,18 @@ class UnlockCommand extends LisoCommand {
   @override
   Future<int> run() async {
     final l = await ctx.requireAccount();
-    final pw = await ctx.secret(prompt: 'Master password', envVar: opt('passwordenv'), file: opt('passwordfile'));
+    final pw = await ctx.secret(
+      prompt: 'Master password (typing is hidden)',
+      envVar: opt('passwordenv'),
+      file: opt('passwordfile'),
+    );
+    // Unlocking runs Argon2id and, for synced accounts, a full sync before anything else is
+    // printed: say so, or a slow network looks like a hang.
+    final host = Uri.tryParse(l.account?.serverUrl ?? '')?.host ?? '';
+    out.note(l.isLocalOnly ? 'Unlocking...' : 'Unlocking and syncing with ${host.isEmpty ? 'the server' : host}...');
     await l.unlockWithPassword(pw);
     final session = await ctx.issueSession();
+    ctx.warnSync();
     _printSession(this, session, raw: flag('raw'), headline: 'Your vault is unlocked.');
     return 0;
   }

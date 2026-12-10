@@ -1961,5 +1961,7 @@
   "organizer_preset_titles": "항목 제목 정리",
   "organizer_preset_health": "비밀번호 수정 우선 처리",
   "organizer_no_changes": "모델이 변경 사항을 반환하지 않았습니다.",
-  "organizer_error": "정리 도구가 요청을 완료하지 못했습니다. 모델, 엔드포인트, 응답 형식을 확인하세요."
+  "organizer_error": "정리 도구가 요청을 완료하지 못했습니다. 모델, 엔드포인트, 응답 형식을 확인하세요.",
+  "autofill_saved_login": "{name}을(를) Liso에 저장했습니다",
+  "autofill_updated_login": "{name}의 비밀번호를 업데이트했습니다"
 }

@@ -9,6 +9,7 @@
  * the press and the click both land on it.
  */
 import { t } from "../lib/i18n.ts";
+import type { SaveBarAction } from "../lib/messages.ts";
 import { adoptStyles, clear, h } from "../ui/dom.ts";
 
 const CSS = `
@@ -209,12 +210,24 @@ export function hostProblem(host: HTMLElement, win: Window = window): HostProble
     }
   }
   if (typeof doc.elementsFromPoint === "function" || typeof doc.elementFromPoint === "function") {
+    // Probe the corners inside any rounded corner: hit-testing goes through the cut-off part
+    // (the inline menu iframe has a 14px radius), which would read as always "covered".
+    const radius = Math.max(
+      0,
+      ...[
+        "border-top-left-radius",
+        "border-top-right-radius",
+        "border-bottom-left-radius",
+        "border-bottom-right-radius",
+      ].map((p) => Number.parseFloat(own.getPropertyValue(p)) || 0),
+    );
+    const d = Math.min(2 + radius, r.width / 2, r.height / 2);
     const pts: [number, number][] = [
       [r.left + r.width / 2, r.top + r.height / 2],
-      [r.left + 2, r.top + 2],
-      [r.right - 2, r.top + 2],
-      [r.left + 2, r.bottom - 2],
-      [r.right - 2, r.bottom - 2],
+      [r.left + d, r.top + d],
+      [r.right - d, r.top + d],
+      [r.left + d, r.bottom - d],
+      [r.right - d, r.bottom - d],
     ];
     for (const [x, y] of pts) {
       if (x < 0 || y < 0 || x > win.innerWidth || y > win.innerHeight) continue;
@@ -427,9 +440,15 @@ export class InlineMenu {
   private anchor: HTMLElement | null = null;
   private readonly reposition = () => this.place();
 
+  /**
+   * @param iframeOrigins Origins the menu page may have. Chrome loads web-accessible pages
+   *   through a per-session dynamic URL (`use_dynamic_url`) while the document keeps the
+   *   extension's own origin, so the URL's origin alone can miss it. Defaults to the URL's origin.
+   */
   constructor(
     private readonly doc: Document = document,
     private readonly iframeUrl?: string,
+    private readonly iframeOrigins: readonly string[] = [],
   ) {}
 
   get open(): boolean {
@@ -474,15 +493,35 @@ export class InlineMenu {
     this.doc.defaultView?.addEventListener("scroll", this.reposition, true);
     this.doc.defaultView?.addEventListener("resize", this.reposition);
 
-    const origin = new URL(url).origin;
+    const origins = this.iframeOrigins.length ? this.iframeOrigins : [new URL(url).origin];
     frame.addEventListener(
       "load",
       () => {
-        if (this.frame !== frame || !frame.contentWindow) return;
-        const ch = new MessageChannel();
-        this.port = ch.port1;
-        ch.port1.onmessage = (ev) => this.onIframeMessage(ev.data);
-        frame.contentWindow.postMessage({ type: "liso.init", nonce }, origin, [ch.port2]);
+        const win = frame.contentWindow;
+        if (this.frame !== frame || !win) return;
+        // One channel per candidate origin (all of them this extension's): postMessage drops
+        // the ones that don't match the frame's origin, and the menu page answers "ready" on
+        // the one it got. The page never sees the nonce or a port.
+        const ports: MessagePort[] = [];
+        for (const origin of origins) {
+          const ch = new MessageChannel();
+          const port = ch.port1;
+          ports.push(port);
+          port.onmessage = (ev) => {
+            if (this.frame !== frame) return;
+            if (!this.port) {
+              if ((ev.data as { type?: unknown } | null)?.type !== "ready") return;
+              this.port = port;
+              for (const other of ports) if (other !== port) other.close();
+            }
+            if (this.port === port) this.onIframeMessage(ev.data);
+          };
+          try {
+            win.postMessage({ type: "liso.init", nonce }, origin, [ch.port2]);
+          } catch {
+            port.close();
+          }
+        }
       },
       { once: true },
     );
@@ -699,12 +738,24 @@ export class InlineMenu {
 }
 
 export interface SaveBarView {
-  mode: "save" | "update";
+  /** "locked": the vault is locked; the primary button unlocks, then the login is saved. */
+  mode: "save" | "update" | "locked";
   title: string;
   username: string;
+  /** The site the login was typed on. */
   host: string;
-  onAction: (a: "save" | "update" | "never" | "dismiss") => void;
+  /** Shown on another site after a sign-in redirect: name the site it was typed on. */
+  crossSite?: boolean;
+  onAction: (a: SaveBarAction) => void;
 }
+
+const SAVE_BAR_LABELS: Record<SaveBarAction, string> = {
+  save: "actionSave",
+  update: "actionUpdate",
+  unlock: "actionUnlock",
+  never: "actionNeverForSite",
+  dismiss: "actionNotNow",
+};
 
 /** The "save / update login" bar, fixed to the top-right corner of the top frame. */
 export class SaveBar {
@@ -732,18 +783,11 @@ export class SaveBar {
     s.setProperty("left", "auto", "important");
     s.setProperty("right", "12px", "important");
     s.setProperty("width", "320px", "important");
-    const act = (a: "save" | "update" | "never" | "dismiss") =>
+    const act = (a: SaveBarAction) =>
       h("button", {
-        class: a === "save" || a === "update" ? "btn primary" : "btn",
+        class: a === "never" || a === "dismiss" ? "btn" : "btn primary",
         type: "button",
-        text:
-          a === "save"
-            ? t("actionSave")
-            : a === "update"
-              ? t("actionUpdate")
-              : a === "never"
-                ? t("actionNeverForSite")
-                : t("actionNotNow"),
+        text: t(SAVE_BAR_LABELS[a]),
         on: {
           click: (e) => {
             if (!this.guard?.allows(e)) return;
@@ -753,7 +797,12 @@ export class SaveBar {
         },
       });
     const message =
-      view.mode === "update" ? t("saveBarUpdate", [view.title]) : t("saveBarSave", [view.host]);
+      view.mode === "update"
+        ? t("saveBarUpdate", [view.title])
+        : view.mode === "locked"
+          ? t("saveBarLocked", [view.host])
+          : t("saveBarSave", [view.host]);
+    const primary: SaveBarAction = view.mode === "locked" ? "unlock" : view.mode;
     iso.root.append(
       h(
         "div",
@@ -761,7 +810,10 @@ export class SaveBar {
         h("div", { class: "head" }, h("span", { class: "dot" }), t("extName")),
         h("div", { class: "msg", text: message }),
         view.username ? h("div", { class: "msg sub", text: view.username }) : null,
-        h("div", { class: "row" }, act("never"), act("dismiss"), act(view.mode)),
+        view.crossSite
+          ? h("div", { class: "msg sub", text: t("saveBarEnteredOn", [view.host]) })
+          : null,
+        h("div", { class: "row" }, act("never"), act("dismiss"), act(primary)),
       ),
     );
     mountHost(iso.host, this.doc);

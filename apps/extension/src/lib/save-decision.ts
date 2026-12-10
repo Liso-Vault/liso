@@ -23,12 +23,17 @@ export interface SaveInput {
   plan: SavePlan | null;
 }
 
+/** A submitted sign-up / change form whose confirmation differs from the new password. */
+export function confirmMismatch(newPasswords: readonly string[]): boolean {
+  const [fresh, confirm] = newPasswords;
+  return !!fresh && confirm !== undefined && confirm !== "" && confirm !== fresh;
+}
+
 export type SaveDecision =
   | {
       show: false;
       reason:
         | "disabled"
-        | "locked"
         | "not_http"
         | "cross_origin_iframe"
         | "no_password"
@@ -36,6 +41,8 @@ export type SaveDecision =
         | "unchanged";
     }
   | { show: true; mode: "save" }
+  /** Locked: keep the login (memory only, short TTL) and offer to unlock; plan after unlock. */
+  | { show: true; mode: "locked" }
   | { show: true; mode: "update"; vaultId: string; recordId: string; title: string };
 
 /** The password a submit should store (the new one on sign-up / change forms). */
@@ -56,7 +63,7 @@ export function decideSave(input: SaveInput): SaveDecision {
   const site = frame.site ?? frame.host;
   if (input.neverSave.some((s) => s === site || s === frame.host))
     return { show: false, reason: "never_site" };
-  if (!input.unlocked || !input.plan) return { show: false, reason: "locked" };
+  if (!input.unlocked || !input.plan) return { show: true, mode: "locked" };
   switch (input.plan.kind) {
     case "unchanged":
       return { show: false, reason: "unchanged" };

@@ -563,6 +563,14 @@
   "refusal_suggestion_unconfirmed": {
     "message": "Спочатку підтвердьте цей елемент для цього сайту в Liso."
   },
+  "saveBarEnteredOn": {
+    "message": "Введено на $1",
+    "description": "$1 the website (host name) where the user typed the login. Shown under the save prompt when it appears on a different site after a sign-in redirect."
+  },
+  "saveBarLocked": {
+    "message": "Розблокуйте Liso, щоб зберегти цей логін для $1.",
+    "description": "$1 the website (host name). Shown in the save prompt while the vault is locked; the button next to it says Unlock."
+  },
   "saveBarSave": {
     "message": "Зберегти цей логін для $1?",
     "description": "$1 site"

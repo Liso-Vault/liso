@@ -11,6 +11,7 @@ import '../core/file_io.dart';
 import '../core/secure_platform.dart';
 import '../features/agents/approval_presenter.dart';
 import '../features/autofill/autofill_controller.dart';
+import '../features/autofill/autofill_notice_host.dart';
 import '../features/devices/device_details_publisher.dart';
 import '../features/files/preview/preview_media_source.dart';
 import '../features/tray/quick_panel_host.dart';
@@ -72,7 +73,9 @@ class LisoApp extends ConsumerWidget {
             // state). Agent approval requests open over any route, locked or not.
             child: SecurityLayer(
               child: QuickPanelHost(
-                child: AgentApprovalPresenter(child: child ?? const SizedBox()),
+                child: AgentApprovalPresenter(
+                  child: AutofillNoticeHost(child: child ?? const SizedBox()),
+                ),
               ),
             ),
           ),
@@ -208,10 +211,19 @@ class _SecurityLayerState extends ConsumerState<SecurityLayer>
         final away = _backgroundedAt;
         _backgroundedAt = null;
         final limit = prefs.autoLockSeconds;
-        if (away != null &&
+        final expired =
+            away != null &&
             limit > 0 &&
-            DateTime.now().difference(away).inSeconds >= limit) {
+            DateTime.now().difference(away).inSeconds >= limit;
+        if (expired) {
           _lock();
+        } else {
+          // A login saved through Android AutoFill while Liso was in the background (its
+          // "Save" opens Liso): import it now, without waiting for the next vault change.
+          // When locked, unlocking imports it.
+          unawaited(
+            ref.read(autofillControllerProvider.notifier).importPending(),
+          );
         }
         setState(() => _shield = false);
         unawaited(ref.read(clipboardProvider).onResume());

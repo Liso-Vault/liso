@@ -563,6 +563,14 @@
   "refusal_suggestion_unconfirmed": {
     "message": "Prvo potvrdi ovaj element za ovo web-mjesto u Lisu."
   },
+  "saveBarEnteredOn": {
+    "message": "Uneseno na $1",
+    "description": "$1 the website (host name) where the user typed the login. Shown under the save prompt when it appears on a different site after a sign-in redirect."
+  },
+  "saveBarLocked": {
+    "message": "Otključaj Liso da spremiš ovu prijavu za $1.",
+    "description": "$1 the website (host name). Shown in the save prompt while the vault is locked; the button next to it says Unlock."
+  },
   "saveBarSave": {
     "message": "Spremiti ovu prijavu za $1?",
     "description": "$1 site"

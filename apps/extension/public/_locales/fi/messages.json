@@ -563,6 +563,14 @@
   "refusal_suggestion_unconfirmed": {
     "message": "Vahvista tämä kohde tälle sivustolle ensin Lisossa."
   },
+  "saveBarEnteredOn": {
+    "message": "Syötetty sivustolla $1",
+    "description": "$1 the website (host name) where the user typed the login. Shown under the save prompt when it appears on a different site after a sign-in redirect."
+  },
+  "saveBarLocked": {
+    "message": "Avaa Lison lukitus tallentaaksesi kirjautumisen sivustolle $1.",
+    "description": "$1 the website (host name). Shown in the save prompt while the vault is locked; the button next to it says Unlock."
+  },
   "saveBarSave": {
     "message": "Tallennetaanko kirjautuminen sivustolle $1?",
     "description": "$1 site"

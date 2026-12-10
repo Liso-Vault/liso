@@ -5,7 +5,7 @@ import liso_push
 @main
 class AppDelegate: FlutterAppDelegate {
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-    return true
+    return !((mainFlutterWindow as? MainFlutterWindow)?.interceptClose ?? false)
   }
 
   override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {

@@ -35,7 +35,12 @@ class FlutterWindow : public Win32Window {
   // Channel used to notify Dart on OS session lock or sleep (L2b).
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       secure_channel_;
+  // Channel used to intercept WM_CLOSE and hide to the system tray instead of quitting.
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      window_channel_;
   bool wts_registered_ = false;
+  bool intercept_close_ = false;
+  bool session_ending_ = false;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

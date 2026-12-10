@@ -563,6 +563,14 @@
   "refusal_suggestion_unconfirmed": {
     "message": "โปรดยืนยันรายการนี้สำหรับเว็บไซต์นี้ใน Liso ก่อน"
   },
+  "saveBarEnteredOn": {
+    "message": "กรอกไว้ที่ $1",
+    "description": "$1 the website (host name) where the user typed the login. Shown under the save prompt when it appears on a different site after a sign-in redirect."
+  },
+  "saveBarLocked": {
+    "message": "ปลดล็อก Liso เพื่อบันทึกข้อมูลเข้าสู่ระบบนี้สำหรับ $1",
+    "description": "$1 the website (host name). Shown in the save prompt while the vault is locked; the button next to it says Unlock."
+  },
   "saveBarSave": {
     "message": "บันทึกข้อมูลเข้าสู่ระบบนี้สำหรับ $1 หรือไม่",
     "description": "$1 site"

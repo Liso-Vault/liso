@@ -563,6 +563,14 @@
   "refusal_suggestion_unconfirmed": {
     "message": "먼저 Liso에서 이 사이트에 이 항목을 사용하도록 확인하세요."
   },
+  "saveBarEnteredOn": {
+    "message": "$1에서 입력됨",
+    "description": "$1 the website (host name) where the user typed the login. Shown under the save prompt when it appears on a different site after a sign-in redirect."
+  },
+  "saveBarLocked": {
+    "message": "$1의 로그인 정보를 저장하려면 Liso의 잠금을 해제하세요.",
+    "description": "$1 the website (host name). Shown in the save prompt while the vault is locked; the button next to it says Unlock."
+  },
   "saveBarSave": {
     "message": "$1의 로그인 정보를 저장할까요?",
     "description": "$1 site"

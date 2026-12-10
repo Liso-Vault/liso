@@ -2066,5 +2066,7 @@
   "organizer_preset_titles": "Aranjează titlurile elementelor",
   "organizer_preset_health": "Prioritizează remedierile parolelor",
   "organizer_no_changes": "Modelul nu a returnat modificări.",
-  "organizer_error": "Organizatorul nu a putut finaliza această solicitare. Verifică modelul, punctul final și formatul răspunsului."
+  "organizer_error": "Organizatorul nu a putut finaliza această solicitare. Verifică modelul, punctul final și formatul răspunsului.",
+  "autofill_saved_login": "{name} a fost salvat în Liso",
+  "autofill_updated_login": "Parola pentru {name} a fost actualizată"
 }

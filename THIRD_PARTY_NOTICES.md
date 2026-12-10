@@ -11,7 +11,7 @@ public copy of this file.
 | libsodium.js Sumo browser build (`client/web/sodium-sumo-*.js`)               | `client/` web build (via `sodium`)                                              | ISC     |
 | SQLite WASM build from sqlite3.dart (`client/web/sqlite3-*.wasm`)              | `client/` web build (via `sqlite3`)                                             | Public domain (SQLite), MIT (build) |
 | PDFium (native binaries and `pdfium.wasm`, via `pdfrx`)                        | `client/` PDF preview                                                           | BSD-3-Clause, Apache-2.0 |
-| Public Suffix List (data, `packages/pack-formats/data/public_suffix_list.dat`) | `@liso/pack-formats`, `liso_packs`, `@liso/sync-ts`, `pack-check`, extension    | MPL-2.0 |
+| Public Suffix List (data, `packages/pack-formats/data/public_suffix_list.dat`; copy in `client/apple/AutoFillShared/public_suffix_list.txt`) | `@liso/pack-formats`, `liso_packs`, `@liso/sync-ts`, `pack-check`, extension, iOS/macOS AutoFill extensions | MPL-2.0 |
 
 ## Node.js packages
 

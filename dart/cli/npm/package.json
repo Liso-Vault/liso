@@ -1,6 +1,6 @@
 {
   "name": "@liso-vault/cli",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Liso command-line client and 51-tool human-approved MCP server for AI agents",
   "license": "Apache-2.0",
   "type": "module",
@@ -36,10 +36,10 @@
     "node": ">=18"
   },
   "optionalDependencies": {
-    "@liso-vault/cli-darwin-arm64": "0.1.2",
-    "@liso-vault/cli-darwin-x64": "0.1.2",
-    "@liso-vault/cli-linux-arm64": "0.1.2",
-    "@liso-vault/cli-linux-x64": "0.1.2",
-    "@liso-vault/cli-win32-x64": "0.1.2"
+    "@liso-vault/cli-darwin-arm64": "0.1.3",
+    "@liso-vault/cli-darwin-x64": "0.1.3",
+    "@liso-vault/cli-linux-arm64": "0.1.3",
+    "@liso-vault/cli-linux-x64": "0.1.3",
+    "@liso-vault/cli-win32-x64": "0.1.3"
   }
 }

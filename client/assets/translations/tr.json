@@ -2000,5 +2000,7 @@
   "organizer_preset_titles": "Öğe başlıklarını düzenle",
   "organizer_preset_health": "Parola düzeltmelerine öncelik ver",
   "organizer_no_changes": "Model herhangi bir değişiklik döndürmedi.",
-  "organizer_error": "Düzenleyici bu isteği tamamlayamadı. Modeli, uç noktayı ve yanıt biçimini kontrol edin."
+  "organizer_error": "Düzenleyici bu isteği tamamlayamadı. Modeli, uç noktayı ve yanıt biçimini kontrol edin.",
+  "autofill_saved_login": "{name}, Liso'ya kaydedildi",
+  "autofill_updated_login": "{name} için parola güncellendi"
 }

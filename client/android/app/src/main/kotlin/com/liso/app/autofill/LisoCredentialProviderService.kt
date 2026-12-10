@@ -50,7 +50,7 @@ class LisoCredentialProviderService : CredentialProviderService() {
             callback.onResult(responseBuilder.build())
             return
         }
-        val webDomain = extractOriginHost(AutofillStore.resolvePrivilegedOrigin(request.callingAppInfo))
+        val webDomain = extractOriginHost(AutofillStore.resolvePrivilegedOrigin(this, request.callingAppInfo))
         val icon = Icon.createWithResource(this, R.mipmap.ic_launcher)
 
         for (option in request.beginGetCredentialOptions) {

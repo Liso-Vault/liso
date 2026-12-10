@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { planCredentialSave } from "@liso/sync-ts";
 import { describe, expect, it } from "vitest";
-import { decideSave, effectivePassword, type SaveInput } from "../src/lib/save-decision.ts";
+import {
+  confirmMismatch,
+  decideSave,
+  effectivePassword,
+  type SaveInput,
+} from "../src/lib/save-decision.ts";
 import { login, packs } from "./helpers.ts";
 
 const P = packs();
@@ -71,9 +76,28 @@ describe("save / update bar decision", () => {
     [{ frameId: 4, frameUrl: "https://ads.example/frame" }, "cross_origin_iframe"],
     [{ submitted: { username: "octocat", password: "" } }, "no_password"],
     [{ neverSave: ["github.com"] }, "never_site"],
-    [{ unlocked: false, plan: null }, "locked"],
+    [{ unlocked: false, plan: null, neverSave: ["github.com"] }, "never_site"],
+    [{ unlocked: false, plan: null, offerSave: false }, "disabled"],
   ] as [Partial<SaveInput>, string][])("does not show for %o (%s)", (over, reason) => {
     expect(decideSave(base(over))).toEqual({ show: false, reason });
+  });
+
+  it("keeps a login submitted while locked (new vs update is decided after unlock)", () => {
+    expect(decideSave(base({ unlocked: false, plan: null }))).toEqual({
+      show: true,
+      mode: "locked",
+    });
+    expect(
+      decideSave(base({ unlocked: false, plan: null, submitted: { username: "a", password: "" } })),
+    ).toEqual({ show: false, reason: "no_password" });
+  });
+
+  it("spots a sign-up / change confirmation that differs from the new password", () => {
+    expect(confirmMismatch(["new-pw", "new-pw"])).toBe(false);
+    expect(confirmMismatch(["new-pw", "new-pX"])).toBe(true);
+    expect(confirmMismatch(["new-pw"])).toBe(false);
+    expect(confirmMismatch(["new-pw", ""])).toBe(false);
+    expect(confirmMismatch([])).toBe(false);
   });
 
   it("an unreviewed suggestion is not 'this site' for updates", () => {

@@ -116,6 +116,31 @@ describe("hostProblem", () => {
     hitTest(() => cover);
     expect(hostProblem(host)).toBe("covered");
   });
+
+  it("probes rounded corners inside the radius (the page shows through the cut-off part)", () => {
+    const below = document.createElement("div");
+    document.body.append(below);
+    const right = RECT.left + RECT.width;
+    const bottom = RECT.top + RECT.height;
+    (document as unknown as { elementFromPoint: unknown }).elementFromPoint = (
+      x: number,
+      y: number,
+    ) => {
+      const nearX = x - RECT.left < 5 || right - x < 5;
+      const nearY = y - RECT.top < 5 || bottom - y < 5;
+      return nearX && nearY ? below : host;
+    };
+    expect(hostProblem(host)).toBe("covered");
+    host.style.setProperty("border-radius", "14px", "important");
+    expect(hostProblem(host)).toBeNull();
+    // Something over the probed corner still counts.
+    (document as unknown as { elementFromPoint: unknown }).elementFromPoint = (
+      x: number,
+      y: number,
+    ) => (x < RECT.left + 30 && y < RECT.top + 30 ? below : host);
+    expect(hostProblem(host)).toBe("covered");
+    host.style.removeProperty("border-radius");
+  });
 });
 
 describe("isGenuineClick", () => {
@@ -211,6 +236,51 @@ describe("InlineMenu", () => {
     expect(menu.clickGuard?.armed).toBe(false);
     menu.hide();
     expect(menu.clickGuard).toBeNull();
+  });
+
+  it("offers the iframe handshake to each extension origin and keeps the port that answers", async () => {
+    host.remove();
+    const anchor = document.createElement("input");
+    document.body.append(anchor);
+    // (happy-dom does not load iframe pages and logs one NotSupportedError for this frame.)
+    // Chrome: the content script gets a dynamic URL, the document has the extension-id origin.
+    const menu = new InlineMenu(document, "chrome-extension://dyn-guid/inline-menu.html", [
+      "chrome-extension://dyn-guid",
+      "chrome-extension://extid",
+    ]);
+    menu.show(anchor, { kind: "message", message: "hi" });
+    const frame = menu.hostElement as HTMLIFrameElement;
+    expect(frame.tagName).toBe("IFRAME");
+    const posts: { data: { type: string; nonce: string }; origin: string; port: MessagePort }[] =
+      [];
+    Object.defineProperty(frame, "contentWindow", {
+      configurable: true,
+      value: {
+        postMessage: (data: never, origin: string, transfer: MessagePort[]) =>
+          posts.push({ data, origin, port: transfer[0] as MessagePort }),
+      },
+    });
+    frame.dispatchEvent(new Event("load"));
+    try {
+      expect(posts.map((p) => p.origin)).toEqual([
+        "chrome-extension://dyn-guid",
+        "chrome-extension://extid",
+      ]);
+      const nonce = frame.src.split("#")[1];
+      expect(nonce).toMatch(/^[0-9a-f]{32}$/);
+      for (const p of posts) expect(p.data).toEqual({ type: "liso.init", nonce });
+      // Only the frame's real origin gets the message; the page answers on that port.
+      const got: unknown[] = [];
+      const real = posts[1]?.port as MessagePort;
+      real.onmessage = (e) => got.push(e.data);
+      real.postMessage({ type: "ready" });
+      await vi.waitFor(() =>
+        expect(got).toContainEqual({ type: "render", view: { kind: "message", message: "hi" } }),
+      );
+    } finally {
+      menu.hide();
+      for (const p of posts) p.port.close();
+    }
   });
 });
 

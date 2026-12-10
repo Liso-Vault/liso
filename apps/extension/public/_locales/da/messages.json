@@ -563,6 +563,14 @@
   "refusal_suggestion_unconfirmed": {
     "message": "Bekræft først dette element til dette websted i Liso."
   },
+  "saveBarEnteredOn": {
+    "message": "Indtastet på $1",
+    "description": "$1 the website (host name) where the user typed the login. Shown under the save prompt when it appears on a different site after a sign-in redirect."
+  },
+  "saveBarLocked": {
+    "message": "Lås Liso op for at gemme dette login til $1.",
+    "description": "$1 the website (host name). Shown in the save prompt while the vault is locked; the button next to it says Unlock."
+  },
   "saveBarSave": {
     "message": "Gem dette login til $1?",
     "description": "$1 site"

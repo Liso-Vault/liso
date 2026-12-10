@@ -297,7 +297,7 @@ class CliContext {
     } on Object {
       // idle tracking is best effort
     }
-    _warnSync();
+    warnSync();
     return l;
   }
 
@@ -390,14 +390,15 @@ class CliContext {
         acc.biometricWrappedAmk = human;
         keys.wipe();
       }
-      _warnSync();
+      warnSync();
       return (l, profile, slot);
     } finally {
       cr.wipe(token.key);
     }
   }
 
-  void _warnSync() {
+  /// Prints (to stderr) and clears the sync failures seen so far.
+  void warnSync() {
     for (final w in syncWarnings) {
       printer.note('warning: sync failed ($w); using local data');
     }

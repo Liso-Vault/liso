@@ -1961,5 +1961,7 @@
   "organizer_preset_titles": "整理項目標題",
   "organizer_preset_health": "優先修復密碼",
   "organizer_no_changes": "模型未傳回任何變更。",
-  "organizer_error": "整理工具無法完成此要求。請檢查模型、端點和回應格式。"
+  "organizer_error": "整理工具無法完成此要求。請檢查模型、端點和回應格式。",
+  "autofill_saved_login": "已將 {name} 儲存至 Liso",
+  "autofill_updated_login": "已更新 {name} 的密碼"
 }

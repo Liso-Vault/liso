@@ -138,6 +138,19 @@ void main() {
       expect(p.code, 0, reason: '$p');
     });
 
+    test('unlock reports progress and success, and failure, in human mode', () async {
+      final ok = await home.run(['unlock'], input: ['master pw 1'], withSession: false);
+      expect(ok.code, 0, reason: '$ok');
+      expect(ok.err, contains('Master password (typing is hidden): '));
+      expect(ok.err, contains('Unlocking'));
+      expect(ok.out, contains('Your vault is unlocked.'));
+      expect(ok.out, contains('export LISO_SESSION="ls1.'));
+
+      final bad = await home.run(['unlock'], input: ['nope'], withSession: false);
+      expect(bad.code, ExitCodes.authFailed);
+      expect(bad.err, contains('wrong password'));
+    });
+
     test('nothing on disk holds the session key, the password or plaintext secrets', () async {
       final c = await home.run(['create', 'item', '--title', 'Bank', '--field', 'password=zebra-PLAINTEXT-1234']);
       expect(c.code, 0, reason: '$c');

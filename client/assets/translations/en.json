@@ -1997,5 +1997,7 @@
   "organizer_preset_titles": "Tidy item titles",
   "organizer_preset_health": "Prioritize password fixes",
   "organizer_no_changes": "The model returned no changes.",
-  "organizer_error": "The organizer could not complete this request. Check the model, endpoint and response format."
+  "organizer_error": "The organizer could not complete this request. Check the model, endpoint and response format.",
+  "autofill_saved_login": "Saved {name} to Liso",
+  "autofill_updated_login": "Updated the password for {name}"
 }

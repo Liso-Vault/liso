@@ -182,6 +182,8 @@ class AutofillPendingSave {
     this.algorithm = -7,
     this.signCount = 0,
     this.createdAtMs = 0,
+    this.saveAsNew = false,
+    this.domainVerified = true,
   });
 
   /// Native queue id; acknowledged once the save is in the vault or dismissed.
@@ -201,6 +203,14 @@ class AutofillPendingSave {
   final int algorithm;
   final int signCount;
   final int createdAtMs;
+
+  /// The user chose "Save as New Login" in the iOS save sheet: create a login even when one
+  /// with the same site and username exists, instead of updating its password.
+  final bool saveAsNew;
+
+  /// False when an Android app Liso can't verify claimed [domain]; such a save always becomes
+  /// a new login and never changes an existing one.
+  final bool domainVerified;
 
   bool get isPasskey => kind == 'passkey';
 
@@ -226,6 +236,8 @@ class AutofillPendingSave {
       algorithm: (map['algorithm'] as num?)?.toInt() ?? -7,
       signCount: (map['signCount'] as num?)?.toInt() ?? 0,
       createdAtMs: (map['createdAtMs'] as num?)?.toInt() ?? 0,
+      saveAsNew: map['saveAsNew'] == true,
+      domainVerified: map['domainVerified'] as bool? ?? true,
     );
   }
 }
@@ -264,12 +276,15 @@ class AutofillStatus {
   );
 }
 
-/// Extracts normalized hostname from a URL or bare host string. Returns null for Android
-/// `androidapp://` URIs (handled by [extractAndroidPackage]) or invalid values.
+/// Extracts normalized hostname from a URL or bare host string. Returns null for app URIs
+/// (`androidapp://`, `iosapp://`; handled by [extractAppId]) or invalid values.
 String? normalizeAutofillDomain(String raw) {
   final trimmed = raw.trim();
   if (trimmed.isEmpty) return null;
-  if (trimmed.toLowerCase().startsWith('androidapp://')) return null;
+  final lower = trimmed.toLowerCase();
+  if (lower.startsWith('androidapp://') || lower.startsWith('iosapp://')) {
+    return null;
+  }
   final withScheme = trimmed.contains('://') ? trimmed : 'https://$trimmed';
   final uri = Uri.tryParse(withScheme);
   if (uri == null || uri.host.isEmpty) return null;
@@ -280,12 +295,31 @@ String? normalizeAutofillDomain(String raw) {
 }
 
 /// Extracts an Android package name from `androidapp://<pkg>` URLs.
-String? extractAndroidPackage(String raw) {
+String? extractAndroidPackage(String raw) => _appIdAfter(raw, 'androidapp://');
+
+/// The app a URL names: an Android package (`androidapp://<pkg>`) or an Apple App ID
+/// (`iosapp://<TEAMID.bundle.id>`, as iOS 26.2 reports apps without a website). Null for
+/// website URLs.
+String? extractAppId(String raw) =>
+    _appIdAfter(raw, 'androidapp://') ?? _appIdAfter(raw, 'iosapp://');
+
+String? _appIdAfter(String raw, String scheme) {
   final trimmed = raw.trim();
-  if (!trimmed.toLowerCase().startsWith('androidapp://')) return null;
-  final pkg = trimmed.substring('androidapp://'.length).split('/').first.trim();
-  return pkg.isEmpty ? null : pkg;
+  if (!trimmed.toLowerCase().startsWith(scheme)) return null;
+  final id = trimmed.substring(scheme.length).split('/').first.trim();
+  return id.isEmpty ? null : id;
 }
+
+final RegExp _appleAppId = RegExp(r'^[A-Z0-9]{10}\.[A-Za-z0-9.-]+$');
+
+/// True for an Apple App ID (`ABCDE12345.com.example.app`), as opposed to an Android package.
+bool isAppleAppId(String id) => _appleAppId.hasMatch(id.trim());
+
+/// The URL that stores the app [appId] on a login: `iosapp://` for Apple App IDs,
+/// `androidapp://` for Android packages.
+String appIdUrl(String appId) => isAppleAppId(appId)
+    ? 'iosapp://${appId.trim()}'
+    : 'androidapp://${appId.trim()}';
 
 /// Projects unlocked [VaultItem]s into [AutofillCredential]s using pack template autofill
 /// roles (`username`, `email`, `password`, `url`, `totp`) with safe fallbacks to field IDs
@@ -319,7 +353,7 @@ List<AutofillCredential> extractAutofillCredentials(
       final val = u.url.trim();
       if (val.isEmpty) continue;
       urls.add(val);
-      final pkg = extractAndroidPackage(val);
+      final pkg = extractAppId(val);
       if (pkg != null) {
         packages.add(pkg);
       } else {
@@ -359,7 +393,7 @@ List<AutofillCredential> extractAutofillCredentials(
         if (password.isEmpty) password = rawVal;
       } else if (role == 'url' || type == 'url' || id == 'url') {
         urls.add(val);
-        final pkg = extractAndroidPackage(val);
+        final pkg = extractAppId(val);
         if (pkg != null) {
           packages.add(pkg);
         } else {

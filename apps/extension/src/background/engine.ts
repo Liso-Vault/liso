@@ -72,7 +72,10 @@ import type {
   PasskeyGetResponse,
   PasskeyListResponse,
   PendingSaveView,
+  SaveBarAction,
   StatusData,
+  SubmittedFormKind,
+  TabFillResult,
   TabMessage,
 } from "../lib/messages.ts";
 import { bundledPacks } from "../lib/packs.ts";
@@ -181,6 +184,9 @@ const CLOUD_PLAN_KEY = "liso.cloudPlan";
 const GIFT_AVAILABILITY_KEY = "liso.giftAvailability";
 const GIFT_AVAILABILITY_TTL_MS = 6 * 60 * 60_000;
 const PENDING_SAVE_TTL_MS = 3 * 60_000;
+/** Step one of a two-step sign-in, per tab (storage.session, memory-only). */
+const STEP_USER_KEY = "liso.stepUser";
+const STEP_USER_TTL_MS = 5 * 60_000;
 /** A passkey enrolment started with the master password (storage.session, memory-only). */
 const PASSKEY_ENROLL_KEY = "liso.passkeyEnroll";
 const GEN_HISTORY_KEY = "liso.gen.history";
@@ -204,15 +210,32 @@ function decodeB64(text: string): Uint8Array {
   }
 }
 
+/**
+ * A login the user submitted, waiting for the save bar (storage.session only: memory, never
+ * written to disk; dropped after PENDING_SAVE_TTL_MS and on lock).
+ */
 interface PendingSave {
   tabId: number;
+  /** The page the login was typed on (the sender URL the browser reported): saved against it. */
   pageUrl: string;
   site: string;
   host: string;
   username: string;
   password: string;
-  mode: "save" | "update";
+  kind: SubmittedFormKind;
+  /** "locked": submitted while locked; new vs update is decided after unlock. */
+  mode: "save" | "update" | "locked";
   title: string;
+  at: number;
+  /** The user pressed Unlock on the bar: save as soon as the vault unlocks. */
+  awaitingUnlock?: boolean;
+  /** Locked change-password submit without a username: finds the item to update after unlock. */
+  currentPassword?: string;
+}
+
+interface StepUser {
+  site: string;
+  username: string;
   at: number;
 }
 
@@ -778,6 +801,7 @@ export class BackgroundEngine {
     await this.scheduleAutoLock(this.lastActivity);
     this.applyRealtime();
     void this.updateBadge();
+    await this.completeLockedSaves().catch(() => undefined);
   }
 
   async lock(): Promise<void> {
@@ -786,6 +810,7 @@ export class BackgroundEngine {
     await this.sessions.clear();
     await browser.alarms.clear(AUTOLOCK_ALARM);
     await browser.storage.session.remove(PENDING_SAVE_KEY);
+    await browser.storage.session.remove(STEP_USER_KEY).catch(() => undefined);
     await browser.storage.session.remove(PASSKEY_ENROLL_KEY);
     await browser.storage.session.remove(GEN_HISTORY_KEY).catch(() => undefined);
     this.keepAlive.set(this.pairing !== null);
@@ -1801,8 +1826,18 @@ export class BackgroundEngine {
   ): Promise<{ show: boolean }> {
     const v = this.current;
     const s = await this.prefs();
+    const tabId = sender.tab?.id;
+    const page = parsePage(sender.url);
+    const kind: SubmittedFormKind =
+      req.kind ?? (req.newPassword ? (req.password ? "change" : "signup") : "login");
+    // A password-only step: the username typed on step one (same tab and site).
+    let username = req.username.trim();
+    if (!username && tabId !== undefined && page)
+      username = (await this.stepUsernameFor(tabId, page.site ?? page.host)) ?? "";
+    if (!username && kind === "change" && page && v.isUnlocked)
+      username = this.changeFormUsername(page.url, req.password) ?? "";
     const submitted = {
-      username: req.username,
+      username,
       password: req.password,
       ...(req.newPassword ? { newPassword: req.newPassword } : {}),
     };
@@ -1811,7 +1846,7 @@ export class BackgroundEngine {
       v.isUnlocked && sender.url
         ? planCredentialSave(
             v.items(),
-            { pageUrl: sender.url, username: req.username, password: pw },
+            { pageUrl: sender.url, username, password: pw },
             this.packs.domains,
             { templates: this.templates },
           )
@@ -1826,24 +1861,73 @@ export class BackgroundEngine {
       submitted,
       plan,
     });
-    const tabId = sender.tab?.id;
-    const page = parsePage(sender.url);
     if (!d.show || tabId === undefined || !page) return { show: false };
     const pending: PendingSave = {
       tabId,
       pageUrl: page.url,
       site: page.site ?? page.host,
       host: page.host,
-      username: req.username,
+      username,
       password: pw,
+      kind,
       mode: d.mode,
       title: d.mode === "update" ? d.title : (page.site ?? page.host),
       at: this.now(),
+      ...(d.mode === "locked" && kind === "change" && !username && req.password
+        ? { currentPassword: req.password }
+        : {}),
     };
     const all = await this.pendingSaves();
     all[String(tabId)] = pending;
     await browser.storage.session.set({ [PENDING_SAVE_KEY]: all });
     return { show: true };
+  }
+
+  /** Remembers the username of a two-step sign-in's first step for this tab and site. */
+  async contentStepUsername(username: string, sender: Sender): Promise<boolean> {
+    const tabId = sender.tab?.id;
+    const page = parsePage(sender.url);
+    if (tabId === undefined || !page || !this.frameAllowed(sender)) return false;
+    const s = await this.prefs();
+    const site = page.site ?? page.host;
+    if (!s.offerSave || s.neverSave.some((n) => n === site || n === page.host)) return false;
+    const all = await this.stepUsers();
+    all[String(tabId)] = { site, username: username.trim(), at: this.now() };
+    await browser.storage.session.set({ [STEP_USER_KEY]: all });
+    return true;
+  }
+
+  private async stepUsers(): Promise<Record<string, StepUser>> {
+    const got = (await browser.storage.session.get(STEP_USER_KEY))[STEP_USER_KEY];
+    const all = (got ?? {}) as Record<string, StepUser>;
+    for (const [k, u] of Object.entries(all))
+      if (this.now() - u.at > STEP_USER_TTL_MS) delete all[k];
+    return all;
+  }
+
+  private async stepUsernameFor(tabId: number, site: string): Promise<string | null> {
+    const u = (await this.stepUsers())[String(tabId)];
+    return u && u.site === site ? u.username : null;
+  }
+
+  /**
+   * A change-password form shows no username: the login for this site whose password is the
+   * one being replaced, else the site's only login. Null when that is ambiguous.
+   */
+  private changeFormUsername(pageUrl: string, currentPassword: string): string | null {
+    const v = this.current;
+    if (!v.isUnlocked) return null;
+    const res = matchSite(v.items(), pageUrl, this.packs.domains, { templates: this.templates });
+    const logins = res.matches
+      .filter((m) => m.autofill)
+      .map((m) => {
+        const e = this.entry(m.vaultId, m.recordId);
+        return loginValues(e.payload, this.templates(e.payload.template.template_id));
+      })
+      .filter((c) => !!(c.username ?? c.email));
+    const same = currentPassword ? logins.filter((c) => c.password === currentPassword) : [];
+    const pick = same.length === 1 ? same[0] : logins.length === 1 ? logins[0] : null;
+    return pick ? (pick.username ?? pick.email ?? null) : null;
   }
 
   private async pendingSaves(): Promise<Record<string, PendingSave>> {
@@ -1854,36 +1938,74 @@ export class BackgroundEngine {
     return all;
   }
 
-  private async pendingFor(sender: Sender): Promise<PendingSave | null> {
+  private async storePending(tabId: number, p: PendingSave | null): Promise<void> {
+    const all = await this.pendingSaves();
+    if (p) all[String(tabId)] = p;
+    else delete all[String(tabId)];
+    await browser.storage.session.set({ [PENDING_SAVE_KEY]: all });
+  }
+
+  /**
+   * The pending login for the sender's tab, top frame only. It also shows on another site in
+   * the same tab (a sign-in that redirects, e.g. login.microsoftonline.com to office.com):
+   * the bar then names the site it was typed on, and it is saved against that page's URL.
+   */
+  private async pendingFor(sender: Sender): Promise<{ p: PendingSave; crossSite: boolean } | null> {
     const tabId = sender.tab?.id;
     if (tabId === undefined || (sender.frameId ?? 0) !== 0) return null;
     const p = (await this.pendingSaves())[String(tabId)];
     const page = parsePage(sender.url);
-    if (!p || !page || (page.site ?? page.host) !== p.site) return null;
-    return p;
+    if (!p || !page) return null;
+    return { p, crossSite: (page.site ?? page.host) !== p.site };
   }
 
-  async contentPendingSave(sender: Sender): Promise<PendingSaveView | null> {
-    if (!this.current.isUnlocked) return null;
-    const p = await this.pendingFor(sender);
-    return p ? { mode: p.mode, title: p.title, username: p.username, host: p.host } : null;
+  /**
+   * Plans a login kept while the vault was locked, now that it is unlocked: null when it no
+   * longer needs saving (same password as the vault, or the site is now "never save").
+   */
+  private async planPending(p: PendingSave): Promise<PendingSave | null> {
+    const v = this.current;
+    if (!v.isUnlocked) return p;
+    const s = await this.prefs();
+    if (s.neverSave.some((n) => n === p.site || n === p.host)) return null;
+    const username =
+      p.username ||
+      (p.kind === "change" && p.currentPassword
+        ? (this.changeFormUsername(p.pageUrl, p.currentPassword) ?? "")
+        : "");
+    const plan = planCredentialSave(
+      v.items(),
+      { pageUrl: p.pageUrl, username, password: p.password },
+      this.packs.domains,
+      { templates: this.templates },
+    );
+    if (plan.kind === "unchanged") return null;
+    const { currentPassword: _cur, awaitingUnlock: _wait, ...rest } = p;
+    return {
+      ...rest,
+      username,
+      mode: plan.kind === "update" ? "update" : "save",
+      title: plan.kind === "update" ? plan.record.payload.title : p.site,
+    };
   }
 
-  async contentSaveAction(
-    action: "save" | "update" | "never" | "dismiss",
-    sender: Sender,
-  ): Promise<{ recordId: string | null }> {
-    const p = await this.pendingFor(sender);
-    if (!p) return { recordId: null };
+  /** After an unlock: saves the logins the user asked to save while locked, plans the rest. */
+  private async completeLockedSaves(): Promise<void> {
     const all = await this.pendingSaves();
-    delete all[String(p.tabId)];
-    await browser.storage.session.set({ [PENDING_SAVE_KEY]: all });
-    if (action === "dismiss") return { recordId: null };
-    if (action === "never") {
-      const s = await this.prefs();
-      await this.setSettings({ neverSave: [...new Set([...s.neverSave, p.site])] });
-      return { recordId: null };
+    const locked = Object.entries(all).filter(([, p]) => p.mode === "locked");
+    if (!locked.length) return;
+    const save: PendingSave[] = [];
+    for (const [k, p] of locked) {
+      const next = await this.planPending(p);
+      if (!next || p.awaitingUnlock) delete all[k];
+      else all[k] = next;
+      if (next && p.awaitingUnlock) save.push(next);
     }
+    await browser.storage.session.set({ [PENDING_SAVE_KEY]: all });
+    for (const p of save) await this.savePending(p).catch(() => undefined);
+  }
+
+  private async savePending(p: PendingSave): Promise<string | null> {
     const v = this.requireUnlocked();
     const vaultId =
       (await v.personalVaultId()) ??
@@ -1897,7 +2019,60 @@ export class BackgroundEngine {
       password: p.password,
     });
     await this.activity();
-    return { recordId };
+    return recordId;
+  }
+
+  async contentPendingSave(sender: Sender): Promise<PendingSaveView | null> {
+    const hit = await this.pendingFor(sender);
+    if (!hit) return null;
+    let p: PendingSave | null = hit.p;
+    const unlocked = this.current.isUnlocked;
+    if (unlocked && p.mode === "locked") {
+      p = await this.planPending(p);
+      await this.storePending(hit.p.tabId, p);
+      if (!p) return null;
+    }
+    return {
+      mode: unlocked ? p.mode : "locked",
+      title: p.title,
+      username: p.username,
+      host: p.host,
+      kind: p.kind,
+      crossSite: hit.crossSite,
+    };
+  }
+
+  async contentSaveAction(
+    action: SaveBarAction,
+    sender: Sender,
+  ): Promise<{ recordId: string | null; unlock?: boolean }> {
+    const hit = await this.pendingFor(sender);
+    if (!hit) return { recordId: null };
+    const p = hit.p;
+    if (action === "dismiss") {
+      await this.storePending(p.tabId, null);
+      return { recordId: null };
+    }
+    if (action === "never") {
+      await this.storePending(p.tabId, null);
+      const s = await this.prefs();
+      await this.setSettings({ neverSave: [...new Set([...s.neverSave, p.site])] });
+      return { recordId: null };
+    }
+    if (!this.current.isUnlocked) {
+      // Keep it (memory only) until the user unlocks in the popup, then save it.
+      await this.storePending(p.tabId, {
+        ...p,
+        mode: "locked",
+        awaitingUnlock: true,
+        at: this.now(),
+      });
+      return { recordId: null, unlock: true };
+    }
+    await this.storePending(p.tabId, null);
+    const next = p.mode === "locked" ? await this.planPending(p) : p;
+    if (!next) return { recordId: null };
+    return { recordId: await this.savePending(next) };
   }
 
   contentGenerate(sender: Sender): string {
@@ -2134,7 +2309,11 @@ export class BackgroundEngine {
     return (await this.activeTab())?.url;
   }
 
-  /** Popup "fill" button: asks the active tab's top frame to fill this item. */
+  /**
+   * Popup "fill" button: asks the active tab's top frame to fill this item; when the top frame
+   * has no login form, same-site subframes with one get a second round (the background still
+   * refuses cross-origin frames per fill request).
+   */
   async fillActiveTab(vaultId: string, recordId: string, confirmInsecure?: boolean): Promise<void> {
     const tab = await this.activeTab();
     if (tab?.id === undefined) throw new EngineError("no_tab");
@@ -2144,15 +2323,29 @@ export class BackgroundEngine {
       recordId,
       ...(confirmInsecure ? { confirmInsecure } : {}),
     };
-    await browser.tabs.sendMessage(tab.id, msg, { frameId: 0 });
+    const r = (await browser.tabs.sendMessage(tab.id, msg, { frameId: 0 })) as
+      | TabFillResult
+      | undefined;
+    if (!r?.handled)
+      await browser.tabs.sendMessage(tab.id, { ...msg, frames: "sub" }).catch(() => undefined);
   }
 
-  /** Keyboard command / context menu: the focused frame (or the top frame) fills its best match. */
+  /**
+   * Keyboard command / context menu: the top frame fills its best match, or hands over to the
+   * focused subframe (or, with nothing focused, a same-site subframe with a login form).
+   */
   async commandFill(tabId: number, frameId?: number): Promise<void> {
     const msg: TabMessage = { type: "tab.fill" };
-    await browser.tabs
-      .sendMessage(tabId, msg, frameId !== undefined ? { frameId } : {})
-      .catch(() => undefined);
+    if (frameId !== undefined) {
+      await browser.tabs.sendMessage(tabId, msg, { frameId }).catch(() => undefined);
+      return;
+    }
+    const r = (await browser.tabs.sendMessage(tabId, msg, { frameId: 0 }).catch(() => undefined)) as
+      | TabFillResult
+      | undefined;
+    if (r?.handled) return;
+    const frames = r?.delegate ?? "sub";
+    await browser.tabs.sendMessage(tabId, { ...msg, frames }).catch(() => undefined);
   }
 
   async commandGenerate(tabId: number, frameId?: number): Promise<void> {

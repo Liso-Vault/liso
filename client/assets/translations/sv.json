@@ -2000,5 +2000,7 @@
   "organizer_preset_titles": "Rensa upp objekttitlar",
   "organizer_preset_health": "Prioritera lösenordsfixar",
   "organizer_no_changes": "Modellen returnerade inga ändringar.",
-  "organizer_error": "Organisatören kunde inte slutföra begäran. Kontrollera modellen, slutpunkten och svarsformatet."
+  "organizer_error": "Organisatören kunde inte slutföra begäran. Kontrollera modellen, slutpunkten och svarsformatet.",
+  "autofill_saved_login": "Sparade {name} i Liso",
+  "autofill_updated_login": "Lösenordet för {name} uppdaterades"
 }

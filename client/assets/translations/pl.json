@@ -2132,5 +2132,7 @@
   "organizer_preset_titles": "Uporządkuj tytuły elementów",
   "organizer_preset_health": "Priorytetowo traktuj poprawki haseł",
   "organizer_no_changes": "Model nie zwrócił żadnych zmian.",
-  "organizer_error": "Organizer nie mógł ukończyć tego żądania. Sprawdź model, punkt końcowy i format odpowiedzi."
+  "organizer_error": "Organizer nie mógł ukończyć tego żądania. Sprawdź model, punkt końcowy i format odpowiedzi.",
+  "autofill_saved_login": "Zapisano {name} w Liso",
+  "autofill_updated_login": "Zaktualizowano hasło dla {name}"
 }

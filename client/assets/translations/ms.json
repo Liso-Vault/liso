@@ -1961,5 +1961,7 @@
   "organizer_preset_titles": "Kemas tajuk item",
   "organizer_preset_health": "Utamakan pembaikan kata laluan",
   "organizer_no_changes": "Model tidak memulangkan sebarang perubahan.",
-  "organizer_error": "Penyusun tidak dapat menyelesaikan permintaan ini. Semak model, titik akhir dan format respons."
+  "organizer_error": "Penyusun tidak dapat menyelesaikan permintaan ini. Semak model, titik akhir dan format respons.",
+  "autofill_saved_login": "{name} disimpan ke Liso",
+  "autofill_updated_login": "Kata laluan untuk {name} telah dikemas kini"
 }

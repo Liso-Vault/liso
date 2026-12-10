@@ -21,6 +21,13 @@ const content = (url = TOP, frameId = 0, topUrl = url): RuntimeSender => ({
   frameId,
   tab: { id: 1, url: topUrl },
 });
+/** A top frame in another tab. */
+const inTab = (id: number, url: string): RuntimeSender => ({
+  id: fakeBrowser.runtime.id,
+  url,
+  frameId: 0,
+  tab: { id, url },
+});
 const popup = (): RuntimeSender => ({
   id: fakeBrowser.runtime.id,
   url: fakeBrowser.runtime.getURL("/popup.html"),
@@ -317,13 +324,24 @@ describe("save / update bar flow", () => {
     const pending = await send({ type: "cs.pendingSave" }, next);
     expect(pending).toEqual({
       ok: true,
-      data: { mode: "update", title: "github.com", username: "octocat", host: "github.com" },
+      data: {
+        mode: "update",
+        title: "github.com",
+        username: "octocat",
+        host: "github.com",
+        kind: "login",
+        crossSite: false,
+      },
     });
     expect(JSON.stringify(pending)).not.toContain("new-pass-123");
-    // Another site in the same tab does not see it.
-    expect(await send({ type: "cs.pendingSave" }, content("https://example.org/"))).toEqual({
+    // Another tab does not see it; another site in the same tab sees it, marked as such.
+    expect(await send({ type: "cs.pendingSave" }, inTab(2, "https://github.com/"))).toEqual({
       ok: true,
       data: null,
+    });
+    expect(await send({ type: "cs.pendingSave" }, content("https://example.org/"))).toMatchObject({
+      ok: true,
+      data: { host: "github.com", crossSite: true },
     });
     await send({ type: "cs.saveAction", action: "update" }, next);
     expect(engine.reveal(vaultId, githubId, "password")).toBe("new-pass-123");
@@ -368,5 +386,209 @@ describe("save / update bar flow", () => {
     await controller.checkPendingSave();
     // The closed-shadow save bar host, mounted as the last child of <html> (anti-clickjacking).
     expect(document.documentElement.children.length).toBe(before + 1);
+  });
+});
+
+describe("save while locked", () => {
+  const GITLAB = "https://gitlab.com/users/sign_in";
+
+  it("keeps the login in memory, unlocks from the bar, then saves it", async () => {
+    await engine.lock();
+    const page = content(GITLAB);
+    expect(
+      await send({ type: "cs.submitted", username: "tanuki", password: "gl-pass-1" }, page),
+    ).toEqual({ ok: true, data: { show: true } });
+    // storage.session only (memory); never storage.local.
+    expect(JSON.stringify(await fakeBrowser.storage.local.get(null))).not.toContain("gl-pass-1");
+    const next = content("https://gitlab.com/dashboard");
+    expect(await send({ type: "cs.pendingSave" }, next)).toEqual({
+      ok: true,
+      data: {
+        mode: "locked",
+        title: "gitlab.com",
+        username: "tanuki",
+        host: "gitlab.com",
+        kind: "login",
+        crossSite: false,
+      },
+    });
+    expect(await send({ type: "cs.saveAction", action: "unlock" }, next)).toEqual({
+      ok: true,
+      data: { recordId: null, unlock: true },
+    });
+    await engine.unlock(PASSWORD);
+    expect(engine.search("tanuki").map((s) => s.title)).toEqual(["gitlab.com"]);
+    expect(await send({ type: "cs.pendingSave" }, next)).toEqual({ ok: true, data: null });
+  });
+
+  it("saves nothing after unlock when the password is the one already saved", async () => {
+    await engine.lock();
+    await send({ type: "cs.submitted", username: "octocat", password: "hunter2-SECRET" });
+    await send({ type: "cs.saveAction", action: "unlock" });
+    await engine.unlock(PASSWORD);
+    expect(engine.search("octocat")).toHaveLength(1);
+    expect(engine.reveal(vaultId, githubId, "password")).toBe("hunter2-SECRET");
+    expect(await send({ type: "cs.pendingSave" })).toEqual({ ok: true, data: null });
+  });
+
+  it("respects 'never save' for the site, before and after the unlock", async () => {
+    await engine.lock();
+    await engine.setSettings({ neverSave: ["gitlab.com"] });
+    expect(
+      await send({ type: "cs.submitted", username: "t", password: "pw-1111" }, content(GITLAB)),
+    ).toEqual({ ok: true, data: { show: false } });
+    await engine.setSettings({ neverSave: [] });
+    await send({ type: "cs.submitted", username: "t", password: "pw-2222" }, content(GITLAB));
+    await send({ type: "cs.saveAction", action: "unlock" }, content(GITLAB));
+    await engine.setSettings({ neverSave: ["gitlab.com"] });
+    await engine.unlock(PASSWORD);
+    expect(engine.search("gitlab")).toHaveLength(0);
+  });
+
+  it("an unlock from the toolbar turns the locked bar into an update", async () => {
+    await engine.lock();
+    await send({ type: "cs.submitted", username: "octocat", password: "new-pass-77" });
+    await engine.unlock(PASSWORD);
+    expect(await send({ type: "cs.pendingSave" })).toMatchObject({
+      ok: true,
+      data: { mode: "update", title: "github.com", username: "octocat" },
+    });
+    await send({ type: "cs.saveAction", action: "update" });
+    expect(engine.reveal(vaultId, githubId, "password")).toBe("new-pass-77");
+  });
+
+  it("a locked change-password form without a username updates the right login after unlock", async () => {
+    await engine.lock();
+    const page = content("https://github.com/settings/security");
+    await send(
+      {
+        type: "cs.submitted",
+        username: "",
+        password: "hunter2-SECRET",
+        newPassword: "rotated-locked-1",
+        kind: "change",
+      },
+      page,
+    );
+    await send({ type: "cs.saveAction", action: "unlock" }, page);
+    await engine.unlock(PASSWORD);
+    expect(engine.reveal(vaultId, githubId, "password")).toBe("rotated-locked-1");
+    expect(engine.search("github")).toHaveLength(1);
+  });
+
+  it("locking drops a pending login", async () => {
+    await send({ type: "cs.submitted", username: "octocat", password: "new-pass-88" });
+    await engine.lock();
+    expect(await send({ type: "cs.pendingSave" })).toEqual({ ok: true, data: null });
+  });
+});
+
+describe("two-step sign-ins, redirects and change forms", () => {
+  it("uses step one's username for a password-only step in the same tab and site", async () => {
+    const step1 = content("https://accounts.example.com/signin/identifier");
+    expect(await send({ type: "cs.stepUsername", username: "ada@example.com" }, step1)).toEqual({
+      ok: true,
+      data: true,
+    });
+    const step2 = content("https://accounts.example.com/signin/password");
+    await send({ type: "cs.submitted", username: "", password: "two-step-1" }, step2);
+    expect(await send({ type: "cs.pendingSave" }, step2)).toMatchObject({
+      data: { username: "ada@example.com", mode: "save" },
+    });
+    // Another tab, or another site in this tab, does not get it.
+    const other = inTab(2, "https://accounts.example.com/signin/password");
+    await send({ type: "cs.submitted", username: "", password: "two-step-2" }, other);
+    expect(await send({ type: "cs.pendingSave" }, other)).toMatchObject({ data: { username: "" } });
+    const elsewhere = content("https://login.example.org/password");
+    await send({ type: "cs.submitted", username: "", password: "two-step-3" }, elsewhere);
+    expect(await send({ type: "cs.pendingSave" }, elsewhere)).toMatchObject({
+      data: { username: "" },
+    });
+    expect(await send({ type: "cs.stepUsername", username: "  " }, step1)).toEqual({
+      ok: false,
+      error: "bad_request",
+    });
+  });
+
+  it("shows a login after a redirect to another site (same tab only) and saves it for the original site", async () => {
+    const idp = content("https://login.microsoftonline.com/common/login");
+    await send({ type: "cs.submitted", username: "ada@contoso.com", password: "ms-pass-1" }, idp);
+    const app = content("https://www.office.com/?auth=2");
+    expect(await send({ type: "cs.pendingSave" }, app)).toEqual({
+      ok: true,
+      data: {
+        mode: "save",
+        title: "microsoftonline.com",
+        username: "ada@contoso.com",
+        host: "login.microsoftonline.com",
+        kind: "login",
+        crossSite: true,
+      },
+    });
+    expect(await send({ type: "cs.pendingSave" }, inTab(2, "https://www.office.com/"))).toEqual({
+      ok: true,
+      data: null,
+    });
+    const frame = content("https://www.office.com/embed", 3, "https://www.office.com/");
+    expect(await send({ type: "cs.pendingSave" }, frame)).toEqual({ ok: true, data: null });
+    const r = await send<{ recordId: string }>({ type: "cs.saveAction", action: "save" }, app);
+    const id = r.ok ? r.data.recordId : "";
+    expect(engine.itemDetail(vaultId, id).urls).toEqual(["https://login.microsoftonline.com"]);
+  });
+
+  it("a change-password form without a username updates the login whose password it replaces", async () => {
+    const page = content("https://github.com/settings/password");
+    await send(
+      {
+        type: "cs.submitted",
+        username: "",
+        password: "hunter2-SECRET",
+        newPassword: "rotated-9",
+        kind: "change",
+      },
+      page,
+    );
+    expect(await send({ type: "cs.pendingSave" }, page)).toMatchObject({
+      data: { mode: "update", username: "octocat", kind: "change" },
+    });
+    await send({ type: "cs.saveAction", action: "update" }, page);
+    expect(engine.reveal(vaultId, githubId, "password")).toBe("rotated-9");
+  });
+});
+
+describe("fills that reach subframes", () => {
+  it("popup Fill falls back to same-site subframes when the top frame has no login form", async () => {
+    vi.spyOn(fakeBrowser.tabs, "query").mockResolvedValue([{ id: 1, url: TOP }] as never);
+    const calls: unknown[][] = [];
+    vi.spyOn(fakeBrowser.tabs, "sendMessage").mockImplementation((async (...args: unknown[]) => {
+      calls.push(args);
+      return calls.length === 1 ? { handled: false } : undefined;
+    }) as never);
+    await send({ type: "fill.tab", vaultId, recordId: githubId }, popup());
+    expect(calls).toEqual([
+      [1, { type: "tab.fill", vaultId, recordId: githubId }, { frameId: 0 }],
+      [1, { type: "tab.fill", vaultId, recordId: githubId, frames: "sub" }],
+    ]);
+  });
+
+  it("the fill shortcut asks the top frame first, then the frame it names", async () => {
+    const calls: unknown[][] = [];
+    let first: unknown = { handled: false, delegate: "focused" };
+    vi.spyOn(fakeBrowser.tabs, "sendMessage").mockImplementation((async (...args: unknown[]) => {
+      calls.push(args);
+      return calls.length === 1 ? first : undefined;
+    }) as never);
+    await engine.commandFill(1);
+    expect(calls).toEqual([
+      [1, { type: "tab.fill" }, { frameId: 0 }],
+      [1, { type: "tab.fill", frames: "focused" }],
+    ]);
+    calls.length = 0;
+    first = { handled: true };
+    await engine.commandFill(1);
+    expect(calls).toHaveLength(1);
+    calls.length = 0;
+    await engine.commandFill(1, 5);
+    expect(calls).toEqual([[1, { type: "tab.fill" }, { frameId: 5 }]]);
   });
 });

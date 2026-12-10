@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liso/features/autofill/autofill_bridge.dart';
@@ -62,7 +63,8 @@ class _FakeAutofillBridge extends AutofillBridge {
 
   /// Models the native queue: entries stay until acknowledged.
   @override
-  Future<List<AutofillPendingSave>> peekPendingSaves() async => List.of(_pending);
+  Future<List<AutofillPendingSave>> peekPendingSaves() async =>
+      List.of(_pending);
 
   @override
   Future<void> ackPendingSaves(List<String> ids) async {
@@ -72,6 +74,9 @@ class _FakeAutofillBridge extends AutofillBridge {
   }
 
   List<AutofillPendingSave> get queued => List.unmodifiable(_pending);
+
+  /// A save Android queued while Liso was already unlocked.
+  void enqueue(AutofillPendingSave p) => _pending.add(p);
 }
 
 VaultItem _makeLogin({
@@ -87,7 +92,12 @@ VaultItem _makeLogin({
       makeField(type: 'textField', id: 'username', value: username),
     if (email.isNotEmpty) makeField(type: 'email', id: 'email', value: email),
     if (password.isNotEmpty)
-      makeField(type: 'password', id: 'password', sensitive: true, value: password),
+      makeField(
+        type: 'password',
+        id: 'password',
+        sensitive: true,
+        value: password,
+      ),
     for (var i = 0; i < urls.length; i++)
       makeField(type: 'url', id: i == 0 ? 'url' : 'url_$i', value: urls[i]),
   ];
@@ -119,11 +129,30 @@ VaultItem _makeLogin({
   );
 }
 
+/// A bridge whose credential sync is refused, like iOS rejecting a QuickType update.
+class _RefusingSyncBridge extends _FakeAutofillBridge {
+  _RefusingSyncBridge({super.pending});
+
+  @override
+  Future<void> syncCredentials(
+    List<AutofillCredential> credentials, {
+    List<AutofillPasskey> passkeys = const [],
+  }) async {
+    throw PlatformException(code: 'autofill_sync_error');
+  }
+}
+
 void main() {
   group('domain and package normalization', () {
     test('normalizes URLs and strips www', () {
-      expect(normalizeAutofillDomain('https://www.GitHub.com/login'), 'github.com');
-      expect(normalizeAutofillDomain('accounts.google.com'), 'accounts.google.com');
+      expect(
+        normalizeAutofillDomain('https://www.GitHub.com/login'),
+        'github.com',
+      );
+      expect(
+        normalizeAutofillDomain('accounts.google.com'),
+        'accounts.google.com',
+      );
       expect(normalizeAutofillDomain('androidapp://com.example.app'), isNull);
       expect(normalizeAutofillDomain(''), isNull);
     });
@@ -134,6 +163,40 @@ void main() {
         'com.example.bank',
       );
       expect(extractAndroidPackage('https://example.com'), isNull);
+    });
+
+    test('extracts iOS App IDs and stores each app with its own scheme', () {
+      expect(
+        normalizeAutofillDomain('iosapp://ABCDE12345.com.example.app'),
+        isNull,
+      );
+      expect(
+        extractAppId('iosapp://ABCDE12345.com.example.app'),
+        'ABCDE12345.com.example.app',
+      );
+      expect(extractAppId('androidapp://com.example.bank'), 'com.example.bank');
+      expect(extractAppId('https://example.com'), isNull);
+      expect(isAppleAppId('ABCDE12345.com.example.app'), isTrue);
+      expect(isAppleAppId('com.example.app'), isFalse);
+      expect(
+        appIdUrl('ABCDE12345.com.example.app'),
+        'iosapp://ABCDE12345.com.example.app',
+      );
+      expect(appIdUrl('com.example.app'), 'androidapp://com.example.app');
+      final save = AutofillPendingSave.fromMap({
+        'kind': 'password',
+        'id': 'save:1',
+        'username': 'u',
+        'password': 'p',
+        'domain': 'example.com',
+        'saveAsNew': true,
+      });
+      expect(save.saveAsNew, isTrue);
+      expect(
+        AutofillPendingSave.fromMap({'username': 'u', 'password': 'p'})
+            .saveAsNew,
+        isFalse,
+      );
     });
   });
 
@@ -165,10 +228,16 @@ void main() {
       expect(creds[1].username, 'alice@example.org');
       expect(creds[1].domains, ['mail.example.org']);
 
-      final byDomain = matchCredentialsForTarget(creds, domain: 'gist.github.com');
+      final byDomain = matchCredentialsForTarget(
+        creds,
+        domain: 'gist.github.com',
+      );
       expect(byDomain.map((c) => c.itemId), ['i1']);
 
-      final byPkg = matchCredentialsForTarget(creds, packageName: 'com.github.android');
+      final byPkg = matchCredentialsForTarget(
+        creds,
+        packageName: 'com.github.android',
+      );
       expect(byPkg.map((c) => c.itemId), ['i1']);
     });
 
@@ -193,9 +262,15 @@ void main() {
       final creds = extractAutofillCredentials(items, packs);
 
       expect(matchCredentialsForTarget(creds, domain: 'evil.co.uk'), isEmpty);
-      expect(matchCredentialsForTarget(creds, domain: 'evil.github.io'), isEmpty);
       expect(
-        matchCredentialsForTarget(creds, domain: 'online.barclays.co.uk').map((c) => c.itemId),
+        matchCredentialsForTarget(creds, domain: 'evil.github.io'),
+        isEmpty,
+      );
+      expect(
+        matchCredentialsForTarget(
+          creds,
+          domain: 'online.barclays.co.uk',
+        ).map((c) => c.itemId),
         ['bank'],
       );
     });
@@ -255,51 +330,52 @@ void main() {
   });
 
   group('AutofillScreen widget', () {
-    testWidgets('shows active status, sandbox form, and triggers settings/clear', (
-      tester,
-    ) async {
-      await testPrefs();
-      await initLocalization(quiet: true);
-      final bridge = _FakeAutofillBridge(supported: true, enabled: true);
-      await tester.runAsync(() async {
-        await tester.pumpWidget(
-          LisoLocalization(
-            child: ProviderScope(
-              overrides: [
-                autofillBridgeProvider.overrideWithValue(bridge),
-                lisoOrNullProvider.overrideWithValue(null),
-                packsProvider.overrideWithValue(PackRegistry()),
-              ],
-              child: Builder(
-                builder: (context) => MaterialApp(
-                  localizationsDelegates: context.l10nDelegates,
-                  supportedLocales: supportedLocales,
-                  locale: context.l10nLocale,
-                  home: const AutofillScreen(),
+    testWidgets(
+      'shows active status, sandbox form, and triggers settings/clear',
+      (tester) async {
+        await testPrefs();
+        await initLocalization(quiet: true);
+        final bridge = _FakeAutofillBridge(supported: true, enabled: true);
+        await tester.runAsync(() async {
+          await tester.pumpWidget(
+            LisoLocalization(
+              child: ProviderScope(
+                overrides: [
+                  autofillBridgeProvider.overrideWithValue(bridge),
+                  lisoOrNullProvider.overrideWithValue(null),
+                  packsProvider.overrideWithValue(PackRegistry()),
+                ],
+                child: Builder(
+                  builder: (context) => MaterialApp(
+                    localizationsDelegates: context.l10nDelegates,
+                    supportedLocales: supportedLocales,
+                    locale: context.l10nLocale,
+                    home: const AutofillScreen(),
+                  ),
                 ),
               ),
             ),
-          ),
-        );
-        for (var i = 0; i < 10; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 20));
-          await tester.pump();
-        }
-      });
-      await tester.pumpAndSettle();
+          );
+          for (var i = 0; i < 10; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+            await tester.pump();
+          }
+        });
+        await tester.pumpAndSettle();
 
-      expect(find.text('Liso AutoFill is active'), findsOneWidget);
-      expect(find.byKey(const Key('autofill.test_username')), findsOneWidget);
-      expect(find.byKey(const Key('autofill.test_password')), findsOneWidget);
+        expect(find.text('Liso AutoFill is active'), findsOneWidget);
+        expect(find.byKey(const Key('autofill.test_username')), findsOneWidget);
+        expect(find.byKey(const Key('autofill.test_password')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('autofill.open_settings')));
-      await tester.pumpAndSettle();
-      expect(bridge.openedSettings, isTrue);
+        await tester.tap(find.byKey(const Key('autofill.open_settings')));
+        await tester.pumpAndSettle();
+        expect(bridge.openedSettings, isTrue);
 
-      await tester.tap(find.byKey(const Key('autofill.clear_cache')));
-      await tester.pumpAndSettle();
-      expect(bridge.cleared, isTrue);
-    });
+        await tester.tap(find.byKey(const Key('autofill.clear_cache')));
+        await tester.pumpAndSettle();
+        expect(bridge.cleared, isTrue);
+      },
+    );
 
     testWidgets(
       'renders cleanly on narrow phone screens without overflow when disabled',
@@ -341,7 +417,10 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.text('Enable Liso AutoFill'), findsOneWidget);
-          expect(find.byKey(const Key('autofill.open_settings')), findsOneWidget);
+          expect(
+            find.byKey(const Key('autofill.open_settings')),
+            findsOneWidget,
+          );
           expect(find.byKey(const Key('autofill.sync_now')), findsOneWidget);
           expect(find.byKey(const Key('autofill.clear_cache')), findsOneWidget);
           expect(tester.takeException(), isNull);
@@ -387,134 +466,480 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Enable AutoFill'), findsOneWidget);
-        expect(find.byKey(const Key('autofill.apple_limit_hint')), findsNothing);
+        expect(
+          find.byKey(const Key('autofill.apple_limit_hint')),
+          findsNothing,
+        );
 
         await tester.tap(find.byKey(const Key('autofill.open_settings')));
         await tester.pumpAndSettle();
 
         expect(bridge.openedSettings, isTrue);
-        expect(find.byKey(const Key('autofill.apple_limit_hint')), findsOneWidget);
+        expect(
+          find.byKey(const Key('autofill.apple_limit_hint')),
+          findsOneWidget,
+        );
         expect(find.text('AutoFill settings'), findsOneWidget);
       },
     );
   });
 
-  group('AutofillController passkey persistence, pending saves, and Travel Mode', () {
-    test('persists pending passkeys as liso.passkey, retains pending password saves across bumps, and respects Travel Mode', () async {
-      final bridge = _FakeAutofillBridge(
-        supported: true,
-        enabled: true,
-        pending: [
+  group(
+    'AutofillController passkey persistence, pending saves, and Travel Mode',
+    () {
+      test('persists pending passkeys as liso.passkey, retains pending password saves across bumps, and respects Travel Mode', () async {
+        final bridge = _FakeAutofillBridge(
+          supported: true,
+          enabled: true,
+          pending: [
+            const AutofillPendingSave(
+              id: 'pending:pk-1',
+              kind: 'passkey',
+              title: 'GitHub',
+              username: 'octocat',
+              password: '',
+              rpId: 'github.com',
+              rpName: 'GitHub',
+              credentialId: 'Y3JlZC1wZW5kaW5n',
+              userHandle: 'dXNlci0x',
+              privateKey: 'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg',
+              algorithm: -7,
+              signCount: 0,
+              createdAtMs: 1700000000000,
+            ),
+            const AutofillPendingSave(
+              id: 'pw-1',
+              title: 'Example Login',
+              username: 'alice',
+              password: 'pw-value',
+              domain: 'example.com',
+            ),
+          ],
+        );
+        final c = ProviderContainer(
+          overrides: [
+            ...testOverrides(prefs: await testPrefs()),
+            autofillBridgeProvider.overrideWithValue(bridge),
+          ],
+        );
+        addTearDown(c.dispose);
+        final liso = await c.read(lisoProvider.future);
+        c.listen(lisoStateProvider, (_, _) {});
+        c.listen(autofillControllerProvider, (_, _) {});
+        await liso.createAccount(password: testPassword);
+        await c.read(autofillControllerProvider.notifier).refresh();
+        // Let microtasks/vaultRevisionProvider rebuild finish.
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        // 1. Passkey was persisted with its ItemFieldPasskey private key intact & synced to native!
+        final items = liso.items.list();
+        final pkItem = items
+            .firstWhere((vi) => vi.item.template.templateId == 'liso.passkey')
+            .item;
+        final pkField = pkItem.fields.whereType<ItemFieldPasskey>().single;
+        expect(pkField.value?.credentialId, 'Y3JlZC1wZW5kaW5n');
+        expect(
+          pkField.value?.privateKey,
+          'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg',
+        );
+        expect(
+          bridge.syncedPasskeys.map((p) => p.credentialId),
+          contains('Y3JlZC1wZW5kaW5n'),
+        );
+        // 2. The password save was imported without asking again (the user tapped "Save" in
+        //    Android's prompt), stores 'website' (not 'url') on liso.login, and left the queue.
+        final savedLogin = liso.items
+            .list()
+            .firstWhere((vi) => vi.item.title == 'Example Login')
+            .item;
+        expect(savedLogin.template.templateId, 'liso.login');
+        expect(
+          fieldValue(savedLogin.fields.firstWhere((f) => f.id == 'website')),
+          'https://example.com',
+        );
+        expect(
+          fieldValue(savedLogin.fields.firstWhere((f) => f.id == 'password')),
+          'pw-value',
+        );
+        expect(bridge.queued, isEmpty);
+        expect(c.read(autofillControllerProvider).pendingSaves, isEmpty);
+
+        // 4. Enabling Travel Mode with no travel-safe vaults strips hidden credentials & passkeys from native AutoFill!
+        await liso.travelMode.enable();
+        await c.read(autofillControllerProvider.notifier).refresh();
+        expect(bridge.synced, isEmpty);
+        expect(bridge.syncedPasskeys, isEmpty);
+      });
+
+      test('a save for a login already in the vault updates its password instead of duplicating', () async {
+        final bridge = _FakeAutofillBridge();
+        final c = ProviderContainer(
+          overrides: [
+            ...testOverrides(prefs: await testPrefs()),
+            autofillBridgeProvider.overrideWithValue(bridge),
+          ],
+        );
+        addTearDown(c.dispose);
+        final liso = await c.read(lisoProvider.future);
+        c.listen(lisoStateProvider, (_, _) {});
+        c.listen(autofillControllerProvider, (_, _) {});
+        final notices = <String>[];
+        c.read(autofillNoticesProvider).stream.listen(notices.add);
+        await liso.createAccount(password: testPassword);
+        final ctrl = c.read(autofillControllerProvider.notifier);
+        await ctrl.refresh();
+        final existing = await liso.items.create(
+          vaultId: liso.personalVaultId,
+          templateId: 'liso.login',
+          title: 'Keep',
+          values: {'username': 'Bob', 'password': 'old-pw'},
+          urls: [ItemUrl(url: 'https://keep.example', match: UrlMatch.domain)],
+        );
+        int logins() => liso.items
+            .list()
+            .where((vi) => vi.item.template.templateId == 'liso.login')
+            .length;
+        String pw() => fieldValue(
+          liso.items
+              .get(liso.personalVaultId, existing.id)!
+              .fields
+              .firstWhere((f) => f.id == 'password'),
+        ) as String;
+
+        // Same site + username (case-insensitive), new password: updated in place.
+        bridge.enqueue(
           const AutofillPendingSave(
-            id: 'pending:pk-1',
-            kind: 'passkey',
-            title: 'GitHub',
-            username: 'octocat',
-            password: '',
-            rpId: 'github.com',
-            rpName: 'GitHub',
-            credentialId: 'Y3JlZC1wZW5kaW5n',
-            userHandle: 'dXNlci0x',
-            privateKey: 'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg',
-            algorithm: -7,
-            signCount: 0,
-            createdAtMs: 1700000000000,
-          ),
-          const AutofillPendingSave(
-            id: 'pw-1',
-            title: 'Example Login',
-            username: 'alice',
-            password: 'pw-value',
-            domain: 'example.com',
-          ),
-        ],
-      );
-      final c = ProviderContainer(
-        overrides: [
-          ...testOverrides(prefs: await testPrefs()),
-          autofillBridgeProvider.overrideWithValue(bridge),
-        ],
-      );
-      addTearDown(c.dispose);
-      final liso = await c.read(lisoProvider.future);
-      c.listen(lisoStateProvider, (_, _) {});
-      c.listen(autofillControllerProvider, (_, _) {});
-      await liso.createAccount(password: testPassword);
-      await c.read(autofillControllerProvider.notifier).refresh();
-      // Let microtasks/vaultRevisionProvider rebuild finish.
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-
-      // 1. Passkey was persisted with its ItemFieldPasskey private key intact & synced to native!
-      final items = liso.items.list();
-      final pkItem = items.firstWhere((vi) => vi.item.template.templateId == 'liso.passkey').item;
-      final pkField = pkItem.fields.whereType<ItemFieldPasskey>().single;
-      expect(pkField.value?.credentialId, 'Y3JlZC1wZW5kaW5n');
-      expect(pkField.value?.privateKey, 'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg');
-      expect(bridge.syncedPasskeys.map((p) => p.credentialId), contains('Y3JlZC1wZW5kaW5n'));
-      // Acknowledged only after it reached the vault; the password save stays queued natively.
-      expect(bridge.queued.map((p) => p.id), ['pw-1']);
-
-      // 2. Pending password save survived the passkey's vaultRevisionProvider bump!
-      final status = c.read(autofillControllerProvider);
-      expect(status.pendingSaves, hasLength(1));
-      expect(status.pendingSaves.single.domain, 'example.com');
-
-      // 3. Accepting pending password save stores 'website' (not 'url') on liso.login!
-      await c.read(autofillControllerProvider.notifier).acceptPendingSave(0);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      final savedLogin = liso.items
-          .list()
-          .firstWhere((vi) => vi.item.title == 'Example Login')
-          .item;
-      expect(
-        fieldValue(savedLogin.fields.firstWhere((f) => f.id == 'website')),
-        'https://example.com',
-      );
-
-      // Accepted, so it leaves the native queue.
-      expect(bridge.queued, isEmpty);
-
-      // 4. Enabling Travel Mode with no travel-safe vaults strips hidden credentials & passkeys from native AutoFill!
-      await liso.travelMode.enable();
-      await c.read(autofillControllerProvider.notifier).refresh();
-      expect(bridge.synced, isEmpty);
-      expect(bridge.syncedPasskeys, isEmpty);
-    });
-
-    test('a pending password save survives refreshes until dismissed, then is acknowledged', () async {
-      final bridge = _FakeAutofillBridge(
-        pending: [
-          const AutofillPendingSave(
-            id: 'pw-keep',
-            title: 'Keep Me',
+            id: 'pw-new',
+            title: 'keep.example',
             username: 'bob',
-            password: 'pw',
+            password: 'new-pw',
             domain: 'keep.example',
           ),
-        ],
-      );
-      final c = ProviderContainer(
-        overrides: [
-          ...testOverrides(prefs: await testPrefs()),
-          autofillBridgeProvider.overrideWithValue(bridge),
-        ],
-      );
-      addTearDown(c.dispose);
-      final liso = await c.read(lisoProvider.future);
-      c.listen(lisoStateProvider, (_, _) {});
-      c.listen(autofillControllerProvider, (_, _) {});
-      await liso.createAccount(password: testPassword);
-      final ctrl = c.read(autofillControllerProvider.notifier);
-      await ctrl.refresh();
-      await ctrl.refresh();
-      expect(c.read(autofillControllerProvider).pendingSaves, hasLength(1));
-      expect(bridge.queued, hasLength(1));
+        );
+        await ctrl.importPending();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(logins(), 1);
+        expect(pw(), 'new-pw');
+        expect(bridge.queued, isEmpty);
 
-      await ctrl.dismissPendingSave(0);
-      expect(c.read(autofillControllerProvider).pendingSaves, isEmpty);
-      expect(bridge.acks.last, ['pw-keep']);
-      await ctrl.refresh();
-      expect(c.read(autofillControllerProvider).pendingSaves, isEmpty);
-    });
-  });
+        // Same password again: acknowledged, nothing written.
+        bridge.enqueue(
+          const AutofillPendingSave(
+            id: 'pw-same',
+            title: 'keep.example',
+            username: 'bob',
+            password: 'new-pw',
+            domain: 'keep.example',
+          ),
+        );
+        await ctrl.importPending();
+        expect(logins(), 1);
+        expect(bridge.queued, isEmpty);
+
+        // A different username on the same site is a new login; an app save is matched by
+        // package name.
+        bridge
+          ..enqueue(
+            const AutofillPendingSave(
+              id: 'pw-other',
+              title: 'keep.example',
+              username: 'carol',
+              password: 'c-pw',
+              domain: 'keep.example',
+            ),
+          )
+          ..enqueue(
+            const AutofillPendingSave(
+              id: 'pw-app',
+              title: 'Keep App',
+              username: 'dave',
+              password: 'd-pw',
+              packageName: 'com.keep.app',
+            ),
+          );
+        await ctrl.importPending();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(logins(), 3);
+        final app = liso.items.list().firstWhere(
+          (vi) => vi.item.title == 'Keep App',
+        );
+        expect(
+          app.item.urls.map((u) => u.url),
+          contains('androidapp://com.keep.app'),
+        );
+        expect(bridge.queued, isEmpty);
+        expect(notices, hasLength(3));
+      });
+
+      test('iOS saves: "Save as New Login" keeps both logins, app saves use iosapp://', () async {
+        final bridge = _FakeAutofillBridge();
+        final c = ProviderContainer(
+          overrides: [
+            ...testOverrides(prefs: await testPrefs()),
+            autofillBridgeProvider.overrideWithValue(bridge),
+          ],
+        );
+        addTearDown(c.dispose);
+        final liso = await c.read(lisoProvider.future);
+        c.listen(lisoStateProvider, (_, _) {});
+        c.listen(autofillControllerProvider, (_, _) {});
+        await liso.createAccount(password: testPassword);
+        final ctrl = c.read(autofillControllerProvider.notifier);
+        await ctrl.refresh();
+        final existing = await liso.items.create(
+          vaultId: liso.personalVaultId,
+          templateId: 'liso.login',
+          title: 'Keep',
+          values: {'username': 'bob', 'password': 'old-pw'},
+          urls: [ItemUrl(url: 'https://keep.example', match: UrlMatch.domain)],
+        );
+        List<VaultItem> logins() => liso.items
+            .list()
+            .where((vi) => vi.item.template.templateId == 'liso.login')
+            .toList();
+
+        bridge
+          ..enqueue(
+            const AutofillPendingSave(
+              id: 'save:new',
+              title: 'keep.example',
+              username: 'bob',
+              password: 'second-pw',
+              domain: 'keep.example',
+              saveAsNew: true,
+            ),
+          )
+          ..enqueue(
+            const AutofillPendingSave(
+              id: 'save:app',
+              title: 'Keep App',
+              username: 'dave',
+              password: 'd-pw',
+              packageName: 'ABCDE12345.com.keep.app',
+            ),
+          );
+        await ctrl.importPending();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(logins(), hasLength(3));
+        final kept = liso.items.get(liso.personalVaultId, existing.id)!;
+        expect(
+          fieldValue(kept.fields.firstWhere((f) => f.id == 'password')),
+          'old-pw',
+        );
+        final app = logins().firstWhere((vi) => vi.item.title == 'Keep App');
+        expect(
+          app.item.urls.map((u) => u.url),
+          contains('iosapp://ABCDE12345.com.keep.app'),
+        );
+        expect(bridge.queued, isEmpty);
+
+        // The next save from the same iOS app updates that login instead of adding another.
+        bridge.enqueue(
+          const AutofillPendingSave(
+            id: 'save:app2',
+            title: 'Keep App',
+            username: 'Dave',
+            password: 'd-pw-2',
+            packageName: 'ABCDE12345.com.keep.app',
+          ),
+        );
+        await ctrl.importPending();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(logins(), hasLength(3));
+        final updated = liso.items.get(liso.personalVaultId, app.item.id)!;
+        expect(
+          fieldValue(updated.fields.firstWhere((f) => f.id == 'password')),
+          'd-pw-2',
+        );
+      });
+
+      test(
+        'saves from websites in one browser never overwrite each other',
+        () async {
+          final bridge = _FakeAutofillBridge();
+          final c = ProviderContainer(
+            overrides: [
+              ...testOverrides(prefs: await testPrefs()),
+              autofillBridgeProvider.overrideWithValue(bridge),
+            ],
+          );
+          addTearDown(c.dispose);
+          final liso = await c.read(lisoProvider.future);
+          c.listen(lisoStateProvider, (_, _) {});
+          c.listen(autofillControllerProvider, (_, _) {});
+          await liso.createAccount(password: testPassword);
+          final ctrl = c.read(autofillControllerProvider.notifier);
+          await ctrl.refresh();
+
+          // Android reports the browser's package for every website. Same email on two sites,
+          // plus a sibling subdomain, must stay three logins.
+          AutofillPendingSave web(String id, String domain, String password) =>
+              AutofillPendingSave(
+                id: id,
+                title: domain,
+                username: 'sam@example.com',
+                password: password,
+                domain: domain,
+                packageName: 'com.android.chrome',
+              );
+          for (final save in [
+            web('a', 'shop.example', 'shop-pw'),
+            web('b', 'bank.example', 'bank-pw'),
+            web('c', 'admin.shop.example', 'admin-pw'),
+          ]) {
+            bridge.enqueue(save);
+            await ctrl.importPending();
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          }
+
+          final logins = liso.items
+              .list()
+              .where((vi) => vi.item.template.templateId == 'liso.login')
+              .toList();
+          expect(
+            {
+              for (final vi in logins)
+                vi.item.title: fieldValue(
+                  vi.item.fields.firstWhere((f) => f.id == 'password'),
+                ),
+            },
+            {
+              'shop.example': 'shop-pw',
+              'bank.example': 'bank-pw',
+              'admin.shop.example': 'admin-pw',
+            },
+          );
+          // A website login is not linked to the browser app, or it would be offered everywhere.
+          for (final vi in logins) {
+            expect(
+              vi.item.urls.map((u) => u.url),
+              isNot(contains('androidapp://com.android.chrome')),
+            );
+          }
+        },
+      );
+
+      test(
+        'an unverified website claim never changes an existing login',
+        () async {
+          final bridge = _FakeAutofillBridge();
+          final c = ProviderContainer(
+            overrides: [
+              ...testOverrides(prefs: await testPrefs()),
+              autofillBridgeProvider.overrideWithValue(bridge),
+            ],
+          );
+          addTearDown(c.dispose);
+          final liso = await c.read(lisoProvider.future);
+          c.listen(lisoStateProvider, (_, _) {});
+          c.listen(autofillControllerProvider, (_, _) {});
+          await liso.createAccount(password: testPassword);
+          final ctrl = c.read(autofillControllerProvider.notifier);
+          await ctrl.refresh();
+          final bank = await liso.items.create(
+            vaultId: liso.personalVaultId,
+            templateId: 'liso.login',
+            title: 'Bank',
+            values: {'username': 'kim', 'password': 'real-pw'},
+            urls: [
+              ItemUrl(url: 'https://bank.example', match: UrlMatch.domain),
+            ],
+          );
+          // An app Liso can't verify said it shows bank.example.
+          bridge.enqueue(
+            const AutofillPendingSave(
+              id: 'spoof',
+              title: 'bank.example',
+              username: 'kim',
+              password: 'attacker-pw',
+              domain: 'bank.example',
+              domainVerified: false,
+            ),
+          );
+          await ctrl.importPending();
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          expect(
+            fieldValue(
+              liso.items
+                  .get(liso.personalVaultId, bank.id)!
+                  .fields
+                  .firstWhere((f) => f.id == 'password'),
+            ),
+            'real-pw',
+          );
+          expect(
+            liso.items
+                .list()
+                .where((vi) => vi.item.template.templateId == 'liso.login')
+                .length,
+            2,
+          );
+          expect(bridge.queued, isEmpty);
+        },
+      );
+
+      test(
+        'a refused credential sync still imports saves and updates status',
+        () async {
+          final bridge = _RefusingSyncBridge(
+            pending: [
+              const AutofillPendingSave(
+                id: 'pw-refused',
+                title: 'refused.example',
+                username: 'zoe',
+                password: 'pw-1',
+                domain: 'refused.example',
+              ),
+            ],
+          );
+          final c = ProviderContainer(
+            overrides: [
+              ...testOverrides(prefs: await testPrefs()),
+              autofillBridgeProvider.overrideWithValue(bridge),
+            ],
+          );
+          addTearDown(c.dispose);
+          final liso = await c.read(lisoProvider.future);
+          c.listen(lisoStateProvider, (_, _) {});
+          c.listen(autofillControllerProvider, (_, _) {});
+          await liso.createAccount(password: testPassword);
+          await c.read(autofillControllerProvider.notifier).refresh();
+
+          final status = c.read(autofillControllerProvider);
+          expect(status.supported, isTrue);
+          expect(status.lastSyncedAt, isNull);
+          expect(bridge.queued, isEmpty);
+          expect(
+            liso.items.list().where((vi) => vi.item.title == 'refused.example'),
+            hasLength(1),
+          );
+        },
+      );
+
+      test('nothing is imported while the vault is locked', () async {
+        final bridge = _FakeAutofillBridge(
+          pending: [
+            const AutofillPendingSave(
+              id: 'pw-locked',
+              title: 'Locked',
+              username: 'eve',
+              password: 'pw',
+              domain: 'locked.example',
+            ),
+          ],
+        );
+        final c = ProviderContainer(
+          overrides: [
+            ...testOverrides(prefs: await testPrefs()),
+            autofillBridgeProvider.overrideWithValue(bridge),
+          ],
+        );
+        addTearDown(c.dispose);
+        await c.read(lisoProvider.future);
+        c.listen(autofillControllerProvider, (_, _) {});
+        await c.read(autofillControllerProvider.notifier).importPending();
+        expect(bridge.queued, hasLength(1));
+      });
+    },
+  );
 }

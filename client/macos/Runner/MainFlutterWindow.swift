@@ -1,8 +1,13 @@
 import Cocoa
 import FlutterMacOS
 
-class MainFlutterWindow: NSWindow {
+class MainFlutterWindow: NSWindow, NSWindowDelegate {
   private static let frameName = "LisoMainWindow"
+  private var windowChannel: FlutterMethodChannel?
+
+  /// When true, closing the window (red close button or Cmd+W) hides Liso to the menu bar instead
+  /// of closing the window and terminating the app. Controlled from Dart (`setInterceptClose`).
+  var interceptClose = false
 
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
@@ -22,18 +27,24 @@ class MainFlutterWindow: NSWindow {
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
     self.setFrameAutosaveName(Self.frameName)
+    self.delegate = self
 
     let windowChannel = FlutterMethodChannel(
       name: "com.liso.app/window", binaryMessenger: flutterViewController.engine.binaryMessenger)
+    self.windowChannel = windowChannel
     windowChannel.setMethodCallHandler { [weak self] call, result in
-      guard call.method == "orderMainWindowBack" else {
+      switch call.method {
+      case "orderMainWindowBack":
+        if let window = self, window.isVisible {
+          window.orderBack(nil)
+        }
+        result(nil)
+      case "setInterceptClose":
+        self?.interceptClose = (call.arguments as? Bool) ?? false
+        result(nil)
+      default:
         result(FlutterMethodNotImplemented)
-        return
       }
-      if let window = self, window.isVisible {
-        window.orderBack(nil)
-      }
-      result(nil)
     }
 
     RegisterGeneratedPlugins(registry: flutterViewController)
@@ -45,6 +56,12 @@ class MainFlutterWindow: NSWindow {
     ApprovalIslandController.shared.attach(flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
+  }
+
+  func windowShouldClose(_ sender: NSWindow) -> Bool {
+    guard interceptClose else { return true }
+    windowChannel?.invokeMethod("windowCloseIntercepted", arguments: nil)
+    return false
   }
 }
 

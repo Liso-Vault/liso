@@ -3,10 +3,23 @@
 import type { FillSlot, FillValues } from "../lib/items.ts";
 import type { LoginForm, SlottedField } from "./form-detect.ts";
 
+/**
+ * The built-in `value` setter, found on the prototype chain (not the element itself, where
+ * React's value tracker sits, and past custom-element subclasses that do not redefine it).
+ */
 function nativeSetter(el: HTMLInputElement | HTMLSelectElement): ((v: string) => void) | undefined {
-  const proto = Object.getPrototypeOf(el) as object;
-  const desc = Object.getOwnPropertyDescriptor(proto, "value");
-  return desc?.set?.bind(el);
+  for (let p = Object.getPrototypeOf(el) as object | null; p; p = Object.getPrototypeOf(p)) {
+    const desc = Object.getOwnPropertyDescriptor(p, "value");
+    if (desc?.set) return desc.set.bind(el);
+  }
+  return undefined;
+}
+
+function inputEvent(): Event {
+  // React, Vue and Angular listen for `input`; some check for a real InputEvent.
+  return typeof InputEvent === "function"
+    ? new InputEvent("input", { bubbles: true, composed: true, inputType: "insertReplacementText" })
+    : new Event("input", { bubbles: true, composed: true });
 }
 
 export function setValue(el: HTMLInputElement | HTMLSelectElement, value: string): boolean {
@@ -15,7 +28,7 @@ export function setValue(el: HTMLInputElement | HTMLSelectElement, value: string
   const set = nativeSetter(el);
   if (set) set(value);
   else el.value = value;
-  el.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  el.dispatchEvent(inputEvent());
   el.dispatchEvent(new Event("change", { bubbles: true }));
   return el.value === value;
 }
@@ -45,17 +58,24 @@ function selectOption(el: HTMLSelectElement, value: string): boolean {
   return false;
 }
 
-/** Fills a login form; returns the slots it filled. */
-export function fillLogin(form: LoginForm, values: FillValues): FillSlot[] {
+/**
+ * Fills a login form; returns the slots it filled. `writable` limits which fields may be written
+ * (the visible ones): a hidden username field on a password-only step is left alone.
+ */
+export function fillLogin(
+  form: LoginForm,
+  values: FillValues,
+  writable: (el: HTMLInputElement) => boolean = () => true,
+): FillSlot[] {
   const done: FillSlot[] = [];
-  const user = form.username;
+  const user = form.username && writable(form.username) ? form.username : null;
   if (user) {
     const v =
       user.type === "email" ? (values.email ?? values.username) : (values.username ?? values.email);
     if (v && setValue(user, v)) done.push("username");
   }
-  if (form.password && values.password && setValue(form.password, values.password))
-    done.push("password");
+  const pw = form.password && writable(form.password) ? form.password : null;
+  if (pw && values.password && setValue(pw, values.password)) done.push("password");
   return done;
 }
 

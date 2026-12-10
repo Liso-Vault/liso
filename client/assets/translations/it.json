@@ -2000,5 +2000,7 @@
   "organizer_preset_titles": "Sistema i titoli degli elementi",
   "organizer_preset_health": "Dai priorità alle correzioni delle password",
   "organizer_no_changes": "Il modello non ha restituito modifiche.",
-  "organizer_error": "L’organizzatore non è riuscito a completare la richiesta. Controlla il modello, l’endpoint e il formato della risposta."
+  "organizer_error": "L’organizzatore non è riuscito a completare la richiesta. Controlla il modello, l’endpoint e il formato della risposta.",
+  "autofill_saved_login": "{name} salvato in Liso",
+  "autofill_updated_login": "Password per {name} aggiornata"
 }

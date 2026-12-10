@@ -2000,5 +2000,7 @@
   "organizer_preset_titles": "Améliorer les titres des éléments",
   "organizer_preset_health": "Prioriser les corrections de mots de passe",
   "organizer_no_changes": "Le modèle n’a renvoyé aucune modification.",
-  "organizer_error": "L’organisateur n’a pas pu terminer cette requête. Vérifiez le modèle, le point de terminaison et le format de réponse."
+  "organizer_error": "L’organisateur n’a pas pu terminer cette requête. Vérifiez le modèle, le point de terminaison et le format de réponse.",
+  "autofill_saved_login": "{name} enregistré dans Liso",
+  "autofill_updated_login": "Mot de passe de {name} mis à jour"
 }

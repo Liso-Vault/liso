@@ -1961,5 +1961,7 @@
   "organizer_preset_titles": "Rapikan judul item",
   "organizer_preset_health": "Prioritaskan perbaikan kata sandi",
   "organizer_no_changes": "Model tidak mengembalikan perubahan.",
-  "organizer_error": "Pengatur tidak dapat menyelesaikan permintaan ini. Periksa model, endpoint, dan format respons."
+  "organizer_error": "Pengatur tidak dapat menyelesaikan permintaan ini. Periksa model, endpoint, dan format respons.",
+  "autofill_saved_login": "{name} disimpan ke Liso",
+  "autofill_updated_login": "Kata sandi untuk {name} diperbarui"
 }

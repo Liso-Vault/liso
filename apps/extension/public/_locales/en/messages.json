@@ -569,6 +569,14 @@
   "refusal_suggestion_unconfirmed": {
     "message": "Confirm this item for this site in Liso first."
   },
+  "saveBarEnteredOn": {
+    "message": "Entered on $1",
+    "description": "$1 the website (host name) where the user typed the login. Shown under the save prompt when it appears on a different site after a sign-in redirect."
+  },
+  "saveBarLocked": {
+    "message": "Unlock Liso to save this login for $1.",
+    "description": "$1 the website (host name). Shown in the save prompt while the vault is locked; the button next to it says Unlock."
+  },
   "saveBarSave": {
     "message": "Save this login for $1?",
     "description": "$1 site"

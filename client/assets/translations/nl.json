@@ -2000,5 +2000,7 @@
   "organizer_preset_titles": "Itemtitels opschonen",
   "organizer_preset_health": "Wachtwoordverbeteringen prioriteren",
   "organizer_no_changes": "Het model heeft geen wijzigingen teruggegeven.",
-  "organizer_error": "De organisator kon dit verzoek niet voltooien. Controleer het model, het endpoint en de antwoordindeling."
+  "organizer_error": "De organisator kon dit verzoek niet voltooien. Controleer het model, het endpoint en de antwoordindeling.",
+  "autofill_saved_login": "{name} opgeslagen in Liso",
+  "autofill_updated_login": "Wachtwoord voor {name} bijgewerkt"
 }

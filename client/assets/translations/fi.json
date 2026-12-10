@@ -2000,5 +2000,7 @@
   "organizer_preset_titles": "Siisti kohteiden nimet",
   "organizer_preset_health": "Aseta salasanojen korjaukset etusijalle",
   "organizer_no_changes": "Malli ei palauttanut muutoksia.",
-  "organizer_error": "Järjestelijä ei pystynyt viimeistelemään pyyntöä. Tarkista malli, päätepiste ja vastausmuoto."
+  "organizer_error": "Järjestelijä ei pystynyt viimeistelemään pyyntöä. Tarkista malli, päätepiste ja vastausmuoto.",
+  "autofill_saved_login": "Tallennettu {name} Lisoon",
+  "autofill_updated_login": "Kohteen {name} salasana päivitettiin"
 }

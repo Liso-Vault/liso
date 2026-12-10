@@ -15,10 +15,15 @@ export function runtimeTransport(): ContentTransport {
       }
     },
     onMessage(fn) {
-      browser.runtime.onMessage.addListener((msg, sender) => {
+      browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const m = msg as TabMessage;
         if (sender.id !== browser.runtime.id || typeof m?.type !== "string") return;
-        if (m.type === "tab.fill" || m.type === "tab.generateAndFill") fn(m);
+        if (m.type !== "tab.fill" && m.type !== "tab.generateAndFill") return;
+        const r = fn(m);
+        if (!r) return;
+        // Answer (e.g. "nothing to fill here") so the background can try another frame.
+        r.then(sendResponse, () => sendResponse(undefined));
+        return true;
       });
     },
   };

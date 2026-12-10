@@ -2247,5 +2247,7 @@
   "organizer_preset_titles": "ترتيب عناوين العناصر",
   "organizer_preset_health": "إعطاء الأولوية لإصلاح كلمات المرور",
   "organizer_no_changes": "لم يُرجع النموذج أي تغييرات.",
-  "organizer_error": "تعذّر على المنظّم إكمال هذا الطلب. تحقق من النموذج ونقطة النهاية وتنسيق الاستجابة."
+  "organizer_error": "تعذّر على المنظّم إكمال هذا الطلب. تحقق من النموذج ونقطة النهاية وتنسيق الاستجابة.",
+  "autofill_saved_login": "تم حفظ {name} في Liso",
+  "autofill_updated_login": "تم تحديث كلمة المرور لـ {name}"
 }

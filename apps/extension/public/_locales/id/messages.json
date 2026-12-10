@@ -563,6 +563,14 @@
   "refusal_suggestion_unconfirmed": {
     "message": "Konfirmasi item ini untuk situs ini di Liso terlebih dahulu."
   },
+  "saveBarEnteredOn": {
+    "message": "Dimasukkan di $1",
+    "description": "$1 the website (host name) where the user typed the login. Shown under the save prompt when it appears on a different site after a sign-in redirect."
+  },
+  "saveBarLocked": {
+    "message": "Buka kunci Liso untuk menyimpan login ini untuk $1.",
+    "description": "$1 the website (host name). Shown in the save prompt while the vault is locked; the button next to it says Unlock."
+  },
   "saveBarSave": {
     "message": "Simpan login ini untuk $1?",
     "description": "$1 site"

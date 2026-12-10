@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liso_contracts/liso_contracts.dart';
+import 'package:liso_packs/liso_packs.dart';
 import 'package:liso_sdk/liso_sdk.dart';
 
+import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import 'autofill_bridge.dart';
 import 'autofill_models.dart';
@@ -12,6 +15,14 @@ import 'autofill_models.dart';
 final autofillBridgeProvider = Provider<AutofillBridge>(
   (ref) => AutofillBridge(),
 );
+
+/// Short messages ("Saved Spotify to Liso") for logins imported from a native AutoFill save,
+/// shown as a snack wherever the user is.
+final autofillNoticesProvider = Provider<StreamController<String>>((ref) {
+  final c = StreamController<String>.broadcast();
+  ref.onDispose(c.close);
+  return c;
+});
 
 final autofillControllerProvider =
     NotifierProvider<AutofillController, AutofillStatus>(
@@ -26,6 +37,16 @@ class AutofillController extends Notifier<AutofillStatus> {
 
   /// Password saves being accepted or dismissed right now; a refresh must not show them again.
   final Set<String> _handling = <String>{};
+
+  /// Imports run one at a time (unlock, vault change and app resume can overlap), so one
+  /// native save is never written twice.
+  Future<void> _serial = Future<void>.value();
+
+  Future<T> _locked<T>(Future<T> Function() body) {
+    final next = _serial.then((_) => body());
+    _serial = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
 
   @override
   AutofillStatus build() {
@@ -52,13 +73,20 @@ class AutofillController extends Notifier<AutofillStatus> {
   }
 
   Future<void> _refreshAndSync(LisoState? lisoState) async {
+    // This runs unawaited from build(): a vault change can rebuild the provider meanwhile, so
+    // check ref.mounted after every await. The revision notifier is taken up front so a vault
+    // change made by the import still reaches the UI after such a rebuild.
     final bridge = ref.read(autofillBridgeProvider);
+    final revision = ref.read(vaultRevisionProvider.notifier);
+    final notices = ref.read(autofillNoticesProvider);
     final supported = await bridge.isSupported();
+    if (!ref.mounted) return;
     if (!supported) {
       state = const AutofillStatus(supported: false, enabled: false);
       return;
     }
     final enabled = await bridge.isEnabled();
+    if (!ref.mounted) return;
     final liso = ref.read(lisoOrNullProvider);
     if (liso == null || lisoState != LisoState.unlocked) {
       state = state.copyWith(supported: true, enabled: enabled);
@@ -66,18 +94,87 @@ class AutofillController extends Notifier<AutofillStatus> {
     }
 
     final packs = ref.read(packsProvider);
-    // 1. Import pending native passkeys FIRST. Each is acknowledged only once it is in the
-    //    vault; one that fails stays queued (and usable natively) and is retried next time.
+    final changed = await _locked(
+      () => _importPending(liso, bridge, packs, notices),
+    );
+    if (!ref.mounted) {
+      if (changed) revision.bump();
+      return;
+    }
+
+    // 2. Respect Travel Mode: only sync credentials & passkeys from travel-safe vaults when ON.
+    final allowedVaults = liso.travelMode.isEnabled
+        ? liso.travelMode.safeVaultIds
+        : null;
+    final items = [
+      for (final vi in liso.items.list())
+        if (allowedVaults == null || allowedVaults.contains(vi.vaultId)) vi,
+    ];
+    final creds = extractAutofillCredentials(items, packs);
+    final passkeys = extractAutofillPasskeys(items);
+    var synced = true;
+    try {
+      await bridge.syncCredentials(creds, passkeys: passkeys);
+    } on PlatformException {
+      // e.g. iOS refused the QuickType suggestions update. Still show the current status and
+      // pending saves; the last successful sync time stays as it was.
+      synced = false;
+    }
+    if (!ref.mounted) {
+      if (changed) revision.bump();
+      return;
+    }
+    state = state.copyWith(
+      supported: true,
+      enabled: enabled,
+      credentialCount: synced ? creds.length + passkeys.length : null,
+      lastSyncedAt: synced ? DateTime.now() : null,
+      pendingSaves: List.unmodifiable(_pendingSaves),
+    );
+    if (changed) revision.bump();
+  }
+
+  /// Imports native saves without re-syncing the credential store. Runs when the app comes
+  /// back to the front, e.g. right after Android's "Save to Liso" opened it.
+  Future<void> importPending() async {
+    final liso = ref.read(lisoOrNullProvider);
+    if (liso == null || ref.read(lisoStateProvider) != LisoState.unlocked) {
+      return;
+    }
+    final bridge = ref.read(autofillBridgeProvider);
+    final revision = ref.read(vaultRevisionProvider.notifier);
+    final packs = ref.read(packsProvider);
+    final notices = ref.read(autofillNoticesProvider);
+    if (!await bridge.isSupported() || !ref.mounted) return;
+    final changed = await _locked(
+      () => _importPending(liso, bridge, packs, notices),
+    );
+    if (changed) {
+      revision.bump();
+    } else if (ref.mounted) {
+      state = state.copyWith(pendingSaves: List.unmodifiable(_pendingSaves));
+    }
+  }
+
+  /// Moves every queued native save into the vault and acknowledges it. The user already said
+  /// "Save" in the OS prompt, so logins are imported without asking again: a login for the same
+  /// app or site and username gets its password updated instead of a duplicate. A save that
+  /// fails stays queued and is listed on the AutoFill screen. Returns whether the vault changed.
+  Future<bool> _importPending(
+    Liso liso,
+    AutofillBridge bridge,
+    PackRegistry packs,
+    StreamController<String> notices,
+  ) async {
     final pending = await bridge.peekPendingSaves();
-    var savedAnyPasskey = false;
+    var changed = false;
     final ackIds = <String>[];
-    final pendingPasswords = <AutofillPendingSave>[];
+    final failedPasswords = <AutofillPendingSave>[];
     final targetVault = _targetVaultId(liso);
-    for (final p in pending) {
-      if (!p.isPasskey) {
-        if (!_handling.contains(p.id)) pendingPasswords.add(p);
-        continue;
-      }
+
+    // 1. Passkeys first: each is acknowledged only once it is in the vault; one that fails
+    //    stays queued (and usable natively) and is retried next time.
+    for (final p in pending.where((p) => p.isPasskey)) {
       if ((p.rpId?.isNotEmpty ?? false) &&
           (p.credentialId?.isNotEmpty ?? false) &&
           (p.privateKey?.isNotEmpty ?? false)) {
@@ -120,7 +217,7 @@ class AutofillController extends Notifier<AutofillStatus> {
             },
             urls: [ItemUrl(url: 'https://$rpId', match: UrlMatch.domain)],
           );
-          savedAnyPasskey = true;
+          changed = true;
           if (p.id.isNotEmpty) ackIds.add(p.id);
         } on Object {
           // Left in the native queue; retried on the next refresh.
@@ -129,12 +226,8 @@ class AutofillController extends Notifier<AutofillStatus> {
         ackIds.add(p.id); // malformed entry: nothing to import
       }
     }
-    await bridge.ackPendingSaves(ackIds);
-    _pendingSaves
-      ..clear()
-      ..addAll(pendingPasswords);
 
-    // 2. Respect Travel Mode: only sync credentials & passkeys from travel-safe vaults when ON.
+    // 2. Passwords.
     final allowedVaults = liso.travelMode.isEnabled
         ? liso.travelMode.safeVaultIds
         : null;
@@ -142,19 +235,172 @@ class AutofillController extends Notifier<AutofillStatus> {
       for (final vi in liso.items.list())
         if (allowedVaults == null || allowedVaults.contains(vi.vaultId)) vi,
     ];
-    final creds = extractAutofillCredentials(items, packs);
-    final passkeys = extractAutofillPasskeys(items);
-    await bridge.syncCredentials(creds, passkeys: passkeys);
-    state = state.copyWith(
-      supported: true,
-      enabled: enabled,
-      credentialCount: creds.length + passkeys.length,
-      lastSyncedAt: DateTime.now(),
-      pendingSaves: List.unmodifiable(_pendingSaves),
-    );
-    if (savedAnyPasskey) {
-      ref.read(vaultRevisionProvider.notifier).bump();
+    var creds = extractAutofillCredentials(items, packs);
+    for (final p in pending.where((p) => !p.isPasskey)) {
+      if (_handling.contains(p.id)) continue;
+      if (p.password.isEmpty) {
+        if (p.id.isNotEmpty) ackIds.add(p.id);
+        continue;
+      }
+      _handling.add(p.id);
+      var wrote = false;
+      try {
+        // "Save as New Login" (iOS save sheet) never updates the existing login.
+        final existing = p.saveAsNew ? null : _findExistingLogin(creds, p);
+        if (existing != null && existing.password == p.password) {
+          // Already in the vault as is.
+        } else if (existing != null &&
+            _passwordFieldId(liso, packs, existing) != null) {
+          await liso.items.setField(
+            existing.vaultId,
+            existing.itemId,
+            _passwordFieldId(liso, packs, existing)!,
+            p.password,
+          );
+          wrote = true;
+          _notice(
+            notices,
+            t(
+              'autofill_updated_login',
+              args: {'name': _noticeName(existing.title, p)},
+            ),
+          );
+        } else {
+          await _createLogin(liso, p);
+          wrote = true;
+          _notice(
+            notices,
+            t('autofill_saved_login', args: {'name': _noticeName(null, p)}),
+          );
+        }
+        if (p.id.isNotEmpty) ackIds.add(p.id);
+        if (wrote) {
+          changed = true;
+          // A second save for the same login in this batch must see the first one.
+          creds = extractAutofillCredentials([
+            for (final vi in liso.items.list())
+              if (allowedVaults == null || allowedVaults.contains(vi.vaultId))
+                vi,
+          ], packs);
+        }
+      } on Object {
+        failedPasswords.add(p);
+      } finally {
+        _handling.remove(p.id);
+      }
     }
+    await bridge.ackPendingSaves(ackIds);
+    _pendingSaves
+      ..clear()
+      ..addAll(failedPasswords);
+    return changed;
+  }
+
+  static void _notice(StreamController<String> notices, String message) {
+    try {
+      notices.add(message);
+    } on Object {
+      // no listener (tests) or closed: the vault write already happened
+    }
+  }
+
+  static String _noticeName(String? existingTitle, AutofillPendingSave p) {
+    for (final s in [
+      existingTitle,
+      p.title,
+      p.domain,
+      p.packageName,
+      p.username,
+    ]) {
+      if (s != null && s.trim().isNotEmpty) return s.trim();
+    }
+    return 'Liso';
+  }
+
+  /// The login this save replaces: same username on exactly the same website, or, for a save
+  /// with no website, the same app. Deliberately strict because the password is overwritten
+  /// without asking: no related subdomains, and never the app package of a website save (that
+  /// is the browser, shared by every site).
+  static AutofillCredential? _findExistingLogin(
+    List<AutofillCredential> creds,
+    AutofillPendingSave p,
+  ) {
+    if (!p.domainVerified) return null;
+    final domain = _webDomain(p);
+    final pkg = _appPackage(p);
+    if (domain == null && pkg == null) return null;
+    final user = p.username.trim().toLowerCase();
+    for (final c in creds) {
+      if (c.username.trim().toLowerCase() != user) continue;
+      if (domain != null
+          ? c.domains.contains(domain)
+          : c.packageNames.contains(pkg)) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  static String? _webDomain(AutofillPendingSave p) {
+    final d = p.domain?.trim() ?? '';
+    return d.isEmpty ? null : normalizeAutofillDomain(d);
+  }
+
+  /// The app a save belongs to; null for website saves, where the package is the browser.
+  static String? _appPackage(AutofillPendingSave p) {
+    final pkg = p.packageName?.trim() ?? '';
+    return pkg.isEmpty || _webDomain(p) != null ? null : pkg;
+  }
+
+  /// The id of the field that holds [c]'s password (same rules as [extractAutofillCredentials]).
+  static String? _passwordFieldId(
+    Liso liso,
+    PackRegistry packs,
+    AutofillCredential c,
+  ) {
+    final item = liso.items.get(c.vaultId, c.itemId);
+    if (item == null) return null;
+    final template = packs.template(item.template.templateId);
+    final roleByKey = <String, String>{
+      if (template != null)
+        for (final tf in template.fields)
+          if (tf.key != null && tf.autofill != null) tf.key!: tf.autofill!,
+    };
+    for (final f in item.fields) {
+      final json = f.toJson();
+      final id = json['id'] as String? ?? '';
+      final type = json['type'] as String? ?? '';
+      if (json['value'] is! String?) continue;
+      if (roleByKey[id] == 'password' ||
+          type == 'password' ||
+          id == 'password') {
+        return id;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _createLogin(Liso liso, AutofillPendingSave pending) async {
+    final urls = <ItemUrl>[
+      if (pending.domain != null && pending.domain!.isNotEmpty)
+        ItemUrl(url: 'https://${pending.domain}', match: UrlMatch.domain),
+      if (_appPackage(pending) != null)
+        ItemUrl(url: appIdUrl(_appPackage(pending)!), match: UrlMatch.exact),
+    ];
+    await liso.items.create(
+      vaultId: _targetVaultId(liso),
+      templateId: 'liso.login',
+      title: pending.title.isEmpty
+          ? (pending.domain ?? pending.username)
+          : pending.title,
+      values: {
+        'username': pending.username,
+        'password': pending.password,
+        if (pending.domain != null && pending.domain!.isNotEmpty)
+          'website': 'https://${pending.domain}',
+      },
+      urls: urls,
+    );
   }
 
   /// Re-checks OS AutoFill enabled status and re-syncs credentials if unlocked.
@@ -182,31 +428,9 @@ class AutofillController extends Notifier<AutofillStatus> {
     // entry that slid into this index; it goes back if the save fails.
     final pending = _pendingSaves.removeAt(index);
     state = state.copyWith(pendingSaves: List.unmodifiable(_pendingSaves));
-    final urls = <ItemUrl>[
-      if (pending.domain != null && pending.domain!.isNotEmpty)
-        ItemUrl(url: 'https://${pending.domain}', match: UrlMatch.domain),
-      if (pending.packageName != null && pending.packageName!.isNotEmpty)
-        ItemUrl(
-          url: 'androidapp://${pending.packageName}',
-          match: UrlMatch.exact,
-        ),
-    ];
     _handling.add(pending.id);
     try {
-      await liso.items.create(
-        vaultId: _targetVaultId(liso),
-        templateId: 'liso.login',
-        title: pending.title.isEmpty
-            ? (pending.domain ?? pending.username)
-            : pending.title,
-        values: {
-          'username': pending.username,
-          'password': pending.password,
-          if (pending.domain != null && pending.domain!.isNotEmpty)
-            'website': 'https://${pending.domain}',
-        },
-        urls: urls,
-      );
+      await _createLogin(liso, pending);
     } on Object {
       _handling.remove(pending.id);
       _pendingSaves.insert(index.clamp(0, _pendingSaves.length), pending);

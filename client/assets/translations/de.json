@@ -2000,5 +2000,7 @@
   "organizer_preset_titles": "Elementtitel aufräumen",
   "organizer_preset_health": "Passwortkorrekturen priorisieren",
   "organizer_no_changes": "Das Modell hat keine Änderungen zurückgegeben.",
-  "organizer_error": "Der Organizer konnte die Anfrage nicht abschließen. Überprüfe das Modell, den Endpunkt und das Antwortformat."
+  "organizer_error": "Der Organizer konnte die Anfrage nicht abschließen. Überprüfe das Modell, den Endpunkt und das Antwortformat.",
+  "autofill_saved_login": "{name} in Liso gespeichert",
+  "autofill_updated_login": "Passwort für {name} aktualisiert"
 }

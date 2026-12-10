@@ -2132,5 +2132,7 @@
   "organizer_preset_titles": "Upravit názvy položek",
   "organizer_preset_health": "Upřednostnit opravy hesel",
   "organizer_no_changes": "Model nevrátil žádné změny.",
-  "organizer_error": "Organizátor nemohl požadavek dokončit. Zkontrolujte model, koncový bod a formát odpovědi."
+  "organizer_error": "Organizátor nemohl požadavek dokončit. Zkontrolujte model, koncový bod a formát odpovědi.",
+  "autofill_saved_login": "Přihlášení k {name} bylo uloženo do Liso",
+  "autofill_updated_login": "Heslo pro {name} bylo aktualizováno"
 }

@@ -321,7 +321,7 @@ class CredentialProviderActivity : Activity() {
             return
         }
         val pkg = providerReq.callingAppInfo.packageName
-        val origin = AutofillStore.resolvePrivilegedOrigin(providerReq.callingAppInfo)
+        val origin = AutofillStore.resolvePrivilegedOrigin(this, providerReq.callingAppInfo)
         val domain = origin?.let {
             try {
                 URI(it).host?.trim()?.lowercase()?.trimEnd('.')
@@ -375,7 +375,7 @@ class CredentialProviderActivity : Activity() {
                 return
             }
 
-            val originHost = AutofillStore.resolvePrivilegedOrigin(providerReq.callingAppInfo)?.let {
+            val originHost = AutofillStore.resolvePrivilegedOrigin(this, providerReq.callingAppInfo)?.let {
                 try {
                     URI(it).host?.trim()?.lowercase()?.trimEnd('.')
                 } catch (_: Exception) {
@@ -534,7 +534,7 @@ class CredentialProviderActivity : Activity() {
             return null
         }
         if (callingAppInfo.isOriginPopulated()) {
-            val browserOrigin = AutofillStore.resolvePrivilegedOrigin(callingAppInfo) ?: return null
+            val browserOrigin = AutofillStore.resolvePrivilegedOrigin(this, callingAppInfo) ?: return null
             val host = try {
                 URI(browserOrigin).host?.trim()?.lowercase()?.trimEnd('.')
             } catch (_: Exception) {

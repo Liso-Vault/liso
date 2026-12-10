@@ -2000,5 +2000,7 @@
   "organizer_preset_titles": "Rydd opp i elementtitler",
   "organizer_preset_health": "Prioriter passordforbedringer",
   "organizer_no_changes": "Modellen returnerte ingen endringer.",
-  "organizer_error": "Organisatoren kunne ikke fullføre forespørselen. Kontroller modellen, endepunktet og svarformatet."
+  "organizer_error": "Organisatoren kunne ikke fullføre forespørselen. Kontroller modellen, endepunktet og svarformatet.",
+  "autofill_saved_login": "Lagret {name} i Liso",
+  "autofill_updated_login": "Passordet for {name} ble oppdatert"
 }

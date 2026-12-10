@@ -2000,5 +2000,7 @@
   "organizer_preset_titles": "Ordenar títulos de elementos",
   "organizer_preset_health": "Priorizar correcciones de contraseñas",
   "organizer_no_changes": "El modelo no devolvió ningún cambio.",
-  "organizer_error": "El organizador no pudo completar esta solicitud. Revisa el modelo, el punto de conexión y el formato de respuesta."
+  "organizer_error": "El organizador no pudo completar esta solicitud. Revisa el modelo, el punto de conexión y el formato de respuesta.",
+  "autofill_saved_login": "Se guardó {name} en Liso",
+  "autofill_updated_login": "Se actualizó la contraseña de {name}"
 }

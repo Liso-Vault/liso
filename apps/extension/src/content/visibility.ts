@@ -26,6 +26,42 @@ function parentOf(el: Element): Element | null {
   return root instanceof ShadowRoot ? root.host : null;
 }
 
+/** True when `node` is `ancestor` or inside it, counting shadow trees as inside their host. */
+function composedContains(ancestor: Node, node: Node): boolean {
+  for (let cur: Node | null = node; cur; ) {
+    if (cur === ancestor) return true;
+    const p: Node | null = cur.parentNode;
+    cur = p && typeof ShadowRoot !== "undefined" && p instanceof ShadowRoot ? p.host : p;
+  }
+  return false;
+}
+
+/**
+ * A document-level hit test answers with the shadow host for anything inside a shadow tree.
+ * When that host holds the field, ask its (open) shadow root what is really on top, level by
+ * level, so an overlay inside a web component still counts as covering the field.
+ */
+function drillIntoShadow(
+  top: Element | null,
+  el: Element,
+  x: number,
+  y: number,
+  isIgnored: (n: Element) => boolean,
+): Element | null {
+  for (let i = 0; top && i < 16; i++) {
+    const sr = top.shadowRoot;
+    if (!sr || top === el || !composedContains(top, el)) return top;
+    let inner: Element | null = null;
+    if (typeof sr.elementsFromPoint === "function")
+      inner = sr.elementsFromPoint(x, y).find((n) => !isIgnored(n)) ?? null;
+    else if (typeof sr.elementFromPoint === "function") inner = sr.elementFromPoint(x, y);
+    else return top;
+    if (!inner || inner === top) return top;
+    top = inner;
+  }
+  return top;
+}
+
 function isZeroClip(cs: CSSStyleDeclaration): boolean {
   const clip = cs.getPropertyValue("clip").replace(/\s+/g, "");
   if (
@@ -99,6 +135,7 @@ export function checkVisible(
       const hit = doc.elementFromPoint(cx, cy);
       top = hit && isIgnored(hit) ? null : hit;
     }
+    top = drillIntoShadow(top, el, cx, cy, isIgnored);
     if (top && top !== el && !el.contains(top) && !top.contains(el)) {
       const isLabel = top instanceof HTMLLabelElement && top.control === el;
       if (!isLabel) return { visible: false, reason: "covered" };

@@ -2,7 +2,7 @@ name: liso
 description: "Liso: zero-knowledge, local-first password manager and encrypted file vault."
 publish_to: 'none'
 
-version: 2.2.0+78
+version: 2.2.0+79
 
 environment:
   sdk: ^3.14.0

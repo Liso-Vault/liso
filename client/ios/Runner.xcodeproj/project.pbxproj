@@ -7,6 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		834624BA9DB7B77075FEBDC3 /* LisoAutoFillStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFFE08FAAAE80D6B3B9D5540 /* LisoAutoFillStore.swift */; };
+		D2FA4EC96C2E84C4F99104DB /* LisoAutoFillMatching.swift in Sources */ = {isa = PBXBuildFile; fileRef = D77B4B81C6BDFD1711BB4916 /* LisoAutoFillMatching.swift */; };
+		E4EAB1827A397A51CBBBBB70 /* LisoAutoFillText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42DBEBE5352A0110A68A495D /* LisoAutoFillText.swift */; };
+		E0DBAA98791B918E9F89957A /* LisoPasswordGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6A91C5079327FB8CB1813E /* LisoPasswordGenerator.swift */; };
+		0B72A5D773F0100ECCA1AA00 /* public_suffix_list.txt in Resources */ = {isa = PBXBuildFile; fileRef = D25BC55E74EEDA286FFB0CAC /* public_suffix_list.txt */; };
+		0F52A1B13455A4BF9D8F06FA /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 075D1B075A6C3A157BE71E06 /* Localizable.xcstrings */; };
+		92BA406D96420CEB95AE7FB9 /* LisoAutoFillStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFFE08FAAAE80D6B3B9D5540 /* LisoAutoFillStore.swift */; };
 		0683EB49018888E631DDF8C5 /* LisoAutoFillPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC32478EE5ED97056B8CE701 /* LisoAutoFillPlugin.swift */; };
 		08A66DB60873A98C5A3CA3FF /* LiveActivityExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 6E9D62289F370029E239AE98 /* LiveActivityExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
@@ -85,6 +92,12 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		BFFE08FAAAE80D6B3B9D5540 /* LisoAutoFillStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LisoAutoFillStore.swift; sourceTree = "<group>"; };
+		D77B4B81C6BDFD1711BB4916 /* LisoAutoFillMatching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LisoAutoFillMatching.swift; sourceTree = "<group>"; };
+		42DBEBE5352A0110A68A495D /* LisoAutoFillText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LisoAutoFillText.swift; sourceTree = "<group>"; };
+		D25BC55E74EEDA286FFB0CAC /* public_suffix_list.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = public_suffix_list.txt; sourceTree = "<group>"; };
+		075D1B075A6C3A157BE71E06 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		CA6A91C5079327FB8CB1813E /* LisoPasswordGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LisoPasswordGenerator.swift; sourceTree = "<group>"; };
 		050BDC68AFCEB860740D4637 /* hr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hr; path = hr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		053829D2A71F207A7FB7FB8B /* nl */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = nl; path = nl.lproj/Localizable.strings; sourceTree = "<group>"; };
 		0556D3080AEFC4A27554AFBC /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = fi.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -218,6 +231,19 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		3AA655987EB4FE1505C903CB /* AutoFillShared */ = {
+			isa = PBXGroup;
+			children = (
+				BFFE08FAAAE80D6B3B9D5540 /* LisoAutoFillStore.swift */,
+				D77B4B81C6BDFD1711BB4916 /* LisoAutoFillMatching.swift */,
+				42DBEBE5352A0110A68A495D /* LisoAutoFillText.swift */,
+				D25BC55E74EEDA286FFB0CAC /* public_suffix_list.txt */,
+				075D1B075A6C3A157BE71E06 /* Localizable.xcstrings */,
+			);
+			name = AutoFillShared;
+			path = ../apple/AutoFillShared;
+			sourceTree = "<group>";
+		};
 		15B0706DE752D2ACAFF358F5 /* LiveActivityShared */ = {
 			isa = PBXGroup;
 			children = (
@@ -230,6 +256,7 @@
 		2F24B091B1640017C7131CE7 /* AutoFillExtension */ = {
 			isa = PBXGroup;
 			children = (
+				CA6A91C5079327FB8CB1813E /* LisoPasswordGenerator.swift */,
 				0B3A22A29B7C189EFAB26A46 /* CredentialProviderViewController.swift */,
 				29188544B825C0124A10FFCA /* Info.plist */,
 				A1E9829890A3681BC59C9A6B /* AutoFillExtension.entitlements */,
@@ -274,6 +301,7 @@
 		97C146E51CF9000F007C117D = {
 			isa = PBXGroup;
 			children = (
+				3AA655987EB4FE1505C903CB /* AutoFillShared */,
 				9740EEB11CF90186004384FC /* Flutter */,
 				97C146F01CF9000F007C117D /* Runner */,
 				97C146EF1CF9000F007C117D /* Products */,
@@ -496,6 +524,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0B72A5D773F0100ECCA1AA00 /* public_suffix_list.txt in Resources */,
+				0F52A1B13455A4BF9D8F06FA /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -587,6 +617,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				92BA406D96420CEB95AE7FB9 /* LisoAutoFillStore.swift in Sources */,
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
@@ -600,6 +631,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				834624BA9DB7B77075FEBDC3 /* LisoAutoFillStore.swift in Sources */,
+				D2FA4EC96C2E84C4F99104DB /* LisoAutoFillMatching.swift in Sources */,
+				E4EAB1827A397A51CBBBBB70 /* LisoAutoFillText.swift in Sources */,
+				E0DBAA98791B918E9F89957A /* LisoPasswordGenerator.swift in Sources */,
 				D4EF1114B6E82E99006938C7 /* CredentialProviderViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

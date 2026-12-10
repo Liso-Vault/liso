@@ -101,6 +101,8 @@ flutter {
 
 dependencies {
     implementation("androidx.credentials:credentials:1.6.0")
+    // AutoFill suggestions inside the keyboard (Android 11+ inline suggestions UI).
+    implementation("androidx.autofill:autofill:1.1.0")
 
     // Push transports, one per store flavor (packages/liso_push supplies the shared plugin).
     // play: FCM data messages. The BOM pins every Firebase artifact version.

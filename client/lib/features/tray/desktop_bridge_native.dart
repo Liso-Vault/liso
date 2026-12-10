@@ -30,7 +30,7 @@ void claimSingleInstance(List<String> args) {
 }
 
 class NativeDesktopBridge implements DesktopBridge {
-  static const _macWindow = MethodChannel('com.liso.app/window');
+  static const _windowChannel = MethodChannel('com.liso.app/window');
 
   final _events = StreamController<DesktopEvent>.broadcast();
   na.Window? _window;
@@ -84,6 +84,13 @@ class NativeDesktopBridge implements DesktopBridge {
     if (_initialized) return;
     _initialized = true;
     _win;
+    if (Platform.isMacOS || Platform.isWindows) {
+      _windowChannel.setMethodCallHandler((call) async {
+        if (call.method == 'windowCloseIntercepted' && _interceptClose) {
+          _emit(const WindowCloseIntercepted());
+        }
+      });
+    }
     try {
       na.Application.instance.addListener((e) {
         if (e is na.ApplicationSecondInstanceEvent) {
@@ -342,6 +349,13 @@ class NativeDesktopBridge implements DesktopBridge {
   void setInterceptClose(bool on) {
     _interceptClose = on;
     _win; // make sure the listener is attached
+    if (Platform.isMacOS || Platform.isWindows) {
+      unawaited(
+        _windowChannel
+            .invokeMethod<void>('setInterceptClose', on)
+            .catchError((Object _) {}),
+      );
+    }
   }
 
   @override
@@ -440,7 +454,7 @@ class NativeDesktopBridge implements DesktopBridge {
         if (Platform.isMacOS) {
           if (hidDock) na.Application.instance.setDockIconVisible(true);
           // Returning keyboard focus does not undo the panel's window ordering.
-          await _macWindow.invokeMethod<void>('orderMainWindowBack');
+          await _windowChannel.invokeMethod<void>('orderMainWindowBack');
         } else {
           w.blur();
         }
@@ -559,6 +573,14 @@ class NativeDesktopBridge implements DesktopBridge {
 
   @override
   void dispose() {
+    if (Platform.isMacOS || Platform.isWindows) {
+      _windowChannel.setMethodCallHandler(null);
+      unawaited(
+        _windowChannel
+            .invokeMethod<void>('setInterceptClose', false)
+            .catchError((Object _) {}),
+      );
+    }
     unawaited(hideTray());
     final a = _accelerator;
     if (a != null) {

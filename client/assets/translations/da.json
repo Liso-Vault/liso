@@ -2000,5 +2000,7 @@
   "organizer_preset_titles": "Ryd op i elementtitler",
   "organizer_preset_health": "Prioritér rettelser af adgangskoder",
   "organizer_no_changes": "Modellen returnerede ingen ændringer.",
-  "organizer_error": "Organisatoren kunne ikke fuldføre anmodningen. Kontrollér modellen, endpointet og svarformatet."
+  "organizer_error": "Organisatoren kunne ikke fuldføre anmodningen. Kontrollér modellen, endpointet og svarformatet.",
+  "autofill_saved_login": "Gemte {name} i Liso",
+  "autofill_updated_login": "Adgangskoden til {name} er opdateret"
 }

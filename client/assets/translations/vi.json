@@ -1961,5 +1961,7 @@
   "organizer_preset_titles": "Chỉnh sửa tiêu đề mục",
   "organizer_preset_health": "Ưu tiên sửa mật khẩu",
   "organizer_no_changes": "Mô hình không trả về thay đổi nào.",
-  "organizer_error": "Trình sắp xếp không thể hoàn tất yêu cầu này. Hãy kiểm tra mô hình, điểm cuối và định dạng phản hồi."
+  "organizer_error": "Trình sắp xếp không thể hoàn tất yêu cầu này. Hãy kiểm tra mô hình, điểm cuối và định dạng phản hồi.",
+  "autofill_saved_login": "Đã lưu {name} vào Liso",
+  "autofill_updated_login": "Đã cập nhật mật khẩu cho {name}"
 }

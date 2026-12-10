@@ -2000,5 +2000,7 @@
   "organizer_preset_titles": "Ajustar títulos dos itens",
   "organizer_preset_health": "Priorizar correções de senhas",
   "organizer_no_changes": "O modelo não retornou alterações.",
-  "organizer_error": "O organizador não conseguiu concluir esta solicitação. Confira o modelo, o endpoint e o formato da resposta."
+  "organizer_error": "O organizador não conseguiu concluir esta solicitação. Confira o modelo, o endpoint e o formato da resposta.",
+  "autofill_saved_login": "{name} salvo no Liso",
+  "autofill_updated_login": "Senha de {name} atualizada"
 }

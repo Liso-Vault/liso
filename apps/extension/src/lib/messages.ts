@@ -112,9 +112,18 @@ export type ContentRequest =
       /** Cards and identities: the user confirmed using the item on this site. */
       confirmSite?: boolean;
     }
-  | { type: "cs.submitted"; username: string; password: string; newPassword?: string }
+  | {
+      type: "cs.submitted";
+      username: string;
+      password: string;
+      newPassword?: string;
+      /** The kind of form submitted (sign-up / change forms carry a new password). */
+      kind?: SubmittedFormKind;
+    }
+  /** Step one of a two-step sign-in: the username, remembered briefly for the password step. */
+  | { type: "cs.stepUsername"; username: string }
   | { type: "cs.pendingSave" }
-  | { type: "cs.saveAction"; action: "save" | "update" | "never" | "dismiss" }
+  | { type: "cs.saveAction"; action: SaveBarAction }
   | { type: "cs.generate" }
   | { type: "cs.totp"; vaultId: string; recordId: string }
   | { type: "cs.openPopup" }
@@ -168,10 +177,32 @@ export type PasskeyGetResponse =
   | { handled: true; credential: AssertionCredentialJSON }
   | { handled: false; reason: string };
 
+export type SubmittedFormKind = "login" | "signup" | "change";
+
+/** Buttons of the save bar ("unlock" while the vault is locked). */
+export type SaveBarAction = "save" | "update" | "never" | "dismiss" | "unlock";
+
 /** Messages the background pushes to a tab's content scripts. */
 export type TabMessage =
-  | { type: "tab.fill"; vaultId?: string; recordId?: string; confirmInsecure?: boolean }
+  | {
+      type: "tab.fill";
+      vaultId?: string;
+      recordId?: string;
+      confirmInsecure?: boolean;
+      /**
+       * Second round after the top frame found nothing to fill: "sub" lets same-site subframes
+       * with a login form act, "focused" only the subframe that has focus.
+       */
+      frames?: "sub" | "focused";
+    }
   | { type: "tab.generateAndFill" };
+
+/** A frame's answer to `tab.fill`. */
+export interface TabFillResult {
+  handled: boolean;
+  /** The top frame had nothing to fill: who should try next. */
+  delegate?: "sub" | "focused";
+}
 
 /** Messages the background sends to the Chrome offscreen document. */
 export type OffscreenMessage = { target: "offscreen"; type: "clipboard.write"; text: string };
@@ -245,10 +276,15 @@ export type FillResult =
     };
 
 export interface PendingSaveView {
-  mode: "save" | "update";
+  /** "locked": the vault is locked; the bar offers to unlock, then saves. */
+  mode: "save" | "update" | "locked";
   title: string;
   username: string;
+  /** Where the login was typed (shown even when the bar appears on another site). */
   host: string;
+  kind: SubmittedFormKind;
+  /** The bar is shown on a different site than `host` (a sign-in redirect). */
+  crossSite: boolean;
 }
 
 export interface ItemDetailField {
@@ -331,6 +367,7 @@ const CS_TYPES = new Set<string>([
   "cs.matches",
   "cs.fill",
   "cs.submitted",
+  "cs.stepUsername",
   "cs.pendingSave",
   "cs.saveAction",
   "cs.generate",
@@ -480,11 +517,16 @@ export function parseRequest(raw: unknown): Request | null {
         ? (m as Request)
         : null;
     case "cs.submitted":
-      return isStr(m.username, 512) && isStr(m.password, 1024) && optStr(m.newPassword, 1024)
+      return isStr(m.username, 512) &&
+        isStr(m.password, 1024) &&
+        optStr(m.newPassword, 1024) &&
+        (m.kind === undefined || m.kind === "login" || m.kind === "signup" || m.kind === "change")
         ? (m as Request)
         : null;
+    case "cs.stepUsername":
+      return isStr(m.username, 512) && m.username.trim().length > 0 ? (m as Request) : null;
     case "cs.saveAction":
-      return ["save", "update", "never", "dismiss"].includes(m.action as string)
+      return ["save", "update", "never", "dismiss", "unlock"].includes(m.action as string)
         ? (m as Request)
         : null;
     case "PASSKEY_LIST":

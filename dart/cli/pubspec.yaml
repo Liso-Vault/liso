@@ -1,6 +1,6 @@
 name: liso_cli
 description: Liso command-line client (`liso`) and stdio MCP server (`liso mcp`).
-version: 0.1.2
+version: 0.1.3
 publish_to: none
 repository: https://github.com/Liso-Vault/liso
 resolution: workspace

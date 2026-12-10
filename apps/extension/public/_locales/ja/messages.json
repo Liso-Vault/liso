@@ -563,6 +563,14 @@
   "refusal_suggestion_unconfirmed": {
     "message": "先にLisoで、このサイトに対するこのアイテムを確認してください。"
   },
+  "saveBarEnteredOn": {
+    "message": "$1 で入力",
+    "description": "$1 the website (host name) where the user typed the login. Shown under the save prompt when it appears on a different site after a sign-in redirect."
+  },
+  "saveBarLocked": {
+    "message": "$1のこのログイン情報を保存するには、Lisoのロックを解除してください。",
+    "description": "$1 the website (host name). Shown in the save prompt while the vault is locked; the button next to it says Unlock."
+  },
   "saveBarSave": {
     "message": "$1のこのログイン情報を保存しますか？",
     "description": "$1 site"
