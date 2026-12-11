@@ -456,11 +456,7 @@ class _AutofillStatusCard extends StatelessWidget {
                   if (stack) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        syncBtn,
-                        const SizedBox(height: 8),
-                        clearBtn,
-                      ],
+                      children: [syncBtn, const SizedBox(height: 8), clearBtn],
                     );
                   }
                   return Row(

@@ -2,7 +2,7 @@ name: liso
 description: "Liso: zero-knowledge, local-first password manager and encrypted file vault."
 publish_to: 'none'
 
-version: 2.2.0+79
+version: 2.2.1+80
 
 environment:
   sdk: ^3.14.0
@@ -171,7 +171,7 @@ msix_config:
   publisher_display_name: Stackwares
   identity_name: 31714NemOry.Liso-CryptoVaultWallet
   publisher: CN=AA4F9964-5824-4DF0-9755-23327BFD5B6D
-  msix_version: 2.2.77.0
+  msix_version: 2.2.80.0
   logo_path: assets/brand/1024-rounded.png
   capabilities: internetClient
   store: true

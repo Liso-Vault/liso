@@ -1,6 +1,6 @@
 {
   "name": "@liso/extension",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Liso browser extension for Chrome, Firefox, and Safari (MV3): autofill, generator and realtime sync.",
   "license": "AGPL-3.0-only",
   "private": true,
