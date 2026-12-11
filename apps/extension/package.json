@@ -15,6 +15,7 @@
     "build:safari": "wxt build -b safari",
     "zip": "wxt zip && wxt zip -b firefox && wxt zip -b safari",
     "zip:safari": "wxt zip -b safari",
+    "zip:opera": "wxt zip -b opera",
     "typecheck": "wxt prepare && tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "lint": "biome check .",

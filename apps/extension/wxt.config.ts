@@ -104,6 +104,11 @@ export default defineConfig({
         "@liso/crypto-ts": pkg("../../packages/liso-crypto-ts/src/index.ts"),
       },
     },
-    build: { sourcemap: false, chunkSizeWarningLimit: 2048 },
+    build: {
+      sourcemap: false,
+      chunkSizeWarningLimit: 2048,
+      // Opera's moderators review the code itself and reject minified bundles.
+      ...(browser === "opera" ? { minify: false } : {}),
+    },
   }),
 });
