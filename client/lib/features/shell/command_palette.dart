@@ -147,8 +147,12 @@ class _PaletteState extends ConsumerState<_Palette> {
       if (totp != null) {
         try {
           value = Otp.totp(totp);
-        } on FormatException {
-          return false;
+        } on Object catch (err) {
+          // A malformed secret (bad base32, digits out of range): say so instead of throwing.
+          final host = widget.host;
+          Navigator.pop(context);
+          if (host.mounted) showError(host, err);
+          return true;
         }
       }
     } else if (shift) {

@@ -286,7 +286,11 @@ class ApprovalRequestInfo {
   DateTime get expiresAt => receivedAt.add(timeout);
 
   /// Actions the app may grant for a while (the CLI only honors grants for these).
-  bool get grantable => action == 'read' || action == 'write';
+  /// Item-less requests (such as `decrypt_text` and `health_report`) are always approve-once.
+  bool get grantable =>
+      (action == 'read' || action == 'write') &&
+      itemId != null &&
+      itemId!.isNotEmpty;
 
   static String? _s(Object? v, [int max = 200]) => sanitizeAgentText(v, max);
 

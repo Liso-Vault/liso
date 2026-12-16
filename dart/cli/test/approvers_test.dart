@@ -558,6 +558,13 @@ void main() {
       expect(made.grant, isNull);
       expect(config()['choice_ids'], ['once']);
 
+      // Item-less reads (decrypt_text, health_report) do not offer a 15-minute grant.
+      final decrypt = ApprovalRequest(action: ApprovalAction.read, tool: 'decrypt_text', profile: 'p', itemTitle: 'Cipher Tool ciphertext');
+      final dec = await a.request(decrypt);
+      expect(dec.approved, isTrue);
+      expect(dec.grant, isNull);
+      expect(config()['choice_ids'], ['once']);
+
       // An answer the dialog did not offer is not an approval.
       out = 'approve:grant';
       expect((await a.request(create)).approved, isFalse);

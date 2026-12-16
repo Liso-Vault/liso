@@ -127,8 +127,8 @@ class RemoteApprover implements CancellableApprover {
         reason: r.reason,
         detail: r.detail,
         hostname: hostname,
-        grantable: r.action.grantable,
-        maxGrantSeconds: r.action.grantable ? maxGrant.inSeconds : 0,
+        grantable: r.grantable,
+        maxGrantSeconds: r.grantable ? maxGrant.inSeconds : 0,
         maxTrustSeconds: offerTrust ? maxTrust.inSeconds : 0,
       );
     } on Object catch (e) {

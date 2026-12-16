@@ -327,6 +327,48 @@ void main() {
     expect(parseApprovalKey('short'), isNull);
   });
 
+  test('item-less read/write requests are not grantable', () {
+    String itemlessLine(String tool, String? itemId) {
+      final mac = cr.toBase64Url(
+        cr.hmacSha256(
+          key,
+          approvalRequestMacInput('req-il', 'nonce-il', 'read', itemId, null),
+        ),
+      );
+      return jsonEncode({
+        'v': 1,
+        'type': 'liso.approval.request',
+        'request_id': 'req-il',
+        'nonce': 'nonce-il',
+        'action': 'read',
+        'tool': tool,
+        'profile': 'agent',
+        'item': {'id': itemId, 'title': 'Cipher Tool ciphertext'},
+        'timeout_ms': 5000,
+        'mac': mac,
+      });
+    }
+
+    for (final line in [
+      itemlessLine('decrypt_text', null),
+      itemlessLine('health_report', ''),
+    ]) {
+      final info = ApprovalRequestInfo.parse(line, key)!;
+      expect(info.grantable, isFalse);
+      final resp =
+          jsonDecode(
+                approvalResponseLine(
+                  info,
+                  key,
+                  approve: true,
+                  grantSeconds: 900,
+                ),
+              )
+              as Map<String, Object?>;
+      expect(resp['grant_seconds'], 0);
+    }
+  });
+
   group('trust this agent', () {
     String requestLine(String action, Object? maxTrust) {
       final mac = cr.toBase64Url(

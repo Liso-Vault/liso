@@ -214,7 +214,9 @@ void main() {
       final router = container.read(routerProvider);
       router.go('/vault');
       await settle(tester);
-      await tester.tap(find.byTooltip('Search items and actions'));
+      // On phones the Command Palette lives in the Vault tools menu.
+      await tapKey(tester, 'vault.more');
+      await tapKey(tester, 'vault.palette');
       await settle(tester);
       await enterKey(tester, 'palette.search', '>cleanup');
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);

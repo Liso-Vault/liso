@@ -4,4 +4,4 @@
 /// names so hosting can cache them as immutable; `test/web_assets_test.dart` checks they exist
 /// and match pubspec.lock and `web/index.html`.
 const String kSodiumJs = 'sodium-sumo-0.8.4.js';
-const String kSqliteWasm = 'sqlite3-3.9.2.wasm';
+const String kSqliteWasm = 'sqlite3-3.9.3.wasm';

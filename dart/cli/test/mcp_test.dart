@@ -206,6 +206,47 @@ void main() {
       await c.close();
     });
 
+    test('health_report grant never authorizes decrypt_text, and item-less tools are approve-once', () async {
+      final now = DateTime(2026, 1, 1, 12);
+      final a = FakeApprover(grant: const Duration(minutes: 15));
+      final c = McpClient(
+        fixture: fx,
+        auditPath: auditPath,
+        approvers: [a],
+        approveFor: const Duration(minutes: 15),
+        now: () => now,
+      );
+      await c.initialize();
+      final ct1 = (await c.call('encrypt_text', {'text': 'canary-one'})).data['ciphertext']! as String;
+      final ct2 = (await c.call('encrypt_text', {'text': 'canary-two'})).data['ciphertext']! as String;
+
+      // Approve health_report (no values) with a 15-minute grant.
+      final hr = await c.call('health_report');
+      expect(hr.isError, isFalse);
+      expect(a.requests, hasLength(1));
+      expect(a.requests.last.tool, 'health_report');
+
+      // decrypt_text must still prompt and never reuse a health_report grant.
+      final dec1 = await c.call('decrypt_text', {'ciphertext': ct1});
+      expect(dec1.isError, isFalse);
+      expect(dec1.data['text'], 'canary-one');
+      expect(a.requests, hasLength(2));
+      expect(a.requests.last.tool, 'decrypt_text');
+
+      // Approving one decrypt_text must not grant subsequent decrypt_text calls.
+      final dec2 = await c.call('decrypt_text', {'ciphertext': ct2});
+      expect(dec2.isError, isFalse);
+      expect(dec2.data['text'], 'canary-two');
+      expect(a.requests, hasLength(3));
+      expect(a.requests.last.tool, 'decrypt_text');
+
+      // Re-running health_report also prompts (item-less tools are approve-once).
+      final hr2 = await c.call('health_report');
+      expect(hr2.isError, isFalse);
+      expect(a.requests, hasLength(4));
+      await c.close();
+    });
+
     test('prompt-injection titles do not change behaviour', () async {
       final a = FakeApprover(approve: false);
       final c = McpClient(fixture: fx, auditPath: auditPath, approvers: [a]);

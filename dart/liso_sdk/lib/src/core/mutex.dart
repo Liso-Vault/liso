@@ -1,15 +1,37 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
+import 'dart:collection';
 
 /// A simple async mutex (FIFO). Not reentrant.
+///
+/// A waiter only ever awaits a future it created itself, never one left behind by an earlier
+/// holder. Futures schedule their callbacks in the zone they were created in, so chaining onto
+/// another caller's future would stall whenever that caller's zone stops running microtasks
+/// (for example a test's fake-async zone while real async work is awaited).
 class Mutex {
-  Future<void> _last = Future.value();
+  bool _locked = false;
+  final Queue<Completer<void>> _waiters = Queue<Completer<void>>();
 
-  Future<T> run<T>(Future<T> Function() body) {
-    final prev = _last;
-    final done = Completer<void>();
-    _last = done.future;
-    return prev.then((_) => body()).whenComplete(done.complete);
+  Future<T> run<T>(Future<T> Function() body) async {
+    if (_locked) {
+      final turn = Completer<void>();
+      _waiters.add(turn);
+      // The releasing holder hands the lock straight to us (it stays locked).
+      await turn.future;
+    } else {
+      _locked = true;
+      // Keep [body] asynchronous, as it was when it ran behind a completed future.
+      await Future<void>.value();
+    }
+    try {
+      return await body();
+    } finally {
+      if (_waiters.isEmpty) {
+        _locked = false;
+      } else {
+        _waiters.removeFirst().complete();
+      }
+    }
   }
 }
 

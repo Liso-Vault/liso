@@ -178,8 +178,14 @@ class ApprovalRequest {
     'restore_item_version': 'restore an earlier password of',
   };
 
-  /// Key for `--approve-for` grants.
-  String get grantKey => '${action.name}|${itemId ?? '*new*'}|${field ?? '*'}';
+  /// Whether a time-limited grant (`--approve-for`, "Approve for 15 min") may cover later
+  /// requests like this one. Only item-bound reads and writes are grantable; item-less tools
+  /// such as `decrypt_text` and `health_report` are always approve-once.
+  bool get grantable => action.grantable && itemId != null && itemId!.isNotEmpty;
+
+  /// Key for `--approve-for` / "Approve for 15 min" grants. Includes [tool] so different tools
+  /// targeting the same item (or none) never share a grant.
+  String get grantKey => '${action.name}|$tool|${itemId ?? '*new*'}|${field ?? '*'}';
 
   Map<String, Object?> toIpcJson(String requestId, String nonce, Duration timeout) => {
     'v': 1,
@@ -468,7 +474,7 @@ class ApprovalRace {
     if (_trusted(r)) return const ApprovalDecision(approved: true, approver: 'trust');
     if (trusts != null && r.action.trustable) r.maxTrust = trustLimit;
     final g = _grants[r.grantKey];
-    if (g != null && r.action.grantable) {
+    if (g != null && r.grantable) {
       if (_now().isBefore(g)) {
         return const ApprovalDecision(approved: true, approver: 'grant');
       }
@@ -497,7 +503,7 @@ class ApprovalRace {
       store.trust(r.profile, _now().add(t > cap ? cap : t), sanitizeText(by, max: 60));
       return;
     }
-    if (d.approved && r.action.grantable) {
+    if (d.approved && r.grantable) {
       final limit = maxGrant;
       final Duration? grant;
       if (carriesOwnGrant(d)) {
@@ -1220,7 +1226,7 @@ class NativeDialogApprover implements CancellableApprover {
   /// "Trust this agent" when the request offers it) and a countdown; Return does nothing and
   /// Escape denies. The script answers with ids, which are checked against what was offered.
   Future<ApprovalDecision> _macAlert(ApprovalRequest r, ApprovalCancellation cancel) async {
-    final grantable = r.action.grantable;
+    final grantable = r.grantable;
     final maxTrust = r.maxTrust ?? Duration.zero;
     final choices = <(String, String)>[
       ('once', 'Just this once'),

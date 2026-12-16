@@ -18,7 +18,9 @@ Future<void> _confirmThreeWordChips(
 ) async {
   // Find the 3 word number headings in order and tap the matching word chip for each.
   for (var i = 0; i < 3; i++) {
+    // A phrase can repeat a word; count each distinct word once.
     final matchingChip = words
+        .toSet()
         .map((w) => find.byKey(Key('backup.choice.$i.$w')))
         .where((f) => f.evaluate().isNotEmpty)
         .toList();
@@ -118,8 +120,12 @@ void main() {
       );
       // Lock & unlock to simulate a restart (sessionBackupPhraseProvider becomes null).
       await tester.runAsync(liso.lock);
-      // The unlock screen auto-prompts once its fade-in has finished (~450 ms).
       await settle(tester, rounds: 20);
+      // Locking during a session doesn't auto-prompt (see auto_lock_prompt_test.dart), so the
+      // user unlocks with Screen Lock themselves.
+      expect(find.byType(UnlockScreen), findsOneWidget);
+      await tapKey(tester, 'unlock.biometric');
+      await settle(tester, rounds: 10);
       expect(c.read(lisoStateProvider), LisoState.unlocked);
       expect(c.read(sessionBackupPhraseProvider), isNull);
 

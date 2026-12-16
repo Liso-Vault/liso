@@ -1098,6 +1098,47 @@ void main() {
     expect(native2.asked, 2);
   });
 
+  test('grants isolate different tools on the same item/field and reject item-less tools', () async {
+    final now = DateTime(2026, 1, 1);
+    final a = FakeApprover(grant: const Duration(minutes: 15));
+    final chain = ApprovalRace([a], approveFor: const Duration(minutes: 15), now: () => now);
+
+    // Write tools targeting the same item with null field must never share a grant.
+    for (final tool in ['update_item', 'restore_item', 'move_item', 'attach_file', 'detach_file']) {
+      await chain.approve(ApprovalRequest(action: ApprovalAction.write, tool: tool, profile: 'p', itemId: 'item-1'));
+    }
+    expect(a.requests, hasLength(5));
+
+    // File write tools targeting the same fileId must not share a grant.
+    await chain.approve(ApprovalRequest(action: ApprovalAction.write, tool: 'rename_file', profile: 'p', itemId: 'file-1'));
+    await chain.approve(ApprovalRequest(action: ApprovalAction.write, tool: 'move_file', profile: 'p', itemId: 'file-1'));
+    expect(a.requests, hasLength(7));
+
+    // restore_item_version and update_item targeting the same item and field must not share a grant.
+    await chain.approve(ApprovalRequest(action: ApprovalAction.write, tool: 'update_item', profile: 'p', itemId: 'item-1', field: 'password'));
+    await chain.approve(ApprovalRequest(action: ApprovalAction.write, tool: 'restore_item_version', profile: 'p', itemId: 'item-1', field: 'password'));
+    expect(a.requests, hasLength(9));
+
+    // get_item / get_totp must not collide with get_secret even if field labels match.
+    await chain.approve(ApprovalRequest(action: ApprovalAction.read, tool: 'get_item', profile: 'p', itemId: 'item-1', field: 'all fields'));
+    await chain.approve(ApprovalRequest(action: ApprovalAction.read, tool: 'get_secret', profile: 'p', itemId: 'item-1', field: 'all fields'));
+    await chain.approve(ApprovalRequest(action: ApprovalAction.read, tool: 'get_totp', profile: 'p', itemId: 'item-1', field: 'one-time code'));
+    await chain.approve(ApprovalRequest(action: ApprovalAction.read, tool: 'get_secret', profile: 'p', itemId: 'item-1', field: 'one-time code'));
+    expect(a.requests, hasLength(13));
+
+    // Item-less tools (health_report, decrypt_text) are never grantable and never collide.
+    final health = ApprovalRequest(action: ApprovalAction.read, tool: 'health_report', profile: 'p');
+    final decrypt = ApprovalRequest(action: ApprovalAction.read, tool: 'decrypt_text', profile: 'p');
+    expect(health.grantable, isFalse);
+    expect(decrypt.grantable, isFalse);
+    expect(health.grantKey, isNot(decrypt.grantKey));
+    await chain.approve(health);
+    await chain.approve(health);
+    await chain.approve(decrypt);
+    await chain.approve(decrypt);
+    expect(a.requests, hasLength(17));
+  });
+
   test('redactSecrets covers encodings', () {
     const s = 'p@ss w/rd';
     final text =

@@ -66,7 +66,10 @@ void main() {
     final c = await open(tester);
     expect(find.byKey(const Key('vault.empty_add')), findsOneWidget);
     expect(find.byKey(const Key('film.tour_card')), findsOneWidget);
-    expect(find.text('Watch the 1:42 tour'), findsOneWidget);
+    expect(
+      find.text('Watch the ${kBundledFilm.durationLabel} tour'),
+      findsOneWidget,
+    );
     await tapKey(tester, 'film.tour_dismiss');
     expect(find.byKey(const Key('film.tour_card')), findsNothing);
     expect(c.read(prefsProvider).filmTourDone, isTrue);
@@ -103,7 +106,10 @@ void main() {
     await tester.ensureVisible(row);
     expect(row, findsOneWidget);
     expect(find.text(t('film_watch_intro')), findsOneWidget);
-    expect(find.text('A 1:42 tour of Liso'), findsOneWidget);
+    expect(
+      find.text('A ${kBundledFilm.durationLabel} tour of Liso'),
+      findsOneWidget,
+    );
     await tapKey(tester, 'settings.film');
     await settle(tester, rounds: 6);
     expect(find.byKey(const Key('film.player')), findsOneWidget);
