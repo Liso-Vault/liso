@@ -24,9 +24,9 @@ Please include:
 Never send us your real recovery phrase, master password, session keys or vault exports. Use a
 test account.
 
-**PGP:** a PGP key for encrypted email is _coming soon_ and will be published here with its
-fingerprint. Until then, use GitHub private vulnerability reporting when you need an encrypted
-channel.
+Use GitHub [private vulnerability reporting](https://github.com/Liso-Vault/liso/security/advisories/new)
+when you need an encrypted channel; email reports to **security@lisovault.com** are also
+monitored by the maintainers.
 
 ## What to expect
 
