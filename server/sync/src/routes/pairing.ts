@@ -11,7 +11,6 @@ import type { Hono } from "hono";
 import { AUTH_TIMEOUT_MS } from "../durable/account.ts";
 import { requireSecret, verifyAccessToken } from "../lib/crypto.ts";
 import { ApiError, fail, toApiError } from "../lib/errors.ts";
-import { encodeNetworkHeader, NETWORK_HEADER, observeNetwork } from "../lib/network.ts";
 import {
   type AppEnv,
   accountStub,
@@ -21,6 +20,7 @@ import {
   rateLimit,
   requireAuth,
 } from "../lib/http.ts";
+import { encodeNetworkHeader, NETWORK_HEADER, observeNetwork } from "../lib/network.ts";
 
 /**
  * S4b: an account socket for an `account_id` that does not exist. Held by the Worker (S14: no
