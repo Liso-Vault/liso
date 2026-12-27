@@ -1,5 +1,7 @@
 # liso: command-line client and MCP server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-liso-vault-liso-b22191b2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-liso-vault-liso-b22191b2)
+
 `liso` is the Liso command-line client. It uses the same engine as the apps
 (`dart/liso_sdk`), so it reads and writes the same end-to-end encrypted vault, syncs with Liso
 Cloud or a self-hosted `server/sync`, or runs fully local. `liso mcp` gives AI agents a scoped,

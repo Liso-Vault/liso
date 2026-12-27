@@ -16,6 +16,7 @@
   <a href="https://github.com/Liso-Vault/liso/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Liso-Vault/liso?filter=v2*&include_prereleases&sort=semver&label=release&color=00A465"></a>
   <a href="https://lisovault.com/download"><img alt="Get Liso" src="https://img.shields.io/badge/get%20liso-iPhone%20%C2%B7%20Android%20%C2%B7%20Mac%20%C2%B7%20Web-02F297"></a>
   <a href="https://github.com/Liso-Vault/liso/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Liso-Vault/liso?style=flat&color=00A465"></a>
+  <a href="https://www.tensorblock.co/mcp/servers/github-liso-vault-liso-b22191b2"><img src="https://mcp-index.tensorblock.co/v1/servers/github-liso-vault-liso-b22191b2/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
 </p>
 
 <p align="center">
